@@ -1,10 +1,16 @@
 # 142 — the clean night: run sheet for task 5
 
-Last Updated: 12-16-26 17:50 · Revision 0.1 — change log at the end.
+Last Updated: 12-16-26 18:09 · Revision 0.2 — change log at the end.
 
 Topic 142-association-baseline, task 4 (`run-sheet`). Plan: `prds/142-association-baseline-plan.md`, section 8, tasks 4 and 5.
 
-**This run sheet cannot be followed yet.** Eight repairs are needed first (section 5). Four lettered steps have no command today: (d), (i), (j) and the manager teams of (k). Two more, (b) and (m), wait for the code of tasks 2 and 3.
+**This run sheet cannot be followed yet.** Revision 0.2 gives a command to the steps that had none: (a), (d), (i) and (j). Those commands are on the branch `feat/142-association-baseline-repairs`; they are not released, and none has been run against the Association. Still open, each named where it bites:
+
+- The manager teams of step (k) have no command. Repair R3 is a decision for Doug (section 7, item 12).
+- The apply of step (i) is refused as the code stands, because the arming switch is off until task 6. How the switch is on that evening is a decision for Doug (section 7, item 10).
+- Mark Marketing's team in step (e) is still done by hand. Repair R6 is a decision for Doug (section 7, item 13).
+- The four presenters of step (g) cannot be added by the script. Repair R7 is a decision for Doug (section 7, item 14).
+- The date shift's option names in step (m) are to be confirmed from task 3, which is not released.
 
 **Nothing was changed to write it.** Every command in section 3 was run without `--apply`, after its source was read to confirm that every write sits behind `--apply`. No command was run on the customer relationship management system (CRM) server, and none in the applications' container.
 
@@ -13,7 +19,7 @@ Words used here. "The Association" is the Business Mentors Association, whose sy
 ## 1. Before you start
 
 1. Tasks 1, 2 and 3 are released, and the Association's applications run that release.
-2. The repairs of section 5 are done, and this run sheet is revised with their commands.
+2. The repairs of section 5 are released, the decisions of section 7, items 10 and 12 to 14, are made, and this run sheet is revised to match.
 3. Doug has reviewed the leave-alone list `prds/142-association-baseline/date-shift-columns.md`.
 4. The setting "Hold the nightly reset through" is empty on the Association's System Settings page. After task 2 the reset script asks the application for a hold before it restores, and a hold makes step (c) do nothing.
 5. Nobody else is using the Association's applications that evening. Chapter demonstrations read the same CRM.
@@ -69,7 +75,7 @@ The restore puts back the membership table as it was at the capture. The source 
 
 Every other membership in 2.1 predates the capture and is put back unchanged (inferred from the dates: the twelve training sign-ins and their teams were last changed 12-06-26).
 
-**Topic 111's manager teams, and why this is a repair.** Who belongs in the two teams follows from who manages a partner or funder. Read today: Partner Manager manages seven partners, Joe Mentor one (Maple Ridge Enterprise Center) and is an additional manager on one more; Sally Sponsor manages five funders, Joe Mentor one (Cedarcrest Charitable Fund) and is an additional manager on one more. By topic 111's rule Sally Sponsor and Joe Mentor belong in Sponsor Manager Team. **The team is empty.** The only joins in the action log were made by a person naming a manager on a screen, never by the nightly clean-up. So the nightly clean-up does not put a manager in the team on this system (the empty team and the log rows are read; the cause is inferred: the team change needs the provisioning administrator sign-in, and the root `CLAUDE.md` says that sign-in is on the web component only, while the clean-up runs in the worker). Nothing that exists today remakes memberships 3 and 4 after a restore, and nothing has ever made Sally Sponsor's. Repair R3.
+**Topic 111's manager teams, and why this is a repair.** Who belongs in the two teams follows from who manages a partner or funder. Read today: Partner Manager manages seven partners, Joe Mentor one (Maple Ridge Enterprise Center) and is an additional manager on one more; Sally Sponsor manages five funders, Joe Mentor one (Cedarcrest Charitable Fund) and is an additional manager on one more. By topic 111's rule Sally Sponsor and Joe Mentor belong in Sponsor Manager Team. **The team is empty.** The only joins in the action log were made by a person naming a manager on a screen, never by the nightly clean-up. So the nightly clean-up does not put a manager in the team on this system (the empty team and the log rows are read). The cause, read from the code for revision 0.2: a team membership is written only by the provisioning administrator sign-in (`sessions/manager_access.py`, `Reach.set_team`), which a process holds only when its environment has `ESPO_PROVISION_USERNAME` and `ESPO_PROVISION_PASSWORD` (`core/admin_client.py`). Without them the clean-up still stamps each manager on the records, under the applications' key, and records "team membership needs the provisioning administrator sign-in" as an error for each manager. The root `CLAUDE.md` says that sign-in is on the web component only; the clean-up runs in the worker. Whether the Association's worker holds those two values was not read. Nothing that exists today remakes memberships 3 and 4 after a restore, and nothing has ever made Sally Sponsor's. Repair R3.
 
 **The restore also reverts the sign-ins themselves.** Doug's own sign-in, Joe Mentor's, Matt Mentor's, Partner Manager's and Mark Marketing's were changed after the capture (read: their change dates). Each returns to its state at the capture, password included. After step (c) Doug signs in with the password he had on 12-08-26 at 02:46 UTC. The administrator sign-in `crm.config` and both API users are unchanged since 12-06-26 (read), so the scripts and the applications keep working.
 
@@ -151,7 +157,9 @@ What it would add: four event presenters (the plan's census says five; the dry r
 
 **It cannot add the presenters.** It runs under the applications' key, and that key's role may not create a presenter (read: CustomAppAPIRole, `CEventPresenter`, create `no`). The script is written to report the refusal and go on. After the refusal it also skips the biographies tick. Repair R7.
 
-**Its count never reaches zero.** The five "note on" lines and the three "credit" lines print on every run, and each "already" line is counted as a change (read from the source). With everything loaded the dry run reads `17 change(s)`. The test for "nothing left" is: **no line begins `would add`, `would set` or `would relate`.**
+**Its count never reaches zero.** The five "note on" lines and the three "credit" lines print on every run, and each "already" line is counted as a change (read from the source). With everything loaded the dry run read `17 change(s)`.
+
+**Since repair R8** the dry run compares before it reports. A line beginning `would` is a change an apply would make, and the count counts those lines only. What is already there is printed without `would` and is not counted. The five notes and three credits are compared with the record first. On a complete system it reads `0 change(s).` (proven against a fake; not run on the Association). An apply is unchanged: it writes every note and credit again.
 
 ### 3.4 `deepen_showcase_records.py` — every field of the showcase records
 
@@ -159,9 +167,11 @@ What it would add: four event presenters (the plan's census says five; the dry r
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/deepen_showcase_records.py --env-file ~/.config/cbm-bma/bma.env
 ```
 
-Printed: 17 "would fill" lines and 13 "would relate" lines, then `profile photo already set` and `30 change(s).`
+Printed: 30 lines beginning "would fill" or "would relate", then `profile photo already set` and `30 change(s).` Revision 0.1 gave them as 17 and 13. The source has 14 fills and up to 16 relates, the same 30 (read from the source for revision 0.2; the output of 12-16-26 was not read again).
 
-What it would add: nothing that can be read from this output. Every line prints whether or not the record already holds the value (read from the source), so `30 change(s)` is the answer on a complete system too. `--apply` writes every field again, and sets the showcase records' "last contacted" dates relative to the day it runs. The measure of this script's work is the audit in 3.9. It runs under the applications' key.
+What it would add: nothing that could be read from that output. Every line printed whether or not the record already held the value, so `30 change(s)` was the answer on a complete system too.
+
+**Since repair R8** the dry run reads each record and each relationship, and prints a line only where they differ from what an apply would write, naming the fields. On a complete system it reads `0 change(s).` (proven against a fake; not run on the Association). An apply is unchanged: it writes every field and relationship again. `--apply` writes every field again, and sets the showcase records' "last contacted" dates relative to the day it runs. The measure of this script's work is the audit in 3.9. It runs under the applications' key.
 
 ### 3.5 `seed_outreach_data.py` — leads, the six demo campaigns, touches, referring partners, additional managers
 
@@ -279,23 +289,28 @@ Three small scripts, kept outside the repository in `/tmp/claude-1000/s/91775873
 
 1. **Team memberships, what the restore removes, what remakes each:** section 2.
 2. **What each training script would add:** sections 3.1 to 3.12.
-3. **Which script deletes the email template "XX Practice":** none fits. `scripts/sandbox/purge_crm_records.py` was read first. It refuses every CRM whose address does not hold `crm-test`; it takes no credential file; it does not know email templates; it deletes every record of a type, never one by name; and it runs under the applications' key, which may not delete an email template here. Repair R1.
-4. **Which script deletes every intake receipt:** `scripts/sandbox/purge_crm_records.py --only CIntakeSubmission` is the right logic, and the applications' key may delete a receipt here. The script still refuses the Association and takes no credential file. Repair R2.
+3. **Which script deletes the email template "XX Practice":** none fits. `scripts/sandbox/purge_crm_records.py` was read first. It refuses every CRM whose address does not hold `crm-test`; it takes no credential file; it does not know email templates; it deletes every record of a type, never one by name; and it runs under the applications' key, which may not delete an email template here. Since repair R1: `scripts/sandbox/delete_practice_email_template.py`, step (d).
+4. **Which script deletes every intake receipt:** `scripts/sandbox/purge_crm_records.py --only CIntakeSubmission` is the right logic, and the applications' key may delete a receipt here. The script refused the Association and took no credential file. Since repair R2 it accepts the Association for intake receipts only, with `--env-file`; step (j).
 5. **How the nightly clean-up's stamps are settled before the capture (surprise 4 of the census):** by running the clean-up before the capture, then running it again and seeing it change nothing. A baseline captured that way is one the first night's clean-up leaves alone. Today only part of the clean-up can be run on demand. Step (k) and repair R3.
 6. **Scripts that cannot do their part:** section 5.
 
-## 5. Repairs needed before task 5
+## 5. Repairs: what is built, and what waits for a decision
 
-- **R1. A script that deletes the email template "XX Practice".** It must run as the administrator through `scripts/run_with_admin.py`, accept the Association only, find the template by its exact name, default to a dry run, and delete only with `--apply`. Until it exists step (d) has no command.
-- **R2. `scripts/sandbox/purge_crm_records.py` must accept the Association.** It needs the two training systems of `scripts/sandbox/targets.py` in place of the `crm-test` test, and `--env-file`. On the Association it must refuse to run without `--only`: without it the script deletes every business record, the training data included. Until then step (j) has no command.
-- **R3. The whole nightly stamp clean-up must be runnable on demand, where the provisioning administrator sign-in is available.** `assignments.stamps.run_stamp_reconciliation` has four phases. System Settings, Operations, *Assignment-stamp audit and heal* runs the first two only (read: it calls `scripts/audit_assignment_stamps.py`). The third (the domain team on partner and funder records, their companies and contacts) and the fourth (topic 111: managers stamped on their records and put in the manager team) run only in the worker, at its start and every 24 hours after. On this system the fourth has never put anyone in a manager team (section 2.2). An Operations job runs in the web component, which holds the provisioning administrator sign-in. Needed: a job or script that runs all four phases, reports what it changed, and can be run twice. Until then the manager teams of step (k) have no command, and Sponsor Manager Team stays empty in the new baseline.
-- **R4. A command that runs `core.sandbox_reset.reset_app_tables` at the Association, dry run by default.** The function has no command of its own on any branch of topic 142 (read: `main` and the three task branches). Until it exists step (i) has no command.
-- **R5. The census script must be in the repository.** Step (a) and the check after step (l) both run "the census script of 12-16-26". It is `/tmp/claude-1000/s/651888269667/scratchpad/142/census_fetch.py`, a temporary folder that a restart of the computer may clear. It exists today (read: the folder's listing; its source was not read).
-- **R6. Mark Marketing's place in Analytics Admin Team has no script.** Either `training_logins.py` gains the team and a merge-only top-up of a sign-in that exists, or step (e) is done by hand in User Administration, as written below.
-- **R7. `enrich_training_data.py` cannot add the four event presenters or the three biographies ticks at the Association** (section 3.3). Either that part runs as the administrator, as `seed_outreach_data.py` does, or a person adds the presenters in Event Administration during step (g). Ruling AB6 says the baseline holds everything the scripts make; without this repair it holds no presenter.
-- **R8. Two dry runs cannot report "nothing left".** `enrich_training_data.py` and `deepen_showcase_records.py` print lines for work already done (sections 3.3 and 3.4). Task 5's rule, "until every dry run reports nothing left", cannot be met as written. Either the two scripts are made to compare before they print, or the reading rules of this run sheet are accepted: for the first, no line beginning `would add`, `would set` or `would relate`; for the second, the audit's totals.
+**Built**, on the branch `feat/142-association-baseline-repairs`. Each is proven against fakes in tests. None was run against a live system. Each must be released before the evening.
 
-Waiting on tasks 2 and 3, not repairs: the name of the option that forces the date shift to a number of weeks, and the reset script's new `status` line for the hold. Steps (b) and (m) are written with what exists and are completed when those tasks are built.
+- **R1. Built.** `scripts/sandbox/delete_practice_email_template.py` deletes the one email template named exactly "XX Practice". It runs as the administrator through `scripts/run_with_admin.py`, is a dry run without `--apply`, refuses every CRM that is not a training system before any sign-in, refuses when two templates carry the name, and finds nothing to do on a second run. Step (d).
+- **R2. Built.** `scripts/sandbox/purge_crm_records.py` accepts a CRM that `core.sandbox_reset.is_sandbox` accepts, and takes `--env-file`. On any sandbox but crm-test it refuses to run without `--only`, and refuses every record type but `CIntakeSubmission`. On crm-test its requests, its output and its exit code are what they were, compared in a test with a recording made before the change. Step (j).
+- **R4. Built.** `python -m core.sandbox_reset` runs `reset_app_tables` on demand. It is a dry run without `--apply`, prints each table's row count, and never prints the database's address. **The guard is unchanged**: an apply needs a sandbox CRM and the arming switch `SANDBOX_NIGHTLY_RESET`. The switch is armed only in task 6, so the apply of step (i) is refused as things stand. Section 7, item 10.
+- **R5. Built.** `scripts/sandbox/census_read.py` is the census script of 12-16-26, in the repository. It issues GET requests only, under the applications' key. It writes its copy to a folder that must be outside the repository, and prints counts, never a record. The original held no credential and no person's address in its source; it wrote its copy beside itself, which the new script refuses. Steps (a) and (l).
+- **R8. Built.** The dry runs of `enrich_training_data.py` and `deepen_showcase_records.py` compare before they report (sections 3.3 and 3.4). What an apply writes is unchanged, compared in tests with recordings made before the change.
+
+**Waiting for Doug's decision.** Nothing was built for these three, because each touches who holds which rights.
+
+- **R3. The whole nightly stamp clean-up on demand, the manager teams included.** `assignments.stamps.run_stamp_reconciliation` has four phases. Phase A puts each mentor's sign-in on the mentor's own contact. Phase B puts each engagement's mentors on the engagement, its contacts, its client profile and its company. Phase C puts the domain team on each partner and funder, its company and its contacts. Phase D (topic 111, `sessions.manager_access.run_reconciliation`) puts each partner's and funder's managers on its records and in the manager team. Phases A, B and C, and the stamps of phase D, need only the applications' key. The team memberships of phase D need the provisioning administrator sign-in (section 2.2). The Operations job *Assignment-stamp audit and heal* runs phases A and B. The clean-up has no dry run: it writes as it reads. Until this is decided the manager teams of step (k) have no command. Section 7, item 12.
+- **R6. Mark Marketing's place in Analytics Admin Team.** `training_logins.py` gives a team only when it creates a sign-in, and never changes one that exists. A script for this would be a new behaviour: adding a team to an existing sign-in. Until it is decided, step (e) is by hand. Section 7, item 13.
+- **R7. The four event presenters and three biography ticks.** The applications' role may not create a presenter, and `enrich_training_data.py` runs under the applications' key. Until it is decided, the presenters are not in the baseline. Section 7, item 14.
+
+**Waiting on task 3, not a repair:** the option that turns the date shift on and the option that forces a number of weeks. Step (m) marks each "to be confirmed from task 3".
 
 ## 6. The evening: steps (a) to (m)
 
@@ -317,7 +332,13 @@ cd ~/Dropbox/Projects/cbm-client-intake
 
 Expected: the prompt ends in `cbm-client-intake$`. If not, stop and tell me exactly what you see. What it does: moves to the folder every later command runs in.
 
-**a3.** The census read. **No command yet: repair R5.** When the census script is in the repository, its command goes here, writing its report to `~/work/142-census-private/`, outside the repository, because the report names real people's addresses. Expected, from the census of 12-16-26: 13 intake receipts, 5 contacts, 2 companies, 2 engagements, 2 client profiles, 2 leads, 1 event, 2 event registrations, 1 mentor profile and 2 visible sign-ins made since the capture.
+**a3.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter. Allow about ten minutes.
+
+```
+uv run python scripts/sandbox/census_read.py --env-file ~/.config/cbm-bma/bma.env --out ~/work/142-census-private/evening-before --since "2026-12-08 02:46:17"
+```
+
+Expected: `Business Mentors Association: https://crm.businessmentorsassociation.org`; a line beginning `READ ONLY:`; a line naming the folder the copy goes to. Then one line for each record type, with four columns: `record type`, `total`, `made since`, `changed since`, and a note where the CRM refused the type. The last line reads `N record type(s) read; M refused or failed (named above).` In the column `made since`, from the census of 12-16-26: `CIntakeSubmission` 13, `Contact` 5, `Account` 2, `CEngagement` 2, `CClientProfile` 2, the lead record type 2, `CEvent` 1, `CEventRegistration` 2, `CMentorProfile` 1, `User` 2. If a line begins `REFUSING`, stop and tell me exactly what you see. What it does: reads every record the applications' key may read and saves a copy in `~/work/142-census-private/evening-before`, outside the repository, because the copy names real people. It issues read requests only and changes nothing on the Association's system. It prints counts and no record.
 
 Not established: whether a copy under the applications' key is enough. That key is refused attachments and documents (census, section 0), so a file attached to a test record is not in the copy. Section 7, item 4.
 
@@ -373,7 +394,7 @@ Expected: the same 64 characters as the step before. If not, stop and tell me bo
 ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_sandbox.py status'
 ```
 
-Expected: a line holding `golden baseline captured 2026-12-08` and, after task 2, a line saying no hold is set. If not, stop and paste the last lines shown. What it does: reads the baseline's date; it changes nothing but the server's log.
+Expected: a line holding `status: golden baseline captured 2026-12-08`; the line `status: hold sentinel absent`; and the line `status: the application's hold: no hold in force`. If the last line ends `— resets are paused`, a hold is set or the application did not answer: stop and paste the last lines shown. What it does: reads the baseline's date and asks the application for the hold, at the address in the script's fixed list `HEALTH_URLS` (`https://apps.businessmentorsassociation.org/healthz`). It changes nothing but the server's log.
 
 The ssh form (the key `~/.ssh/crm-bma`, the user `root`) is taken from `SANDBOX-RESET.md` and was not run for this run sheet. Read 12-16-26 by the server helper: the script installed today has the fingerprint beginning `11ea44e62a30`.
 
@@ -397,7 +418,7 @@ Expected: the prompt ends in `cbm-client-intake$`. If not, stop and tell me exac
 ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_sandbox.py reset'
 ```
 
-Expected, as read by the server helper on 12-16-26: `reset: baseline of 2026-12-08…, 125 record tables` and `2 table(s) newer than the baseline will be truncated: c_assignment_decline, c_contact_detail`. Then `reset: DRY RUN — nothing changed. Re-run with --apply.` No line about tables "no longer live". If a third table is named, or a hold is reported, stop and paste the lines. What it does: the dry run; it says what the restore would do and changes nothing.
+Expected, as read by the server helper on 12-16-26: `reset: baseline of 2026-12-08…, 125 record tables` and `2 table(s) newer than the baseline will be truncated: c_assignment_decline, c_contact_detail`. Then `reset: the application's hold: no hold in force` and `reset: DRY RUN — nothing changed. Re-run with --apply.` No line about tables "no longer live". If a third table is named, or the line `reset: with --apply this run would do NOTHING, because of the hold line above.` appears, stop and paste the lines. What it does: the dry run; it says what the restore would do and changes nothing.
 
 **c4.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter. Allow several minutes.
 
@@ -405,7 +426,7 @@ Expected, as read by the server helper on 12-16-26: `reset: baseline of 2026-12-
 ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_sandbox.py reset --apply'
 ```
 
-Expected: lines beginning `reset:`, among them `pausing the EspoCRM daemon`, `truncated 2 post-baseline and 22 runtime table(s)` and `importing the golden record tables`, and no `ERROR`. The lines are read from the script's source as it is today; tasks 2 and 3 add lines for the hold and the date shift. If the word `ERROR` appears, stop and paste the last lines shown. What it does: restores the record tables and the uploaded files, empties the two newer tables, and rebuilds the CRM. **Cannot be undone.**
+Expected: lines beginning `reset:`, among them `pausing the EspoCRM daemon`, `truncated 2 post-baseline and 22 runtime table(s)` and `importing the golden record tables`, and no `ERROR`. The lines are read from the released script's source; task 3 adds lines for the date shift. If the line `reset: HELD by the application. Nothing done.` appears, the setting "Hold the nightly reset through" is set and nothing was restored: stop and tell me. If a line beginning `reset: SKIPPED` appears, the application did not answer and nothing was restored: stop and paste the last lines shown. If the word `ERROR` appears, stop and paste the last lines shown. What it does: restores the record tables and the uploaded files, empties the two newer tables, and rebuilds the CRM. **Cannot be undone.**
 
 **c5.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
@@ -419,13 +440,47 @@ What step (c) leaves, all inferred from the lists and counts read: no contact de
 
 ### (d) Delete the email template "XX Practice"
 
-Needs Doug's go: yes. **No command yet: repair R1.** The command goes here, a dry run first, as the administrator. Expected in the dry run: one template found, named "XX Practice", made 12-09-26 06:27 UTC. Expected after: 12 email templates. Undo: none by script; the template was a practice copy. The deleted row is erased in step (l).
+Needs Doug's go: yes, before step d4. The deletion has no undo by script; the template was a practice copy. The deleted row is erased in step (l).
+
+**d1.** Where: your desktop computer (host name doug-System-Product-Name). Action: open a terminal (press Ctrl+Alt+T). Expected: a terminal window. If not, stop and tell me exactly what you see. What it does: gives you a place to type.
+
+**d2.** Where: that terminal. Action: type the line below and press Enter.
+
+```
+cd ~/Dropbox/Projects/cbm-client-intake
+```
+
+Expected: the prompt ends in `cbm-client-intake$`. If not, stop and tell me exactly what you see. What it does: moves to the folder the later commands run in.
+
+**d3.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+
+```
+PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/delete_practice_email_template.py --env-file ~/.config/cbm-bma/bma.env
+```
+
+Expected: `Business Mentors Association: https://crm.businessmentorsassociation.org`; `DRY RUN: nothing will be deleted`; one line beginning `found: "XX Practice", id` and holding `made 2026-12-09 06:27`; then `DRY RUN: would delete the email template "XX Practice"` ending `Nothing changed. Re-run with --apply.` If two `found:` lines print, or a line begins `REFUSING`, stop and paste the output. What it does: the dry run; it names the one record it would delete and changes nothing.
+
+**d4.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+
+```
+PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/delete_practice_email_template.py --env-file ~/.config/cbm-bma/bma.env --apply
+```
+
+Expected: `APPLY: one record will be deleted`; the same `found:` line; then a line beginning `Deleted the email template "XX Practice"`. If a line begins `!` or `STOPPED:`, stop and paste the output. What it does: deletes that one email template. **This step changes the CRM and cannot be undone by script.**
+
+**d5.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+
+```
+PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/delete_practice_email_template.py --env-file ~/.config/cbm-bma/bma.env
+```
+
+Expected: `No email template named "XX Practice". Nothing to do.` If a `found:` line prints, stop and paste the output. What it does: proves the template is gone. It changes nothing. Twelve email templates remain.
 
 ### (e) Remake the team memberships
 
 Needs Doug's go: yes.
 
-Two memberships, by hand, unless repair R6 gives a script. The manager teams of topic 111 are not remade here: who belongs in them follows from who manages which partner and funder, and step (g) writes that. They are remade in step (k).
+Two memberships, by hand. Repair R6, a script for the first, waits for Doug's decision (section 7, item 13). The manager teams of topic 111 are not remade here: who belongs in them follows from who manages which partner and funder, and step (g) writes that. They are remade in step (k).
 
 **e1.** Where: the Association's applications, `https://apps.businessmentorsassociation.org/`, in your ordinary browser window, signed in with a CRM administrator sign-in. Which administrator sign-in Doug uses is not known to this run sheet (section 7, item 6). Action: click **User Administration**. Expected: the list of sign-ins. If not, stop and tell me exactly what you see. What it does: opens the screen that changes a sign-in's teams.
 
@@ -523,7 +578,7 @@ Expected: `APPLY — records will be created`; `completed Joe Mentor`; `complete
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/enrich_training_data.py --env-file ~/.config/cbm-bma/bma.env
 ```
 
-Expected: the 24 lines of section 3.3. If a line begins `would !`, stop and paste the output. What it does: the enrichment's dry run.
+Expected, since repair R8 (inferred from the output of section 3.3 and the changed source; not run on the Association): five lines without `would`, saying what is already there (three beginning `thread on`, then `partner already has 4 sessions` and `funder already has 4 sessions`); then lines beginning `would`: four `would add presenter`, three `would set showPresenterBios`, three `would credit`, three `would add ambassador report` and one `would add referred contact`; then `14 change(s).` A line beginning `would note on` is a note the restore put back to an older text; step g6 writes it, and it is not a reason to stop. If a line begins `would !`, stop and paste the output. What it does: the enrichment's dry run. It changes nothing.
 
 **g6.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
@@ -531,7 +586,7 @@ Expected: the 24 lines of section 3.3. If a line begins `would !`, stop and past
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/enrich_training_data.py --env-file ~/.config/cbm-bma/bma.env --apply
 ```
 
-Expected until repair R7: a line beginning `! presenters refused by this CRM key`, then the three `credit` lines and the four Ambassador lines without `would`. With repair R7: four `add presenter` lines and three `set showPresenterBios` lines as well. If a line reads `STOPPED:`, stop and paste the output. What it does: adds the referral credits, the Ambassador reports, the contact Rita Referral and the company Lakeview Florist. **Changes the CRM.**
+Expected until repair R7 is decided: a line beginning `! presenters refused by this CRM key`; five `note on` lines, three `credit` lines and four Ambassador lines, all without `would`. With repair R7: four `add presenter` lines and three `set showPresenterBios` lines as well. If a line reads `STOPPED:`, stop and paste the output. What it does: adds the referral credits, the Ambassador reports, the contact Rita Referral and the company Lakeview Florist, and writes the five notes again. **Changes the CRM.**
 
 **g7.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
@@ -539,17 +594,33 @@ Expected until repair R7: a line beginning `! presenters refused by this CRM key
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/enrich_training_data.py --env-file ~/.config/cbm-bma/bma.env
 ```
 
-Expected: no line beginning `would add`, `would set` or `would relate`; four lines ending `already there`; `17 change(s).` Until repair R7 the four `would add presenter` lines and the three `would set showPresenterBios` lines remain, and the count reads `24 change(s).` If any other `would add` line remains, stop and paste the output. What it does: proves the enrichment is complete.
+Expected: no line beginning `would`, and `0 change(s).` Until repair R7 is decided the four `would add presenter` lines and the three `would set showPresenterBios` lines remain, and it reads `7 change(s).` If any other line begins `would`, stop and paste the output. What it does: proves the enrichment is complete.
 
 **g8.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+
+```
+PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/deepen_showcase_records.py --env-file ~/.config/cbm-bma/bma.env
+```
+
+Expected: lines beginning `would fill`, each naming the fields that differ, and lines beginning `would relate`; then a count. Tell me the last line. It is not a reason to stop: the restore put the showcase records back to 12-08-26, and the dates this script sets move with the day it runs. If a line begins `!`, stop and paste the output. What it does: the dry run; since repair R8 it lists only what differs. It changes nothing.
+
+**g9.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
 ```
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/deepen_showcase_records.py --env-file ~/.config/cbm-bma/bma.env --apply
 ```
 
-Expected: 17 `fill` lines and 13 `relate` lines without `would`, `profile photo already set`, `30 change(s).` A line `dropped … rejected field(s)` is a field the CRM refused; tell me which. If a line begins `!`, stop and paste the output. What it does: writes every field of the eight showcase records again. **Changes the CRM.** Its dry run is not run on the evening: it prints the same 30 lines before and after (section 3.4).
+Expected: 30 lines beginning `fill` or `relate`, without `would` (14 fills and up to 16 relates, read from the source), `profile photo already set`, `30 change(s).` A line `dropped … rejected field(s)` is a field the CRM refused; tell me which. If a line begins `!`, stop and paste the output. What it does: writes every field of the eight showcase records again. **Changes the CRM.**
 
-**g9.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+**g10.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+
+```
+PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/deepen_showcase_records.py --env-file ~/.config/cbm-bma/bma.env
+```
+
+Expected: no line beginning `would`, and `0 change(s).` If a `would fill` line remains, it names the fields that still differ: stop and paste the output. A field the CRM refuses, or does not store, is named on every run; which fields those are on the Association is not established (section 7, item 11). What it does: proves the showcase records hold what the script writes.
+
+**g11.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
 ```
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/seed_outreach_data.py --env-file ~/.config/cbm-bma/bma.env
@@ -557,7 +628,7 @@ PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma
 
 Expected: `0 change(s).` If it reads any other number, stop and paste the output; the `--apply` run is then a decision, not a routine step. What it does: the outreach seeder's dry run.
 
-**g10.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+**g12.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
 ```
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/home_needs_examples.py --env-file ~/.config/cbm-bma/bma.env --apply
@@ -565,7 +636,7 @@ PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma
 
 Expected: `APPLY`, then two lines: `add a Completed session 'Home page check — meeting summary' …` and `add the client's reply to 'Cash-flow forecast for the new oven' …`. If a line begins `!`, stop and paste the output. What it does: adds the two home page examples, dated three days before the evening. **Changes the CRM.**
 
-**g11.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+**g13.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
 ```
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/home_needs_examples.py --env-file ~/.config/cbm-bma/bma.env
@@ -573,15 +644,15 @@ PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma
 
 Expected: `summary example already on Fernwood Landscaping — Mentoring` and `thread 'Cash-flow forecast for the new oven' already ends with the client's message`. If a line begins `would add`, stop and paste the output. What it does: proves both examples are there.
 
-**g12.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+**g14.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
 ```
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/seed_mentor_directory.py --env-file ~/.config/cbm-bma/bma.env
 ```
 
-Expected: twelve lines. Each reads `0 field(s) to set`, or names the fields that steps g4 and g8 changed on Joe Mentor and Matt Mentor. If a line reads `profiles with that name — skipped`, stop and paste the output. What it does: the mentor directory's dry run.
+Expected: twelve lines. Each reads `0 field(s) to set`, or names the fields that steps g4 and g9 changed on Joe Mentor and Matt Mentor. If a line reads `profiles with that name — skipped`, stop and paste the output. What it does: the mentor directory's dry run.
 
-**g13.** Only if step g12 named a field to set. Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+**g15.** Only if step g14 named a field to set. Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
 ```
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/seed_mentor_directory.py --env-file ~/.config/cbm-bma/bma.env --apply
@@ -589,7 +660,7 @@ PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma
 
 Expected: the same twelve lines and no line beginning `! refused`. If one does, stop and paste the output. What it does: puts the website's mentor profiles back as the directory wants them. **Changes the CRM.**
 
-**g14.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+**g16.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
 ```
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/move_sandbox_domain.py --env-file ~/.config/cbm-bma/bma.env
@@ -597,7 +668,7 @@ PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma
 
 Expected: `total: 0 record(s)`. If not, stop and paste the output. What it does: proves no invented address is on the old domain. It changes nothing.
 
-**g15.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+**g17.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
 ```
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/audit_showcase_records.py --env-file ~/.config/cbm-bma/bma.env
@@ -605,7 +676,7 @@ PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma
 
 Expected: a `TOTAL` line no lower than `fields 197/211, relationships 76/125`. Tell me the line. If either first number is lower, stop and paste the output. What it does: measures how full the showcase records are. It changes nothing.
 
-**g16.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+**g18.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
 ```
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/check_containment.py --env-file ~/.config/cbm-bma/bma.env
@@ -613,7 +684,7 @@ PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma
 
 Expected: `26 mentor profiles, 26 carrying a cbmEmail`, `every cbmEmail is on @bma.test`, `0 blocking issue(s).` One `WARN` line always prints. If it reads 1 or more blocking issues, stop and paste the output. What it does: proves no training profile can send real mail. It changes nothing.
 
-**g17.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+**g19.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
 ```
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/convert_contact_details.py
@@ -621,7 +692,7 @@ PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma
 
 Expected: a small total `to create`, for the contact and company that step g6 made (Rita Referral, Lakeview Florist) and any guest presenter. Tell me the table. What it does: finds the contact details that step (g) made necessary after step (f). It changes nothing.
 
-**g18.** Only if step g17 planned to create an entry. Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+**g20.** Only if step g19 planned to create an entry. Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
 ```
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/convert_contact_details.py --apply
@@ -629,7 +700,7 @@ PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma
 
 Expected: `Errors: 0.` and `Applied. Run the dry run again: it should plan to create nothing.` If errors are listed, stop and paste them. What it does: creates those entries. **Changes the CRM.**
 
-Checkpoint for (g): send back the `TOTAL` line of step g15, the last line of step g16, and the table of step g17.
+Checkpoint for (g): send back the `TOTAL` line of step g17, the last line of step g18, the table of step g19, and the last line of steps g7 and g10.
 
 ### (h) Doug sets his own sign-in's password
 
@@ -639,19 +710,93 @@ Needs Doug's go: it is Doug's own act. After step (c) his sign-in holds the pass
 
 Needs Doug's go: yes. **The emptying cannot be undone.**
 
-**i1.** Empty the tables. **No command yet: repair R4.** Expected in the dry run, from the read of 12-16-26: about 620 rows in 35 tables, less the two wizard tables that task 1 keeps (14 rows). The largest: integration test runs 187, the analytics cache 151, submissions 53. The numbers will have moved by the evening.
+The command of steps i3 to i5 runs inside the Association's deployed application, in its web part, because that is where the applications' own database can be reached. It is opened in DigitalOcean's web console. The console's steps are taken from `DEPLOYMENT.md` (the section on the production central system, which uses the same console) and were not checked on screen for this application.
 
-**i2.** Where: the Association's applications, `https://apps.businessmentorsassociation.org/setup`, in your ordinary browser window, signed in with a CRM administrator sign-in; the **Operations** tab; the job **Sandbox demo campaign links**. Action: click the job's dry run control. Expected: a report naming the demo links, lead codes, ready-made lists and the import template it would make. If it reports a refusal, stop and tell me exactly what you see. What it does: says what the job would put back. It changes nothing.
+**i1.** Where: your ordinary browser window. Action: open the address below; sign in to DigitalOcean with the Business Mentors Association's account if asked; click **bma-intake**; click the **Console** tab; choose the component **web**.
 
-**i3.** Where: the same job, **Sandbox demo campaign links**, on the Operations tab of `https://apps.businessmentorsassociation.org/setup`. Action: click the job's apply control. Expected: the same report, as done. If not, stop and tell me exactly what you see. What it does: puts back the demo campaign links, the lead codes, the ready-made lists and the import template. **This step changes the applications' own database and writes lead codes to the CRM.** Undo: none needed; the nightly reset does the same every night.
+```
+https://cloud.digitalocean.com/apps
+```
 
-The names of the two controls were not checked on screen. The coordinator checks steps i2 and i3 against the page.
+Expected: a console with a prompt. If not, stop and tell me exactly what you see. What it does: opens a command line inside the Association's application.
+
+**i2.** Where: that console. Action: type the line below and press Enter.
+
+```
+cd /app
+```
+
+Expected: the prompt shows `/app`. If not, stop and tell me exactly what you see. What it does: moves to the folder the application runs from.
+
+**i3.** Where: the console of the Association's application, prompt ending in `/app$` or `/app#`. Action: type the line below and press Enter.
+
+```
+.venv/bin/python -m core.sandbox_reset
+```
+
+Expected: 33 lines, one for each table, each a table's name and its row count; a line beginning `total` and ending `in 33 tables`; then `DRY RUN: nothing changed. Re-run with --apply to empty these tables.` From the read of 12-16-26 the total is about 600: the largest are `integration_test_run` 187, `analytics_cache` 151 and `submission` 53. The numbers will have moved by the evening. If a line begins `REFUSED` or `FAILED`, stop and tell me exactly what you see. What it does: counts the rows the emptying would remove. It changes nothing, and never prints the database's address.
+
+**i4.** **Not to be run until section 7, item 10 is decided.** As the code stands this command answers `REFUSED: sandbox_nightly_reset is off for this deployment. Nothing changed.`, because the arming switch is set only in task 6. Where: the console of the Association's application, prompt ending in `/app$` or `/app#`. Action: type the line below and press Enter.
+
+```
+.venv/bin/python -m core.sandbox_reset --apply
+```
+
+Expected, once the switch is on by the way Doug decides: the same 33 table lines and `total` line, then a line beginning `CLEARED: the tables above are empty.` If a line begins `REFUSED` or `FAILED`, stop and tell me exactly what you see. What it does: empties the applications' record tables: the Submission Admin queue, discussion comments, the Drive document index, survey links and answers, Ambassador reports and the rest of the 33. **This step changes the applications' own database and cannot be undone.** It keeps the System Settings, each member's preferences, course progress and the other kept tables.
+
+**i5.** Where: the console of the Association's application, prompt ending in `/app$` or `/app#`. Action: type the line below and press Enter.
+
+```
+.venv/bin/python -m core.sandbox_reset
+```
+
+Expected: every table's count is 0, or a small number for work the application did in the last minute, and `DRY RUN: nothing changed.` If `submission` is not 0, stop and tell me the line. What it does: proves the tables are empty. It changes nothing.
+
+**i6.** Where: the Association's applications, `https://apps.businessmentorsassociation.org/setup`, in your ordinary browser window, signed in with a CRM administrator sign-in; the **Operations** tab; the job **Sandbox demo campaign links**. Action: click the job's dry run control. Expected: a report naming the demo links, lead codes, ready-made lists and the import template it would make. If it reports a refusal, stop and tell me exactly what you see. What it does: says what the job would put back. It changes nothing.
+
+**i7.** Where: the same job, **Sandbox demo campaign links**, on the Operations tab of `https://apps.businessmentorsassociation.org/setup`. Action: click the job's apply control. Expected: the same report, as done. If not, stop and tell me exactly what you see. What it does: puts back the demo campaign links, the lead codes, the ready-made lists and the import template. **This step changes the applications' own database and writes lead codes to the CRM.** Undo: none needed; the nightly reset does the same every night.
+
+The names of the two controls were not checked on screen. The coordinator checks steps i1, i6 and i7 against the pages.
 
 ### (j) Delete every intake receipt in the CRM
 
-Needs Doug's go: yes. **Cannot be undone**, and is meant not to be (draft D1). **No command yet: repair R2.** The command goes here, a dry run first, of this form once the script accepts the Association: `scripts/sandbox/purge_crm_records.py --only CIntakeSubmission`, never without `--only`.
+Needs Doug's go: yes, before step j4. **Cannot be undone**, and is meant not to be (draft D1).
 
-Expected in the dry run: `CIntakeSubmission` with a count between 40 and 53. Read 12-16-26: 53 today; 40 of them predate the capture. Expected after: 0. Step (j) comes after step (i) because, while a submission row remains, the applications make its receipt again within the hour (plan, fact 23). Run the dry run once more just before step (l): it must read 0.
+Step (j) comes after step (i) because, while a submission row remains, the applications make its receipt again within the hour (plan, fact 23). The command runs under the applications' key, which may delete a receipt on this CRM (read 12-16-26). **It is never typed without `--only CIntakeSubmission`.** On the Association the script refuses to run without `--only`, and refuses every other record type.
+
+**j1.** Where: your desktop computer (host name doug-System-Product-Name). Action: open a terminal (press Ctrl+Alt+T). Expected: a terminal window. If not, stop and tell me exactly what you see. What it does: gives you a place to type.
+
+**j2.** Where: that terminal. Action: type the line below and press Enter.
+
+```
+cd ~/Dropbox/Projects/cbm-client-intake
+```
+
+Expected: the prompt ends in `cbm-client-intake$`. If not, stop and tell me exactly what you see. What it does: moves to the folder the later commands run in.
+
+**j3.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+
+```
+uv run python scripts/sandbox/purge_crm_records.py --env-file ~/.config/cbm-bma/bma.env --only CIntakeSubmission
+```
+
+Expected: `Purging business records from https://crm.businessmentorsassociation.org`; `DRY RUN — nothing will be deleted`; one line reading `CIntakeSubmission` and a count between 40 and 53; `N record(s) found, 0 deleted.` with the same count; `Re-run with --apply to delete.` Read 12-16-26: 53 receipts, 40 of them older than the capture. If a line begins `REFUSING`, or any record type but `CIntakeSubmission` is named, stop and paste the output. What it does: counts the intake receipts. It changes nothing.
+
+**j4.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+
+```
+uv run python scripts/sandbox/purge_crm_records.py --env-file ~/.config/cbm-bma/bma.env --only CIntakeSubmission --apply
+```
+
+Expected: `APPLY — records will be deleted`; one line reading `CIntakeSubmission`, the count of step j3, and `-> deleted` with the same count; `N record(s) found, N deleted.`; then a line saying the deleted rows are erased on the CRM's own server. If a line holds `not deleted` or `stopping`, stop and paste the output. What it does: deletes every intake receipt in the CRM, and no other record. **This step changes the CRM and cannot be undone.** The deleted rows are erased in step (l).
+
+**j5.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+
+```
+uv run python scripts/sandbox/purge_crm_records.py --env-file ~/.config/cbm-bma/bma.env --only CIntakeSubmission
+```
+
+Expected: `0 record(s) found, 0 deleted.` and no line naming `CIntakeSubmission`. If a count is shown, a receipt was made again: stop and tell me the count. What it does: proves no intake receipt is left. Type this line once more just before step l5: it must read 0 again.
 
 ### (k) Settle the nightly clean-up's stamps
 
@@ -659,7 +804,7 @@ Needs Doug's go: yes.
 
 The rule: each clean-up below is run, then run again, and the second run must change nothing. Then the baseline holds what the first night's clean-up would have made, and the morning after a reset is the same as the evening before it.
 
-**k1.** The whole stamp clean-up, the manager teams included. **No command yet: repair R3.** Expected on the first run, inferred from sections 2.2 and 3: managers stamped on partner and funder records, Joe Mentor and Partner Manager put in Partner Manager Team, Sally Sponsor and Joe Mentor put in Sponsor Manager Team. Expected on the second run: nothing changed.
+**k1.** The whole stamp clean-up, the manager teams included. **No command yet: repair R3 waits for Doug's decision (section 7, item 12).** Expected on the first run, inferred from sections 2.2 and 3: managers stamped on partner and funder records, Joe Mentor and Partner Manager put in Partner Manager Team, Sally Sponsor and Joe Mentor put in Sponsor Manager Team. Expected on the second run: nothing changed.
 
 Partly available today, and not enough: System Settings, Operations, **Assignment-stamp audit and heal** settles the mentors' stamps on engagements, contacts, client profiles and companies, dry run then apply. It does not stamp the domain team on companies and contacts and does nothing for the manager teams.
 
@@ -733,22 +878,117 @@ ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_san
 
 Expected: `reset: baseline of` with the evening's date, `127 record tables`, `reset: DRY RUN — nothing changed.`, and **no** line about tables newer than the baseline. If such a line appears, stop and paste it. What it does: the reset's dry run against the new baseline; it changes nothing.
 
-Checkpoint for (l): send back the `baseline: captured at` line of step l7 and the output of step l8. Then the check of task 5: the census script run again (repair R5) shows no record of census groups 1 and 3, no receipt, and 20 sign-ins visible to the applications' key less the two test ones; and every dry run of step (g) reads as its "nothing left" line says.
+Checkpoint for (l): send back the `baseline: captured at` line of step l7 and the output of step l8. Then the check of task 5, in two more steps.
+
+**l9.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter. Allow about ten minutes.
+
+```
+uv run python scripts/sandbox/census_read.py --env-file ~/.config/cbm-bma/bma.env --out ~/work/142-census-private/evening-after
+```
+
+Expected: the line for `CIntakeSubmission` reads a total of 0; the line for `User` reads a total of 18 (the 20 sign-ins the applications' key saw on 12-16-26, less the two test ones). Tell me both lines. If either number differs, stop and paste the two lines. What it does: reads the CRM again, after the capture, and saves a second copy outside the repository. It changes nothing.
+
+**l10.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+
+```
+grep -l -e "Lori Test" -e "Maple Street Bakery XX" -e "Membertest" -e "DB cancellation test" -e "XX Practice" -e "pwtest" ~/work/142-census-private/evening-after/*.json
+```
+
+Expected: no output at all. If a file name prints, a test record of census group 1 is still in the CRM: stop and tell me the file names. What it does: searches the second copy for the names of the test records. It changes nothing. The altered records of census group 3 cannot be found by name; the restore of step (c) is what put them back.
+
+The dry runs of step (g) are the rest of the check: steps g7 and g10 read `0 change(s).`, less the presenters while repair R7 is undecided.
 
 ### (m) The proof
 
 Needs Doug's go: yes, before each restore. Each restore here is undone by nothing and needs nothing undone: it returns the system to the baseline just captured.
 
-In outline, from the plan; the commands that exist are those of steps c3 and c4:
+The reset script's option that turns the date shift on, and its option that forces a number of weeks, are being built by task 3 and are not released. Each is marked **to be confirmed from task 3** below. The plan names the first `--shift-dates`; it gives the second no name.
 
-1. One record is changed and one public form submitted.
-2. The reset's dry run names no table newer than the baseline: the command of step l8.
-3. The reset is applied once with the date shift forced to one week, and the dates are read. **The option's name comes from task 3, which is not built.**
-4. The reset is applied again without the force.
-5. The applications' record tables are emptied: the command of repair R4.
-6. The changed record, the submission and its receipt are gone, and the dates are the capture's.
+**m1.** Where: your desktop computer (host name doug-System-Product-Name). Action: open a terminal (press Ctrl+Alt+T). Expected: a terminal window. If not, stop and tell me exactly what you see. What it does: gives you a place to type.
 
-This step is written out in full when tasks 2 and 3 are built and repair R4 is done.
+**m2.** Where: that terminal. Action: type the line below and press Enter.
+
+```
+cd ~/Dropbox/Projects/cbm-client-intake
+```
+
+Expected: the prompt ends in `cbm-client-intake$`. If not, stop and tell me exactly what you see. What it does: moves to the folder the later commands run in.
+
+**m3.** One record is changed by hand in the Association's applications, and its old and new value are written down. Which record, and the screen's steps, were not checked for this run sheet (no browser was used); the coordinator writes them out before the evening.
+
+**m4.** One public form is submitted on the Association's applications, with an invented name and an address ending `@example.com`. The form's steps are written out by the coordinator before the evening. Expected afterwards: the submission is listed in Submission Admin, and within the hour its receipt is in the CRM.
+
+**m5.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+
+```
+ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_sandbox.py reset'
+```
+
+Expected: `reset: baseline of` with the evening's date; `reset: the application's hold: no hold in force`; `reset: DRY RUN — nothing changed. Re-run with --apply.`; and **no** line about tables newer than the baseline. If such a line appears, or the line `reset: with --apply this run would do NOTHING, because of the hold line above.`, stop and paste the output. What it does: the reset's dry run; it changes nothing.
+
+**m6.** The reset, applied once with the date shift forced to one week. **Both option names are to be confirmed from task 3**; the line below is its form, not yet a command to type.
+
+```
+ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_sandbox.py reset --apply --shift-dates <the option that forces one week>'
+```
+
+Expected: lines beginning `reset:`, among them `pausing the EspoCRM daemon` and `importing the golden record tables`, no line about tables newer than the baseline, and no `ERROR`; and the lines task 3 adds for the weeks shifted. If `reset: HELD by the application. Nothing done.` or a line beginning `reset: SKIPPED` appears, nothing was restored: stop and paste the last lines shown. What it does: restores the CRM to the new baseline and moves every date forward one week. **Changes the CRM**; the next step returns it to the baseline.
+
+**m7.** The dates are read: one session and one event of the training data, each seven days later than at the capture. How they are read is to be confirmed from task 3, whose dry run prints the weeks and each column it would shift.
+
+**m8.** The reset, applied again without the force. **The option name is to be confirmed from task 3.**
+
+```
+ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_sandbox.py reset --apply --shift-dates'
+```
+
+Expected: lines beginning `reset:`, among them `pausing the EspoCRM daemon` and `importing the golden record tables`, no line about tables newer than the baseline, and no `ERROR`; and a shift of zero weeks, because the capture was made the same day. If `reset: HELD by the application. Nothing done.` or a line beginning `reset: SKIPPED` appears, stop and paste the last lines shown. What it does: restores the CRM to the new baseline with its dates as captured.
+
+**m9.** Where: your ordinary browser window. Action: open the address below; sign in to DigitalOcean with the Business Mentors Association's account if asked; click **bma-intake**; click the **Console** tab; choose the component **web**.
+
+```
+https://cloud.digitalocean.com/apps
+```
+
+Expected: a console with a prompt. If not, stop and tell me exactly what you see. What it does: opens a command line inside the Association's application.
+
+**m10.** Where: that console. Action: type the line below and press Enter.
+
+```
+cd /app
+```
+
+Expected: the prompt shows `/app`. If not, stop and tell me exactly what you see. What it does: moves to the folder the application runs from.
+
+**m11.** Where: the console of the Association's application, prompt ending in `/app$` or `/app#`. Action: type the line below and press Enter.
+
+```
+.venv/bin/python -m core.sandbox_reset
+```
+
+Expected: 33 lines, one for each table; the line for `submission` reads 1 or more, for the form of step m4; a line beginning `total` and ending `in 33 tables`; then `DRY RUN: nothing changed. Re-run with --apply to empty these tables.` If a line begins `REFUSED` or `FAILED`, stop and tell me exactly what you see. What it does: counts the rows the emptying would remove. It changes nothing.
+
+**m12.** **Not to be run until section 7, item 10 is decided.** As the code stands this command answers `REFUSED: sandbox_nightly_reset is off for this deployment. Nothing changed.` Where: the console of the Association's application, prompt ending in `/app$` or `/app#`. Action: type the line below and press Enter.
+
+```
+.venv/bin/python -m core.sandbox_reset --apply
+```
+
+Expected, once the switch is on by the way Doug decides: the same 33 table lines and `total` line, then a line beginning `CLEARED: the tables above are empty.` If a line begins `REFUSED` or `FAILED`, stop and tell me exactly what you see. What it does: empties the applications' record tables, the submission of step m4 among them. **This step changes the applications' own database and cannot be undone.**
+
+**m13.** Where: the Association's applications, `https://apps.businessmentorsassociation.org/setup`, in your ordinary browser window, signed in with a CRM administrator sign-in; the **Operations** tab; the job **Sandbox demo campaign links**. Action: click the job's apply control. Expected: a report naming the demo links, lead codes, ready-made lists and the import template, as done. If it reports a refusal, stop and tell me exactly what you see. What it does: puts back the demo campaign links, the lead codes, the ready-made lists and the import template. **This step changes the applications' own database and writes lead codes to the CRM.** Undo: none needed.
+
+**m14.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+
+```
+uv run python scripts/sandbox/purge_crm_records.py --env-file ~/.config/cbm-bma/bma.env --only CIntakeSubmission
+```
+
+Expected: `DRY RUN — nothing will be deleted` and `0 record(s) found, 0 deleted.` If a count is shown, the receipt of step m4 survived: stop and tell me the count. What it does: proves the submission's receipt is gone. It changes nothing.
+
+**m15.** By eye, in the Association's applications: the record of step m3 shows its old value; Submission Admin does not list the submission of step m4; the session and event of step m7 show the capture's dates. The screens' steps are written out by the coordinator before the evening.
+
+Checkpoint for (m): send back the last lines of steps m6 and m8, the last line of step m14, and what you saw in step m15.
 
 ## 7. Not established, and decisions
 
@@ -761,9 +1001,32 @@ This step is written out in full when tasks 2 and 3 are built and repair R4 is d
 7. **Not established: when the worker's daily clean-up runs.** It runs at the worker's start and every 24 hours after. If it runs between step (g) and step (l) it does part of step (k) by itself, which is harmless.
 8. **The Chapter News draft "CONTACT 1.0 RC!"** was not read; the applications' record type for Chapter News was not found under the name tried. Inferred: the restore removes it, because the reset's dry run names only two tables as newer than the baseline.
 9. **`SANDBOX-RESET.md`'s list of the Association's run** omits `home_needs_examples.py` and `convert_contact_details.py`. Task 7 rewrites that section.
+10. **Doug decides: how the arming switch is on for step i4, and for step m12.** The plan's task 5 empties the applications' record tables on the evening, and its task 6 sets the arming switch `SANDBOX_NIGHTLY_RESET` afterwards. The guard refuses an apply without the switch, and repair R4 did not loosen it. The options:
+    - **A. The switch is given to that one command, in the console.** The line of step i4 is typed with `SANDBOX_NIGHTLY_RESET=true` in front of it. Benefit: no deployment, nothing else is armed, the worker's nightly job stays off. Weakness: the rule in `SANDBOX-RESET.md` that arming "should cost a deliberate `doctl` apply" is met by a typed word instead; anyone with the console could do the same, though the console already reaches the database itself.
+    - **B. Task 6's change to the worker is made before the evening, and the command is typed in the worker's console instead.** Benefit: the switch is armed the way the runbook says, by a specification change. Weakness: from that night the worker empties the tables at its hour every night, before the new baseline exists, unless the hold is set; and the hold also makes the reset script of step (c) and this command do nothing. It is also a deployment that Doug must ask for by name, earlier than planned.
+    - **C. The switch is set on the web part by a specification change before the evening.** Benefit: the guard is met by the deployment's own setting. Weakness: one more deployment that Doug must ask for by name, and the web part stays able to empty the tables on command until the setting is removed.
+    - **D. The guard gains a named exception for a one-time run.** Not offered: it loosens the guard.
+    - Recommendation: A. Its cost: the arming switch is, for one command, a word typed by the operator and not a setting of the deployment.
+11. **Not established: what the two revised dry runs print on the Association** (repair R8). They compare with the CRM, and a CRM does not always hand a value back as it was sent. A field the CRM refuses or does not store would be named on every dry run of `deepen_showcase_records.py`; `Contact.title` on a contact with no company is one the root `CLAUDE.md` says is not stored. Both dry runs change nothing, so they can be run on the Association once the branch is released, before the evening, to learn the true "nothing left" lines for steps g7 and g10.
+12. **Doug decides: repair R3. How is the whole stamp clean-up, the manager teams included, run on demand for step (k)?** Today phases A and B run from Operations, phase C and the stamps of phase D run only in the worker once a day, and the team memberships of phase D are written by nothing but a person naming a manager on a screen (section 2.2, section 5). The clean-up has no dry run. The options:
+    - **A. A new Operations job runs the worker's own function, `run_stamp_reconciliation`, in the web part.** The web part holds the provisioning administrator sign-in. Benefit: one press does all four phases exactly as the night does, at any chapter, and no credential moves. Weakness: a build and a release before the evening, in `assignments/stamps.py`, `sessions/manager_access.py` and `setup/jobs.py`; and a true dry run has to be built into the clean-up first, because today it writes as it reads and records each change in the action log.
+    - **B. The worker at the Association is given the provisioning administrator sign-in.** Benefit: no new code; the nightly clean-up then makes the memberships itself, every night. Weakness: the administrator's password sits in a second part of the application, which the root `CLAUDE.md` says it does not today; it is a deployment Doug must ask for by name; and it is still not on demand: the clean-up runs when the worker starts and every 24 hours after.
+    - **C. The four memberships are made by hand in User Administration on the evening.** Joe Mentor and Partner Manager into Partner Manager Team; Sally Sponsor and Joe Mentor into Sponsor Manager Team. Benefit: no code and no release. Weakness: the memberships are typed from a list, not derived from who manages what; phase C still cannot be run on demand, so the capture waits for the worker's daily pass or risks a first night that changes records; and the worker goes on recording an error for each manager every night.
+    - Recommendation: A, with the dry run. Its cost: the largest of the three builds, and step (k) waits for its release.
+    - Whichever is chosen: once the new baseline holds the memberships, every nightly restore puts them back, so the gap matters afterwards only for a manager the clean-up, not a person on a screen, would have added.
+13. **Doug decides: repair R6. Which script, if any, puts Mark Marketing in Analytics Admin Team?** The restore removes it and `training/CLAUDE.md` relies on it. `training_logins.py` is the script that owns the training sign-ins' teams. It gives a team only when it creates a sign-in, and its header promises it never changes one that exists. The options:
+    - **A. `training_logins.py` gains the team in Mark Marketing's line, and a top-up: a team in the list that an existing sign-in lacks is added, never one removed, with the dry run naming each addition.** Benefit: the training scripts can rebuild the sign-ins' teams from nothing, which ruling AB6 asks of the baseline; steps e1 to e3 become one command. Weakness: a script that today never touches an existing sign-in would add rights to one; a team taken off a training sign-in on purpose would come back on the next apply.
+    - **B. By hand in User Administration, steps e1 to e3 as written.** Benefit: no code; it is needed once, because the new baseline then holds the membership and every restore puts it back. Weakness: a later rebuild from the scripts lacks it unless someone remembers this step.
+    - Recommendation: A. Its cost: a small build, a test and a release before the evening, and a script that from then on adds a listed team to an existing training sign-in.
+14. **Doug decides: repair R7. How are the four event presenters and three biography ticks made?** The applications' role may not create a presenter on this CRM (read 12-16-26), and `enrich_training_data.py` runs under the applications' key. The options:
+    - **A. The script makes the presenters, and sets the ticks, as the administrator.** The launcher already hands the script the administrator's sign-in; the script would use it for that one part and the applications' key for the rest. Without the administrator's sign-in it reports the refusal and goes on, as today. Benefit: the script makes everything it describes, on any training system, with no change to any role. Weakness: four presenter records are made by the administrator account and not by the applications' key; the script holds an administrator session it did not hold before.
+    - **B. The applications' role gains the right to create a presenter.** Benefit: the script works unchanged. Weakness: a live change to a role, at every chapter if it goes into the roles standard, to serve training data; the script's own comment says the standard has Event Administration add presenters as the signed-in person.
+    - **C. A person adds the four presenters and ticks the three boxes in Event Administration on the evening.** Benefit: no code; it is needed once, because the new baseline then holds them. Weakness: about seven hand steps on a long evening; a later rebuild from the scripts lacks them; the script's dry run reads `7 change(s).` for ever.
+    - Recommendation: A. Its cost: a small build, a test and a release before the evening.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
 | 0.1 | 12-16-26 17:50 | Claude (Claude Code, helper) | First version: the team memberships, the twelve dry runs of 12-16-26 with their output, eight repairs, and steps (a) to (m) as far as commands exist. |
+| 0.2 | 12-16-26 18:09 | Claude (Claude Code, helper) | Repairs R1, R2, R4, R5 and R8 built on the branch `feat/142-association-baseline-repairs`; steps (a), (d), (i) and (j) given their commands and what each prints; step (g) gains the two dry runs that now can read "nothing left", and its later steps are renumbered; step (l) gains the census check; steps (b), (c) and (m) use the released reset script's own lines for the hold (`HEALTH_URLS`, "HELD", "SKIPPED"), and step (m) is written out with the date shift's option names marked "to be confirmed from task 3". Section 5 says what is built and what waits. Section 7 gains items 10 to 14: the arming switch on the evening, the revised dry runs on the live system, and repairs R3, R6 and R7 as decisions. Section 2.2 gives the cause of the empty manager team as read from the code. Section 3.4's count of lines corrected. |
