@@ -1,12 +1,12 @@
 # Adding contact fields to a marketing list — plan (#141)
 
-Last Updated: 12-16-26 02:22 · Revision 0.3 — change log at the end.
+Last Updated: 12-16-26 02:28 · Revision 0.4 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-16-26 02:22):** which fields may be offered when a field is added to a list: A, the chapter's existing curated list of fields per record type (the setting `CAMPAIGN_LIST_FIELDS`, ruling 63), one set for conditions and for added fields; B, a second curated list of its own for added fields; C, every field of the record that the signed-in user may read in the CRM.
-- **Decided:** LF1, fields are added per list.
-- **Open:** the set of fields offered; which value where a person holds several (topic 136); whether the export carries the added fields; whether a staff-only field may be added; where the added fields sit among the fixed columns; whether the mailing service is in scope (read as out, not yet asked).
+- **Question last asked (12-16-26 02:28):** for which kinds of member can fields be added to a list: A, a Contact only; B, a lead and a Contact; C, all five (lead, Contact, client, partner, funder).
+- **Decided:** LF1, fields are added per list. LF2, the picker offers every field of the record that the signed-in user may read in the CRM.
+- **Open:** the kinds of member; fields never offered whatever the CRM allows (the lead code fields of ruling 77, staff-only fields, internal identifiers); which value where a person holds several (topic 136); whether the export carries the added fields; where the added fields sit among the fixed columns and whether there is a limit on their number; whether the mailing service is in scope (read as out, not yet asked).
 - **Next question:** the one above.
 
 ## The problem, in Doug's words
@@ -30,6 +30,7 @@ Every fact below was reported by a read-only helper on 12-16-26 from the worktre
 7. **The export** (`GET /lists/{id}/export`, `lists_router.py:643-678`) gives Type, Name, Brought in by, the fields the recipe used and the CRM id. It does not carry the members page's email, phone, city or status.
 8. **Rulings that bear on it** (`prds/prospect-marketing/rulings.md`): 59, 60, 62 (consent and the chapter address at send time), 63 (a list step's fields come from a curated list per record type, edited at `/setup`), 64 (no CRM change for lists), 71 (the lead code is the one vendor custom field), 129 and 139 (the members page's columns; every column always shown). `UI-STANDARDS.md` UI-37: no column is ever hidden. `prds/136-contact-details-plan.md` fact 8 and CD1: campaign email and the mailing push stay on the primary current value.
 10. **Verified by this session, 12-16-26 02:20, by reading the code:** facts 1 (the detail columns' declaration, `campaigns/audience.py:1069-1074`), 2 (the detail columns are read as the signed-in user, `describe_details`) and 4 (`DEFAULT_FIELDS`, `configured_fields`, and the setting's help text in `core/settings_registry.py:482`, which calls it "the fields a list step may filter on"). The curated list is per record type: lead, contact, client, partner, funder. A list may hold members of all five, so an added field belongs to one record type and is blank on a row of another type.
+11. **Verified 12-16-26 02:25, by reading the code: how the curated list is edited.** The setting "Campaign list fields" is one text box at System Settings (`/setup`), area Features (`core/settings_registry.py:482`, `core/settings_areas.py:60`). System Settings refuses anyone whose CRM user account lacks the CRM's administrator mark (`setup/router.py:50-65`). The value is typed as internal field names per record type; on Save every name is checked read-only against the CRM and refused if it is not a field or is of a type a list cannot filter on (`setup/verify.py:226-265`; the accepted types are `audience.FAMILY_OF_TYPE`, `campaigns/audience.py:171-177`). Not read: which people hold the administrator mark at each chapter.
 9. **Switches:** `CAMPAIGN_LISTS`, `CAMPAIGN_LIST_SCREENS` (the newer screens), `CAMPAIGN_LIST_SYNC` (the mailing service copy), `FILTER_SEVERAL`.
 
 ## Options
@@ -41,6 +42,7 @@ Not yet written: the request's meaning is open.
 Prefix: LF.
 
 - **LF1 (12-16-26 02:20). Fields are added per list.** Asked who adds a field and to what (A, per list, by the person who builds or edits the list, from a set the chapter allows; B, for every list, by an administrator at System Settings; C, a fixed set added by the build), Doug: "a". The question was put with this session's reading of his second statement (the user is the staff member reading a list; the fields are columns on the list's members page; "be able to add" means without a new release), and he was asked to correct the reading in place of answering; he answered, so the reading stands unless he says otherwise.
+- **LF2 (12-16-26 02:27). The picker offers every field the signed-in user may read.** Asked which fields a person is offered when adding a field to a list (A, the existing curated list, the setting "Campaign list fields"; B, a second curated list for added fields only; C, every field of the record that the signed-in user may read in the CRM), and after asking how the curated list is edited and by whom, Doug: "c". He chose it against this session's recommendation of A, after being told A means a CRM administrator typing an internal field name into a text box at System Settings, and that C's cost is a long picker and no chapter control beyond the CRM's own field rules.
 
 ## Change log
 
@@ -49,3 +51,4 @@ Prefix: LF.
 | 0.1 | 12-16-26 02:12 | Claude (Claude Code) | First version: the problem in Doug's words, the helper's facts (not yet re-read), and where we stopped. |
 | 0.2 | 12-16-26 02:15 | Claude (Claude Code) | Doug's second statement recorded; the question on who adds a field and at what scope. |
 | 0.3 | 12-16-26 02:22 | Claude (Claude Code) | Ruling LF1 (per list). Facts 1, 2 and 4 verified by reading the code. The question on which fields may be offered. |
+| 0.4 | 12-16-26 02:28 | Claude (Claude Code) | Ruling LF2 (every field the signed-in user may read). Fact 11, how the curated list is edited. The question on the kinds of member. |
