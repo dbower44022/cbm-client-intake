@@ -57,7 +57,8 @@ AREAS: tuple[Area, ...] = (
            lead="campaigns_enabled"),
         _h("Campaign lists",
            "campaign_lists campaign_list_sync campaign_lists_only campaign_list_screens "
-           "campaign_list_count_seconds campaign_list_fields campaign_list_query",
+           "campaign_list_count_seconds campaign_list_fields campaign_list_withheld_fields "
+           "campaign_list_query",
            lead="campaign_lists"),
         _h("Leads and fit scores",
            "enrichment_free_pass enrichment_web_checks enrichment_sweep_seconds enrichment_batch "
