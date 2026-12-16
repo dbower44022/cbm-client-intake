@@ -13,8 +13,9 @@ A session is a meeting a manager records in Client Management, Partner Managemen
 - **Decided:** SI3, the outside invitee belongs to that one session and gains no access, a chapter member included.
 - **Decided:** SI4, the new contact form is the composer's short form.
 - **Decided:** SI5, Google's own invitation with a message box, a pop-up before every send, the choice to notify on each change, an Invitation section on the session, and automatic retry.
-- **Next question (asked 12-15-26 22:32):** where the standard message comes from: one text per chapter in System Settings, fixed text in the application, or an email template. Two helpers are checking facts (who owns the event when another member edits, the Save without invite choice, fields, attendee access, retry; and Google's documented behaviour). Then: what the member sees on a match; what is left out (a repeating series, a separate email); the tasks.
-- **Queued question:** fact 40. A chapter member invited to one session can open that meeting's Google Meet transcript in Google. What should the application do: not transcribe such a meeting, warn in the pop-up, or accept it?
+- **Decided:** SI6, the standard message is a chapter-wide text in System Settings.
+- **Next question (asked 12-15-26 23:57):** fact 40. A chapter member invited to one session can open that meeting's Google Meet transcript in Google. Should the application not transcribe such a meeting automatically, warn and let the member decide, or accept it?
+- **Queued:** the wording of the built-in standard message; what the member sees when the address matches a Contact (proposed: as the composer shows it); what is left out (a repeating series, a separate email); live tests owed (facts 38 and 39); the tasks.
 
 ## The problem, in Doug's words
 
@@ -115,6 +116,8 @@ All read at `origin/main` v0.484.2 (commit d13e5114) on 12-15-26. "Verified" mea
   5. **A refusal Google means as "wait and repeat" is retried automatically** for a few seconds before the member is told anything (issue 1).
   - *Left out by this ruling:* a separate email to the invitees written in the application's composer. It can be added later without changing the above.
   - *Costs Doug accepted:* a larger build; one more pop-up on each change; a short wait when a session opens while Google is read, failing quietly; new fields on the session in each chapter's system of record (inferred, to be confirmed); the subject line and layout stay Google's; the invitation is not filed in the record's Communications.
+
+- **SI6 (12-15-26 23:57). The standard message is one text per chapter, edited in System Settings.** The options were: one text per chapter in System Settings, with placeholders the application fills; a fixed text built into the application; an email template. Doug: "a". An empty setting falls back to a built-in text, whose wording Doug is still to give.
 
 ## Change log
 
