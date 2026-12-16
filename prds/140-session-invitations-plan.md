@@ -14,8 +14,9 @@ A session is a meeting a manager records in Client Management, Partner Managemen
 - **Decided:** SI4, the new contact form is the composer's short form.
 - **Decided:** SI5, Google's own invitation with a message box, a pop-up before every send, the choice to notify on each change, an Invitation section on the session, and automatic retry.
 - **Decided:** SI6, the standard message is a chapter-wide text in System Settings.
-- **Next question (asked 12-15-26 23:57):** fact 40. A chapter member invited to one session can open that meeting's Google Meet transcript in Google. Should the application not transcribe such a meeting automatically, warn and let the member decide, or accept it?
-- **Queued:** the wording of the built-in standard message; what the member sees when the address matches a Contact (proposed: as the composer shows it); what is left out (a repeating series, a separate email); live tests owed (facts 38 and 39); the tasks.
+- **Decided:** SI7, an outside chapter member: warn, and the inviting member chooses whether the meeting is transcribed.
+- **Next question (asked 12-16-26 00:00):** the wording of the built-in standard message: the draft proposed, Doug's own wording, or today's two lines.
+- **Queued:** what the member sees when the address matches a Contact (proposed: as the composer shows it); what is left out (a repeating series, a separate email); whether Doug has further issues; live tests owed (facts 38 and 39); the tasks.
 
 ## The problem, in Doug's words
 
@@ -118,6 +119,8 @@ All read at `origin/main` v0.484.2 (commit d13e5114) on 12-15-26. "Verified" mea
   - *Costs Doug accepted:* a larger build; one more pop-up on each change; a short wait when a session opens while Google is read, failing quietly; new fields on the session in each chapter's system of record (inferred, to be confirmed); the subject line and layout stay Google's; the invitation is not filed in the record's Communications.
 
 - **SI6 (12-15-26 23:57). The standard message is one text per chapter, edited in System Settings.** The options were: one text per chapter in System Settings, with placeholders the application fills; a fixed text built into the application; an email template. Doug: "a". An empty setting falls back to a built-in text, whose wording Doug is still to give.
+
+- **SI7 (12-16-26 00:00). When a chapter member is invited to one session as an outsider, the member inviting is warned and decides about the transcript.** The options were: no automatic transcript for that meeting; warn, and let the member decide; accept it and say nothing. Doug: "b". So the "Send invitation" pop-up says that the named chapter member will be able to open the meeting's transcript in Google, and offers **Invite and transcribe** or **Invite without a transcript**. Cost Doug accepted: SI3 then rests, for the transcript, on the member's choice. To verify before building: that automatic transcription can be switched off on a Google Meet already created, for a member added after the first invitation.
 
 ## Change log
 
