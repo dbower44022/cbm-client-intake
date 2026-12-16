@@ -741,8 +741,8 @@ def test_cd12_the_server_refuses_dates_that_cannot_be_in_words(world, slug):
          "The end date cannot be before the start date."),
         (world.http.post(base, json={"kind": "Email", "value": "a@b.example", "startDate": "2026-12-16"}),
          "The start date cannot be after today."),
-        (world.http.post(f"{base}/{office}/end", json={"endDate": "2026-12-16"}),
-         "The end date cannot be after today."),
+        # CD13: End with a date after today is no longer refused (a planned end);
+        # tests/test_contact_details_planned_end.py holds what it does instead.
         (world.http.post(f"{base}/{office}/replace", json={"value": "216-555-0155", "startDate": "2027-01-01"}),
          "The start date cannot be after today."),
         (world.http.post(base, json={"kind": "Email", "value": "a@b.example", "startDate": "next week"}),

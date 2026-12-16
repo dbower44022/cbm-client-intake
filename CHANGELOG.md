@@ -5,6 +5,41 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.492.0] — 2026-12-16
+
+**feat: End accepts a planned end date** (`#136`, ruling CD13, revision 1.2
+of `prds/136-contact-details-plan.md`). Behind `CONTACT_DETAILS`. No
+setting is added and no migration runs. Reviewed by Doug on a local copy
+(12-16-26: "merge it").
+
+**A member who knows the day an email address, phone number, postal address
+or company will stop being used chooses that day in End.** The entry stays
+in use until that day and is listed among the current entries with "Ends"
+and the date. The same holds for End on this record: the person stays an
+active contact until that day. End again on such an entry changes the day,
+or removes it when the box is emptied.
+
+**On the day, the nightly check takes the value out of the contact's own
+fields** and, where it was the primary, makes the entry the person has had
+the longest the primary. It is the one case in which the check writes a
+Contact. A record's primary contact is not changed by a planned end.
+
+**A start date, and either date of a Replace, is still never after today.**
+
+**A day begins at 00:00 UTC,** which is 7:00 PM Eastern the evening before
+(8:00 PM in summer), as for every date the engine keeps.
+
+**For every entry that exists today nothing changes:** none has an end date
+after today.
+
+**Checked:** the full test run on the merged tree; the pop-ups and the day's
+arrival on a local copy at 1,800 and 600 pixels wide.
+
+**Owed:** Doug's review on the Association; no "Ends" mark on a primary
+value in a View screen nor on a company's list of people; the phone copied
+to a sign-in is not refreshed when the check takes a phone out; the guides.
+
+
 ## [0.491.0] — 2026-12-16
 
 **feat: a calendar invitation is tried again when Google says it is busy**

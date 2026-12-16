@@ -31,6 +31,7 @@
  *   CBMContactDetails.recordContact({
  *     action: "end" | "start", who: "Rosa Rivera", record: "Lakewood Chamber",
  *     today: "2026-12-15", startDate: "", lastEnded: "",
+ *     plannedEnd: "",                             // "end" only: the planned end date already set (CD13)
  *     primary: { is: true, others: [{id, name}] },   // "end" only; others: who may take over
  *     run: function (body) {},                    // -> Promise; body is {endDate|startDate, newPrimaryId}
  *     signIn: function () {},
@@ -41,7 +42,11 @@
  * applies, and its start date. Ended entries are listed apart, under the
  * current ones, with both dates. The member sets the dates (ruling CD12):
  * each action's pop-up shows its date, set to today, and Correct can change
- * an entry's dates. Each list has an Add button; each row has
+ * an entry's dates. End accepts a date after today, a planned end (ruling
+ * CD13): the entry stays among the current ones, reading "Ends" with that
+ * date, until the day comes. End on such an entry changes the date, or
+ * removes it when the date is emptied. Every other date after today is
+ * refused. Each list has an Add button; each row has
  * Other Actions ▾ with Correct, Replace, End, Make primary and Remove. Every
  * action opens a pop-up that says what it will do. No button is ever greyed
  * out or left out for want of a permission: a press that cannot act says why
@@ -274,11 +279,21 @@
     wrap.appendChild(lab); wrap.appendChild(input);
     if (opts.help) wrap.appendChild(el("p", "cbm-cd__fhelp", opts.help));
     wrap.appendChild(err);
+    var help = wrap.querySelector(".cbm-cd__fhelp");
     return {
       wrap: wrap, input: input,
       fail: function (text) {
         err.textContent = text || ""; err.hidden = !text;
         if (text) input.setAttribute("aria-describedby", err.id); else input.removeAttribute("aria-describedby");
+      },
+      // Other words for the label and the help line, and whether it is required.
+      relabel: function (text, required, helpText) {
+        lab.textContent = text;
+        if (required) lab.appendChild(el("span", "cbm-cd__req", " Required"));
+        if (helpText) {
+          if (!help) { help = el("p", "cbm-cd__fhelp"); wrap.insertBefore(help, err); }
+          help.textContent = helpText;
+        }
       },
     };
   }
@@ -500,8 +515,10 @@
   // date-only control (UI-11): a date input, which /shared/datefield.js
   // turns into the one date box wherever the page loads it.
   var END_BEFORE_START = "The end date cannot be before the start date.";
-  // Drafted with CD12 and not yet ruled: a date after today is refused. This
-  // function is the whole of that rule on the page; return "" to remove it.
+  // Drafted with CD12 and CD13 and not yet ruled: a start date, and either
+  // date of a Replace, is refused when it is after today. This function is
+  // the whole of that rule on the page; return "" to remove it. The end
+  // date of an End is never asked here: it may be after today (ruling CD13).
   function afterToday(iso, today, which) {
     return iso && today && iso > today ? "The " + which + " date cannot be after today." : "";
   }
@@ -513,9 +530,15 @@
     i.type = "date"; i.value = value || "";
     return i;
   }
+  // Whether a date is after today: a planned end (CD13).
+  function isAhead(iso, today) { return !!(iso && today && iso > today); }
+  var END_HELP = "Today or an earlier day ends it now. A later day plans the end: it stays in use until that day.";
+  var PLANNED_HELP = "Change the day, or empty the box to remove the planned end date.";
   function datesPart(action, row, data) {
     var today = data.today || "", fields = [], start = null, end = null;
     var correcting = action === "correct";
+    // End on an entry whose end date is already set ahead (CD13).
+    var planned = action === "end" && row && row.current && row.endDate ? row.endDate : "";
     if (action === "add" || action === "replace" || correcting) {
       start = field("Started", dateInput(correcting ? row.startDate : today), {
         required: !correcting,
@@ -528,6 +551,8 @@
         required: true,
         help: action === "replace" ? "The day the old one stopped being used." : "",
       });
+      if (action === "end") end.relabel("End date", !planned, planned ? PLANNED_HELP : END_HELP);
+      if (planned) end.input.value = planned;
     }
     // Replace reads in the order things happened: the old one ended, the new one started.
     if (action === "replace") fields = [end, start]; else fields = [start, end].filter(Boolean);
@@ -544,9 +569,9 @@
         // On Replace the end date belongs to the old entry, so it is checked
         // against the old entry's own start date.
         var from = action === "replace" || action === "end" ? (row.startDate || "") : s;
-        if (!e) eText = "Enter the date it ended.";
+        if (!e) eText = planned ? "" : action === "end" ? "Enter the end date." : "Enter the date it ended.";
         else if (from && e < from) eText = END_BEFORE_START;
-        else eText = afterToday(e, today, "end");
+        else eText = action === "end" ? "" : afterToday(e, today, "end");
         end.fail(eText);
         if (eText) bad.push(end.input);
       }
@@ -557,6 +582,12 @@
     return {
       nodes: fields.map(function (f) { return f.wrap; }),
       check: problems,
+      end: end, planned: planned,
+      // "ahead": the end date is after today; "removed": a planned end emptied; else "".
+      plan: function () {
+        var e = end ? end.input.value : "";
+        return action !== "end" ? "" : isAhead(e, today) ? "ahead" : (planned && !e) ? "removed" : "";
+      },
       read: function (body) {
         if (start) body.startDate = start.input.value;
         if (end) body.endDate = end.input.value;
@@ -684,6 +715,8 @@
         var dates = el("div", "cbm-cd__dates");
         dates.appendChild(fact("Started", row.startDate ? fmtDate(row.startDate) : "Not known", !row.startDate));
         if (!row.current) dates.appendChild(fact("Ended", fmtDate(row.endDate)));
+        // A planned end (CD13): still current, until this day.
+        else if (row.endDate) dates.appendChild(fact("Ends", fmtDate(row.endDate)));
         li.appendChild(dates);
         var items = row.current
           ? [["Correct", "correct"], ["Replace", "replace"], ["End", "end"], ["Make primary", "primary"], ["Remove", "remove"]]
@@ -762,6 +795,13 @@
           text = "This ends " + words(row) + ", with nothing taking its place. Its end date is today, " + today +
             ", unless you change it. " +
             "It stays in the history and still identifies " + who + ". Nothing is sent to it.";
+          // A planned end already set (CD13): the pop-up changes or removes it.
+          if (row.endDate) {
+            title = "Change the planned end"; label = "Save end date";
+            text = words(row) + " is set to end on " + fmtDate(row.endDate) + ". It stays in use until that day. " +
+              "Change the day below, or empty the box to remove the planned end date. " +
+              "Once ended it stays in the history and still identifies " + who + ". Nothing is sent to it.";
+          }
           if (row.primary && others.length) {
             choice = el("fieldset", "cbm-cd__choice");
             choice.appendChild(el("legend", "cbm-cd__flabel", "Which " + noun + " becomes the primary?"));
@@ -771,7 +811,7 @@
               l.appendChild(r); l.appendChild(doc.createTextNode(" " + words(o) + (o.label ? " (" + o.label + ")" : "")));
               choice.appendChild(l);
             });
-          } else if (row.primary) {
+          } else if (row.primary && !row.endDate) {
             text += " " + who + " will have no current " + noun + ".";
           }
           if (found) records = recordsPart(found, who, words(row));
@@ -794,6 +834,24 @@
           dates.nodes.forEach(function (n) { grid.appendChild(n); });
         }
         if (choice) body.appendChild(choice);
+        // A planned end keeps the primary until the day (CD13): the question
+        // is asked only when the entry ends now.
+        var later = null;
+        if (action === "end" && row.primary && dates && dates.end) {
+          later = el("p", "cbm-cd__say cbm-cd__later");
+          body.appendChild(later);
+          var planSync = function () {
+            var plan = dates.plan();
+            if (choice) choice.hidden = plan !== "";
+            later.hidden = plan === "";
+            later.textContent = plan === "ahead"
+              ? "Until that day it stays the primary " + noun + "." + (others.length
+                ? " On that day the " + noun + " " + who + " has had the longest becomes the primary." : "")
+              : plan === "removed" ? "It stays the primary " + noun + "." : "";
+          };
+          dates.end.input.addEventListener("change", planSync);
+          planSync();
+        }
         if (records) body.appendChild(records.el);
 
         var handle = popup({
@@ -825,7 +883,7 @@
             else if (action === "remove") { method = "DELETE"; path = "/" + encodeURIComponent(row.id); body = null; }
             else {
               path = "/" + encodeURIComponent(row.id) + "/" + action;
-              if (action === "end" && choice) {
+              if (action === "end" && choice && !choice.hidden) {
                 var picked = choice.querySelector("input:checked");
                 body.newPrimaryId = picked ? picked.value : "";
               }
@@ -903,8 +961,11 @@
   // "End on this record" and "Make active again": one pop-up that says what
   // will happen and shows the date, set to today, which the member may
   // change (CD12). An end date before the start date, a start date before
-  // the day the person last ended on the record, and a date after today are
-  // refused in words under the field, as the server refuses them.
+  // the day the person last ended on the record, and a start date after
+  // today are refused in words under the field, as the server refuses them.
+  // An end date after today is a planned end (CD13): the person stays an
+  // active contact until that day. Where one is already set (o.plannedEnd),
+  // the pop-up changes it, or removes it when the date is emptied.
   var START_BEFORE_LAST_END = "The start date cannot be before the day this person last ended on this record.";
   function recordContact(o) {
     o = o || {};
@@ -914,8 +975,12 @@
       var today = o.today || "", busy = false, changed = false, result = null;
       var primary = o.primary || {};
       var others = primary.others || [];
+      var planned = ending && o.plannedEnd ? o.plannedEnd : "";
       var body = el("div", "cbm-cd__act");
-      var text = ending
+      var text = planned
+        ? who + " is set to stop being a contact of " + record + " on " + fmtDate(planned) + ", and is an active " +
+          "contact until that day. Change the day below, or empty the box to remove the planned end date."
+        : ending
         ? "This makes " + who + " a former contact of " + record + ". The end date is today, " + fmtDate(today) +
           ", unless you change it. " + who + " stays in the history of " + record + " with both dates, and past " +
           "conversations stay where they are. A former contact is not offered when you write an email, " +
@@ -932,29 +997,52 @@
           l.appendChild(r); l.appendChild(doc.createTextNode(" " + (p.name || "A contact")));
           choice.appendChild(l);
         });
-      } else if (ending && primary.is) {
+      } else if (ending && primary.is && !planned) {
         text += " " + who + " is still shown as the primary contact of " + record + ".";
       }
       body.appendChild(el("p", "cbm-cd__say", text));
       var date = field(ending ? "Ended" : "Started", dateInput(today), { required: true });
+      if (ending) {
+        date.relabel("End date", !planned, planned ? PLANNED_HELP
+          : "Today or an earlier day ends it now. A later day plans the end: " + who +
+            " stays an active contact until that day.");
+      }
+      if (planned) date.input.value = planned;
       var grid = el("div", "cbm-cd__form");
       grid.appendChild(date.wrap);
       body.appendChild(grid);
       if (choice) body.appendChild(choice);
+      // A planned end leaves the primary contact as it is (CD13).
+      var later = null;
+      if (ending && primary.is) { later = el("p", "cbm-cd__say cbm-cd__later"); body.appendChild(later); }
+      function plan() {
+        var v = date.input.value;
+        return !ending ? "" : isAhead(v, today) ? "ahead" : (planned && !v) ? "removed" : "";
+      }
+      function planSync() {
+        if (choice) choice.hidden = plan() !== "";
+        if (later) {
+          later.hidden = plan() === "";
+          later.textContent = plan() === "" ? "" : who + " stays the primary contact of " + record +
+            (plan() === "ahead" ? ". Choose another primary contact on the Contacts tab when you are ready." : ".");
+        }
+      }
       function problem() {
         var v = date.input.value, bad = "";
-        if (!v) bad = ending ? "Enter the date it ended." : "Enter the date it started.";
+        if (!v) bad = planned ? "" : ending ? "Enter the end date." : "Enter the date it started.";
         else if (ending && o.startDate && v < o.startDate) bad = END_BEFORE_START;
         else if (!ending && o.lastEnded && v < o.lastEnded) bad = START_BEFORE_LAST_END;
-        else bad = afterToday(v, today, ending ? "end" : "start");
+        else if (!ending) bad = afterToday(v, today, "start");
         date.fail(bad);
         return bad;
       }
-      date.input.addEventListener("change", problem);
+      date.input.addEventListener("change", function () { problem(); planSync(); });
+      planSync();
       var label = ending ? "End on this record" : "Make active again";
+      var press = planned ? "Save end date" : label;
       var handle = popup({
-        title: label, body: body, close: "Cancel",
-        actions: [{ label: label, main: true, run: run }],
+        title: planned ? "Change the planned end" : label, body: body, close: "Cancel",
+        actions: [{ label: press, main: true, run: run }],
         onClose: function () { resolve({ changed: changed, result: result }); },
       });
       function run(h) {
@@ -965,7 +1053,7 @@
         if (problem()) { h.say("1 field needs attention."); seen(date.input).focus(); return; }
         var sent = {};
         sent[ending ? "endDate" : "startDate"] = date.input.value;
-        if (choice) {
+        if (choice && !choice.hidden) {
           var picked = choice.querySelector("input:checked");
           sent.newPrimaryId = picked ? picked.value : "";
         }

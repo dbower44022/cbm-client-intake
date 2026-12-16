@@ -234,7 +234,7 @@ def test_the_engine_ends_and_starts_on_the_date_given_and_today_when_none():
 
 @pytest.mark.parametrize("date, words, field", [
     ("2026-08-01", cd.END_BEFORE_START, "endDate"),          # luis started 2026-08-20
-    ("2027-01-01", cd.END_AFTER_TODAY, "endDate"),
+    # CD13: an end date after today is no longer refused here (a planned end).
     ("12/09/2026", cd.DATE_INCOMPLETE, "endDate"),
 ])
 def test_the_engine_refuses_an_end_date_that_cannot_be_and_writes_nothing(date, words, field):
@@ -407,7 +407,7 @@ def test_cd12_the_server_refuses_dates_that_cannot_be_in_the_engines_words(world
     cfg, record_id, base = _base(slug)
     for path, body, words in (
         ("luis/end", {"endDate": "2026-08-01"}, "The end date cannot be before the start date."),
-        ("luis/end", {"endDate": "2027-01-01"}, "The end date cannot be after today."),
+        # CD13: an end date after today is no longer refused on End on this record.
         ("dana/start", {"startDate": "2025-01-01"},
          "The start date cannot be before the day this person last ended on this record."),
         ("dana/start", {"startDate": "2027-01-01"}, "The start date cannot be after today."),
@@ -419,7 +419,7 @@ def test_cd12_the_server_refuses_dates_that_cannot_be_in_the_engines_words(world
     code = _code(PIECE)
     assert 'var START_BEFORE_LAST_END = "The start date cannot be before the day this person last ended on this record.";' in code
     assert cd.START_BEFORE_LAST_END in code and "else if (ending && o.startDate && v < o.startDate) bad = END_BEFORE_START;" in code
-    assert 'else bad = afterToday(v, today, ending ? "end" : "start");' in code
+    assert 'else if (!ending) bad = afterToday(v, today, "start");' in code      # CD13: only a start date
 
 
 # --- a former contact can be made active again -----------------------------------------------

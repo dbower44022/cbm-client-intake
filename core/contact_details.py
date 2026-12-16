@@ -35,6 +35,12 @@ and every action writes both. The engine offers:
 - **A record's contacts** (:func:`record_contacts`), active, or active and
   former (CD10, CD11).
 
+**What "current" means** (ruling CD13): an entry is current when it has no
+end date or its end date is after today (:func:`is_current`; "today" is
+:func:`today_iso`, UTC). End accepts an end date after today, a planned end:
+the entry stays current until that day. Every reader takes an entry's
+``current`` from :func:`_entry`; none tests an end date for emptiness.
+
 **Access.** Contact Detail is read and written under the organisation-wide
 key (``system``), after the member's own read or write of the Contact
 (``client``) has passed. Only the organisation-wide key's role is granted the
@@ -357,6 +363,54 @@ def today_iso() -> str:
     return datetime.now(timezone.utc).date().isoformat()
 
 
+# --- what "current" means (ruling CD13) --------------------------------------------------
+# An entry is current when it has no end date or its end date is after today.
+# "Today" is :func:`today_iso` and nothing else. This is the one definition:
+# every reader in the application takes an entry's ``current`` from
+# :func:`_entry`, which asks here, and the engine's own code asks here too.
+
+#: The line the engine keeps in the note of an entry whose end date was set
+#: ahead (a planned end). While the entry is still current it means nothing.
+#: Once the date has come it tells the nightly check that the value was left
+#: in the built-in fields on purpose and is now to be taken out of them, and
+#: is not a value somebody put back in the CRM (which the check adopts as
+#: new, CD8). The check removes the line when it has done so. Never shown on
+#: a page (:func:`plain_note`).
+PLANNED_NOTE = "Planned end"
+
+
+def is_current(entry: Optional[dict[str, Any]], today: Optional[str] = None) -> bool:
+    """Whether an entry is current: no end date, or an end date after today
+    (CD13). ``today`` is the engine's own date unless a caller that works on
+    one fixed day (the nightly check) names it."""
+    end = str((entry or {}).get("endDate") or "").strip()[:10]
+    return not end or end > (today or today_iso())
+
+
+def has_planned_mark(entry: Optional[dict[str, Any]]) -> bool:
+    return PLANNED_NOTE in str((entry or {}).get("note") or "").splitlines()
+
+
+def plain_note(note: Any) -> str:
+    """A note as a person reads it: without the engine's own line."""
+    return "\n".join(line for line in str(note or "").splitlines() if line != PLANNED_NOTE).strip()
+
+
+def marked_note(entry: dict[str, Any], today: Optional[str] = None) -> str:
+    """The note to store: with :data:`PLANNED_NOTE` while the entry has an
+    end date that is still ahead, without it otherwise."""
+    note = plain_note(entry.get("note"))
+    if entry.get("endDate") and is_current(entry, today):
+        return (note + "\n" + PLANNED_NOTE).strip()
+    return note
+
+
+def awaiting_check(entry: Optional[dict[str, Any]], today: Optional[str] = None) -> bool:
+    """A planned end that has come, whose value the nightly check has not
+    yet taken out of the built-in fields."""
+    return bool(entry) and has_planned_mark(entry) and not is_current(entry, today)
+
+
 # --- comparing as a reader would -------------------------------------------------------
 # A CRM text value does not read back byte-for-byte (root CLAUDE.md): an empty
 # string reads back as null, whitespace and line endings are normalised. Every
@@ -449,7 +503,9 @@ def _entry(row: dict[str, Any]) -> dict[str, Any]:
         "endDate": end,
         "note": str(row.get("note") or "").strip(),
         "createdAt": str(row.get("createdAt") or ""),
-        "current": not end,
+        "current": is_current({"endDate": end}),
+        # The end date of an entry that is still current: a planned end (CD13).
+        "plannedEnd": end if end and is_current({"endDate": end}) else "",
     }
 
 
@@ -478,9 +534,10 @@ def _state(entry: Optional[dict[str, Any]]) -> Optional[str]:
     if not entry:
         return None
     text = describe(entry) or ""
-    if entry.get("endDate"):
+    if entry.get("endDate") and not is_current(entry):
         return f"{text}, ended {entry['endDate']}"
-    return f"{text}, primary" if entry.get("primary") else text
+    text = f"{text}, primary" if entry.get("primary") else text
+    return f"{text}, ends {entry['endDate']}" if entry.get("endDate") else text
 
 
 def entry_name(kind: str, entry: dict[str, Any], contact_name: str = "") -> str:
@@ -496,7 +553,7 @@ def entry_payload(contact_id: str, kind: str, entry: dict[str, Any], contact_nam
         "name": entry_name(kind, entry, contact_name),
         "kind": kind,
         "contactId": contact_id,
-        "isPrimary": bool(entry.get("primary")) and not entry.get("endDate"),
+        "isPrimary": bool(entry.get("primary")) and is_current(entry),
         "label": str(entry.get("label") or "")[:LABEL_MAX] or None,
         "startDate": entry.get("startDate") or None,
         "endDate": entry.get("endDate") or None,
@@ -560,10 +617,28 @@ async def company_entries(system: Any, company_id: str) -> list[dict[str, Any]]:
     ])
 
 
+def successor(entries: list[dict[str, Any]], kind: str,
+              today: Optional[str] = None) -> Optional[dict[str, Any]]:
+    """The entry that becomes the primary when the planned end of the
+    primary entry of ``kind`` arrives: the longest-held remaining current
+    entry (the earliest start date; a start date that is not known counts as
+    the earliest; then the oldest record). None when none remains.
+
+    Drafted with ruling CD13 and not ruled. This function is the whole of
+    that rule: the nightly check and :func:`primary_entry` both ask here."""
+    current = [e for e in entries if e["kind"] == kind and is_current(e, today)]
+    return min(current, key=lambda e: (e.get("startDate") or "", e.get("createdAt") or ""), default=None)
+
+
 def primary_entry(entries: list[dict[str, Any]], kind: str) -> Optional[dict[str, Any]]:
     """The primary current entry of ``kind`` among a contact's entries, or
-    None (#136, task 8)."""
-    return next((e for e in entries if e["kind"] == kind and e["current"] and e["primary"]), None)
+    None (#136, task 8). Where the primary entry's planned end has come and
+    the nightly check has not yet run, the entry the check will make the
+    primary (:func:`successor`), so nothing reads as blank for a day."""
+    found = next((e for e in entries if e["kind"] == kind and e["current"] and e["primary"]), None)
+    if found is None and any(e["kind"] == kind and e["primary"] and awaiting_check(e) for e in entries):
+        return successor(entries, kind)
+    return found
 
 
 async def read_builtin(client: Any, contact_id: str) -> dict[str, Any]:
@@ -883,10 +958,14 @@ def standing(entries: list[dict[str, Any]]) -> dict[str, Any]:
     current = [e for e in entries if e["current"]]
     if current or not entries:
         first = min(current, key=lambda e: e["startDate"] or "") if current else None
+        # A planned end (CD13): still active, and the day they stop being so.
+        planned = ("" if not current or any(not e["endDate"] for e in current)
+                   else max(e["endDate"] for e in current))
         return {"active": True, "startDate": first["startDate"] if first else "", "endDate": "",
-                "entryId": first["id"] if first else ""}
+                "entryId": first["id"] if first else "", "plannedEnd": planned}
     last = max(entries, key=lambda e: e["endDate"])
-    return {"active": False, "startDate": last["startDate"], "endDate": last["endDate"], "entryId": last["id"]}
+    return {"active": False, "startDate": last["startDate"], "endDate": last["endDate"],
+            "entryId": last["id"], "plannedEnd": ""}
 
 
 async def record_contacts(client: Any, system: Any, entity: str, record_id: str, *,
@@ -915,7 +994,7 @@ async def record_contacts(client: Any, system: Any, entity: str, record_id: str,
 async def end_on_record(system: Any, entity: str, record_id: str, contact_id: str, *,
                         contact_name: str = "", record_name: str = "", today: Optional[str] = None,
                         settings: Any = None, end_date: Optional[str] = None,
-                        member_dates: bool = False) -> dict[str, Any]:
+                        member_dates: bool = False, cancel_planned: bool = False) -> dict[str, Any]:
     """*End on this record*: the contact becomes a former contact. Nobody is
     unlinked. A contact with no entry yet gets one, already ended, so the
     record remembers them. Returns the History values.
@@ -923,29 +1002,54 @@ async def end_on_record(system: Any, entity: str, record_id: str, contact_id: st
     ``end_date`` is the day it ended, today when not given (``today`` is the
     older name of the same argument). ``member_dates`` says a member gave it
     (CD12): it is then checked against the start date of the contact's
-    current entry on the record, and recorded."""
+    current entry on the record, and recorded.
+
+    **A planned end** (CD13): an end date after today is accepted. The
+    person stays an active contact until that day and is a former contact
+    from that day on; nothing else has to happen on the day, because the
+    link is never removed and only the entry says who is former. Ending
+    again a contact whose end is still ahead changes the day;
+    ``cancel_planned`` removes it, and the person stays an active contact."""
     await _require(system, settings)
     if member_dates and end_date:
-        _, end_date = _check_dates(None, end_date)   # before anything is read
+        _, end_date = _check_end_date(None, end_date)   # before anything is read
     today = end_date or today or today_iso()
     entries = [e for e in await list_entries(system, _record_where(entity, record_id))
                if e["contactId"] == contact_id]
     current = [e for e in entries if e["current"]]
     if entries and not current:
         raise ContactDetailError("This person is already a former contact of this record.")
+    was = max((e["plannedEnd"] for e in current), default="")
+    if cancel_planned and was:      # with no planned end there is none to remove: an End as before
+        for entry in current:
+            if entry["plannedEnd"]:
+                await system.update(ENTITY, entry["id"], {"endDate": None,
+                                                          "note": plain_note(entry["note"]) or None})
+        fields = {RECORD_FIELD: {"from": f"Active until {was}", "to": "Active"},
+                  END_FIELD: {"from": was, "to": None}}
+        return {"fields": fields, "endDate": "", "planned": "removed"}
     if member_dates and end_date:
         for entry in current:
-            _check_dates(entry["startDate"], end_date)
+            _check_end_date(entry["startDate"], end_date)
+    planned = is_current({"endDate": today})
     for entry in current:
-        await system.update(ENTITY, entry["id"], {"endDate": today, "isPrimary": False})
+        ended = {**entry, "endDate": today}
+        payload: dict[str, Any] = {"endDate": today}
+        if not planned:
+            payload["isPrimary"] = False
+        if marked_note(ended) != entry["note"]:
+            payload["note"] = marked_note(ended) or None
+        await system.update(ENTITY, entry["id"], payload)
     if not entries:
-        await system.create(ENTITY, entry_payload(contact_id, KIND_RECORD, {
-            "recordType": entity, "recordId": record_id, "recordName": record_name, "endDate": today,
-        }, contact_name))
-    fields: dict[str, Any] = {RECORD_FIELD: {"from": "Active", "to": f"Former, ended {today}"}}
+        fresh = {"recordType": entity, "recordId": record_id, "recordName": record_name, "endDate": today}
+        fresh["note"] = marked_note(fresh)
+        await system.create(ENTITY, entry_payload(contact_id, KIND_RECORD, fresh, contact_name))
+    before = f"Active until {was}" if was else "Active"
+    fields = {RECORD_FIELD: {"from": before,
+                             "to": f"Active until {today}" if planned else f"Former, ended {today}"}}
     if member_dates and end_date:
-        _date_history(fields, END_FIELD, None, today)
-    return {"fields": fields, "endDate": today}
+        _date_history(fields, END_FIELD, was or None, today)
+    return {"fields": fields, "endDate": today, "planned": "set" if planned else ""}
 
 
 async def start_on_record(system: Any, entity: str, record_id: str, contact_id: str, *,
@@ -1068,7 +1172,8 @@ async def phone_types(client: Any) -> list[str]:
 
 def builtin_payload(kind: str, contact: dict[str, Any], entries: list[dict[str, Any]], *,
                     phone_kinds: Optional[list[str]] = None,
-                    default_phone_kind: str = _DEFAULT_PHONE_TYPE) -> dict[str, Any]:
+                    default_phone_kind: str = _DEFAULT_PHONE_TYPE,
+                    today: Optional[str] = None) -> dict[str, Any]:
     """The Contact fields to send so the built-in fields hold exactly the
     current entries of ``kind`` (``entries`` is every entry of that kind as
     it will stand after the action).
@@ -1081,7 +1186,7 @@ def builtin_payload(kind: str, contact: dict[str, Any], entries: list[dict[str, 
       entry is marked inactive; the primary current company is the contact's
       built-in company.
     """
-    current = [e for e in entries if not e.get("endDate")]
+    current = [e for e in entries if is_current(e, today)]
     primary = next((e for e in current if e.get("primary")), None)
     if kind == KIND_EMAIL:
         kept = {email_key(r[EMAIL]): r for r in _rows(contact, EMAIL_DATA, EMAIL)}
@@ -1115,7 +1220,7 @@ def builtin_payload(kind: str, contact: dict[str, Any], entries: list[dict[str, 
         columns: dict[str, dict[str, Any]] = {}
         for company_id in ids:
             mine = [e for e in entries if e.get("companyId") == company_id]
-            live = [e for e in mine if not e.get("endDate")]
+            live = [e for e in mine if is_current(e, today)]
             before = old.get(company_id) if isinstance(old.get(company_id), dict) else {}
             if not mine:        # a link the entries say nothing about is left as it is
                 columns[company_id] = {"role": before.get("role"), "isInactive": bool(before.get("isInactive"))}
@@ -1209,8 +1314,8 @@ def _find(entries: list[dict[str, Any]], entry_id: str) -> dict[str, Any]:
 def _only_primary(entries: list[dict[str, Any]], chosen: Optional[dict[str, Any]]) -> None:
     """Exactly one primary among the current entries: ``chosen`` when given
     and current, else the one already marked, else the oldest current."""
-    current = [e for e in entries if not e.get("endDate")]
-    if chosen is None or chosen.get("endDate"):
+    current = [e for e in entries if is_current(e)]
+    if chosen is None or not is_current(chosen):
         chosen = next((e for e in current if e.get("primary")), current[0] if current else None)
     for e in entries:
         e["primary"] = e is chosen
@@ -1238,6 +1343,8 @@ async def _commit(client: Any, system: Any, contact: dict[str, Any], kind: str,
         await client.update(CONTACT, contact_id, payload)
         wrote_builtin = True
     by_id = {e["id"]: e for e in before if e.get("id")}
+    for entry in after:        # the engine's own line follows the end date (CD13)
+        entry["note"] = marked_note(entry)
     warning = None
     try:
         if removed is not None:
@@ -1294,8 +1401,8 @@ def _history(kind: str, old: Optional[dict[str, Any]], new: Optional[dict[str, A
     fields: dict[str, dict[str, Any]] = {}
     if _state(old) != _state(new):
         fields[kind] = {"from": _state(old), "to": _state(new)}
-    was = next((e for e in before if e.get("primary") and not e.get("endDate")), None)
-    now = next((e for e in after if e.get("primary") and not e.get("endDate")), None)
+    was = next((e for e in before if e.get("primary") and is_current(e)), None)
+    now = next((e for e in after if e.get("primary") and is_current(e)), None)
     if describe(was) != describe(now):
         fields[f"Primary {kind.lower()}"] = {"from": describe(was), "to": describe(now)}
     return fields
@@ -1303,7 +1410,7 @@ def _history(kind: str, old: Optional[dict[str, Any]], new: Optional[dict[str, A
 
 def _no_duplicate(kind: str, entries: list[dict[str, Any]], new: dict[str, Any], *, but: str = "") -> None:
     key = value_key(kind, new)
-    if any(not e.get("endDate") and e["id"] != but and value_key(kind, e) == key for e in entries):
+    if any(is_current(e) and e["id"] != but and value_key(kind, e) == key for e in entries):
         raise ContactDetailError(f"This contact already has that {kind.lower()} as a current entry.")
 
 
@@ -1323,6 +1430,9 @@ DATE_INCOMPLETE = "Enter a complete date, such as 12/09/2026."
 END_BEFORE_START = "The end date cannot be before the start date."
 START_AFTER_TODAY = "The start date cannot be after today."
 END_AFTER_TODAY = "The end date cannot be after today."
+#: Correct on an entry that is still current, a planned end included (CD13).
+STILL_CURRENT = "This entry is still current. Use End to give it an end date."
+STILL_CURRENT_PLANNED = "This entry is still current. Use End to change or remove its planned end date."
 
 
 class ContactDetailDateError(ContactDetailError):
@@ -1359,14 +1469,35 @@ def _not_after_today(start: str, end: str) -> None:
         raise ContactDetailDateError(END_AFTER_TODAY, "endDate")
 
 
-def _check_dates(start: Any, end: Any) -> tuple[str, str]:
-    """The start and end dates of one entry, as a member gave them: each a
-    complete date or none, and the end never before the start (CD12)."""
+def _check_order(start: Any, end: Any) -> tuple[str, str]:
+    """Each a complete date or none, and the end never before the start."""
     start, end = _date(start, "startDate"), _date(end, "endDate")
     if start and end and end < start:
         raise ContactDetailDateError(END_BEFORE_START, "endDate")
+    return start, end
+
+
+def _check_dates(start: Any, end: Any) -> tuple[str, str]:
+    """The start and end dates of one entry, as a member gave them: each a
+    complete date or none, and the end never before the start (CD12). Used
+    by Add, Replace, Correct and *Make active again*: there a date after
+    today is refused (drafted with CD12 and CD13, not ruled)."""
+    start, end = _check_order(start, end)
     _not_after_today(start, end)        # drafted, not ruled: the one line to remove
     return start, end
+
+
+def _check_end_date(start: Any, end: Any) -> tuple[str, str]:
+    """The end date a member gave on **End** (ruling CD13): a complete date,
+    never before the entry's start date, and it may be after today (a
+    planned end). ``start`` is the entry's own stored start date."""
+    return _check_order(start, end)
+
+
+def check_end_date(start: Any, end: Any) -> tuple[str, str]:
+    """:func:`_check_end_date`, for a caller that must refuse an End's date
+    before it writes anything else. Raises :class:`ContactDetailDateError`."""
+    return _check_end_date(start, end)
 
 
 def check_dates(start: Any, end: Any) -> tuple[str, str]:
@@ -1411,7 +1542,8 @@ async def correct(client: Any, system: Any, contact_id: str, entry_id: str, *,
     dates stand unless ``start_date`` or ``end_date`` is given (CD12): a
     start date may be set, changed or cleared (it then reads "Not known");
     the end date of an ended entry may be changed, never cleared, and a
-    current entry is given one by End, not here."""
+    current entry is given one by End, not here. A planned end (CD13) is
+    set, changed and removed by End: here it stands as it is."""
     contact, entries = await _load(client, system, contact_id, settings)
     old = _find(entries, entry_id)
     kind = old["kind"]
@@ -1427,13 +1559,24 @@ async def correct(client: Any, system: Any, contact_id: str, entry_id: str, *,
         start = old["startDate"] if start_date is UNCHANGED else start_date
         finish = old["endDate"] if end_date is UNCHANGED else end_date
         if end_date is not UNCHANGED and not old["endDate"] and str(finish or "").strip():
-            raise ContactDetailDateError("This entry is still current. Use End to give it an end date.", "endDate")
-        if end_date is not UNCHANGED and old["endDate"] and not str(finish or "").strip():
-            raise ContactDetailDateError(
-                "An ended entry keeps an end date. To use it again, add it as a new entry.", "endDate")
-        new["startDate"], new["endDate"] = _check_dates(start, finish)
-    if not new.get("endDate"):
+            raise ContactDetailDateError(STILL_CURRENT, "endDate")
+        if old["plannedEnd"]:
+            # A planned end (CD13) is set, changed and removed by End alone.
+            if end_date is not UNCHANGED and str(finish or "").strip()[:10] != old["endDate"]:
+                raise ContactDetailDateError(STILL_CURRENT_PLANNED, "endDate")
+            start, _ = _check_dates(start, None)
+            new["startDate"], new["endDate"] = _check_order(start, old["endDate"])
+        else:
+            if end_date is not UNCHANGED and old["endDate"] and not str(finish or "").strip():
+                raise ContactDetailDateError(
+                    "An ended entry keeps an end date. To use it again, add it as a new entry.", "endDate")
+            new["startDate"], new["endDate"] = _check_dates(start, finish)
+    if is_current(new):
         _no_duplicate(kind, after, new, but=entry_id)
+    if any(awaiting_check(e) for e in before):
+        # A planned end has come and the check has not run: this save takes
+        # the value out of the built-in fields, so the primary moves now.
+        _only_primary(after, None)
     result = await _commit(client, system, contact, kind, before, after)
     fields = _history(kind, old, new, before, after)
     if start_date is not UNCHANGED:
@@ -1445,27 +1588,48 @@ async def correct(client: Any, system: Any, contact_id: str, entry_id: str, *,
 
 async def end(client: Any, system: Any, contact_id: str, entry_id: str, *,
               end_date: Optional[str] = None, new_primary_id: Optional[str] = None,
-              settings: Any = None, member_dates: bool = False) -> dict[str, Any]:
+              settings: Any = None, member_dates: bool = False,
+              cancel_planned: bool = False) -> dict[str, Any]:
     """**End**: the entry is no longer used, with nothing taking its place.
     It stays, with its end date (today, or ``end_date``), and still
     identifies the contact (CD4). Ending the primary makes
     ``new_primary_id`` the primary, else the oldest remaining current entry.
     ``member_dates`` says a member gave ``end_date`` (CD12): it is then
-    checked against the entry's start date."""
+    checked against the entry's start date.
+
+    **A planned end** (CD13): an end date after today is accepted. The entry
+    stays current, and stays the primary if it is, until that day; the
+    built-in fields are not touched now. On the day, the nightly check takes
+    the value out of them and, where the entry was the primary, makes the
+    longest-held remaining current entry the primary
+    (``core/contact_details_check.py``). Ending again an entry whose end is
+    still ahead changes the day; ``cancel_planned`` removes it. The result's
+    ``planned`` says which: ``"set"``, ``"removed"`` or ``""``."""
     contact, entries = await _load(client, system, contact_id, settings)
     old = _find(entries, entry_id)
-    if old["endDate"]:
+    if old["endDate"] and not old["current"]:
         raise ContactDetailError("That entry has already been ended.")
-    if member_dates and end_date:
-        _, end_date = _check_dates(old["startDate"], end_date)
+    cancel_planned = cancel_planned and bool(old["plannedEnd"])     # none to remove: an End as before
+    if member_dates and end_date and not cancel_planned:
+        _, end_date = _check_end_date(old["startDate"], end_date)
     kind = old["kind"]
     before = _of_kind(entries, kind)
     after = [dict(e) for e in before]
     ended = next(e for e in after if e["id"] == entry_id)
-    ended.update({"endDate": end_date or today_iso(), "current": False, "primary": False})
-    _only_primary(after, next((e for e in after if e["id"] == new_primary_id), None))
+    ended["endDate"] = "" if cancel_planned else (end_date or today_iso())
+    still = is_current(ended)
+    ended.update({"current": still, "plannedEnd": ended["endDate"] if still else "",
+                  "primary": bool(ended["primary"]) and still})
+    # The primary moves now only when the entry ends now; a planned end
+    # keeps it until the day.
+    chosen = None if still else next((e for e in after if e["id"] == new_primary_id), None)
+    _only_primary(after, chosen)
     result = await _commit(client, system, contact, kind, before, after)
-    return {**result, "entry": ended, "fields": _history(kind, old, ended, before, after)}
+    fields = _history(kind, old, ended, before, after)
+    if still or old["plannedEnd"]:
+        fields[END_FIELD] = {"from": old["endDate"] or None, "to": ended["endDate"] or None}
+    return {**result, "entry": ended, "fields": fields,
+            "planned": "removed" if cancel_planned else "set" if still else ""}
 
 
 async def replace(client: Any, system: Any, contact_id: str, entry_id: str, *,
@@ -1479,7 +1643,7 @@ async def replace(client: Any, system: Any, contact_id: str, entry_id: str, *,
     (CD12)."""
     contact, entries = await _load(client, system, contact_id, settings)
     old = _find(entries, entry_id)
-    if old["endDate"]:
+    if old["endDate"] and not old["current"]:
         raise ContactDetailError("That entry has already been ended; use Add for a new one.")
     kind = old["kind"]
     today = today or today_iso()
@@ -1497,7 +1661,7 @@ async def replace(client: Any, system: Any, contact_id: str, entry_id: str, *,
     if value_key(kind, new) == value_key(kind, old) and (
             kind != KIND_COMPANY or text_key(new["title"]) == text_key(old["title"])):
         raise ContactDetailError("The new entry is the same as the old one. Nothing was changed.")
-    ended.update({"endDate": end_date or today, "current": False, "primary": False})
+    ended.update({"endDate": end_date or today, "current": False, "plannedEnd": "", "primary": False})
     _no_duplicate(kind, after, new)
     after.append(new)
     _only_primary(after, new if old["primary"] else None)
@@ -1515,7 +1679,7 @@ async def make_primary(client: Any, system: Any, contact_id: str, entry_id: str,
     writes to; the built-in primary follows."""
     contact, entries = await _load(client, system, contact_id, settings)
     old = _find(entries, entry_id)
-    if old["endDate"]:
+    if old["endDate"] and not old["current"]:
         raise ContactDetailError("An ended entry cannot be the primary. Add it again as a new entry first.")
     kind = old["kind"]
     before = _of_kind(entries, kind)

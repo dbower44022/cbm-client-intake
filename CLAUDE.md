@@ -1420,6 +1420,13 @@ ordered do-this-next list for the grant build on crm-test.
   held by the company, never deleted, written under the org-wide key. A new
   place where a partner or funder meets a business calls it — never a link
   of its own.
+- **"Current" for a contact detail has one definition,
+  `core.contact_details.is_current`** (ruling CD13, #136): no end date, or an
+  end date after the engine's own date (`today_iso`, UTC). End accepts an end
+  date after today, a planned end; the entry stays current until that day.
+  Read an entry's `current`; never test `endDate` for emptiness. On the day
+  the nightly check takes the value out of the Contact's built-in fields, the
+  one case in which the check writes a Contact.
 - **No account is ever created by hand, in an application or in the CRM**
   (Doug, 12-14-26: "It should NEVER be done by hand in the CRM"; `#130`).
   Every person joins through the registration form (the volunteer form),
