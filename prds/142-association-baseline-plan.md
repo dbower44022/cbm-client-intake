@@ -1,15 +1,15 @@
 # The Association's system: test records removed, a new baseline, the nightly reset armed — plan
 
-Last Updated: 12-16-26 02:35 · Revision 0.3 — change log at the end.
+Last Updated: 12-16-26 02:40 · Revision 0.4 — change log at the end.
 
 Topic 142-association-baseline. Design branch `design/142-association-baseline`, worktree `~/work/142-association-baseline-design`. This plan is unfinished.
 
 ## Where we stopped
 
-- **Question last asked:** none open. The server and database read is in (facts 12 to 22); the CRM census helper is still running. Two read-only helpers were started 12-16-26 02:29 under ruling AB1 to make the census; their reports are not yet in.
+- **Question last asked (12-16-26 02:40):** how the test records are removed: (A) restore the CRM to the 12-08-26 baseline, then remake by script what is wanted, then capture; (B) leave the CRM as it is and delete or put back each test record by script, then capture. Recommended: A.
 - **Decided:** AB1.
-- **Open:** the census; whether the nightly reset also clears the applications' own database (Doug's named question); which test records are kept; the order of the three jobs; the reset's hour; how a night is paused; how new CRM record types reach the baseline.
-- **Next question:** after the census is written into section 3, the first group of records to rule on, starting with the sign-ins.
+- **Open:** the removal method; the receipts that hold real people's addresses (census group 4); whether the nightly reset also clears the applications' own database (Doug's named question); which training data is loaded before the capture; the reset's hour; how a night is paused; how new CRM record types reach the baseline; the third sign-in made after the capture, which the census could not name.
+- **Next question:** the receipts that hold real people's addresses, in the CRM and in the applications' own database.
 
 ## 1. The problem, in Doug's words
 
@@ -49,7 +49,41 @@ Each fact says how it was established. "Read" means read in the repository at co
 
 ## 3. Census
 
-Not yet made. Awaits Doug's leave for a read-only helper.
+Read 12-16-26 07:27 to 07:37 UTC by a read-only helper under the applications' own CRM key (ruling AB1), GET requests only. The full report, with record identifiers, is kept outside the repository at `~/work/142-census-private/crm-census.md` because it names real people's addresses; this repository is public. **Limits of the read:** the administrator sign-in was not used, so attachments, documents, roles, the API users and soft-deleted rows were not read. The helper measured "after the baseline" from 12-06-26 15:51 UTC; the baseline is in fact from 12-08-26 02:46 UTC (fact 12), and every record in groups 1 and 2 below is dated 12-09-26 or later.
+
+**Group 1. Test records made after the baseline, still present.** A restore removes all of them.
+
+1. The client intake "Lori Test 2" (12-11-26): company, contact, client profile, engagement, lead, two receipts, five contact details. It holds a real person's address, phone number and postal code.
+2. The client intake "Pat HagarBaker DB" with the company "Maple Street Bakery XX" (12-13-26): company, contact, client profile, engagement, lead, receipt, five contact details.
+3. The event "DB cancellation test 12-10" (cancelled), two registrations, the contacts "Doug Bower" (Doug's own address) and "Test Trainee", two contact details.
+4. "Mia Membertest" (12-14-26): mentor profile typed Member, contact, sign-in, two contact details. The containment check fails on it.
+5. The sign-in `pwtest.stop2` "Password Test" (12-09-26).
+6. The email template "XX Practice" (12-09-26). Email templates are a kept table (fact 16): a restore does not remove it.
+7. The Chapter News draft "CONTACT 1.0 RC!" (12-14-26).
+
+**Group 2. Made after the baseline, but set-up work to keep (inferred; Doug to confirm).**
+
+- The email template "EventCancelled" and the teams "Partner Manager Team" and "Sponsor Manager Team" (12-09-26). All three are in kept tables; a restore leaves them, but removes the teams' memberships.
+- The 149 contact details: 147 made by the conversion script of topic 136 on 12-15-26, 2 by a live check on Bev Ahmadi. 14 of the 147 belong to the test contacts of group 1. A restore empties them all; `scripts/convert_contact_details.py` makes them again (read: the script has a dry run and reports nothing to create when run twice).
+
+**Group 3. Baseline records altered by a test.** A restore puts every one back.
+
+- Contact Bev Ahmadi: primary address changed, a second address added, contact type saved as Partner.
+- Contact Trish Callahan: a salutation saved. Contact Nora Ashworth and company Brightline Bakehouse: changed, cause not found.
+- Partner Sable Point Economic Council: a start date saved and cleared. Partner Cuyahoga Small Business Alliance: an additional manager added and removed twice.
+- Engagement Nightjar Studios and three sessions of 11-21-26 (Nightjar Studios, Brightline Bakehouse, Ashgrove Cabinetry): changed 12-08-26; one session reads Scheduled in the past.
+- Copperkettle Brewing: two feedback surveys made 12-14-26, whose links are in the applications' own database.
+- Five events edited 12-07-26 and 12-08-26 (the four QuickBooks events and "Hiring Your First Employee"); whether before or after the capture at 02:46 UTC is not established.
+- Sign-ins: Mark Marketing's teams changed 12-09-26; Doug's own sign-in's teams, password and details changed 12-08-26 and 12-13-26. A restore reverts both.
+- Changed by the applications' nightly clean-up, not by a person: team and assignment stamps on most companies, contacts and client profiles; manager access on 7 partners and 2 funders. These return by themselves the night after any restore.
+
+**Group 4. Real people's addresses inside the baseline itself.** 40 of the 53 intake receipts predate the baseline and hold form answers from real addresses (five chapter members', and five personal addresses). Inferred, not tested: the receipt sweep rewrites receipts from the applications' own submission rows (53 rows, fact 19), so removing a receipt in the CRM alone does not keep it out.
+
+**Group 5. Training data the scripts would make that this CRM does not hold** (read: each seeder's dry run): 5 event presenters and the presenter tick on 3 events; 3 partner referral credits; 4 Ambassador reports with the contact "Rita Referral"; both home page examples; the "assigned in the last 30 days" pair has aged out and would be re-dated. Not run, because they need the administrator sign-in: the training sign-ins script, the outreach seeder, the domain move, the import template seeder.
+
+**Group 6. Sign-ins.** 20 returned, all active: 3 set-up accounts, Doug's own, the 12 training sign-ins, 2 remade before the 12-06-26 capture (Angela Fournier, Beatrice Nolan), 2 test (group 1). The server's count says 3 sign-ins were made after the capture; the census names 2. **The third is not identified.**
+
+**Group 7. Already deleted, but still in the database as deleted rows** (29 rows, fact 18): earlier test intakes, registrations, events and practice templates. Erased only by the script's `purge-deleted` before a capture.
 
 ## 4. Options considered
 
@@ -80,3 +114,4 @@ Not yet.
 | 0.1 | 12-16-26 02:15 | Claude (Claude Code) | First version: the problem, eleven facts read from the repository, and where we stopped. |
 | 0.2 | 12-16-26 02:29 | Claude (Claude Code) | Ruling AB1: the read-only census may read the CRM, its server and the applications' own database. |
 | 0.3 | 12-16-26 02:35 | Claude (Claude Code) | Facts 12 to 22 from the read of the CRM server and the applications' own database; the helper's report filed beside the plan. |
+| 0.4 | 12-16-26 02:40 | Claude (Claude Code) | The census, in seven groups, from the read of the CRM; the full report kept outside the repository because it names real people's addresses. |
