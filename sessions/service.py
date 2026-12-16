@@ -811,7 +811,30 @@ def _session_row(s: dict[str, Any]) -> dict[str, Any]:
 
 # What the session view's attendee grid shows about each contact; company via
 # the Contact→Account link fields so the cell can peek the Account record.
-_ATTENDEE_SELECT = "name,emailAddress,phoneNumber,accountName,accountId"
+_ATTENDEE_SELECT = "name,emailAddress,phoneNumber,accountName,accountId,cContactType"
+
+
+def _attendee_row(c: dict[str, Any]) -> dict[str, Any]:
+    """One attendee as the session view's grid reads it. ``memberContact`` is
+    present (and true) only where :func:`chapter_address_for_every_member`
+    holds, and only for a Contact typed as one of the chapter's own
+    people (``core.member_kinds.is_member_contact``): the mark the invitation
+    rule reads to invite a chapter member at the chapter email address
+    whether the member is on the record or not (#140, ruling SI3)."""
+    row = {
+        "id": c["id"],
+        "name": c.get("name"),
+        "email": c.get("emailAddress"),
+        "phone": c.get("phoneNumber"),
+        "companyName": c.get("accountName"),
+        "companyId": c.get("accountId"),
+    }
+    # Only where the chapter-address rule is in force: with it held behind
+    # the switch, a row with the switch off is exactly the row of v0.493.0.
+    if chapter_address_for_every_member() and member_kinds.is_member_contact(
+            c.get("cContactType")):
+        row["memberContact"] = True
+    return row
 
 
 async def _attendees(client: SessionClient, session_id: str) -> list[dict[str, Any]]:
@@ -1118,11 +1141,129 @@ async def _cbm_contacts(
     return resolved
 
 
+_MEMBER_PROFILE_SELECT = "name,cbmEmail,contactRecordId"
+#: Mentor profiles read for the chapter-address rule, at most (pages of 200).
+_MEMBER_PROFILES_MAX = 2000
+
+
+def chapter_address_for_every_member() -> bool:
+    """Whether a chapter member who is NOT on the record (not its manager,
+    not a co-mentor or co-manager, not the member saving) is also invited at
+    the chapter email address only (#140, ruling SI3, which applies the
+    ruling of 07-20-26 to every attendee).
+
+    **This is the one condition to move.** It is held behind
+    ``SESSION_INVITATIONS`` pending Doug's ruling (the coordinator, 12-16-26):
+    with the switch off a system invites exactly whom it invited at v0.493.0,
+    at the same addresses, and reads no mentor profile for this purpose.
+    Applied with the switch off, the rule would change who receives an
+    invitation today, and a Contact typed Mentor with no chapter email
+    address (a volunteer applicant who is a contact of a client record)
+    would stop being invited with nothing on screen saying so.
+
+    Returning ``True`` here applies the rule on every system, switch on or
+    off; nothing else changes."""
+    # Held behind the switch pending Doug's ruling, 12-16-26. ``return True``
+    # applies the rule on every system.
+    return invitations_switch_on()
+
+
+def _internal_address(address: str) -> bool:
+    """Whether ``address`` is on one of the chapter's own mail domains
+    (``COMMS_INTERNAL_DOMAINS``)."""
+    domain = (address or "").rsplit("@", 1)[-1].strip().lower()
+    try:
+        return bool(domain) and domain in {
+            d.lower() for d in get_settings().comms_internal_domains_list}
+    except Exception:  # noqa: BLE001 — an unreadable setting classifies nobody
+        return False
+
+
+async def member_profiles(client: Any) -> list[dict[str, Any]]:
+    """Every mentor profile's name, chapter email address and Contact, read
+    with ``client`` and matched in Python (never a ``where`` on a restricted
+    attribute). Raises what the read raises."""
+    out: list[dict[str, Any]] = []
+    offset = 0
+    while offset < _MEMBER_PROFILES_MAX:
+        data = await client.list(
+            MENTOR_PROFILE, select=_MEMBER_PROFILE_SELECT, max_size=_PAGE, offset=offset)
+        rows = data.get("list", [])
+        out.extend(rows)
+        if len(rows) < _PAGE:
+            break
+        offset += _PAGE
+    return out
+
+
+async def chapter_member_emails(
+    client: Any, attendees: list[dict[str, Any]], known: Optional[dict[str, str]] = None,
+) -> dict[str, str]:
+    """Contact id -> chapter email address for each of ``attendees`` (rows
+    shaped like ``attendeeDetails``) who is a chapter member and is not
+    already in ``known``; ``""`` for a member with no chapter email address,
+    who is never invited at a personal one.
+
+    A chapter member here is a Contact typed as one of the chapter's own
+    people (``memberContact``), or a Contact whose address is on the
+    chapter's own mail domain and is a mentor profile's chapter email
+    address. The address is the ``cbmEmail`` of the mentor profile that names
+    the Contact (``contactRecord``), else of the profile whose ``cbmEmail`` is
+    the Contact's own address (the rule of :func:`_resolve_member_contact`,
+    read the other way).
+
+    The profiles are read once, and only when an attendee needs them: with
+    ``client``, then under the organization-wide key when that read fails or
+    returns nothing. Best-effort: when no profile can be read nobody is
+    added (logged), which is the treatment before this rule."""
+    known = known or {}
+    rows = []
+    for d in attendees or []:
+        cid = str(d.get("id") or "")
+        email = (d.get("email") or "").strip().lower()
+        if cid and cid not in known and (d.get("memberContact") or _internal_address(email)):
+            rows.append((cid, email, bool(d.get("memberContact"))))
+    if not rows:
+        return {}
+    profiles: Optional[list[dict[str, Any]]] = None
+    for reader in (client, contacts_system()):
+        if reader is None:
+            continue
+        try:
+            profiles = await member_profiles(reader)
+        except Exception as exc:  # noqa: BLE001 — the next reader, then nobody
+            log.warning("member-email map: mentor profiles not read: %s", exc)
+            continue
+        if profiles:
+            break
+    if not profiles:
+        log.warning("member-email map: no mentor profile readable; %d chapter "
+                    "member(s) off the record not classified", len(rows))
+        return {}
+    by_contact: dict[str, dict[str, Any]] = {}
+    by_mailbox: dict[str, dict[str, Any]] = {}
+    for prof in profiles:
+        if prof.get("contactRecordId"):
+            by_contact.setdefault(str(prof["contactRecordId"]), prof)
+        mailbox = (prof.get("cbmEmail") or "").strip().lower()
+        if mailbox:
+            by_mailbox.setdefault(mailbox, prof)
+    out: dict[str, str] = {}
+    for cid, email, typed in rows:
+        prof = by_contact.get(cid) or (by_mailbox.get(email) if email else None)
+        if prof is not None:
+            out[cid] = (prof.get("cbmEmail") or "").strip().lower()
+        elif typed:
+            out[cid] = ""       # a member with no profile: no chapter address
+    return out
+
+
 async def cbm_member_email_map(
     client: SessionClient,
     cfg: DomainConfig,
     parent_id: Optional[str],
     acting_user_id: Optional[str] = None,
+    attendees: Optional[list[dict[str, Any]]] = None,
 ) -> dict[str, str]:
     """Contact id -> CBM mailbox (lowercased) for every CBM member on the record.
 
@@ -1139,6 +1280,13 @@ async def cbm_member_email_map(
     otherwise recur through that side door). Best-effort per read: an
     unreadable profile just isn't in the map (logged), degrading that one
     person to client-contact treatment rather than failing the caller.
+
+    ``attendees`` (the session's ``attendeeDetails`` rows) widens the map to
+    EVERY attendee who is a chapter member, on the record or not (#140,
+    ruling SI3): see :func:`chapter_member_emails`, and
+    :func:`chapter_address_for_every_member` for the one condition that
+    holds it behind ``SESSION_INVITATIONS``. Someone already in the map keeps
+    the address found above.
     """
     profiles: list[dict[str, Any]] = []
     if acting_user_id:
@@ -1191,6 +1339,11 @@ async def cbm_member_email_map(
         contact_id = await _resolve_member_contact(client, profile)
         if contact_id:
             mapping[contact_id] = (profile.get("cbmEmail") or "").strip().lower()
+    if attendees and chapter_address_for_every_member():
+        try:
+            mapping = {**await chapter_member_emails(client, attendees, mapping), **mapping}
+        except Exception as exc:  # noqa: BLE001 — never break the caller
+            log.warning("member-email map: attendees not classified: %s", exc)
     return mapping
 
 
@@ -1415,17 +1568,7 @@ async def get_session(client: SessionClient, session_id: str) -> dict[str, Any]:
     atts = await _attendees(client, session_id)
     rec["attendees"] = [c["id"] for c in atts]
     rec["attendeeNames"] = [c.get("name") for c in atts if c.get("name")]
-    rec["attendeeDetails"] = [
-        {
-            "id": c["id"],
-            "name": c.get("name"),
-            "email": c.get("emailAddress"),
-            "phone": c.get("phoneNumber"),
-            "companyName": c.get("accountName"),
-            "companyId": c.get("accountId"),
-        }
-        for c in atts
-    ]
+    rec["attendeeDetails"] = [_attendee_row(c) for c in atts]
     rec["transcriptFieldExists"] = has_transcript
     rec["aiSummaryFieldExists"] = has_ai_summary
     rec["googleCalendarEventIdFieldExists"] = has_cal
@@ -1433,6 +1576,135 @@ async def get_session(client: SessionClient, session_id: str) -> dict[str, Any]:
         rec["invitationsEnabled"] = True
         rec["invitation"] = invitation_summary(rec)
     return rec
+
+
+# --- outside invitees (#140, task 4; rulings SI2, SI3) --------------------------
+# An outside invitee is an attendee who is neither a contact of the record nor
+# one of its members. "Outside" is worked out on each read, never stored. The
+# find-or-make is ``sessions/outside_invitees.py``; the three functions here
+# are what a read and a save of a session need.
+
+ATTENDEE_CONTACT = "contact"     # a contact of the record, active or former
+ATTENDEE_MEMBER = "member"       # the record's manager, a co-mentor or co-manager
+ATTENDEE_OUTSIDE = "outside"     # neither
+
+
+async def record_people(
+    cfg: DomainConfig, client: SessionClient, parent_id: str,
+) -> dict[str, set[str]]:
+    """Whose Contact belongs to the record: ``contacts`` (its active
+    contacts), ``former`` (its former ones) and ``members`` (the Contacts of
+    its manager and co-mentors or co-managers). Read as ``client``; raises
+    what the read of the record's contacts raises."""
+    rows = await record_contacts(cfg, client, parent_id, include_former=True)
+    members = await cbm_member_email_map(client, cfg, parent_id)
+    return {
+        "contacts": {str(c["id"]) for c in rows if c.get("active", True)},
+        "former": {str(c["id"]) for c in rows if not c.get("active", True)},
+        "members": set(members),
+    }
+
+
+def attendee_kind(contact_id: str, people: dict[str, set[str]]) -> str:
+    """One of the three ``ATTENDEE_*`` words for a Contact, given
+    :func:`record_people`. A member whose Contact is also a contact of the
+    record is a member."""
+    if contact_id in people["members"]:
+        return ATTENDEE_MEMBER
+    if contact_id in people["contacts"] or contact_id in people["former"]:
+        return ATTENDEE_CONTACT
+    return ATTENDEE_OUTSIDE
+
+
+async def mark_attendees(
+    cfg: DomainConfig, client: SessionClient, session: dict[str, Any], *,
+    parent_id: Optional[str] = None, user_id: Optional[str] = None,
+) -> dict[str, Any]:
+    """Mark each row of ``session["attendeeDetails"]``, in place, for the
+    session form (#140, task 4): ``kind`` (contact of the record, member of
+    the record, or outside), ``former`` (true for a former contact of the
+    record), ``chapterMember`` (true or false) and, for a chapter member,
+    ``chapterEmail`` (the address an invitation uses; "" when the member has
+    none and so cannot be invited). The session gains ``outsideInvitees``,
+    the ids of its outside attendees.
+
+    Only where session invitations are present on the session
+    (``invitationsEnabled``): otherwise nothing is read and the rows are as
+    before. Best-effort: when the record's people cannot be read the rows
+    are left unmarked (logged), and the session still opens."""
+    rows = session.get("attendeeDetails") or []
+    if not session.get("invitationsEnabled"):
+        return session
+    try:
+        pid = parent_id
+        if not pid:
+            pid = (await client.get(SESSION, session["id"], select=cfg.session_parent_fk)
+                   ).get(cfg.session_parent_fk)
+        if not pid:
+            return session
+        people = await record_people(cfg, client, pid)
+        members = await cbm_member_email_map(
+            client, cfg, pid, acting_user_id=user_id, attendees=rows)
+    except Exception as exc:  # noqa: BLE001 — the session still opens
+        log.warning("attendees of session %s not marked: %s", session.get("id"), exc)
+        return session
+    for d in rows:
+        cid = str(d.get("id") or "")
+        d["kind"] = attendee_kind(cid, people)
+        d["former"] = cid in people["former"] and cid not in people["members"]
+        d["chapterMember"] = cid in members
+        if cid in members:
+            d["chapterEmail"] = members[cid]
+    session["outsideInvitees"] = [
+        str(d["id"]) for d in rows if d.get("kind") == ATTENDEE_OUTSIDE]
+    return session
+
+
+async def reveal_attendees(
+    cfg: DomainConfig, client: SessionClient, session_id: str,
+) -> Optional[dict[str, Any]]:
+    """Let the record's partner or funder managers read every attendee of
+    one of its sessions (#140, task 4). The Partner Manager and Funder
+    Manager roles read only their own Contacts, so an attendee nobody put a
+    manager on is missing from the manager's read of the session, and a save
+    made from that read would drop the person from the invitation.
+
+    The attendees are read once as the member and once under the
+    organization-wide key. For each one the member cannot see, the record's
+    current managers are merged into the Contact's assigned users
+    (:func:`manager_access.grant_outside_invitees`: merge-only, under the
+    organization-wide key). Nothing is written when nothing is hidden, which
+    is every read but the first. The gate is the member's own read of the
+    session: a member who cannot read it changes nothing.
+
+    Only with ``SESSION_INVITATIONS`` on and only for partners and funders (a
+    mentor reads every Contact). Never raises; returns the grant's result, or
+    None when nothing was hidden."""
+    if not invitations_switch_on() or manager_access.domain_for(cfg.parent_entity) is None:
+        return None
+    system = contacts_system()
+    if system is None:
+        return None
+    try:
+        seen = {str(c["id"]) for c in await _attendees(client, session_id)}
+        data = await system.list_related(
+            SESSION, session_id, _ATTENDEE_LINK, select="name", max_size=_PAGE)
+        hidden = [str(c["id"]) for c in data.get("list", []) if str(c["id"]) not in seen]
+        if not hidden:
+            return None
+        # The member's own read of the session is the gate.
+        rec = await client.get(SESSION, session_id, select=cfg.session_parent_fk)
+        parent_id = rec.get(cfg.session_parent_fk)
+        if not parent_id:
+            return None
+        result = await manager_access.grant_outside_invitees(
+            cfg, parent_id, hidden, client=system)
+        log.info("session %s: %d attendee(s) the member could not read; managers merged "
+                 "onto %d", session_id, len(hidden), len((result or {}).get("granted") or []))
+        return result
+    except Exception as exc:  # noqa: BLE001 — never fails a read or a save
+        log.warning("attendees of session %s not made readable: %s", session_id, exc)
+        return None
 
 
 def _session_payload(changes: dict[str, Any]) -> dict[str, Any]:
@@ -2097,6 +2369,10 @@ async def create_session(
         created.get("id"), cfg.parent_entity, parent_id, payload.get("sessionType"),
         len(attendees or []),
     )
+    if attendees:
+        # An attendee linked for the member under the administrator (a Contact
+        # the member cannot read) is made readable to the record's managers.
+        await reveal_attendees(cfg, client, created["id"])
     # Same rule as the attendee relate above: the session EXISTS, so a failure
     # re-reading it must not surface as "Could not create session" — that reads
     # as "nothing was saved" and invites the retry that duplicates it (three
@@ -2203,6 +2479,10 @@ async def update_session(
     stripped_images = _strip_embedded_images(payload)
     await _sanitize_enum_payload(client, payload)
     inv_before: Optional[dict[str, Any]] = None
+    # Outside invitees (#140): every attendee is made readable to the record's
+    # managers before the session is read, so a save by a co-manager never
+    # drops a person that co-manager could not see. No-op with the switch off.
+    await reveal_attendees(cfg, client, session_id)
     if settings is not None and user_id and invitations_switch_on():
         try:
             # The metadata read is cached; the session itself is read only
@@ -2225,6 +2505,7 @@ async def update_session(
             current=(set(inv_before.get("attendees") or [])
                      if inv_before is not None else None),
         )
+        await reveal_attendees(cfg, client, session_id)
     session = await get_session(client, session_id)
     warnings: list[str] = []
     if stripped_images:
@@ -2332,6 +2613,7 @@ async def send_invitation(
     is ``calendar.ok = False`` with the reason in words, and is stored.
 
     :class:`SessionError` when session invitations are not present here."""
+    await reveal_attendees(cfg, client, session_id)
     session = await get_session(client, session_id)
     if not session.get("invitationsEnabled"):
         raise SessionError(
