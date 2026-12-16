@@ -6,10 +6,10 @@ Topic 142-association-baseline. Design branch `design/142-association-baseline`,
 
 ## Where we stopped
 
-- **Question last asked (12-16-26 16:21):** the reset's hours: (A) crm-test's, the CRM at 04:00 UTC (11:00 PM Eastern in winter) and the applications an hour or two later; (B) later, the CRM at 09:00 UTC and the applications at 10:00 UTC (4:00 and 5:00 AM Eastern in winter). Recommended: B.
+- **Question last asked (12-16-26 16:22):** which training data the new baseline holds: (A) everything the training scripts make, the missing pieces of census group 5 loaded before the capture and the trainer's guide's counts revised after; (B) only what the 12-08-26 baseline held, plus the contact details. Recommended: A.
 - **Decided:** AB1, AB2, AB3, AB4, AB5. Drafted for Doug to correct: D1 to D3 in section 6.
 - **Open:** which training data is loaded before the capture; how new CRM record types and fields reach the baseline; whether the encryption key rule of crm-test applies; whether the CRM database's root password is replaced (it was printed into a helper's transcript on Doug's desktop computer, 12-16-26).
-- **Next question:** which training data is loaded before the capture (census group 5), then how new CRM record types and fields reach the baseline.
+- **Next question:** records whose dates are relative to today (the clients assigned in the last 30 days, the home page examples) age after the capture: whether anything re-dates them after each reset. Then how new CRM record types and fields reach the baseline.
 
 ## 1. The problem, in Doug's words
 
