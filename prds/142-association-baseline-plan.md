@@ -1,15 +1,15 @@
 # The Association's system: test records removed, a new baseline, the nightly reset armed — plan
 
-Last Updated: 12-16-26 13:32 · Revision 0.7 — change log at the end.
+Last Updated: 12-16-26 16:20 · Revision 0.8 — change log at the end.
 
 Topic 142-association-baseline. Design branch `design/142-association-baseline`, worktree `~/work/142-association-baseline-design`. This plan is unfinished.
 
 ## Where we stopped
 
-- **Question last asked (12-16-26 13:30):** Doug's named question: does the nightly reset (A) restore the CRM and then empty the applications' record tables, as on crm-test, or (B) restore the CRM only, with the applications' record tables emptied once at the new baseline. Recommended: A.
-- **Decided:** AB1, AB2.
-- **Open:** the receipts that hold real people's addresses (census group 4); whether the nightly reset also clears the applications' own database (Doug's named question); which training data is loaded before the capture; the reset's hour; how a night is paused; how new CRM record types reach the baseline.
-- **Next question:** if A, whether the integrations set-up wizard's progress is kept through a reset; if B, what is done about receipts returning each morning. Then the training data loaded before the capture.
+- **Question last asked (12-16-26 16:20):** how a night's reset is paused: (A) one hold, set in System Settings with an end date, obeyed by both halves; (B) two separate pauses as on crm-test, a file on the CRM server and the worker's environment variable. Recommended: A.
+- **Decided:** AB1, AB2, AB3. Drafted for Doug to correct: D1 to D3 in section 6.
+- **Open:** the pause; the reset's hours; which training data is loaded before the capture; how new CRM record types and fields reach the baseline; whether the encryption key rule of crm-test applies; whether the CRM database's root password is replaced (it was printed into a helper's transcript on Doug's desktop computer, 12-16-26).
+- **Next question:** the reset's hours, given that the Association's system trains every chapter.
 
 ## 1. The problem, in Doug's words
 
@@ -99,9 +99,15 @@ Prefix: AB.
 
 **AB2. The test records are removed by restoring the CRM to the 12-08-26 baseline, then remaking by script what is wanted, then capturing.** Doug, 12-16-26 13:29: "a" (option A of two: restore first, then remake; or delete and put back record by record). Accepted costs: the contact details are made again by the conversion script, so each entry's start is the new run and the two entries from the Bev Ahmadi check are gone; every sign-in made since the capture is removed, so the third, unidentified one is named before the restore; the email template "XX Practice" survives a restore and needs its own deletion.
 
+**AB3. The nightly reset restores the CRM and then empties the applications' record tables, as on crm-test.** Doug, 12-16-26 16:20: "a" (option A of two: both halves every night; or the CRM only, with the applications' record tables emptied once). Accepted costs: a code change and a release before the reset can be armed; a live check lasting more than one day must pause the reset for its nights.
+
 ## 6. The chosen design
 
-Not yet.
+Unfinished. Three choices that follow from AB3, made by the session and shown to Doug as drafts on 12-16-26; he corrects any that is wrong.
+
+- **D1. The new baseline holds no intake receipt.** Before the capture the applications' record tables are emptied by the reset's own function, dry run first, and every receipt in the CRM is deleted and erased. Follows from fact 23 and AB3.
+- **D2. The integrations set-up wizard's progress and its Ask Claude calls move to the kept list** (`integration_wizard`, `integration_agent_call`). The Association is a real chapter with real integrations; the calls cost real money, as the kept enrichment runs do. This also changes crm-test, which is to be shut down.
+- **D3. The login integrity check's quiet hours between the two halves apply at the Association too** (fact 21), by the same widened test as the reset's guard.
 
 ## 7. Deliberately left out
 
@@ -122,3 +128,4 @@ Not yet.
 | 0.5 | 12-16-26 13:29 | Claude (Claude Code) | Ruling AB2: restore first, then remake. |
 | 0.6 | 12-16-26 13:30 | Claude (Claude Code) | Fact 23: the hourly receipt sweep makes a missing receipt again from the submission row. |
 | 0.7 | 12-16-26 13:32 | Claude (Claude Code) | Fact 24: the three sign-ins made since the capture, and the five changed since it. |
+| 0.8 | 12-16-26 16:20 | Claude (Claude Code) | Ruling AB3: both halves every night. Drafts D1 to D3. |
