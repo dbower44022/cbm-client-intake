@@ -5,6 +5,50 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.498.0] — 2026-12-16
+
+**fix: System Settings answers in plain words; the commands for the
+Association's clean-up evening** (`#142`). No setting is added and no
+migration runs. Nothing on any server changes with this release.
+
+**What an administrator sees on System Settings, on every system:**
+
+- **A refused value says only what is wrong.** It used to show the
+  validator's wrapper ("1 validation error for Settings …" and a link).
+  Now, for example: "Write the date as YYYY-MM-DD, for example 2026-12-20,
+  or leave it empty." One place words every refusal, for every setting.
+- **A save answers.** The Save button reads "Saved ✓", the pop-up closes,
+  and a notice at the top says what was saved and whether it was checked.
+  A plain save used to close the pop-up and say nothing. A secret's value
+  is never shown.
+- **After a search, a click anywhere on a setting's name opens it.** A
+  click on the highlighted words used to do nothing.
+- **"Read by the both process" is gone;** the sentence names the web
+  process and the worker in words.
+- **"Hold the nightly reset through"** leads with its instruction (Doug,
+  12-16-26): "Type the date of the last morning the reset should skip, as
+  YYYY-MM-DD."
+- **"Nightly sandbox wipe"** no longer claims a check it does not have. Its
+  help says the worker reads it from its own environment at start, that
+  switching it on here does not arm the reset, and that switching it off
+  here stops it.
+
+**Commands for the clean-up evening** (task 5 of
+`prds/142-association-baseline-plan.md`; each a dry run by default, each
+refusing Cleveland's and Boston's production before it signs in):
+`scripts/sandbox/delete_practice_email_template.py`;
+`scripts/sandbox/purge_crm_records.py` accepts the Association for
+`--only CIntakeSubmission` and nothing else there, and is unchanged on
+crm-test; `python -m core.sandbox_reset` runs the application half through
+the unchanged guard; `scripts/sandbox/census_read.py`; and the dry runs of
+`enrich_training_data.py` and `deepen_showcase_records.py` report
+`0 change(s).` on a complete system. The run sheet is at revision 0.2.
+
+**Checked:** the full suite; the page in a local copy at 1,700 and 600
+pixels. **Not yet checked live:** the page on the Association; every new
+command against a real system.
+
+
 ## [0.497.0] — 2026-12-16
 
 **feat: the nightly reset can move the restored records' dates forward**
