@@ -207,6 +207,8 @@ SECRET_KEYS: frozenset[str] = frozenset({
     # Shown on course pages to members by ruling TR7, and never on this page.
     "training_signins",
     "training_system_api_key",
+    # The CRM's own database, read directly (#141, core/crm_db.py).
+    "crm_db_password",
 })
 
 
@@ -486,6 +488,34 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "engagementClient.industrySector). Record types: lead, contact, client, partner, "
             "funder. Empty uses the defaults. Each field is checked against the CRM when "
             "saved; a field the CRM lacks is refused."),
+    # --- The CRM's own database, read directly and read-only (#141) ---------
+    # One block: the switch (used by nothing until tasks 2 to 5) and the
+    # connection core/crm_db.py makes. Each connection setting is tried when
+    # saved (setup/verify.py); the password is in SECRET_KEYS above.
+    _s("campaign_list_query", GROUP_FEATURES, "Campaign list query", kind="bool", component="both",
+       help="Marketing lists built from any field, with conditions inside conditions and "
+            "columns chosen for each list, read from the CRM's database. Needs the CRM "
+            "database settings and the Campaign list screens. Read per request: no restart. "
+            "Nothing uses this switch yet; it is here ahead of the work it will switch on."),
+    _s("crm_db_host", GROUP_CONNECTION, "CRM database address", component="both",
+       help="The CRM server's private address, where its database listens. With the "
+            "address, the name, the user or the password empty, nothing connects. When all "
+            "four are set, saving any of them tries the connection and says what it found."),
+    _s("crm_db_port", GROUP_CONNECTION, "CRM database port", kind="int", component="both",
+       help="The port the CRM's database listens on. 3306 unless the server was set up "
+            "otherwise."),
+    _s("crm_db_name", GROUP_CONNECTION, "CRM database name", component="both",
+       help="The name of the CRM's database on its server."),
+    _s("crm_db_user", GROUP_CONNECTION, "CRM database user", component="both",
+       help="The database user made for this application. It must be able to read and "
+            "nothing else: a user that can change anything is refused when saved."),
+    _s("crm_db_password", GROUP_CONNECTION, "CRM database password", component="both",
+       help="That user's password. Stored encrypted and never shown back once set."),
+    _s("crm_db_query_seconds", GROUP_CONNECTION, "CRM database query time limit", kind="int",
+       unit="s", component="both",
+       help="The longest one query to the CRM's database may run before the database "
+            "stops it, so that a slow query cannot slow the CRM. From 1 to 120 seconds; "
+            "10 unless changed."),
     _s("campaigns_sms", GROUP_FEATURES, "Campaign texts", kind="bool", component="both",
        help="The text-message campaign kind (rulings 38, 39). The application sends "
             "the texts through the texting service below — with 'Texting service' at "
@@ -1696,6 +1726,13 @@ INTEGRATION_TAGS: dict[str, tuple[str, str]] = {
     "espo_provision_username": ("espocrm", ""),
     "espo_provision_password": ("espocrm", ""),
     "crm_metadata_cache_seconds": ("espocrm", ""),
+    # The CRM's own database, read directly and read-only (#141).
+    "crm_db_host": ("espocrm", ""),
+    "crm_db_port": ("espocrm", ""),
+    "crm_db_name": ("espocrm", ""),
+    "crm_db_user": ("espocrm", ""),
+    "crm_db_password": ("espocrm", ""),
+    "crm_db_query_seconds": ("espocrm", ""),
     # Google Workspace
     "google_workspace_in_use": ("google_workspace", ""),
     "google_service_account_json": ("google_workspace", "credentials"),

@@ -666,6 +666,10 @@ def create_app(
             from .store import dispose_shared_engines
 
             await dispose_shared_engines()
+            # The read-only pool to the CRM's own database (core/crm_db, #141).
+            from . import crm_db
+
+            await crm_db.dispose()
 
     app = FastAPI(
         title=f"{settings.organization_abbreviation} Intake Forms",

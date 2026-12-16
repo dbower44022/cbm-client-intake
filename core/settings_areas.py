@@ -57,7 +57,7 @@ AREAS: tuple[Area, ...] = (
            lead="campaigns_enabled"),
         _h("Campaign lists",
            "campaign_lists campaign_list_sync campaign_lists_only campaign_list_screens "
-           "campaign_list_count_seconds campaign_list_fields",
+           "campaign_list_count_seconds campaign_list_fields campaign_list_query",
            lead="campaign_lists"),
         _h("Leads and fit scores",
            "enrichment_free_pass enrichment_web_checks enrichment_sweep_seconds enrichment_batch "
@@ -221,6 +221,9 @@ AREAS: tuple[Area, ...] = (
         _h("CRM connection",
            "espo_base_url espo_api_key espo_dry_run espo_provision_username espo_provision_password "
            "request_timeout_seconds crm_metadata_cache_seconds"),
+        _h("CRM database",
+           "crm_db_host crm_db_port crm_db_name crm_db_user crm_db_password "
+           "crm_db_query_seconds"),
         _h("Access and security",
            "setup_enabled settings_overrides session_secret session_cookie_secure allowed_origins "
            "setup_peer_url setup_peer_token setup_refresh_seconds membership_refresh_seconds",

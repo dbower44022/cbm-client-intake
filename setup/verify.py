@@ -265,6 +265,83 @@ async def _probe_campaign_list_fields(_key: str, value: str) -> Result:
                   "; ".join(f"{t} {len(n)}" for t, n in parsed.items()) + ".")
 
 
+# --- The CRM's own database, read directly and read-only (#141) -------------
+# prds/141-list-contact-fields-plan.md, task 1; core/crm_db.py.
+
+_CRM_DB_KEYS = ("crm_db_host", "crm_db_port", "crm_db_name", "crm_db_user", "crm_db_password")
+
+
+async def _probe_crm_db(key: str, value: str) -> Result:
+    """Try the CRM database connection as it would be with this value saved.
+
+    The answers (the plan's three, and the two around them):
+
+    * **connected, encrypted and read-only** — ok;
+    * **the user may do more than read** — FAILED, so the value is refused: the
+      application only ever holds a database user that can read and nothing
+      else. Proven by reading the user's own grants, never by trying a write;
+    * **cannot connect**, or the database refused the sign-in — reported in
+      plain words and NOT blocking. The five settings are saved one at a
+      time: refusing each one because another is still wrong would leave no
+      order in which two wrong settings could be put right;
+    * a setting still empty — ok, and it says nothing connects yet;
+    * a connection that is not encrypted — FAILED.
+
+    No message holds the password: ``core.crm_db`` scrubs every one.
+    """
+    from core import crm_db
+    from core.config import get_settings
+
+    live = get_settings()
+    values = {k: getattr(live, k, "") for k in _CRM_DB_KEYS}
+    if key == "crm_db_port":
+        try:
+            port = int(str(value).strip())
+        except ValueError:
+            return Result(FAILED, "give the port as a whole number, such as 3306.")
+        if not 1 <= port <= 65535:
+            return Result(FAILED, "a port is a number from 1 to 65535.")
+        values[key] = port
+    else:
+        values[key] = value if key == "crm_db_password" else str(value).strip()
+
+    class _Candidate:
+        pass
+
+    candidate = _Candidate()
+    for k, v in values.items():
+        setattr(candidate, k, v)
+    if not str(values[key]).strip():
+        return Result(OK, "Cleared. Nothing connects to the CRM's database until the "
+                          "address, the name, the user and the password are all set.")
+    still_empty = crm_db.missing(candidate)
+    if still_empty:
+        return Result(OK, "Saved. Nothing connects to the CRM's database yet: still empty: "
+                          + ", ".join(still_empty) + ".")
+    conn = crm_db.connection(candidate)
+    found = await crm_db.probe(conn, seconds=8)
+    detail = conn.scrub(found.detail)
+    if found.answer == crm_db.READ_ONLY:
+        return Result(OK, detail)
+    if found.answer in (crm_db.CAN_WRITE, crm_db.NOT_ENCRYPTED):
+        return Result(FAILED, detail)
+    return Result(UNKNOWN, detail + " The value is saved; nothing can be read from the "
+                                    "CRM's database until this is put right.")
+
+
+async def _probe_crm_db_query_seconds(_key: str, value: str) -> Result:
+    from core import crm_db
+
+    try:
+        n = int(str(value).strip())
+    except ValueError:
+        return Result(FAILED, "give a whole number of seconds.")
+    if not crm_db.MIN_QUERY_SECONDS <= n <= crm_db.MAX_QUERY_SECONDS:
+        return Result(FAILED, f"the limit is from {crm_db.MIN_QUERY_SECONDS} to "
+                              f"{crm_db.MAX_QUERY_SECONDS} seconds.")
+    return Result(OK, f"A query to the CRM's database is stopped after {n} seconds.")
+
+
 # key -> probe. A setting with no entry here is not verified, which is the
 # ordinary case; the tier is what decides whether a probe is REQUIRED.
 PROBES: dict[str, Callable[[str, str], Awaitable[Result]]] = {
@@ -277,6 +354,9 @@ PROBES: dict[str, Callable[[str, str], Awaitable[Result]]] = {
     "espo_provision_password": _probe_nonempty("A password", 8),
     "espo_provision_username": _probe_nonempty("A username", 3),
     "password_min_length": _probe_password_min_length,
+    # The CRM's own database (#141): each is tried as the connection would be.
+    **{key: _probe_crm_db for key in _CRM_DB_KEYS},
+    "crm_db_query_seconds": _probe_crm_db_query_seconds,
 }
 
 

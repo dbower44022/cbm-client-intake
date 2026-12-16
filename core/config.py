@@ -1113,6 +1113,29 @@ class Settings(BaseSettings):
     # follows links: client: engagementClient.industrySector). Empty: the
     # defaults in campaigns/audience.py. Checked against the CRM at /setup.
     campaign_list_fields: str = ""
+    # --- The CRM's own database, read directly and read-only (#141,
+    # prds/141-list-contact-fields-plan.md, rulings LF4 to LF6; core/crm_db.py).
+    # The chapter CRM's MariaDB database, reached over the private network as
+    # a database user that can read and nothing else
+    # (scripts/crm_db_reader.py, prds/141-crm-database-access-plan.md). With
+    # any of the address, the name, the user or the password empty, nothing
+    # connects. Each is tried when saved at System Settings (setup/verify.py):
+    # a user that may do more than read is refused.
+    crm_db_host: str = ""             # the CRM server's PRIVATE address
+    crm_db_port: int = 3306
+    crm_db_name: str = ""             # the database's name on that server
+    crm_db_user: str = ""
+    crm_db_password: str = ""         # SECRET: stored encrypted, never shown, never logged
+    # The longest one query may run, in seconds, enforced by the database
+    # itself so that a bad query cannot slow the CRM. Read on every query;
+    # held to 1..120 by core/crm_db.query_seconds.
+    crm_db_query_seconds: int = 10
+    # Marketing lists by any field, with nested conditions and chosen columns,
+    # read from the CRM's database (#141, "The chosen design" § 8). Read per
+    # request. DECLARED AT TASK 1 AND USED BY NOTHING YET: tasks 2 to 5 build
+    # behind it. It will act only where the connection above is set and the
+    # newer list screens are on.
+    campaign_list_query: bool = False
     sms_provider: Literal["dryrun", "twilio"] = "dryrun"
     sms_account_sid: str = ""
     sms_auth_token: str = ""          # SECRET (worker sends, web verifies replies)
