@@ -1,15 +1,8 @@
 # The Association's system: test records removed, a new baseline, the nightly reset armed — plan
 
-Last Updated: 12-16-26 16:25 · Revision 0.12 — change log at the end.
+Last Updated: 12-16-26 16:27 · Revision 1.0 — change log at the end.
 
-Topic 142-association-baseline. Design branch `design/142-association-baseline`, worktree `~/work/142-association-baseline-design`. This plan is unfinished.
-
-## Where we stopped
-
-- **Question last asked (12-16-26 16:25):** the root password of the CRM's database on the Association's CRM server was printed into a helper's transcript on Doug's desktop computer: (A) leave it; (B) replace it, as a task of this plan. Recommended: A.
-- **Decided:** AB1, AB2, AB3, AB4, AB5, AB6, AB7. Drafted for Doug to correct: D1 to D4 in section 6.
-- **Open:** the password question; then sections 6 to 8 are written in full.
-- **Next question:** none planned. After the answer, the chosen design, what is left out and the tasks for the coordinator are written, and the plan is finished.
+Topic 142-association-baseline. Design branch `design/142-association-baseline`, worktree `~/work/142-association-baseline-design`.
 
 ## 1. The problem, in Doug's words
 
@@ -91,7 +84,16 @@ Read 12-16-26 07:27 to 07:37 UTC by a read-only helper under the applications' o
 
 ## 4. Options considered
 
-None yet.
+Each question was put to Doug with every option's benefit and weakness; the choice and its accepted costs are in section 5.
+
+1. **What a read-only helper may read.** The CRM, its server and the applications' own database (chosen); the CRM and its server only; nothing.
+2. **How the test records are removed.** Restore to the 12-08-26 baseline, then remake (chosen); delete and put back record by record, which is only as good as the list and cannot reverse five alterations of unknown cause.
+3. **Whether the nightly reset clears the applications' own database.** Both halves every night (chosen); the CRM only, which leaves the applications holding rows for records that are gone and lets the receipt sweep write yesterday's answers back into the restored CRM (fact 23).
+4. **How a night is paused.** One hold in System Settings with an end date, obeyed by both halves (chosen); two separate pauses as on crm-test, one of them a redeploy.
+5. **The hours.** 09:00 and 10:00 UTC (chosen); crm-test's hours, which land at 11:00 PM Eastern in winter, inside the hours Doug works.
+6. **Which training data the baseline holds.** Everything the training scripts make (chosen); only what the 12-08-26 baseline held plus the contact details.
+7. **What keeps the dates current.** A nightly shift by whole weeks (chosen); a new baseline every month; nothing.
+8. **The printed database password.** Leave it (chosen); replace it by a live change to the CRM server.
 
 ## 5. Rulings
 
@@ -111,22 +113,117 @@ Prefix: AB.
 
 **AB7. Every night, after the restore, the reset moves every date in the restored records forward by the whole weeks passed since the capture.** Doug, 12-16-26 16:25: "a" (option A of three: the nightly shift; a new baseline every month; nothing now). Dates of birth and similar fixed dates are on a list the shift leaves alone. Accepted costs: the largest build, tested on a copy before it runs on the Association's CRM server; the trainer's guide may not name a calendar date; a record whose name holds a date keeps the old date in its name; a date field added to the CRM later is shifted unless it is added to the list.
 
-## 6. The chosen design
+**AB8. The root password of the CRM's database is not replaced.** Doug, 12-16-26 16:27: "a" (option A of two: leave it; or replace it as a task of this plan). It was printed into a helper's transcript on Doug's desktop computer on 12-16-26 when a statement failed. Accepted cost: the password stays readable in that one file. From now on no script prints a command line when a statement fails.
 
-Unfinished. Three choices that follow from AB3, made by the session and shown to Doug as drafts on 12-16-26; he corrects any that is wrong.
+**Choices made by the session and shown to Doug on 12-16-26, uncorrected by him:**
 
 - **D1. The new baseline holds no intake receipt.** Before the capture the applications' record tables are emptied by the reset's own function, dry run first, and every receipt in the CRM is deleted and erased. Follows from fact 23 and AB3.
 - **D2. The integrations set-up wizard's progress and its Ask Claude calls move to the kept list** (`integration_wizard`, `integration_agent_call`). The Association is a real chapter with real integrations; the calls cost real money, as the kept enrichment runs do. This also changes crm-test, which is to be shut down.
 - **D4. A new baseline is captured only when the training data changes, never after every CRM change.** A record type or field newer than the baseline loses its rows or values each night, which is right for test records. A CRM change whose task adds training data extends the training scripts and names a capture as one of its own steps, with Doug's go; the trainer's guide is revised with it (ruling TG2 of topic 138). Nothing captures on a schedule.
 - **D3. The login integrity check's quiet hours between the two halves apply at the Association too** (fact 21), by the same widened test as the reset's guard.
 
+## 6. The chosen design
+
+**The three jobs, in order.** First the code that the reset needs is built and released, dark (tasks 1 to 3). Then, on one evening, the test records are removed and the new baseline is captured (task 5). Then the reset is armed (task 6). The trainer's guide and the runbook follow the new baseline (task 7).
+
+**What "the sandbox" means in code.** Today three places test for the text `crm-test` in the CRM's address. They become one function, `core/sandbox_reset.is_sandbox(settings)`, true for a CRM address that holds `crm-test` or whose host is on a fixed list in the code holding `crm.businessmentorsassociation.org`, the same list the server's script already has. No setting and no label can widen it. The reset's guard and the login integrity check's quiet hours both call it (D3).
+
+**The night.** At 09:00 UTC a scheduled job on the Association's CRM server runs the reset script. The script first asks the application whether a hold is set; if one is, or the application does not answer, it logs that and does nothing. Otherwise it restores the record tables and the uploaded files from the baseline, empties the tables newer than the baseline and the runtime tables, moves every date forward by the whole weeks passed since the capture (AB7), and rebuilds. At 10:00 UTC the application's worker reads the same hold; if none is set it empties the applications' record tables and puts back the demo campaign links, lead codes, ready-made lists and import template (`campaigns/sandbox_demo.run_after_reset`, which already accepts the Association). The login integrity check does not run from 09:00 to 11:00 UTC.
+
+**What every reset keeps** (facts 3, 16, 19): in the CRM, the record types and fields, roles, teams, email templates and the integration settings; in the applications' own database, the System Settings overrides, the central report queue's link and reports, each member's preferences, course progress, the mail sync's cursors, server readings, analytics definitions and, from task 1, the integrations set-up wizard's progress and its Ask Claude calls (D2).
+
+**What every reset returns to the baseline:** every record, every sign-in with its password and team memberships, every attachment record. **A sign-in's password changed after the capture returns to the captured password each night.** That includes Doug's own sign-in: he sets the password he wants before the capture (task 5), and a later change needs a new capture.
+
+**The hold** (AB4). One setting, "Hold the nightly reset through", a date, on the Association's System Settings page, changed by CRM administrators only. It is read on every pass, so it needs no restart. The application's public health address reports whether a hold is in force and through which date, and nothing else about it. The hold ends by itself after its date. The file on the CRM server (fact 9) still works as a second way to stop the CRM half alone.
+
+**The date shift** (AB7). The shift is whole weeks, so weekdays never change: on the capture day and for six days after it is zero, then seven days, and so on. It applies to every date and date-and-time column of the restored record tables except a short list the script leaves alone (dates of birth and other dates that are facts, not parts of the scenario). The list is proposed by task 3 from the CRM's own field list and reviewed by Doug before the shift is ever applied. The shift runs only when the scheduled job's line asks for it, so the script on crm-test behaves as before.
+
+**The new baseline** (AB2, AB6, D1) holds: the training data exactly as the training scripts make it, the missing pieces of census group 5 included; the contact details made again by the conversion script; the set-up accounts, the twelve training sign-ins, Angela Fournier's and Beatrice Nolan's, and Doug's own with the password he sets that evening; the team memberships of topic 111's manager teams, remade by script; no intake receipt; no deleted row; none of the test records of census groups 1 and 3. The email template "XX Practice" is deleted by script, because a restore keeps email templates.
+
+**New record types and fields from then on** (D4). A baseline is captured only when the training data changes. The reset's dry run names the tables newer than the baseline, which is the check that nothing with training data in it has been forgotten.
+
+**No script prints a command line when a statement fails.** The server script's database helper prints the database's own message only (the incident of 12-16-26, AB8).
+
 ## 7. Deliberately left out
 
-Not yet.
+- **crm-test is not changed.** Its installed script, its hours and its scheduled job stay as they are until it is shut down. Task 1's kept-list change (D2) does reach it, through the application.
+- **Google's side of a test is not undone.** A file a test filed in Drive stays. Whether a chapter mailbox was made for Mia Membertest (`mia.membertest@mentorsassociation.org`) was not checked; if one exists, only a Google Workspace administrator can remove it.
+- **Files uploaded after a capture stay on the CRM server's disk** with no record pointing at them (fact 16). Not cleaned.
+- **Rows the reset keeps for a sign-in that is gone** (course progress, preferences of the three test sign-ins) are left as they are (fact 22).
+- **No alert when the CRM half fails or is held.** It writes its log on the server, as on crm-test; the worker's half logs a warning. An alert is a later topic if the logs prove not enough.
+- **The CRM database's root password is not replaced** (AB8).
+- **A separate test Google Workspace** (`SANDBOX-RESET.md`) is unchanged by this plan.
+- **Nothing captures a baseline on a schedule** (D4).
+- **For the coordinator's attention, outside this plan:** the Association's CRM server runs its database from an image with no fixed version (read live 12-16-26); the root `CLAUDE.md` says the Association's CRM "does not reset nightly" and its restore "runs on demand", which task 6 makes untrue.
 
 ## 8. Tasks for the coordinator
 
-Not yet.
+Tasks 1, 2 and 3 share files and are built one after another, in that order. Task 4 changes no file of the application and can run beside them. Every instruction Doug carries out by hand is written to his Step-by-Step Instructions standard, on a runbook page, with its link beside the request.
+
+1. **Name:** `reset-guard` (branch `feat/142-association-baseline-reset-guard`).
+   - **What it delivers:** an operator can run the application half of the reset at the Association, dry run first; the integrations set-up wizard's progress survives a reset; the login integrity check stays quiet around the reset's own hours.
+   - **Touches:** `core/sandbox_reset.py` (`is_sandbox` with the fixed host list; the guard; a dry run that needs the sandbox test but not the arming switch; `integration_wizard` and `integration_agent_call` moved to `KEEP_TABLES`), `integrity/run.py` and `integrity/web_loop.py` (the quiet hours run from the new setting `SANDBOX_CRM_RESET_HOUR_UTC`, default 4, to one hour after the application half, on any sandbox), `core/config.py`, `core/settings_registry.py`, `core/settings_areas.py`, the System Settings test fixture, `worker.py` (the start-up line), `tests/test_sandbox_reset.py`, the integrity tests.
+   - **Depends on:** nothing.
+   - **Switch:** `SANDBOX_NIGHTLY_RESET`, which exists, is off by default and stays off the System Settings page. With it off nothing changes at any chapter.
+   - **Changes to a chapter's system:** none.
+   - **Checks:** tests: the guard accepts crm-test and the Association's CRM host and refuses Cleveland's and Boston's hosts and any `ENV_LABEL`; the dry run without the switch changes nothing; the two wizard tables are kept; the quiet hours follow the settings. Live, at the Association after release: the worker's log still reads "NOT armed"; a dry run of `reset_app_tables` in the web container reports its row counts and changes nothing.
+   - **Stop for Doug:** no stop.
+
+2. **Name:** `reset-hold` (branch `feat/142-association-baseline-reset-hold`).
+   - **What it delivers:** a CRM administrator pauses the nightly reset from System Settings by setting "Hold the nightly reset through" to a date; both halves skip until that date has passed (AB4).
+   - **Touches:** `core/config.py`, `core/settings_registry.py`, `core/settings_areas.py`, the System Settings test fixture (the setting `SANDBOX_RESET_HOLD_THROUGH`, a date, empty by default, read on every pass), `core/app.py` (the health address reports the hold and its date, on a sandbox only), `worker.py` (skip and log when held), `scripts/sandbox/reset_crm_sandbox.py` (a fixed map from CRM host to the application's health address, holding the Association's only; ask before restoring; held or no answer means log and do nothing; `status` shows the hold; the database helper prints only the database's message on a failure), their tests.
+   - **Depends on:** 1.
+   - **Switch:** the setting itself, empty by default; with it empty and no map entry for a CRM (crm-test) the script behaves as before.
+   - **Changes to a chapter's system:** none in this task; the script is installed on the Association's CRM server in task 5.
+   - **Checks:** tests: a hold through today or later skips both halves; a date in the past does not; no answer from the application skips the CRM half; a failed statement prints no command line. Live, at the Association after release: setting the hold shows it at the health address and clearing it removes it.
+   - **Stop for Doug:** he sets and clears the hold once on the Association's System Settings page and confirms the wording.
+
+3. **Name:** `date-shift` (branch `feat/142-association-baseline-date-shift`).
+   - **What it delivers:** after a restore the training data's dates are as far from today as they were from the capture day, to the week (AB7).
+   - **Touches:** `scripts/sandbox/reset_crm_sandbox.py` (the option `--shift-dates` on `reset`; the weeks counted from the manifest's capture time; every date and date-and-time column of the restored record tables except a leave-alone list kept in the script; the dry run prints the weeks and each column it would shift; an option to force a number of weeks, for the proof in task 5), its tests, and `prds/142-association-baseline/date-shift-columns.md` (the proposed leave-alone list, from the CRM's field list read under ruling AB1).
+   - **Depends on:** 2.
+   - **Switch:** the option on the scheduled job's line; without it the script shifts nothing.
+   - **Changes to a chapter's system:** none in this task.
+   - **Checks:** tests on the statement the script builds: zero weeks changes nothing; one week adds seven days to a date and to a date-and-time; a listed column is untouched; a run of the whole reset against a throwaway database made from a dump of invented rows, on the helper's own computer, never on a chapter's server.
+   - **Stop for Doug:** he reviews the leave-alone list in `prds/142-association-baseline/date-shift-columns.md` before task 5 uses the shift.
+
+4. **Name:** `run-sheet` (no branch of code; a document on a branch `feat/142-association-baseline-run-sheet`).
+   - **What it delivers:** the exact, ordered list of commands for the evening of task 5, each with its dry run's real output from the Association, so that nothing on that evening is met for the first time.
+   - **Touches:** `prds/142-association-baseline/clean-night-run-sheet.md` only.
+   - **Depends on:** nothing. It can run beside tasks 1 to 3.
+   - **Switch:** none; it changes nothing.
+   - **Changes to a chapter's system:** none. It reads, and it runs dry runs only: every training script without `--apply` under the administrator sign-in (`training_logins.py`, `seed_training_data.py`, `enrich_training_data.py`, `deepen_showcase_records.py`, `seed_outreach_data.py`, `home_needs_examples.py`, `seed_mentor_directory.py`, `move_sandbox_domain.py`, `audit_showcase_records.py`, `check_containment.py`), `convert_contact_details.py` and `migrate_contact_detail_roles.py` without `--apply`. **The administrator sign-in needs Doug's leave in words first**; the census helper was refused it.
+   - **Checks:** the run sheet names: the team memberships held today by every sign-in, and which of them the restore removes and which script remakes each (topic 111's manager teams among them); what each training script would add; which script deletes the email template "XX Practice" and every intake receipt (`scripts/sandbox/purge_crm_records.py` if it fits, read first); how the nightly clean-up's stamps are settled before the capture (surprise 4 of the census); any script that cannot do its part, reported to the coordinator as a repair before task 5.
+   - **Stop for Doug:** he reads the run sheet and says which evening.
+
+5. **Name:** `clean-night` (the live work; any script it needs is in the run sheet).
+   - **What it delivers:** the Association's system holds the training data whole, no test record and no intake receipt, and a new baseline of that state (AB2, AB6, D1).
+   - **Touches:** no application code. `SANDBOX-RESET.md` is left to task 7.
+   - **Depends on:** 1, 2, 3 released; 4 read by Doug; the leave-alone list reviewed.
+   - **Switch:** none. It is undone, up to the capture, by restoring the 12-08-26 baseline again; the old baseline's files are copied aside before the capture so that it can be put back after.
+   - **Changes to a chapter's system:** each of these is one step, dry run first, with Doug's go in words, in this order. (a) A read-only copy of everything made since 12-08-26 02:46 UTC is saved outside the repository. (b) The new reset script is installed on the Association's CRM server. (c) The CRM is restored to the 12-08-26 baseline. (d) The email template "XX Practice" is deleted. (e) The team memberships named in the run sheet are remade. (f) The contact details are made again by `convert_contact_details.py`. (g) The training scripts are applied in the run sheet's order, until every dry run reports nothing left and the containment check reports no blocking issue. (h) Doug sets his own sign-in's password, by the application's set-password link, to the one he wants every morning from then on. (i) The applications' record tables are emptied by `reset_app_tables`, and System Settings, Operations, *Sandbox demo campaign links* is applied. (j) Every intake receipt in the CRM is deleted. (k) The nightly clean-up's stamps are settled as the run sheet says. (l) The old baseline's files are copied aside; the deleted rows are erased (`purge-deleted`); the baseline is captured. (m) The proof: one record is changed and one form submitted; the reset's dry run names no table newer than the baseline; the reset is applied once with the shift forced to one week and the dates are read; it is applied again without force; the application half is applied; the changed record, the submission and its receipt are gone and the dates are the capture's.
+   - **Checks:** after (l): the census script of 12-16-26 run again shows no record of groups 1 and 3, no receipt, 20 sign-ins less the two test ones, and the training scripts' dry runs report nothing left. After (m): as stated there.
+   - **Stop for Doug:** a go before each lettered step; at the end he signs in to the Association's applications as himself and as Joe Mentor and looks at the home page, Client Management and Submission Admin.
+
+6. **Name:** `arm` (the live work of arming).
+   - **What it delivers:** the Association's system returns to the baseline every night at 09:00 and 10:00 UTC without anyone acting (AB3, AB5).
+   - **Touches:** no application code.
+   - **Depends on:** 5.
+   - **Switch:** it is switched off again by removing the scheduled job's line on the CRM server and setting `SANDBOX_NIGHTLY_RESET` to false on the worker; for a few nights, by the hold.
+   - **Changes to a chapter's system:** each with Doug's go in words. (a) The scheduled job on the Association's CRM server: the reset with `--apply --shift-dates` at 09:00 UTC, after a run of the same line in the scheduled job's bare environment as a dry run. (b) The worker's environment at the Association: `SANDBOX_NIGHTLY_RESET` true, `SANDBOX_RESET_HOUR` 10, `SANDBOX_RESET_TZ` UTC, `SANDBOX_CRM_RESET_HOUR_UTC` 9, by a specification built from the live one. That command redeploys the application and is one Doug must ask for by name.
+   - **Checks:** the worker's log reads "training-sandbox reset enabled" with the next run at 10:00 UTC. The next morning: the server's log shows the restore and the weeks shifted; the worker's log shows the rows cleared; a record and a submission made the evening before are gone. One night with the hold set: both logs show the skip, and the evening's record is still there.
+   - **Stop for Doug:** he reads the first morning's result before the hold test.
+
+7. **Name:** `baseline-docs` (branch `feat/142-association-baseline-docs`).
+   - **What it delivers:** a trainer's guide whose counts match the new baseline and which names no calendar date; a runbook that says how the Association resets, how to hold it, and when a baseline is captured (D4, ruling TG2 of topic 138).
+   - **Touches:** `training/association-training-guide.md`, `training/demo-records.md` where a record or count changed, `SANDBOX-RESET.md` (the section *A second training system* rewritten: nightly, the hours, the hold, the date shift, the capture rule of D4, the baseline's true date, a sign-in's password returning each night).
+   - **Depends on:** 5 for the counts, 6 for the runbook's statements.
+   - **Switch:** none; documents.
+   - **Changes to a chapter's system:** none; it reads the Association's CRM under the applications' own key to check each count.
+   - **Checks:** every count in the guide read from the system on a morning after a reset; the documentation checks (`scripts/publish_docs.py`) pass.
+   - **Stop for Doug:** he reviews the revised trainer's guide before it is called final.
+
+**Where each ruling is carried:** AB1 was the session's own read and is used again by tasks 3 and 4. AB2 by task 5. AB3 by tasks 1 and 6. AB4 by task 2. AB5 by tasks 1 and 6. AB6 by tasks 4 and 5. AB7 by tasks 3, 5 and 6. AB8 by no task; its rule against printing a command line is in task 2. D1 by task 5. D2 and D3 by task 1. D4 by task 7.
 
 ## Change log
 
@@ -144,3 +241,4 @@ Not yet.
 | 0.10 | 12-16-26 16:22 | Claude (Claude Code) | Ruling AB5: the reset's hours, 09:00 and 10:00 UTC. |
 | 0.11 | 12-16-26 16:23 | Claude (Claude Code) | Ruling AB6: the baseline holds everything the training scripts make. |
 | 0.12 | 12-16-26 16:25 | Claude (Claude Code) | Ruling AB7: the nightly date shift. Draft D4. Fact 26. |
+| 1.0 | 12-16-26 16:27 | Claude (Claude Code) | Ruling AB8. The options, the chosen design, what is left out and the tasks for the coordinator written; "Where we stopped" removed. The plan is finished. |
