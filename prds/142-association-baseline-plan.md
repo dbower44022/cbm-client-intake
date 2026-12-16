@@ -1,15 +1,15 @@
 # The Association's system: test records removed, a new baseline, the nightly reset armed — plan
 
-Last Updated: 12-16-26 13:29 · Revision 0.5 — change log at the end.
+Last Updated: 12-16-26 13:30 · Revision 0.6 — change log at the end.
 
 Topic 142-association-baseline. Design branch `design/142-association-baseline`, worktree `~/work/142-association-baseline-design`. This plan is unfinished.
 
 ## Where we stopped
 
-- **Question last asked (12-16-26 13:29):** what happens to the intake receipts and submission rows that hold real people's addresses (census group 4). See the session's last reply; rewritten at the next commit.
+- **Question last asked (12-16-26 13:30):** Doug's named question: does the nightly reset (A) restore the CRM and then empty the applications' record tables, as on crm-test, or (B) restore the CRM only, with the applications' record tables emptied once at the new baseline. Recommended: A. A helper is reading the CRM server's sign-ins to name the third one made since the capture.
 - **Decided:** AB1, AB2.
 - **Open:** the receipts that hold real people's addresses (census group 4); whether the nightly reset also clears the applications' own database (Doug's named question); which training data is loaded before the capture; the reset's hour; how a night is paused; how new CRM record types reach the baseline; the third sign-in made after the capture, which the census could not name.
-- **Next question:** the receipts that hold real people's addresses, in the CRM and in the applications' own database.
+- **Next question:** if A, whether the integrations set-up wizard's progress is kept through a reset; if B, what is done about receipts returning each morning. Then the training data loaded before the capture.
 
 ## 1. The problem, in Doug's words
 
@@ -46,6 +46,7 @@ Each fact says how it was established. "Read" means read in the repository at co
 20. **The one cleared table that looks like a person's real work is the integrations set-up wizard's progress (11 rows, 3 Ask Claude calls).** Inferred from volume and dates; contents not read.
 21. **Two more places treat only crm-test as the sandbox:** the reset's guard (fact 2), and the login integrity check's quiet hours between the two halves (`integrity/run.py`, `integrity/web_loop.py`). The demo links job already accepts the Association. Read from the code.
 22. **Kept tables hold CRM user ids** (course progress, preferences, reports). Inferred, not tested: a sign-in removed by a restore and remade gets a new id, and its course progress and preferences are orphaned. A sign-in present at the capture keeps its id.
+23. **Every hour the applications make again any intake receipt the CRM lacks, from their own submission rows.** Read: `core/receipts.py`, `run_receipt_sweep` and `sync_row` ("create if missing"), every `receipt_reconcile_seconds` (3600). So the census's group 4 inference holds: a receipt removed from the CRM, by a restore or a deletion, returns within the hour while its submission row remains. After the restore of ruling AB2 the 13 receipts made since the capture, the "Lori Test 2" answers among them, would return unless the submission rows go too.
 
 ## 3. Census
 
@@ -118,3 +119,4 @@ Not yet.
 | 0.3 | 12-16-26 02:35 | Claude (Claude Code) | Facts 12 to 22 from the read of the CRM server and the applications' own database; the helper's report filed beside the plan. |
 | 0.4 | 12-16-26 02:40 | Claude (Claude Code) | The census, in seven groups, from the read of the CRM; the full report kept outside the repository because it names real people's addresses. |
 | 0.5 | 12-16-26 13:29 | Claude (Claude Code) | Ruling AB2: restore first, then remake. |
+| 0.6 | 12-16-26 13:30 | Claude (Claude Code) | Fact 23: the hourly receipt sweep makes a missing receipt again from the submission row. |
