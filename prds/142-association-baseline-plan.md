@@ -1,12 +1,12 @@
 # The Association's system: test records removed, a new baseline, the nightly reset armed — plan
 
-Last Updated: 12-16-26 02:29 · Revision 0.2 — change log at the end.
+Last Updated: 12-16-26 02:35 · Revision 0.3 — change log at the end.
 
 Topic 142-association-baseline. Design branch `design/142-association-baseline`, worktree `~/work/142-association-baseline-design`. This plan is unfinished.
 
 ## Where we stopped
 
-- **Question last asked:** none open. Two read-only helpers were started 12-16-26 02:29 under ruling AB1 to make the census; their reports are not yet in.
+- **Question last asked:** none open. The server and database read is in (facts 12 to 22); the CRM census helper is still running. Two read-only helpers were started 12-16-26 02:29 under ruling AB1 to make the census; their reports are not yet in.
 - **Decided:** AB1.
 - **Open:** the census; whether the nightly reset also clears the applications' own database (Doug's named question); which test records are kept; the order of the three jobs; the reset's hour; how a night is paused; how new CRM record types reach the baseline.
 - **Next question:** after the census is written into section 3, the first group of records to rule on, starting with the sign-ins.
@@ -32,6 +32,20 @@ Each fact says how it was established. "Read" means read in the repository at co
 9. **A night is paused, for the CRM half only, by a file on the CRM server.** Read: `SANDBOX-RESET.md` (*Day-to-day*). The application half does not read it.
 10. **crm-test's CRM half runs at 04:00 UTC and its application half at 01:00 Eastern.** Read: `SANDBOX-RESET.md` steps 6 and 7; `core/config.py` (`sandbox_reset_hour`, `sandbox_reset_tz`).
 11. **The trainer's guide is tied to the baseline** (ruling TG2 of topic 138): the guide and the baseline change together. Read: `prds/138-trainers-guide-plan.md`.
+
+**Read from the live system on 12-16-26 by a read-only helper (ruling AB1).** The full report is `prds/142-association-baseline/server-and-database-read-12-16-26.md`. "Read live" means read on the server or in the deployed container that night.
+
+12. **The current baseline was captured 12-08-26 02:46:17 UTC, not 12-06-26.** Read live (the script's `status`). Fact 5 and `SANDBOX-RESET.md` revision 1.7 are out of date. No restore has run since.
+13. **A restore today empties the Contact Detail table (149 rows), which is not in the baseline.** Read live (the reset's dry run names `c_contact_detail` and the empty `c_assignment_decline`). This confirms fact 7's inference for the table.
+14. **Fourteen columns are newer than the baseline: seven on the session record, three on the ambassador activity record, one on the client profile, one on the mentor profile.** Read live. All hold no value today. Read from the code and not tested: a restore drops and re-makes the table, so values in a newer column are lost, and the rebuild adds the column back empty.
+15. **A restore removes what was made after the capture:** 3 sign-ins, 5 contacts, 2 companies, 1 mentor profile, 2 engagements, 2 client profiles, 2 leads, 1 event, 2 event registrations, 13 intake receipts, 139 action log rows. Read live (counts by creation time).
+16. **Sign-ins, role and team memberships and attachments are restored; roles, teams and email templates are kept.** Read from the script's lists and the dry run. An API key changed after the capture reverts. Files uploaded after the capture stay on disk with no record.
+17. **No scheduled job runs the reset, no hold file exists, and the installed script is identical to the repository's.** Read live. The server's clock is UTC, so a scheduled hour there is a UTC hour.
+18. **29 soft-deleted rows remain in the CRM's database.** Read live (`deleted`). A baseline captured without erasing them carries them.
+19. **The applications' own database: a reset would clear 620 rows in 35 tables and keep 11,050 rows in 38 tables.** Read live (counts only, in a read-only transaction; version 0.495.0). The largest cleared: integration test runs 187, the analytics cache 151, submissions 53, survey answers 22 and links 19, Ambassador reports 15. Kept: course progress 171, settings overrides 129, member preferences 38, mail sync cursors 28, reports 10, server readings 10,016.
+20. **The one cleared table that looks like a person's real work is the integrations set-up wizard's progress (11 rows, 3 Ask Claude calls).** Inferred from volume and dates; contents not read.
+21. **Two more places treat only crm-test as the sandbox:** the reset's guard (fact 2), and the login integrity check's quiet hours between the two halves (`integrity/run.py`, `integrity/web_loop.py`). The demo links job already accepts the Association. Read from the code.
+22. **Kept tables hold CRM user ids** (course progress, preferences, reports). Inferred, not tested: a sign-in removed by a restore and remade gets a new id, and its course progress and preferences are orphaned. A sign-in present at the capture keeps its id.
 
 ## 3. Census
 
@@ -65,3 +79,4 @@ Not yet.
 |---|---|---|---|
 | 0.1 | 12-16-26 02:15 | Claude (Claude Code) | First version: the problem, eleven facts read from the repository, and where we stopped. |
 | 0.2 | 12-16-26 02:29 | Claude (Claude Code) | Ruling AB1: the read-only census may read the CRM, its server and the applications' own database. |
+| 0.3 | 12-16-26 02:35 | Claude (Claude Code) | Facts 12 to 22 from the read of the CRM server and the applications' own database; the helper's report filed beside the plan. |
