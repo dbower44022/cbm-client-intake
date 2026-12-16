@@ -1,5 +1,7 @@
 # Data model — entity-relationship reference
 
+Last Updated: 12-16-26 01:00 · Revision 1.1 — see change log at the end.
+
 How the data is structured across the two stores this platform uses. Drawn from
 the code (`core/store.py`, `core/schema_contract.py`, `sessions/config.py`, the
 five `forms/*/orchestrator.py` modules) and the CRM build handoffs, not from
@@ -130,6 +132,14 @@ erDiagram
         text nextSteps
         wysiwyg sessionAiSummary
         url videoMeetingLink
+        string googleCalendarEventId "the calendar event"
+        string calendarOrganizerId "User whose calendar holds the event"
+        enum invitationStatus "Sent / Not invited / Not sent / Not notified / empty"
+        datetime invitationSentAt
+        string invitationSentBy
+        string invitationNote "the failure in words"
+        text invitationMessage
+        enum meetingTranscribed "Yes / No / empty"
     }
     CContribution {
         enum contributionType
@@ -161,6 +171,21 @@ changes hands.
 Reading `<field>Ids` returns empty and setting it on an update is silently
 ignored; they are read with `list_related` and written with relate / unrelate,
 which EspoCRM permission-checks on *both* sides.
+
+**A session keeps the state of its calendar invitation on itself** (#140,
+`csession-invitation-fields-crm-handoff.md`): `googleCalendarEventId` names the
+Google Calendar event, and seven fields, written only by the application,
+say whose calendar holds it (`calendarOrganizerId`, a User id kept as text,
+not a link), what happened to the invitation (`invitationStatus`,
+`invitationSentAt`, `invitationSentBy`, `invitationNote`), the message sent as
+the event's description (`invitationMessage`) and the transcript choice
+(`meetingTranscribed`). `meetingTranscribed` is a choice of Yes or No rather
+than a checkbox, because a CRM checkbox reads false when never set and the
+application must tell "not chosen" from "No". Empty, in every one of them,
+means the session behaves as before the fields existed. None is Read-only.
+The seven are on the Association's CRM once the plan is applied, and on the
+other chapters' CRMs only after their own apply; the application
+feature-detects them.
 
 ## What attaches to a record
 
@@ -411,3 +436,10 @@ Other structural traps, all detailed in `CLAUDE.md` § *Gotchas*:
   the data and reads exactly like data loss.
 - **A list page over 200 rows is a 403, not a truncation** — inside a
   best-effort handler that reads as "no records".
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 1.1 | 12-16-26 01:00 | Claude (Claude Code) | `CSession`'s invitation fields (#140, task 2): seven fields added to the session diagram with `googleCalendarEventId`, and a paragraph under "One session entity, three parents". This revision line and change log added; the file had none. The published twin is not yet updated. |
+| 1.0 | 08-21-26 | Claude (Claude Code) | Revisions before this log are in the repository's history (`git log -- data-model.md`), from the first ERD (08-20-26) to v0.392.1. |

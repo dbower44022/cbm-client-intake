@@ -1,0 +1,32 @@
+{
+  "name": "session-invitations",
+  "description": "Session invitations (#140, prds/140-session-invitations-plan.md, task 2 'fields'; rulings SI5 and SI7, 'The chosen design', How it works). Seven fields on CSession that keep the state of a session's calendar invitation: who owns the Google Calendar event, what happened to the invitation, the member's message and the transcript choice. CSession is a custom record type, so every field is stored exactly as typed (no c prefix). Additive only; no field Read-only and none required: the application writes every one under the member's own sign-in (a Read-only field drops every API write). meetingTranscribed is an enum, not a bool: an EspoCRM bool is stored not-null and reads false when never set, and the plan needs 'not set' (today's rule) told apart from 'No'. Nothing reads these fields until task 3 (engine), which feature-detects them in entityDefs.CSession.fields. Applied to the Association first; Cleveland's production, Boston and Lakeside later, each on Doug's go; crm-test is not changed. Handoff: csession-invitation-fields-crm-handoff.md.",
+  "entities": [],
+  "fields": [
+    {"entity": "CSession", "name": "calendarOrganizerId", "type": "varchar", "maxLength": 24,
+     "label": "Calendar organizer",
+     "tooltipText": "The id of the CRM user whose Google Calendar holds this session's event. Every change or cancel of the event is made as that user's mailbox. Written by the application; empty on sessions made before it, which then use the assigned user."},
+    {"entity": "CSession", "name": "invitationStatus", "type": "enum",
+     "options": ["", "Sent", "Not invited", "Not sent", "Not notified"],
+     "label": "Invitation status",
+     "tooltipText": "What happened to the calendar invitation. Sent: the invitation or the last update was sent. Not invited: saved without inviting, so no event is made until a member sends it. Not sent: the send failed (see Invitation note). Not notified: the last change was saved without telling the invitees. Empty: no invitation state recorded (sessions before this field). Written by the application."},
+    {"entity": "CSession", "name": "invitationSentAt", "type": "datetime",
+     "label": "Invitation sent at",
+     "tooltipText": "When the invitation or its last update was sent, or last attempted. Written by the application."},
+    {"entity": "CSession", "name": "invitationSentBy", "type": "varchar", "maxLength": 150,
+     "label": "Invitation sent by",
+     "tooltipText": "The name of the member who sent the invitation or its last update. Written by the application."},
+    {"entity": "CSession", "name": "invitationNote", "type": "varchar", "maxLength": 255,
+     "label": "Invitation note",
+     "tooltipText": "Why the last send failed, in words. Empty when it did not fail. Written by the application."},
+    {"entity": "CSession", "name": "invitationMessage", "type": "text",
+     "label": "Message to invitees",
+     "tooltipText": "The message sent as the calendar event's description, which Google's invitation email and the calendar entry both carry. Starts as the chapter's standard message; the member may change it for this session."},
+    {"entity": "CSession", "name": "meetingTranscribed", "type": "enum",
+     "options": ["", "Yes", "No"],
+     "label": "Meeting transcribed",
+     "tooltipText": "The member's choice about the automatic transcript of a generated Google Meet. Yes: transcribe. No: do not transcribe. Empty: no choice was made, and the application's standing rule applies (a generated Google Meet is transcribed). Written by the application."}
+  ],
+  "links": [],
+  "enumOptions": []
+}
