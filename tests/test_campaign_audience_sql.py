@@ -85,10 +85,10 @@ CASES = [
     ("lead", "cBMOwner", "isNotEmpty", None, "(t0.`c_b_m_owner_id` IS NOT NULL)", []),
     # multiple choice: a JSON list kept as text
     ("lead", "tags", "anyOf", ["Alpha", "Beta"],
-     "((COALESCE(JSON_CONTAINS(t0.`tags`, JSON_QUOTE(:p0)), 0) = 1 OR "
-     "COALESCE(JSON_CONTAINS(t0.`tags`, JSON_QUOTE(:p1)), 0) = 1))", ["Alpha", "Beta"]),
+     "((EXISTS (SELECT 1 FROM JSON_TABLE(IF(JSON_VALID(t0.`tags`), t0.`tags`, '[]'), '$[*]' COLUMNS (`v` TEXT PATH '$')) j1 WHERE j1.`v` = :p0) OR "
+     "EXISTS (SELECT 1 FROM JSON_TABLE(IF(JSON_VALID(t0.`tags`), t0.`tags`, '[]'), '$[*]' COLUMNS (`v` TEXT PATH '$')) j2 WHERE j2.`v` = :p1)))", ["Alpha", "Beta"]),
     ("lead", "checks", "noneOf", ["Alpha"],
-     "((NOT (COALESCE(JSON_CONTAINS(t0.`checks`, JSON_QUOTE(:p0)), 0) = 1)))", ["Alpha"]),
+     "((NOT (EXISTS (SELECT 1 FROM JSON_TABLE(IF(JSON_VALID(t0.`checks`), t0.`checks`, '[]'), '$[*]' COLUMNS (`v` TEXT PATH '$')) j1 WHERE j1.`v` = :p0))))", ["Alpha"]),
     ("lead", "things", "isEmpty", None, "((t0.`things` IS NULL OR t0.`things` = '' OR t0.`things` = '[]'))", []),
     ("lead", "tags", "isNotEmpty", None, "(NOT (t0.`tags` IS NULL OR t0.`tags` = '' OR t0.`tags` = '[]'))", []),
 ]
@@ -154,13 +154,16 @@ async def test_opted_out_and_invalid_are_read_on_the_primary_address():
 async def test_no_type_of_the_contact_type_is_an_empty_list_or_one_blank_value():
     col = "t0.`c_contact_type`"
     empty = f"({col} IS NULL OR {col} = '' OR {col} = '[]')"
-    holds = lambda p: f"COALESCE(JSON_CONTAINS({col}, JSON_QUOTE(:{p})), 0) = 1"  # noqa: E731
+    def holds(p, j):
+        return (f"EXISTS (SELECT 1 FROM JSON_TABLE(IF(JSON_VALID({col}), {col}, '[]'), '$[*]' "
+                f"COLUMNS (`v` TEXT PATH '$')) {j} WHERE {j}.`v` = :{p})")
+
     assert await _one("contact", "cContactType", "anyOf", ["Client", audience.NO_TYPE]) == (
-        f"(({holds('p0')} OR {empty} OR {holds('p1')}))", ["Client", ""])
+        f"(({holds('p0', 'j1')} OR {empty} OR {holds('p1', 'j2')}))", ["Client", ""])
     assert await _one("contact", "cContactType", "noneOf", ["Mentor", audience.NO_TYPE]) == (
-        f"((NOT ({holds('p0')}) AND NOT {empty} AND NOT {holds('p1')}))", ["Mentor", ""])
+        f"((NOT ({holds('p0', 'j1')}) AND NOT {empty} AND NOT {holds('p1', 'j2')}))", ["Mentor", ""])
     assert await _one("contact", "cContactType", "anyOf", [audience.NO_TYPE]) == (
-        f"(({empty} OR {holds('p0')}))", [""])
+        f"(({empty} OR {holds('p0', 'j1')}))", [""])
 
 
 # --- a field one, two and three links away; a link to many records -------------
@@ -215,7 +218,7 @@ async def test_special_storage_at_the_end_of_links():
                    "AND e3.`entity_type` = :p0 AND e3.`deleted` = 0 AND a4.`lower` LIKE :p1)))")
     assert params == ["Contact", "%x.example%"]
     sql, params = await _one("lead", "promotedContact.cContactType", "anyOf", ["Client"])
-    assert "JSON_CONTAINS(t1.`c_contact_type`, JSON_QUOTE(:p0))" in sql and params == ["Client"]
+    assert "JSON_TABLE(IF(JSON_VALID(t1.`c_contact_type`), t1.`c_contact_type`, '[]')" in sql and params == ["Client"]
 
 
 # --- a deleted record is never returned, and never makes a match ----------------
@@ -349,8 +352,8 @@ HOSTILE = ["'; DROP TABLE contact; --", "\" OR \"\"=\"", "x') OR 1=1 -- ", "`zzz
            "\x00", "é ü 漢字", "UNION SELECT * FROM auth_token", "a,b", "${x}", "%(p0)s", "%s"]
 #: Everything a written query may hold once its names and bound values are taken out.
 _SKELETON = re.compile(
-    r"^(SELECT|FROM|JOIN|ON|WHERE|AND|OR|NOT|EXISTS|IN|IS|NULL|LIKE|AS|ORDER|BY|LIMIT|COALESCE|JSON_CONTAINS|JSON_QUOTE"
-    r"|id|N|P|[a-z]\d+|[01]|''|'\[\]'|[=<>(),.\s]|<>|>=|<=)*$")
+    r"^(SELECT|FROM|JOIN|ON|WHERE|AND|OR|NOT|EXISTS|IN|IS|NULL|LIKE|AS|ORDER|BY|LIMIT|JSON_TABLE|JSON_VALID|IF|COLUMNS|TEXT|PATH"
+    r"|id|N|P|[a-z]\d+|[01]|''|'\[\]'|'\$\[\*\]'|'\$'|[=<>(),.\s]|<>|>=|<=)*$")
 _KNOWN_NAMES = None
 
 
@@ -358,7 +361,7 @@ def _names_the_metadata_gives() -> set[str]:
     from campaigns import list_fields
     from tests.list_query_fakes import DEFS
 
-    names = {"id", "deleted", "primary", "entity_id", "entity_type", "lower", "name", "opt_out", "invalid",
+    names = {"v", "id", "deleted", "primary", "entity_id", "entity_type", "lower", "name", "opt_out", "invalid",
              "email_address", "entity_email_address", "email_address_id", "phone_number", "entity_phone_number",
              "phone_number_id", "entity_team", "team_id", "left_id", "right_id"}
     for entity, d in DEFS.items():

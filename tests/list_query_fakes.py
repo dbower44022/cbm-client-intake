@@ -37,10 +37,10 @@ DEFS: dict[str, dict[str, Any]] = {
             "checks": {"type": "checklist", "options": OPTIONS},
             "things": {"type": "array"},
             "website": {"type": "url"},
-            "email": {"type": "email"},
+            "email": {"type": "email", "notStorable": True},       # a custom one says so, and is still stored
             "emailIsOptedOut": {"type": "bool", "notStorable": True},
             "emailIsInvalid": {"type": "bool", "notStorable": True},
-            "phone": {"type": "phone"},
+            "phone": {"type": "phone", "notStorable": True},
             "phoneIsOptedOut": {"type": "bool", "notStorable": True},
             "refNumber": {"type": "number"},
             "serial": {"type": "autoincrement"},

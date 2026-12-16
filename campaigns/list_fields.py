@@ -459,8 +459,13 @@ class Catalogue:
         for suffix, flag in FLAG_COLUMNS.items():
             base = name[: -len(suffix)] if name.endswith(suffix) else ""
             kind = str((raw.get(base) or {}).get("type") or "") if base else ""
-            if ftype == "bool" and kind in ADDRESS_TABLES and not (raw.get(base) or {}).get("notStorable"):
+            if ftype == "bool" and kind in ADDRESS_TABLES:
                 return Field(entity, name, label, ftype, "bool", STORE_FLAG, table, column=flag, address=kind)
+        if ftype in ADDRESS_TABLES and not d.get("utility"):
+            # An email address or phone number is never a column of the
+            # record, and a custom one says so itself ("notStorable"); it is
+            # stored all the same, in the address tables.
+            return Field(entity, name, label, ftype, FAMILY_OF_TYPE[ftype], STORE_ADDRESS, table, address=ftype)
         if d.get("notStorable") or d.get("utility"):
             return HIDDEN_NOT_STORED
         if _IDENTIFIER_FIELD.search(name):
@@ -468,8 +473,6 @@ class Catalogue:
         family = FAMILY_OF_TYPE.get(ftype)
         if not family:
             return HIDDEN_TYPE
-        if ftype in ADDRESS_TABLES:
-            return Field(entity, name, label, ftype, family, STORE_ADDRESS, table, address=ftype)
         if ftype == "link":
             ld = raw_links.get(name)
             target = ld.get("entity") if isinstance(ld, dict) else None

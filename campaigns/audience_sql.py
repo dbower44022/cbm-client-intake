@@ -308,7 +308,14 @@ class _Builder:
             raise AudienceError(f"{f.label} — tick at least one value.")
 
         def holds(item: str) -> str:
-            return f"COALESCE(JSON_CONTAINS({col}, JSON_QUOTE({self.bind(item)})), 0) = 1"
+            # The list is opened into rows (JSON_TABLE), which reads each value
+            # as the CRM wrote it: the CRM writes "/" as "\/" and a letter
+            # such as "é" as a code, and JSON_CONTAINS compares neither as
+            # typed (found on a real database, 12-16-26). Text that is not
+            # JSON holds nothing. Needs MariaDB 10.6 or later.
+            j = self.alias("j")
+            return (f"EXISTS (SELECT 1 FROM JSON_TABLE(IF(JSON_VALID({col}), {col}, '[]'), '$[*]' "
+                    f"COLUMNS (`v` TEXT PATH '$')) {j} WHERE {j}.`v` = {self.bind(item)})")
 
         real = [v for v in values if v != NO_TYPE]
         no_type = NO_TYPE in values
