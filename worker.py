@@ -1231,6 +1231,10 @@ async def _run() -> None:
     finally:
         await close_shared_http()
         await dispose_shared_engines()
+        # The read-only pool to the CRM's own database (core/crm_db, #141).
+        from core import crm_db
+
+        await crm_db.dispose()
 
 
 if __name__ == "__main__":
