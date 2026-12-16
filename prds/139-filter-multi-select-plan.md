@@ -1,6 +1,6 @@
 # Filters that take several values — plan (#139)
 
-Last Updated: 12-15-26 14:17 · Revision 1.0 — change log at the end.
+Last Updated: 12-16-26 02:04 · Revision 1.1 — change log at the end.
 
 ## The problem, in Doug's words
 
@@ -56,6 +56,13 @@ Prefix: FM.
 
 - **FM4** (Doug, 12-15-26 14:15): "a", in answer to "Which option, A or B?", where option A read "build both, as this topic's last tasks. The easy filters are released first; these two follow, each as its own task." The activity page's Person and Leads' and Review's In a campaign take several values, each built as its own task after the others.
 
+- **FM5** (Doug, 12-16-26 01:57): "topic 139 - Use your recommendation", in answer to a question put to him with three options; the recommendation was option B. Made after tasks 1 to 6 were built, when FM2's "any of these" met UI-31's "every box ticked hides nothing". UI-31 says a tick-box filter with every box ticked hides nothing. That holds where the choices cover every row, as statuses do. On three filters the choices are views that do not cover every row:
+  - My Email's Show (Unread; Awaiting your reply);
+  - Logins and their Contacts' Show (Differs from its Contact; Has no Contact);
+  - Following on Across the network (Reports I follow; Reports I support; My own reports).
+
+  On those three, every box ticked still filters: the member sees only the rows that fit a ticked choice, and the grid says "Filtered by". The example put to Doug: an inbox of 100 messages, 10 unread, 5 awaiting a reply, 2 both; ticking both boxes shows the 13 that are unread or awaiting, not all 100. Every other filter keeps "every box ticked is no filter", Event Administration's Show and every Status filter among them. Written into `UI-STANDARDS.md` UI-31 at revision 0.47, by the task that built it.
+
 Decided by the session as drafts, told to Doug 12-15-26 13:40; he answered the question that followed and raised no objection:
 
 - **A filter with one choice stays at one value** (the email templates' Template set; Client, Partner and Funder Management's Mail; Leads' Replied, not yet converted). Forced by the shared toolbar: verified, `frontend/shared/gridbar.js` lines 299 to 304, a several-value filter with every box ticked counts as no filter, so a single tick box could never filter.
@@ -82,7 +89,7 @@ A filter over a field's values takes several values however few the values are t
 
 **What the member sees.**
 
-- Each changed filter is tick boxes with no "Any" row, in the open form and under its box in the closed form (topic 137's rulings FC1 to FC3, unchanged). Nothing ticked, or everything ticked, hides nothing (UI-31, unchanged).
+- Each changed filter is tick boxes with no "Any" row, in the open form and under its box in the closed form (topic 137's rulings FC1 to FC3, unchanged). Nothing ticked, or everything ticked, hides nothing (UI-31), except on the three filters of FM5, where every box ticked still filters.
 - The closed form's box says the chosen values in words while they fit, then "3 chosen" (topic 137, unchanged).
 - The label still names the filter and never its values: "Filtered by: Status, Type".
 - A choice the member made before the change arrives as one ticked box. Nothing is lost.
@@ -107,6 +114,10 @@ In the bullet topic 137 wrote for the open form, replace "tick boxes where sever
 
 > - **A filter that chooses from a list takes several values** (Doug, 12-15-26, rulings FM1 to FM4, `prds/139-filter-multi-select-plan.md`: "multi-select more useful and should be the default unless there is a reason why a user would not want to see a list containing two values"). Ticked choices mean "any of these", also where the choices are views or groups, such as *Open* beside *Fixed*, or *Mine* beside *Nobody yet*.
 > - **A filter takes one value only for one of three reasons,** and its declaration names the reason: a Yes or No question, in those words or others; a date or number step; a filter with one choice only. A filter over a field's values takes several however few the values are.
+
+**Task 7 keeps the FM5 sentences.** UI-31's bullet "No box ticked means no filter" has carried, since revision 0.47, the exception of ruling FM5, from "**Exception: three filters whose choices are views that do not cover every row**" to "not all 100." Task 7 leaves those sentences as they are and adds FM5 to the rulings its new bullet cites ("rulings FM1 to FM5").
+
+**How FM5 is built, and what task 7 does with it.** The shared toolbar reads every box of a fixed list as no filter (`completeOptions` in `frontend/shared/gridbar.js`). Each of the three filters therefore gives its choices by a function that hands back its fixed list, and carries `views: true`, which no script reads: it marks the exception for `tests/test_filter_several_views.py`, which fails on a fourth. For a list given by a function the toolbar no longer drops a value outside the list, so each page does it itself (`knownAddress` for the address, `dropUnknown` for the member's memory, the same few lines in `myemail/frontend/app.js`, `users/frontend/contact-links.js` and `reporting/frontend/app.js`). Task 7 owns the shared toolbar and may replace all of that with one declared flag that the toolbar reads ("every box ticked still filters"), keeping the fixed lists; the tests in `tests/test_filter_several_views.py` say what must still hold. When task 7 removes the `was` marks it leaves `views: true`, or its replacement, in place.
 
 The Build paragraph gains: "A page's own test receives the list of ticked values and passes a row that fits any of them. Several values reach a server as a repeated parameter, built by the shared toolbar." The Test line gains the tests named in the tasks.
 
@@ -195,6 +206,7 @@ Line numbers and file lists below were read at `d13e5114`, before topic 137's ta
 
 - **Name:** `rule` (branch `feat/139-filter-multi-select-rule`).
 - **What it delivers:** every chapter has the several-value filters with no setting; the rule is in `UI-STANDARDS.md`; a one-value filter without a stated reason fails a test.
+- **Carries ruling FM5:** the exception already in UI-31 stays word for word; the three filters keep filtering with every box ticked once the setting is gone (`tests/test_filter_several_views.py`); see "Task 7 keeps the FM5 sentences" above.
 - **Touches:** `UI-STANDARDS.md` (UI-31, the text above, a new revision and change log row); `frontend/shared/gridbar.js` and `tests/test_grid_toolbar.py` (the setting and the `was` mark no longer read; the guard test for `why`); every page script of tasks 2 to 6 (the `was` marks removed); the setting's lines in `core/config.py`, `core/settings_registry.py`, `core/settings_areas.py`, `core/branding.py` and the System Settings fixture. It runs alone.
 - **Depends on:** tasks 2 to 6 released, the setting on at Cleveland's production, and Doug's pass at both stops.
 - **Switch:** none after it. To go back, revert the release.
@@ -208,6 +220,7 @@ Not a task for a helper. `FILTER_SEVERAL` is switched on in System Settings at t
 
 ### The section checked against the fixed list
 
+- FM5: built after task 6 on the branch `feat/139-filter-multi-select-every-box`; task 7 keeps its sentences in UI-31 and its three filters.
 - FM1: tasks 2 to 6 convert, task 7 writes the rule and its guard. FM2: the `why` marks in tasks 2 to 4, the "any of these" tests in tasks 2 to 6. FM3: task 1's dependency. FM4: tasks 5 and 6. The four drafts: one choice and Yes or No in other words, tasks 2 to 4; the setting, task 1; the repeated parameter, task 1 and tasks 3 to 6.
 - Tasks 2, 3, 4 and 6 share no file (task 3 keeps its tests out of `tests/test_grid_marketing.py`). Task 5 follows task 4. Task 7 runs alone.
 - No task changes a chapter's system; switching the setting on is named above.
@@ -225,3 +238,4 @@ Not a task for a helper. `FILTER_SEVERAL` is switched on in System Settings at t
 | 0.5 | 12-15-26 13:25 | Claude (Claude Code) | The helper's inventory: "The filters in question", and the facts on the shared toolbar. |
 | 0.6 | 12-15-26 13:40 | Claude (Claude Code) | Ruling FM3 (after topic 137's task 3). Four drafts by the session. The question of the two hard filters. |
 | 1.0 | 12-15-26 14:17 | Claude (Claude Code) | Ruling FM4 (the two hard filters are built). Options considered, the chosen design, the text for UI-31, what is left out, and "Tasks for the coordinator". "Where we stopped" removed: the plan is finished. |
+| 1.1 | 12-16-26 02:04 | Claude (Claude Code) | Ruling FM5 (Doug, 12-16-26 01:57): on three filters whose choices are views, My Email's Show, Logins and their Contacts' Show, and Following on Across the network, every box ticked still filters. "What the member sees" follows; how it is built and what task 7 must keep are added to the UI-31 section and to task 7. |

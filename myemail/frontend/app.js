@@ -171,18 +171,41 @@
   // conversation is in the browser, so the filter and the search work there.
   // Show takes several values (#139; one while the setting FILTER_SEVERAL is
   // off): a conversation passes when it fits ANY ticked choice. The test is
-  // handed one text or the whole list of ticked choices. With both boxes
-  // ticked the filter is off and every conversation shows: every box ticked
-  // hides nothing (UI-31), so the test is not called then.
+  // handed one text or the whole list of ticked choices.
+  // Its choices are views that do not cover every conversation, so with both
+  // boxes ticked it still filters: only the conversations that are unread or
+  // awaiting a reply show, and the grid says "Filtered by: Show" (Doug's
+  // ruling FM5, 12-16-26; UI-31). The shared toolbar reads every box of a
+  // fixed list as no filter, so the choices are given by a function, on
+  // purpose; `views: true` is read by no script, it marks the exception for
+  // tests/test_filter_several_views.py.
+  var SHOW_VIEWS = [{ value: "unread", label: "Unread" }, { value: "awaiting", label: "Awaiting your reply" }];
+  function showKnown(v) { return SHOW_VIEWS.some(function (o) { return o.value === v; }); }
   var INBOX_FILTERS = [
-    { key: "show", label: "Show", kind: "several", was: "one",
-      options: [{ value: "unread", label: "Unread" }, { value: "awaiting", label: "Awaiting your reply" }],
+    { key: "show", label: "Show", kind: "several", was: "one", views: true,
+      options: function () { return SHOW_VIEWS; },
       test: function (r, show) {
         return CBMGridBar.listOf(show).some(function (v) {
           return v === "unread" ? !!r.unread : v === "awaiting" ? !!r.awaitingReply : false;
         });
       } },
   ];
+  // What the shared toolbar does for a fixed list and not for a list given
+  // by a function is done here (FM5): a value outside the list, in the page's
+  // address or in the member's memory, is dropped. In the address an unknown
+  // value becomes a blank in its place, so the address still names the filter
+  // for the visit and the first value still decides while the setting is off.
+  function knownAddress(key, known) {
+    var a = CBMGridBar.addressValues(window.location ? window.location.search : "");
+    if (a[key] != null && a[key] !== "") {
+      a[key] = [].concat(a[key]).map(function (v) { return known(String(v)) ? String(v) : ""; });
+    }
+    return a;
+  }
+  function dropUnknown(bar, key, known) {
+    var had = CBMGridBar.listOf(bar.get(key)), ok = had.filter(known);
+    if (ok.length !== had.length) bar.set(key, ok, true);
+  }
   // The rows carry markers and a snippet, so the grid sorts the data and
   // this page repaints in that order. The server's order (newest first) stays
   // the default.
@@ -192,8 +215,9 @@
       onSort: function () { renderRows(); },
       toolbar: { host: $("inboxBar"), noun: "conversation|conversations", filters: INBOX_FILTERS,
                  actions: $("inboxActions"), empty: "No conversations found on your records yet.",
+                 address: function () { return knownAddress("show", showKnown); },
                  onChange: renderRows } });
-    grid.bar.ready.then(renderRows);
+    grid.bar.ready.then(function () { dropUnknown(grid.bar, "show", showKnown); renderRows(); });
   }
 
   // Every row that passes the filter is drawn; the search then reads what

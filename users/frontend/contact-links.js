@@ -54,19 +54,42 @@
   // Show takes several values (#139; one while the setting FILTER_SEVERAL is
   // off): a login passes when it fits ANY ticked choice. The test is handed
   // one text or the whole list of ticked choices. Its start is written as
-  // one value, so the grid opens the same in both states. With both boxes
-  // ticked the filter is off and every login shows: every box ticked hides
-  // nothing (UI-31), so the test is not called then.
+  // one value, so the grid opens the same in both states.
+  // Its choices are views that do not cover every login, so with both boxes
+  // ticked it still filters: only the logins that differ or have no Contact
+  // show, and the grid says "Filtered by: Show" (Doug's ruling FM5, 12-16-26;
+  // UI-31). The shared toolbar reads every box of a fixed list as no filter,
+  // so the choices are given by a function, on purpose; Show everything then
+  // unticks both boxes. `views: true` is read by no script, it marks the
+  // exception for tests/test_filter_several_views.py.
+  var SHOW_VIEWS = [{ value: "differs", label: "Differs from its Contact" },
+                    { value: "unlinked", label: "Has no Contact" }];
+  function showKnown(v) { return SHOW_VIEWS.some(function (o) { return o.value === v; }); }
   var LINK_FILTERS = [
-    { key: "show", label: "Show", kind: "several", was: "one", start: "differs",
-      options: [{ value: "differs", label: "Differs from its Contact" },
-                { value: "unlinked", label: "Has no Contact" }],
+    { key: "show", label: "Show", kind: "several", was: "one", start: "differs", views: true,
+      options: function () { return SHOW_VIEWS; },
       test: function (r, show) {
         return CBMGridBar.listOf(show).some(function (v) {
           return v === "differs" ? !!(r.differences && r.differences.length) : v === "unlinked" ? r.state !== "linked" : false;
         });
       } },
   ];
+  // What the shared toolbar does for a fixed list and not for a list given
+  // by a function is done here (FM5): a value outside the list, in the page's
+  // address or in the member's memory, is dropped. In the address an unknown
+  // value becomes a blank in its place, so the address still names the filter
+  // for the visit and the first value still decides while the setting is off.
+  function knownAddress(key, known) {
+    var a = CBMGridBar.addressValues(window.location ? window.location.search : "");
+    if (a[key] != null && a[key] !== "") {
+      a[key] = [].concat(a[key]).map(function (v) { return known(String(v)) ? String(v) : ""; });
+    }
+    return a;
+  }
+  function dropUnknown(bar, key, known) {
+    var had = CBMGridBar.listOf(bar.get(key)), ok = had.filter(known);
+    if (ok.length !== had.length) bar.set(key, ok, true);
+  }
   function rowText(r) {
     return [r.name, r.userName, TYPE_WORDS[r.type] || r.type, r.contactName, linkWords(r), (r.profiles || []).join(" "),
             (r.differences || []).map(function (x) { return x.label + " " + (x.login || "") + " " + (x.contact || ""); }).join(" ")].join(" ");
@@ -76,9 +99,10 @@
     grid = CBMGrid.enhance($("grid"), {
       key: "users.contactLinks",
       toolbar: { host: $("linksBar"), noun: "login|logins", filters: LINK_FILTERS, text: rowText,
-                 actions: $("linksActions"), empty: "No login to show.", onChange: draw },
+                 actions: $("linksActions"), empty: "No login to show.",
+                 address: function () { return knownAddress("show", showKnown); }, onChange: draw },
     });
-    grid.bar.ready.then(draw);
+    grid.bar.ready.then(function () { dropUnknown(grid.bar, "show", showKnown); draw(); });
   }
 
   function draw() {
