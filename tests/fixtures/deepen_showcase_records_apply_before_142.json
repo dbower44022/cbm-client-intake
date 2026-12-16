@@ -1,0 +1,714 @@
+{
+ "incomplete": [
+  [
+   "update",
+   "Contact",
+   "contact-1",
+   {
+    "phoneNumber": "+12165550142",
+    "emailAddress": "j.mentor@sandbox.cbmentors.org",
+    "title": "Retired Operations Director",
+    "middleName": "A.",
+    "salutationName": "Mr.",
+    "cPreferredName": "Joe",
+    "addressStreet": "1200 Superior Avenue East, Suite 400",
+    "addressCity": "Cleveland",
+    "addressState": "OH",
+    "addressPostalCode": "44114",
+    "addressCountry": "USA",
+    "cBirthday": "1962-04-17",
+    "cSpouseName": "Marian Mentor",
+    "cLinkedInProfile": "https://www.linkedin.com/in/joe-mentor-sandbox",
+    "cMeetingPreference": "Video",
+    "cPersonalProfile": "Thirty years in manufacturing operations, latterly as plant director. Mentors on operations, pricing and cash discipline.",
+    "description": "Sails on Lake Erie, subscribes to the Cleveland Orchestra, makes an indifferent sourdough.",
+    "cTermsOfUseAccepted": true,
+    "cPrivacyPolicyAccepted": true,
+    "cCodeOfConductAccepted": true
+   }
+  ],
+  [
+   "update",
+   "Contact",
+   "contact-4",
+   {
+    "phoneNumber": "+12165550188",
+    "title": "Owner and Head Baker",
+    "salutationName": "Ms.",
+    "cPreferredName": "Dana",
+    "addressStreet": "4418 Lorain Avenue",
+    "addressCity": "Cleveland",
+    "addressState": "OH",
+    "addressPostalCode": "44113",
+    "addressCountry": "USA",
+    "cBirthday": "1985-09-02",
+    "cLinkedInProfile": "https://www.linkedin.com/in/dana-whitcomb-sandbox",
+    "cMeetingPreference": "In Person",
+    "cPersonalProfile": "Opened Brightline in 2019 after eight years in restaurant kitchens. Six staff, one site, second site under consideration.",
+    "description": "Wants to understand her numbers well enough to stop guessing at pricing.",
+    "cTermsOfUseAccepted": true,
+    "cPrivacyPolicyAccepted": true,
+    "cCodeOfConductAccepted": true
+   }
+  ],
+  [
+   "update",
+   "Account",
+   "account-6",
+   {
+    "billingAddressStreet": "4418 Lorain Avenue",
+    "billingAddressCity": "Cleveland",
+    "billingAddressState": "OH",
+    "billingAddressPostalCode": "44113",
+    "billingAddressCountry": "USA",
+    "shippingAddressStreet": "4418 Lorain Avenue",
+    "shippingAddressCity": "Cleveland",
+    "shippingAddressState": "OH",
+    "shippingAddressPostalCode": "44113",
+    "shippingAddressCountry": "USA",
+    "phoneNumber": "+12165550177",
+    "website": "https://brightline.sandbox.cbmentors.org",
+    "cTargetPopulation": "Neighbourhood retail customers and local cafes.",
+    "cClientNotes": "Second site under consideration for 2027. Landlord conversation is the gating item.",
+    "cLinkedInPage": "https://www.linkedin.com/company/brightline-sandbox",
+    "cFacebookLink": "https://facebook.com/brightline.sandbox",
+    "cInstagramLink": "https://instagram.com/brightline.sandbox",
+    "cTwitterLink": "https://x.com/brightline_sbx",
+    "cYoutubeLink": "https://youtube.com/@brightline-sandbox",
+    "cTikTokLink": "https://tiktok.com/@brightline.sandbox",
+    "sicCode": "5461",
+    "description": "Retail bakery and cafe on Lorain Avenue, six staff, trading since 2019."
+   }
+  ],
+  [
+   "update",
+   "CClientProfile",
+   "cclientprofile-8",
+   {
+    "stateOfFormation": "OH",
+    "formationDate": "2019-03-11",
+    "numberOfEmployees": 6,
+    "mostRecentFullYearRevenue": 640000,
+    "mostRecentFullYearRevenueCurrency": "USD",
+    "primaryCustomerType": [],
+    "salesChannels": [
+     "Retail Storefront",
+     "Wholesale to Other Businesses"
+    ],
+    "certificationsHeld": [],
+    "localLicensesAndPermits": "City of Cleveland retail food establishment permit",
+    "fundingSourcesUsedToDate": [],
+    "socialMediaPresence": [],
+    "description": "Retail bakery with a wholesale side line. Wants pricing discipline and a financing decision on a second oven."
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-18",
+   {
+    "meetingCadence": "Monthly",
+    "mentoringFocusAreas": [],
+    "engagementNotes": "Meets monthly, usually in person at the bakery. Second-oven financing decision is the current focus.",
+    "revenueIncreasePercentage": 18,
+    "employmentIncreasePercentage": 33
+   }
+  ],
+  [
+   "relate",
+   "CEngagement",
+   "cengagement-18",
+   "additionalMentors",
+   "cmentorprofile-10"
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-18",
+   {
+    "referringPartnerId": "cpartnerprofile-12",
+    "requestedMentorId": "cmentorprofile-9"
+   }
+  ],
+  [
+   "update",
+   "CMentorProfile",
+   "cmentorprofile-9",
+   {
+    "mentorTitle": "Retired Operations Director",
+    "mentorSummary": "Operations and cash discipline for small manufacturers and food businesses.",
+    "mentorProfessionalBio": "<p>Joe spent thirty years in manufacturing operations, latterly as plant director for a mid-sized components maker, before joining CBM as a mentor. He works with owners on pricing, throughput and the cash consequences of growth.</p>",
+    "aboutMentor": "<p>Straight-talking, numbers-first, allergic to jargon.</p>",
+    "mentoringSkills": "<p>Pricing and margin analysis, cash-flow forecasting, operations throughput, hiring the first manager.</p>",
+    "mentoringWhyInterested": "<p>Someone did this for me in 1994 and I have been meaning to pay it back ever since.</p>",
+    "fluentLanguages": [
+     "English",
+     "Spanish"
+    ],
+    "industryExperience": [],
+    "duesPaymentDate": "2026-08-18",
+    "duesRenewalDate": "2027-08-18",
+    "trainingCompletionDate": "2025-01-15",
+    "backgroundCheckDate": "2025-01-25",
+    "ethicsAgreementAcceptanceDateTime": "2025-01-15 12:00:00",
+    "boardPosition": "Programme Committee",
+    "onboardingNotes": "Completed the 2024 cohort onboarding. Shadowed two sessions before taking his own client.",
+    "mentorStatusNotes": "Available for one more client from the new year.",
+    "zoomPersonalLink": "https://zoom.us/j/5551234567"
+   }
+  ],
+  [
+   "update",
+   "CPartnerProfile",
+   "cpartnerprofile-14",
+   {
+    "partnerManagerId": "cmentorprofile-9"
+   }
+  ],
+  [
+   "update",
+   "CSponsorProfile",
+   "csponsorprofile-17",
+   {
+    "sponsorManagerId": "cmentorprofile-9",
+    "cBMSponsorManagerId": "cmentorprofile-9"
+   }
+  ],
+  [
+   "relate",
+   "CEngagement",
+   "cengagement-23",
+   "additionalMentors",
+   "cmentorprofile-9"
+  ],
+  [
+   "update",
+   "CPartnerProfile",
+   "cpartnerprofile-12",
+   {
+    "partnershipType": "Referral Partner",
+    "partnershipStartDate": "2024-07-19",
+    "partnershipAgreementDate": "2024-07-24",
+    "partnershipValue": [],
+    "cBMValueProvided": [],
+    "partnerNotes": "Strongest referral source. Cohorts finish in March and September — plan capacity around those.",
+    "lastContacted": "2026-12-05",
+    "description": "County-wide small business alliance; refers programme graduates into mentoring."
+   }
+  ],
+  [
+   "relate",
+   "CPartnerProfile",
+   "cpartnerprofile-12",
+   "sponsoredEvents",
+   "cevent-60"
+  ],
+  [
+   "update",
+   "CSponsorProfile",
+   "csponsorprofile-15",
+   {
+    "description": "Family trust funding general operations since 2024. Board reviews annually in the autumn.",
+    "lastContacted": "2026-11-26",
+    "lastContribution": "2026-11-06",
+    "totalContribution": 63700,
+    "totalContributionCurrency": "USD"
+   }
+  ],
+  [
+   "relate",
+   "CSponsorProfile",
+   "csponsorprofile-15",
+   "sponsoredEvents",
+   "cevent-57"
+  ],
+  [
+   "update",
+   "CSponsorProfile",
+   "csponsorprofile-15",
+   {
+    "cBMSponsorManagerId": "cmentorprofile-11"
+   }
+  ],
+  [
+   "update",
+   "CPartnerProfile",
+   "cpartnerprofile-12",
+   {
+    "accountId": "account-7"
+   }
+  ],
+  [
+   "update",
+   "Contact",
+   "contact-4",
+   {
+    "cPrimaryCompanyId": "account-6"
+   }
+  ],
+  [
+   "relate",
+   "CEvent",
+   "cevent-59",
+   "contacts",
+   "contact-4"
+  ],
+  [
+   "relate",
+   "CEvent",
+   "cevent-58",
+   "contacts",
+   "contact-1"
+  ],
+  [
+   "relate",
+   "CSession",
+   "csession-26",
+   "sessionAttendees",
+   "contact-4"
+  ],
+  [
+   "relate",
+   "CSession",
+   "csession-26",
+   "sessionAttendees",
+   "contact-1"
+  ],
+  [
+   "relate",
+   "CSession",
+   "csession-27",
+   "sessionAttendees",
+   "contact-4"
+  ],
+  [
+   "relate",
+   "CSession",
+   "csession-27",
+   "sessionAttendees",
+   "contact-1"
+  ],
+  [
+   "relate",
+   "CSession",
+   "csession-28",
+   "sessionAttendees",
+   "contact-4"
+  ],
+  [
+   "relate",
+   "CSession",
+   "csession-28",
+   "sessionAttendees",
+   "contact-1"
+  ],
+  [
+   "relate",
+   "CConversation",
+   "cconversation-29",
+   "contacts",
+   "contact-4"
+  ],
+  [
+   "relate",
+   "CConversation",
+   "cconversation-29",
+   "contacts",
+   "contact-1"
+  ],
+  [
+   "relate",
+   "CConversation",
+   "cconversation-35",
+   "contacts",
+   "contact-3"
+  ],
+  [
+   "relate",
+   "CConversation",
+   "cconversation-40",
+   "contacts",
+   "contact-5"
+  ],
+  [
+   "upload",
+   "joe-mentor.png"
+  ],
+  [
+   "update",
+   "CMentorProfile",
+   "cmentorprofile-9",
+   {
+    "profilePhotoId": "att-copy"
+   }
+  ],
+  [
+   "create",
+   "CEventRegistration",
+   {
+    "name": "Pricing for Profit — Dana Whitcomb",
+    "registrationDate": "2026-10-27 12:00:00",
+    "registrationSource": null,
+    "attendanceStatus": "Attended",
+    "eventId": "cevent-57",
+    "contactId": "contact-4"
+   }
+  ],
+  [
+   "create",
+   "CEventRegistration",
+   {
+    "name": "Marketing on a Shoestring — Dana Whitcomb",
+    "registrationDate": "2026-10-27 12:00:00",
+    "registrationSource": null,
+    "attendanceStatus": "Registered",
+    "eventId": "cevent-59",
+    "contactId": "contact-4"
+   }
+  ],
+  [
+   "create",
+   "CEventRegistration",
+   {
+    "name": "Reading Your Own Financials — Joe Mentor",
+    "registrationDate": "2026-10-27 12:00:00",
+    "registrationSource": null,
+    "attendanceStatus": "Attended",
+    "eventId": "cevent-58",
+    "contactId": "contact-1"
+   }
+  ]
+ ],
+ "complete": [
+  [
+   "update",
+   "Contact",
+   "contact-1",
+   {
+    "phoneNumber": "+12165550142",
+    "emailAddress": "j.mentor@sandbox.cbmentors.org",
+    "title": "Retired Operations Director",
+    "middleName": "A.",
+    "salutationName": "Mr.",
+    "cPreferredName": "Joe",
+    "addressStreet": "1200 Superior Avenue East, Suite 400",
+    "addressCity": "Cleveland",
+    "addressState": "OH",
+    "addressPostalCode": "44114",
+    "addressCountry": "USA",
+    "cBirthday": "1962-04-17",
+    "cSpouseName": "Marian Mentor",
+    "cLinkedInProfile": "https://www.linkedin.com/in/joe-mentor-sandbox",
+    "cMeetingPreference": "Video",
+    "cPersonalProfile": "Thirty years in manufacturing operations, latterly as plant director. Mentors on operations, pricing and cash discipline.",
+    "description": "Sails on Lake Erie, subscribes to the Cleveland Orchestra, makes an indifferent sourdough.",
+    "cTermsOfUseAccepted": true,
+    "cPrivacyPolicyAccepted": true,
+    "cCodeOfConductAccepted": true
+   }
+  ],
+  [
+   "update",
+   "Contact",
+   "contact-4",
+   {
+    "phoneNumber": "+12165550188",
+    "title": "Owner and Head Baker",
+    "salutationName": "Ms.",
+    "cPreferredName": "Dana",
+    "addressStreet": "4418 Lorain Avenue",
+    "addressCity": "Cleveland",
+    "addressState": "OH",
+    "addressPostalCode": "44113",
+    "addressCountry": "USA",
+    "cBirthday": "1985-09-02",
+    "cLinkedInProfile": "https://www.linkedin.com/in/dana-whitcomb-sandbox",
+    "cMeetingPreference": "In Person",
+    "cPersonalProfile": "Opened Brightline in 2019 after eight years in restaurant kitchens. Six staff, one site, second site under consideration.",
+    "description": "Wants to understand her numbers well enough to stop guessing at pricing.",
+    "cTermsOfUseAccepted": true,
+    "cPrivacyPolicyAccepted": true,
+    "cCodeOfConductAccepted": true
+   }
+  ],
+  [
+   "update",
+   "Account",
+   "account-6",
+   {
+    "billingAddressStreet": "4418 Lorain Avenue",
+    "billingAddressCity": "Cleveland",
+    "billingAddressState": "OH",
+    "billingAddressPostalCode": "44113",
+    "billingAddressCountry": "USA",
+    "shippingAddressStreet": "4418 Lorain Avenue",
+    "shippingAddressCity": "Cleveland",
+    "shippingAddressState": "OH",
+    "shippingAddressPostalCode": "44113",
+    "shippingAddressCountry": "USA",
+    "phoneNumber": "+12165550177",
+    "website": "https://brightline.sandbox.cbmentors.org",
+    "cTargetPopulation": "Neighbourhood retail customers and local cafes.",
+    "cClientNotes": "Second site under consideration for 2027. Landlord conversation is the gating item.",
+    "cLinkedInPage": "https://www.linkedin.com/company/brightline-sandbox",
+    "cFacebookLink": "https://facebook.com/brightline.sandbox",
+    "cInstagramLink": "https://instagram.com/brightline.sandbox",
+    "cTwitterLink": "https://x.com/brightline_sbx",
+    "cYoutubeLink": "https://youtube.com/@brightline-sandbox",
+    "cTikTokLink": "https://tiktok.com/@brightline.sandbox",
+    "sicCode": "5461",
+    "description": "Retail bakery and cafe on Lorain Avenue, six staff, trading since 2019."
+   }
+  ],
+  [
+   "update",
+   "CClientProfile",
+   "cclientprofile-8",
+   {
+    "stateOfFormation": "OH",
+    "formationDate": "2019-03-11",
+    "numberOfEmployees": 6,
+    "mostRecentFullYearRevenue": 640000,
+    "mostRecentFullYearRevenueCurrency": "USD",
+    "primaryCustomerType": [],
+    "salesChannels": [
+     "Retail Storefront",
+     "Wholesale to Other Businesses"
+    ],
+    "certificationsHeld": [],
+    "localLicensesAndPermits": "City of Cleveland retail food establishment permit",
+    "fundingSourcesUsedToDate": [],
+    "socialMediaPresence": [],
+    "description": "Retail bakery with a wholesale side line. Wants pricing discipline and a financing decision on a second oven."
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-18",
+   {
+    "meetingCadence": "Monthly",
+    "mentoringFocusAreas": [],
+    "engagementNotes": "Meets monthly, usually in person at the bakery. Second-oven financing decision is the current focus.",
+    "revenueIncreasePercentage": 18,
+    "employmentIncreasePercentage": 33
+   }
+  ],
+  [
+   "relate",
+   "CEngagement",
+   "cengagement-18",
+   "additionalMentors",
+   "cmentorprofile-10"
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-18",
+   {
+    "referringPartnerId": "cpartnerprofile-12",
+    "requestedMentorId": "cmentorprofile-9"
+   }
+  ],
+  [
+   "update",
+   "CMentorProfile",
+   "cmentorprofile-9",
+   {
+    "mentorTitle": "Retired Operations Director",
+    "mentorSummary": "Operations and cash discipline for small manufacturers and food businesses.",
+    "mentorProfessionalBio": "<p>Joe spent thirty years in manufacturing operations, latterly as plant director for a mid-sized components maker, before joining CBM as a mentor. He works with owners on pricing, throughput and the cash consequences of growth.</p>",
+    "aboutMentor": "<p>Straight-talking, numbers-first, allergic to jargon.</p>",
+    "mentoringSkills": "<p>Pricing and margin analysis, cash-flow forecasting, operations throughput, hiring the first manager.</p>",
+    "mentoringWhyInterested": "<p>Someone did this for me in 1994 and I have been meaning to pay it back ever since.</p>",
+    "fluentLanguages": [
+     "English",
+     "Spanish"
+    ],
+    "industryExperience": [],
+    "duesPaymentDate": "2026-08-18",
+    "duesRenewalDate": "2027-08-18",
+    "trainingCompletionDate": "2025-01-15",
+    "backgroundCheckDate": "2025-01-25",
+    "ethicsAgreementAcceptanceDateTime": "2025-01-15 12:00:00",
+    "boardPosition": "Programme Committee",
+    "onboardingNotes": "Completed the 2024 cohort onboarding. Shadowed two sessions before taking his own client.",
+    "mentorStatusNotes": "Available for one more client from the new year.",
+    "zoomPersonalLink": "https://zoom.us/j/5551234567"
+   }
+  ],
+  [
+   "update",
+   "CPartnerProfile",
+   "cpartnerprofile-14",
+   {
+    "partnerManagerId": "cmentorprofile-9"
+   }
+  ],
+  [
+   "update",
+   "CSponsorProfile",
+   "csponsorprofile-17",
+   {
+    "sponsorManagerId": "cmentorprofile-9",
+    "cBMSponsorManagerId": "cmentorprofile-9"
+   }
+  ],
+  [
+   "relate",
+   "CEngagement",
+   "cengagement-23",
+   "additionalMentors",
+   "cmentorprofile-9"
+  ],
+  [
+   "update",
+   "CPartnerProfile",
+   "cpartnerprofile-12",
+   {
+    "partnershipType": "Referral Partner",
+    "partnershipStartDate": "2024-07-19",
+    "partnershipAgreementDate": "2024-07-24",
+    "partnershipValue": [],
+    "cBMValueProvided": [],
+    "partnerNotes": "Strongest referral source. Cohorts finish in March and September — plan capacity around those.",
+    "lastContacted": "2026-12-05",
+    "description": "County-wide small business alliance; refers programme graduates into mentoring."
+   }
+  ],
+  [
+   "relate",
+   "CPartnerProfile",
+   "cpartnerprofile-12",
+   "sponsoredEvents",
+   "cevent-60"
+  ],
+  [
+   "update",
+   "CSponsorProfile",
+   "csponsorprofile-15",
+   {
+    "description": "Family trust funding general operations since 2024. Board reviews annually in the autumn.",
+    "lastContacted": "2026-11-26",
+    "lastContribution": "2026-11-06",
+    "totalContribution": 63700,
+    "totalContributionCurrency": "USD"
+   }
+  ],
+  [
+   "relate",
+   "CSponsorProfile",
+   "csponsorprofile-15",
+   "sponsoredEvents",
+   "cevent-57"
+  ],
+  [
+   "update",
+   "CSponsorProfile",
+   "csponsorprofile-15",
+   {
+    "cBMSponsorManagerId": "cmentorprofile-11"
+   }
+  ],
+  [
+   "update",
+   "CPartnerProfile",
+   "cpartnerprofile-12",
+   {
+    "accountId": "account-7"
+   }
+  ],
+  [
+   "update",
+   "Contact",
+   "contact-4",
+   {
+    "cPrimaryCompanyId": "account-6"
+   }
+  ],
+  [
+   "relate",
+   "CEvent",
+   "cevent-59",
+   "contacts",
+   "contact-4"
+  ],
+  [
+   "relate",
+   "CEvent",
+   "cevent-58",
+   "contacts",
+   "contact-1"
+  ],
+  [
+   "relate",
+   "CSession",
+   "csession-26",
+   "sessionAttendees",
+   "contact-4"
+  ],
+  [
+   "relate",
+   "CSession",
+   "csession-26",
+   "sessionAttendees",
+   "contact-1"
+  ],
+  [
+   "relate",
+   "CSession",
+   "csession-27",
+   "sessionAttendees",
+   "contact-4"
+  ],
+  [
+   "relate",
+   "CSession",
+   "csession-27",
+   "sessionAttendees",
+   "contact-1"
+  ],
+  [
+   "relate",
+   "CSession",
+   "csession-28",
+   "sessionAttendees",
+   "contact-4"
+  ],
+  [
+   "relate",
+   "CSession",
+   "csession-28",
+   "sessionAttendees",
+   "contact-1"
+  ],
+  [
+   "relate",
+   "CConversation",
+   "cconversation-29",
+   "contacts",
+   "contact-4"
+  ],
+  [
+   "relate",
+   "CConversation",
+   "cconversation-29",
+   "contacts",
+   "contact-1"
+  ],
+  [
+   "relate",
+   "CConversation",
+   "cconversation-35",
+   "contacts",
+   "contact-3"
+  ],
+  [
+   "relate",
+   "CConversation",
+   "cconversation-40",
+   "contacts",
+   "contact-5"
+  ]
+ ]
+}

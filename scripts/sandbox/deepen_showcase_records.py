@@ -22,6 +22,16 @@ would just stop the script).
 Idempotent: every write is an update to a named record. Read-only unless
 ``--apply``.
 
+**The dry run reports only what is left to do** (topic 142, repair R8). It
+reads each record and each relationship, compares with what an apply would
+write, and prints a line only where they differ, naming the fields. On a
+complete system it reads ``0 change(s).`` A record that cannot be read is
+reported as work, never passed over. An apply writes exactly what it wrote
+before: it does not compare, and writes every field and relationship again.
+Dates this script sets relative to the day it runs differ on a later day, and
+the dry run then names them; that is true, not noise. A field the CRM refuses
+or does not store is named by every dry run until it is taken off this script.
+
     uv run python scripts/sandbox/deepen_showcase_records.py
     uv run python scripts/sandbox/deepen_showcase_records.py --apply
 """
@@ -69,6 +79,35 @@ def _rejected_field(message: str) -> str | None:
     return tail.split(",", 1)[0].strip() or None
 
 
+def same_value(have, want) -> bool:
+    """Whether the CRM's value ``have`` says what ``want`` would write,
+    compared as a reader would. Empty is empty, whatever its type. Text
+    ignores line endings and trailing space, which the CRM changes. A list
+    (a multiple-choice field) ignores order. A number is compared as a
+    number, so a currency amount read back as 640000.0 equals 640000."""
+    def empty(value) -> bool:
+        return value is None or value == "" or value == [] or value == {}
+
+    if empty(have) and empty(want):
+        return True
+    if isinstance(want, bool):
+        return bool(have) is want
+    if isinstance(want, (int, float)):
+        try:
+            return float(have) == float(want)
+        except (TypeError, ValueError):
+            return False
+    if isinstance(want, (list, tuple)):
+        if not isinstance(have, (list, tuple)):
+            return False
+        return sorted(str(v) for v in have) == sorted(str(v) for v in want)
+
+    def key(value) -> str:
+        return "" if value is None else str(value).replace("\r\n", "\n").replace("\r", "\n").rstrip()
+
+    return key(have) == key(want)
+
+
 class Deepener:
     def __init__(self, client: EspoClient, *, apply: bool) -> None:
         self.client = client
@@ -111,11 +150,23 @@ class Deepener:
             print(f"  ! {entity} {name!r} not found — skipped")
             return None
         payload = {k: v for k, v in payload.items() if v is not None}
-        self.changes += 1
-        print(f"  {'' if self.apply else 'would '}fill {entity}/{name} "
-              f"({len(payload)} fields)")
         if not self.apply:
+            # The dry run compares before it reports (topic 142, repair R8).
+            try:
+                current = await self.client.get(entity, record["id"])
+            except EspoError as exc:
+                self.changes += 1
+                print(f"  would fill {entity}/{name} ({len(payload)} fields; the record "
+                      f"could not be read to compare: {str(exc)[-80:]})")
+                return record["id"]
+            differ = [k for k, v in payload.items() if not same_value(current.get(k), v)]
+            if differ:
+                self.changes += 1
+                print(f"  would fill {entity}/{name} ({len(differ)} of {len(payload)} "
+                      f"fields differ: {', '.join(differ)})")
             return record["id"]
+        self.changes += 1
+        print(f"  fill {entity}/{name} ({len(payload)} fields)")
 
         # Drop-and-retry on a field the CRM rejects, the way
         # core.espo.create_dropping_invalid does: one bad value should cost that
@@ -136,6 +187,18 @@ class Deepener:
             print(f"    dropped {len(dropped)} rejected field(s): {', '.join(dropped)}")
         return record["id"]
 
+    async def linked(self, entity: str, record_id: str, link: str, target_id: str) -> bool:
+        """Whether the relationship is already there. Only a dry run asks. A
+        relationship that cannot be read, or one not found on a full first
+        page of 200, is not there: when in doubt the dry run reports work,
+        never "nothing left"."""
+        try:
+            page = (await self.client.list_related(
+                entity, record_id, link, select="id", max_size=200)).get("list", [])
+        except EspoError:
+            return False
+        return any(row.get("id") == target_id for row in page)
+
     async def relate(self, entity: str, name: str, link: str,
                      target_entity: str, target_name: str) -> None:
         record = await self.find(entity, name)
@@ -143,6 +206,8 @@ class Deepener:
         if not (record and target):
             print(f"  ! cannot relate {name} -> {target_name} (missing record)")
             return
+        if not self.apply and await self.linked(entity, record["id"], link, target["id"]):
+            return  # the dry run compares before it reports (topic 142, repair R8)
         self.changes += 1
         print(f"  {'' if self.apply else 'would '}relate {entity}/{name} "
               f".{link} -> {target_name}")

@@ -1,0 +1,936 @@
+{
+ "incomplete": [
+  [
+   "create",
+   "CConversation",
+   {
+    "name": "Cash-flow forecast for the new oven",
+    "conversationStatus": "Open",
+    "firstMessageAt": "2026-11-12 12:00:00",
+    "lastMessageAt": "2026-12-02 12:00:00",
+    "messageCount": 5
+   }
+  ],
+  [
+   "relate",
+   "CConversation",
+   "cconversation-29",
+   "engagements",
+   "cengagement-18"
+  ],
+  [
+   "create",
+   "CCommunication",
+   {
+    "name": "Cash-flow forecast for the new oven",
+    "conversationId": "cconversation-29",
+    "direction": "Outbound",
+    "sentAt": "2026-11-12 14:00:00",
+    "fromName": "Joe Mentor",
+    "fromAddress": "joe.mentor@sandbox.cbmentors.org",
+    "toAddresses": "contact@sandbox.cbmentors.org",
+    "bodyCleaned": "<p>Dana — good to meet yesterday. Attaching the template we talked about for the 90-day forecast. Take a run at the first month and we can look at it together.</p>",
+    "snippet": "Dana — good to meet yesterday. Attaching the template we talked about for the 90-day forecast. Take ",
+    "sourceMailbox": "joe.mentor@sandbox.cbmentors.org"
+   }
+  ],
+  [
+   "create",
+   "CCommunication",
+   {
+    "name": "Cash-flow forecast for the new oven",
+    "conversationId": "cconversation-29",
+    "direction": "Inbound",
+    "sentAt": "2026-11-13 14:00:00",
+    "fromName": "Sandbox Contact",
+    "fromAddress": "contact@sandbox.cbmentors.org",
+    "toAddresses": "joe.mentor@sandbox.cbmentors.org",
+    "bodyCleaned": "<p>Thanks Joe. I filled in January and February. March is the one I am unsure about — that is when the second oven would land and I do not know how to phase the payment.</p>",
+    "snippet": "Thanks Joe. I filled in January and February. March is the one I am unsure about — that is when the ",
+    "sourceMailbox": "joe.mentor@sandbox.cbmentors.org"
+   }
+  ],
+  [
+   "create",
+   "CCommunication",
+   {
+    "name": "Cash-flow forecast for the new oven",
+    "conversationId": "cconversation-29",
+    "direction": "Outbound",
+    "sentAt": "2026-11-16 14:00:00",
+    "fromName": "Joe Mentor",
+    "fromAddress": "joe.mentor@sandbox.cbmentors.org",
+    "toAddresses": "contact@sandbox.cbmentors.org",
+    "bodyCleaned": "<p>That is exactly the right thing to be unsure about. Two options: finance it over 24 months and keep the cash, or pay outright and take the discount. Let us model both.</p>",
+    "snippet": "That is exactly the right thing to be unsure about. Two options: finance it over 24 months and keep ",
+    "sourceMailbox": "joe.mentor@sandbox.cbmentors.org"
+   }
+  ],
+  [
+   "create",
+   "CCommunication",
+   {
+    "name": "Cash-flow forecast for the new oven",
+    "conversationId": "cconversation-29",
+    "direction": "Inbound",
+    "sentAt": "2026-11-30 14:00:00",
+    "fromName": "Sandbox Contact",
+    "fromAddress": "contact@sandbox.cbmentors.org",
+    "toAddresses": "joe.mentor@sandbox.cbmentors.org",
+    "bodyCleaned": "<p>Modelled both. Financing wins if we hold three months of payroll in reserve, which we now do. Can we go through it at the next session?</p>",
+    "snippet": "Modelled both. Financing wins if we hold three months of payroll in reserve, which we now do. Can we",
+    "sourceMailbox": "joe.mentor@sandbox.cbmentors.org"
+   }
+  ],
+  [
+   "create",
+   "CCommunication",
+   {
+    "name": "Cash-flow forecast for the new oven",
+    "conversationId": "cconversation-29",
+    "direction": "Outbound",
+    "sentAt": "2026-12-02 14:00:00",
+    "fromName": "Joe Mentor",
+    "fromAddress": "joe.mentor@sandbox.cbmentors.org",
+    "toAddresses": "contact@sandbox.cbmentors.org",
+    "bodyCleaned": "<p>Yes — I have put it at the top of the agenda. Nice work.</p>",
+    "snippet": "Yes — I have put it at the top of the agenda. Nice work.",
+    "sourceMailbox": "joe.mentor@sandbox.cbmentors.org"
+   }
+  ],
+  [
+   "create",
+   "CConversation",
+   {
+    "name": "Spring referral cohort",
+    "conversationStatus": "Open",
+    "firstMessageAt": "2026-11-20 12:00:00",
+    "lastMessageAt": "2026-12-05 12:00:00",
+    "messageCount": 4
+   }
+  ],
+  [
+   "relate",
+   "CConversation",
+   "cconversation-35",
+   "partnerProfiles",
+   "cpartnerprofile-12"
+  ],
+  [
+   "create",
+   "CCommunication",
+   {
+    "name": "Spring referral cohort",
+    "conversationId": "cconversation-35",
+    "direction": "Inbound",
+    "sentAt": "2026-11-20 14:00:00",
+    "fromName": "Sandbox Contact",
+    "fromAddress": "contact@sandbox.cbmentors.org",
+    "toAddresses": "joe.mentor@sandbox.cbmentors.org",
+    "bodyCleaned": "<p>We have six businesses coming out of the spring programme who would benefit from a mentor. Shall I send the list?</p>",
+    "snippet": "We have six businesses coming out of the spring programme who would benefit from a mentor. Shall I s",
+    "sourceMailbox": "joe.mentor@sandbox.cbmentors.org"
+   }
+  ],
+  [
+   "create",
+   "CCommunication",
+   {
+    "name": "Spring referral cohort",
+    "conversationId": "cconversation-35",
+    "direction": "Outbound",
+    "sentAt": "2026-11-21 14:00:00",
+    "fromName": "Joe Mentor",
+    "fromAddress": "joe.mentor@sandbox.cbmentors.org",
+    "toAddresses": "contact@sandbox.cbmentors.org",
+    "bodyCleaned": "<p>Please do. If you can include the sector and roughly what stage they are at, we can match them faster.</p>",
+    "snippet": "Please do. If you can include the sector and roughly what stage they are at, we can match them faste",
+    "sourceMailbox": "joe.mentor@sandbox.cbmentors.org"
+   }
+  ],
+  [
+   "create",
+   "CCommunication",
+   {
+    "name": "Spring referral cohort",
+    "conversationId": "cconversation-35",
+    "direction": "Inbound",
+    "sentAt": "2026-11-22 14:00:00",
+    "fromName": "Sandbox Contact",
+    "fromAddress": "contact@sandbox.cbmentors.org",
+    "toAddresses": "joe.mentor@sandbox.cbmentors.org",
+    "bodyCleaned": "<p>Sent. Two are pre-revenue, the rest are trading.</p>",
+    "snippet": "Sent. Two are pre-revenue, the rest are trading.",
+    "sourceMailbox": "joe.mentor@sandbox.cbmentors.org"
+   }
+  ],
+  [
+   "create",
+   "CCommunication",
+   {
+    "name": "Spring referral cohort",
+    "conversationId": "cconversation-35",
+    "direction": "Outbound",
+    "sentAt": "2026-12-05 14:00:00",
+    "fromName": "Joe Mentor",
+    "fromAddress": "joe.mentor@sandbox.cbmentors.org",
+    "toAddresses": "contact@sandbox.cbmentors.org",
+    "bodyCleaned": "<p>Four are matched and the other two are in the queue. Thank you — this is the smoothest cohort yet.</p>",
+    "snippet": "Four are matched and the other two are in the queue. Thank you — this is the smoothest cohort yet.",
+    "sourceMailbox": "joe.mentor@sandbox.cbmentors.org"
+   }
+  ],
+  [
+   "create",
+   "CConversation",
+   {
+    "name": "Renewal of the 2027 grant",
+    "conversationStatus": "Open",
+    "firstMessageAt": "2026-11-06 12:00:00",
+    "lastMessageAt": "2026-11-26 12:00:00",
+    "messageCount": 3
+   }
+  ],
+  [
+   "relate",
+   "CConversation",
+   "cconversation-40",
+   "sponsorProfiles",
+   "csponsorprofile-15"
+  ],
+  [
+   "create",
+   "CCommunication",
+   {
+    "name": "Renewal of the 2027 grant",
+    "conversationId": "cconversation-40",
+    "direction": "Outbound",
+    "sentAt": "2026-11-06 14:00:00",
+    "fromName": "Joe Mentor",
+    "fromAddress": "joe.mentor@sandbox.cbmentors.org",
+    "toAddresses": "contact@sandbox.cbmentors.org",
+    "bodyCleaned": "<p>Attaching the impact summary for the year — 62 businesses supported, 41 still trading at 24 months.</p>",
+    "snippet": "Attaching the impact summary for the year — 62 businesses supported, 41 still trading at 24 months.",
+    "sourceMailbox": "joe.mentor@sandbox.cbmentors.org"
+   }
+  ],
+  [
+   "create",
+   "CCommunication",
+   {
+    "name": "Renewal of the 2027 grant",
+    "conversationId": "cconversation-40",
+    "direction": "Inbound",
+    "sentAt": "2026-11-08 14:00:00",
+    "fromName": "Sandbox Contact",
+    "fromAddress": "contact@sandbox.cbmentors.org",
+    "toAddresses": "joe.mentor@sandbox.cbmentors.org",
+    "bodyCleaned": "<p>The board reviewed this and were impressed. We would like to discuss renewing at the same level, possibly higher.</p>",
+    "snippet": "The board reviewed this and were impressed. We would like to discuss renewing at the same level, pos",
+    "sourceMailbox": "joe.mentor@sandbox.cbmentors.org"
+   }
+  ],
+  [
+   "create",
+   "CCommunication",
+   {
+    "name": "Renewal of the 2027 grant",
+    "conversationId": "cconversation-40",
+    "direction": "Outbound",
+    "sentAt": "2026-11-26 14:00:00",
+    "fromName": "Joe Mentor",
+    "fromAddress": "joe.mentor@sandbox.cbmentors.org",
+    "toAddresses": "contact@sandbox.cbmentors.org",
+    "bodyCleaned": "<p>That is wonderful news. I have some dates for a call.</p>",
+    "snippet": "That is wonderful news. I have some dates for a call.",
+    "sourceMailbox": "joe.mentor@sandbox.cbmentors.org"
+   }
+  ],
+  [
+   "create",
+   "CSession",
+   {
+    "name": "2026-11-01 - Cuyahoga Small Business Alliance",
+    "dateStart": "2026-11-01 15:00:00",
+    "dateEnd": "2026-11-01 16:00:00",
+    "status": "Completed",
+    "sessionType": "Partner Session",
+    "partnerSessionId": "cpartnerprofile-12",
+    "sessionNotes": "Quarterly review of the relationship and the coming period. Sandbox training content.",
+    "nextSteps": "Confirm dates for the next cohort."
+   }
+  ],
+  [
+   "create",
+   "CSession",
+   {
+    "name": "2026-09-17 - Cuyahoga Small Business Alliance",
+    "dateStart": "2026-09-17 15:00:00",
+    "dateEnd": "2026-09-17 16:00:00",
+    "status": "Completed",
+    "sessionType": "Partner Session",
+    "partnerSessionId": "cpartnerprofile-12",
+    "sessionNotes": "Quarterly review of the relationship and the coming period. Sandbox training content.",
+    "nextSteps": "Confirm dates for the next cohort."
+   }
+  ],
+  [
+   "create",
+   "CSession",
+   {
+    "name": "2026-08-03 - Cuyahoga Small Business Alliance",
+    "dateStart": "2026-08-03 15:00:00",
+    "dateEnd": "2026-08-03 16:00:00",
+    "status": "Completed",
+    "sessionType": "Partner Session",
+    "partnerSessionId": "cpartnerprofile-12",
+    "sessionNotes": "Quarterly review of the relationship and the coming period. Sandbox training content.",
+    "nextSteps": "Confirm dates for the next cohort."
+   }
+  ],
+  [
+   "create",
+   "CSession",
+   {
+    "name": "2026-06-19 - Cuyahoga Small Business Alliance",
+    "dateStart": "2026-06-19 15:00:00",
+    "dateEnd": "2026-06-19 16:00:00",
+    "status": "Completed",
+    "sessionType": "Partner Session",
+    "partnerSessionId": "cpartnerprofile-12",
+    "sessionNotes": "Quarterly review of the relationship and the coming period. Sandbox training content.",
+    "nextSteps": "Confirm dates for the next cohort."
+   }
+  ],
+  [
+   "create",
+   "CSession",
+   {
+    "name": "2026-11-01 - Harrowgate Family Trust",
+    "dateStart": "2026-11-01 15:00:00",
+    "dateEnd": "2026-11-01 16:00:00",
+    "status": "Completed",
+    "sessionType": "Sponsor Session",
+    "sponsorProfileId": "csponsorprofile-15",
+    "sessionNotes": "Quarterly review of the relationship and the coming period. Sandbox training content.",
+    "nextSteps": "Confirm dates for the next cohort."
+   }
+  ],
+  [
+   "create",
+   "CSession",
+   {
+    "name": "2026-09-17 - Harrowgate Family Trust",
+    "dateStart": "2026-09-17 15:00:00",
+    "dateEnd": "2026-09-17 16:00:00",
+    "status": "Completed",
+    "sessionType": "Sponsor Session",
+    "sponsorProfileId": "csponsorprofile-15",
+    "sessionNotes": "Quarterly review of the relationship and the coming period. Sandbox training content.",
+    "nextSteps": "Confirm dates for the next cohort."
+   }
+  ],
+  [
+   "create",
+   "CSession",
+   {
+    "name": "2026-08-03 - Harrowgate Family Trust",
+    "dateStart": "2026-08-03 15:00:00",
+    "dateEnd": "2026-08-03 16:00:00",
+    "status": "Completed",
+    "sessionType": "Sponsor Session",
+    "sponsorProfileId": "csponsorprofile-15",
+    "sessionNotes": "Quarterly review of the relationship and the coming period. Sandbox training content.",
+    "nextSteps": "Confirm dates for the next cohort."
+   }
+  ],
+  [
+   "create",
+   "CSession",
+   {
+    "name": "2026-06-19 - Harrowgate Family Trust",
+    "dateStart": "2026-06-19 15:00:00",
+    "dateEnd": "2026-06-19 16:00:00",
+    "status": "Completed",
+    "sessionType": "Sponsor Session",
+    "sponsorProfileId": "csponsorprofile-15",
+    "sessionNotes": "Quarterly review of the relationship and the coming period. Sandbox training content.",
+    "nextSteps": "Confirm dates for the next cohort."
+   }
+  ],
+  [
+   "create",
+   "CContribution",
+   {
+    "name": "2026 General Operating Grant",
+    "contributionType": "Grant",
+    "status": "Received",
+    "giftType": "Check",
+    "amount": 25000,
+    "amountCurrency": "USD",
+    "sponsorProfileId": "csponsorprofile-15",
+    "description": "Sandbox training data.",
+    "receivedDate": "2026-04-10"
+   }
+  ],
+  [
+   "create",
+   "CContribution",
+   {
+    "name": "2027 General Operating Grant",
+    "contributionType": "Grant",
+    "status": "Committed",
+    "giftType": "Check",
+    "amount": 30000,
+    "amountCurrency": "USD",
+    "sponsorProfileId": "csponsorprofile-15",
+    "description": "Sandbox training data.",
+    "commitmentDate": "2026-11-06"
+   }
+  ],
+  [
+   "create",
+   "CContribution",
+   {
+    "name": "Annual Dinner Sponsorship",
+    "contributionType": "Sponsorship",
+    "status": "Received",
+    "giftType": "ACH",
+    "amount": 5000,
+    "amountCurrency": "USD",
+    "sponsorProfileId": "csponsorprofile-15",
+    "description": "Sandbox training data.",
+    "receivedDate": "2026-06-19"
+   }
+  ],
+  [
+   "create",
+   "CContribution",
+   {
+    "name": "Spring Appeal Gift",
+    "contributionType": "Donation",
+    "status": "Pledged",
+    "giftType": "Credit Card",
+    "amount": 2500,
+    "amountCurrency": "USD",
+    "sponsorProfileId": "csponsorprofile-15",
+    "description": "Sandbox training data.",
+    "commitmentDate": "2026-11-26"
+   }
+  ],
+  [
+   "create",
+   "CContribution",
+   {
+    "name": "Mentor Training Materials",
+    "contributionType": "Donation",
+    "status": "Received",
+    "giftType": "In-Kind",
+    "amount": 1200,
+    "amountCurrency": "USD",
+    "sponsorProfileId": "csponsorprofile-15",
+    "description": "Sandbox training data.",
+    "receivedDate": "2026-02-19"
+   }
+  ],
+  [
+   "create",
+   "CEvent",
+   {
+    "name": "Pricing for Profit",
+    "dateStart": "2026-11-01 17:00:00",
+    "dateEnd": "2026-11-01 18:00:00",
+    "format": "Virtual",
+    "eventType": "Online Webinar",
+    "status": "Held",
+    "publishToWebsite": true,
+    "eventOverview": "<p>A practical session on pricing for profit. Sandbox training content.</p>",
+    "description": "Sandbox training data."
+   }
+  ],
+  [
+   "create",
+   "CEvent",
+   {
+    "name": "Reading Your Own Financials",
+    "dateStart": "2026-11-26 17:00:00",
+    "dateEnd": "2026-11-26 18:00:00",
+    "format": "Virtual",
+    "eventType": "Online Webinar",
+    "status": "Held",
+    "publishToWebsite": true,
+    "eventOverview": "<p>A practical session on reading your own financials. Sandbox training content.</p>",
+    "description": "Sandbox training data."
+   }
+  ],
+  [
+   "create",
+   "CEvent",
+   {
+    "name": "Marketing on a Shoestring",
+    "dateStart": "2026-12-30 17:00:00",
+    "dateEnd": "2026-12-30 18:00:00",
+    "format": "Virtual",
+    "eventType": "Online Webinar",
+    "status": "Planned",
+    "publishToWebsite": true,
+    "eventOverview": "<p>A practical session on marketing on a shoestring. Sandbox training content.</p>",
+    "description": "Sandbox training data."
+   }
+  ],
+  [
+   "create",
+   "CEvent",
+   {
+    "name": "Hiring Your First Employee",
+    "dateStart": "2027-01-20 17:00:00",
+    "dateEnd": "2027-01-20 18:00:00",
+    "format": "In-Person",
+    "eventType": "In Person Event",
+    "status": "Planned",
+    "publishToWebsite": true,
+    "eventOverview": "<p>A practical session on hiring your first employee. Sandbox training content.</p>",
+    "description": "Sandbox training data."
+   }
+  ],
+  [
+   "create",
+   "CEvent",
+   {
+    "name": "AI Tools for Small Business",
+    "dateStart": "2027-02-10 17:00:00",
+    "dateEnd": "2027-02-10 18:00:00",
+    "format": "Virtual",
+    "eventType": "Online Webinar",
+    "status": "Planned",
+    "publishToWebsite": true,
+    "eventOverview": "<p>A practical session on ai tools for small business. Sandbox training content.</p>",
+    "description": "Sandbox training data."
+   }
+  ],
+  [
+   "create",
+   "CEventPresenter",
+   {
+    "name": "Joe Mentor",
+    "eventId": "cevent-60",
+    "contactId": "contact-1",
+    "presenterTitle": "",
+    "presenterCompany": "",
+    "biography": "",
+    "displayOrder": 1
+   }
+  ],
+  [
+   "create",
+   "CEventPresenter",
+   {
+    "name": "Terrence Boyd",
+    "eventId": "cevent-60",
+    "contactId": "contact-3",
+    "presenterTitle": "",
+    "presenterCompany": "",
+    "biography": "",
+    "displayOrder": 2
+   }
+  ],
+  [
+   "relate",
+   "CEvent",
+   "cevent-60",
+   "partnerProfiles",
+   "cpartnerprofile-12"
+  ],
+  [
+   "relate",
+   "CEvent",
+   "cevent-60",
+   "sponsorProfiles",
+   "csponsorprofile-15"
+  ],
+  [
+   "update",
+   "CEvent",
+   "cevent-60",
+   {
+    "topics": [
+     "Leadership & People",
+     "Operations"
+    ],
+    "showPresenterBios": true
+   }
+  ],
+  [
+   "create",
+   "CEventPresenter",
+   {
+    "name": "Matt Mentor",
+    "eventId": "cevent-57",
+    "contactId": "contact-2",
+    "presenterTitle": "",
+    "presenterCompany": "",
+    "biography": "",
+    "displayOrder": 1
+   }
+  ],
+  [
+   "relate",
+   "CEvent",
+   "cevent-57",
+   "partnerProfiles",
+   "cpartnerprofile-13"
+  ],
+  [
+   "relate",
+   "CEvent",
+   "cevent-57",
+   "sponsorProfiles",
+   "csponsorprofile-15"
+  ],
+  [
+   "update",
+   "CEvent",
+   "cevent-57",
+   {
+    "topics": [
+     "Finance & Accounting"
+    ],
+    "showPresenterBios": true
+   }
+  ],
+  [
+   "create",
+   "Contact",
+   {
+    "firstName": "Lena",
+    "lastName": "Okafor",
+    "emailAddress": "lena.okafor@sandbox.cbmentors.org",
+    "cContactType": [
+     "Presenter"
+    ]
+   }
+  ],
+  [
+   "create",
+   "CEventPresenter",
+   {
+    "name": "Lena Okafor",
+    "eventId": "cevent-59",
+    "contactId": "contact-65",
+    "presenterTitle": "Founder",
+    "presenterCompany": "Okafor Growth Studio",
+    "biography": "",
+    "displayOrder": 1
+   }
+  ],
+  [
+   "relate",
+   "CEvent",
+   "cevent-59",
+   "partnerProfiles",
+   "cpartnerprofile-12"
+  ],
+  [
+   "relate",
+   "CEvent",
+   "cevent-59",
+   "sponsorProfiles",
+   "csponsorprofile-16"
+  ],
+  [
+   "update",
+   "CEvent",
+   "cevent-59",
+   {
+    "topics": [
+     "Marketing & Sales"
+    ],
+    "showPresenterBios": true
+   }
+  ],
+  [
+   "update",
+   "CEvent",
+   "cevent-58",
+   {
+    "topics": [
+     "Finance & Accounting",
+     "Business Fundamentals"
+    ]
+   }
+  ],
+  [
+   "update",
+   "CEvent",
+   "cevent-61",
+   {
+    "topics": [
+     "Technology & Digital"
+    ]
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-18",
+   {
+    "description": "Owner is expanding to a second site. Mentor asked for a finance-side co-mentor."
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-19",
+   {
+    "description": "Seasonal cash-flow. Check in before Q4."
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-20",
+   {
+    "description": "Assigned but not yet started — chase."
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-21",
+   {
+    "description": "On hold at the client's request until the new year."
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-22",
+   {
+    "description": "Unresponsive since spring. Consider closing."
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-23",
+   {
+    "referringPartnerId": "cpartnerprofile-12"
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-24",
+   {
+    "referringPartnerId": "cpartnerprofile-12"
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-25",
+   {
+    "referringPartnerId": "cpartnerprofile-13"
+   }
+  ],
+  [
+   "create",
+   "CAmbassadorActivity",
+   {
+    "name": "Liked or shared a post — Joe Mentor — 2026-11-26",
+    "mentorProfileId": "cmentorprofile-9",
+    "assignedUsersIds": [
+     "user-joe"
+    ],
+    "submissionReference": "AMB-SEED0001",
+    "followUpDone": false,
+    "receivedAt": "2026-11-26 15:00:00",
+    "activityDate": "2026-11-26",
+    "activityType": "Liked or shared a post",
+    "matchStatus": "No contact"
+   }
+  ],
+  [
+   "create",
+   "CAmbassadorActivity",
+   {
+    "name": "Made a community introduction — Joe Mentor — 2026-12-04",
+    "mentorProfileId": "cmentorprofile-9",
+    "assignedUsersIds": [
+     "user-joe"
+    ],
+    "submissionReference": "AMB-SEED0002",
+    "followUpDone": false,
+    "receivedAt": "2026-12-04 15:00:00",
+    "activityDate": "2026-12-04",
+    "activityType": "Made a community introduction",
+    "personKind": "Existing organization",
+    "enteredName": "Terrence Boyd",
+    "contactId": "contact-3",
+    "matchStatus": "Matched",
+    "note": "Introduced them to the county's new small-business grant officer.",
+    "routedTo": "Ambassador contact session on partner Cuyahoga Small Business Alliance"
+   }
+  ],
+  [
+   "create",
+   "CSession",
+   {
+    "name": "Ambassador contact by Joe Mentor",
+    "sessionType": "Ambassador Contact",
+    "status": "Completed",
+    "dateStart": "2026-12-04 12:00:00",
+    "dateEnd": "2026-12-04 12:30:00",
+    "sessionNotes": "<p>Made a community introduction — reported by Joe Mentor, an ambassador.</p>",
+    "partnerSessionId": "cpartnerprofile-12",
+    "assignedUsersIds": [
+     "user-pm"
+    ],
+    "teamsIds": [
+     "team-p"
+    ]
+   }
+  ],
+  [
+   "create",
+   "CAmbassadorActivity",
+   {
+    "name": "Represented us at an event — Joe Mentor — 2026-12-11",
+    "mentorProfileId": "cmentorprofile-9",
+    "assignedUsersIds": [
+     "user-joe"
+    ],
+    "submissionReference": "AMB-SEED0003",
+    "followUpDone": false,
+    "receivedAt": "2026-12-11 15:00:00",
+    "activityDate": "2026-12-11",
+    "activityType": "Represented us at an event",
+    "personKind": "Someone else",
+    "enteredName": "Marcus Hale",
+    "enteredOrganization": "Westside Makers Fair",
+    "matchStatus": "Not matched",
+    "followUpRequested": true,
+    "note": "The fair's organiser would like a mentor to run a table at the spring fair."
+   }
+  ],
+  [
+   "create",
+   "Account",
+   {
+    "name": "Lakeview Florist",
+    "assignedUsersIds": [
+     "user-joe"
+    ]
+   }
+  ],
+  [
+   "create",
+   "Contact",
+   {
+    "firstName": "Rita",
+    "lastName": "Referral",
+    "emailAddress": "rita.referral@sandbox.cbmentors.org",
+    "accountId": "account-71",
+    "cContactType": [
+     "Prospect"
+    ],
+    "cReferredById": "cmentorprofile-9",
+    "assignedUsersIds": [
+     "user-joe"
+    ]
+   }
+  ],
+  [
+   "create",
+   "CAmbassadorActivity",
+   {
+    "name": "Referred someone — Joe Mentor — 2026-12-14",
+    "mentorProfileId": "cmentorprofile-9",
+    "assignedUsersIds": [
+     "user-joe"
+    ],
+    "submissionReference": "AMB-SEED0004",
+    "followUpDone": false,
+    "receivedAt": "2026-12-14 15:00:00",
+    "activityDate": "2026-12-14",
+    "activityType": "Referred someone",
+    "personKind": "Potential client",
+    "enteredName": "Rita Referral",
+    "enteredEmail": "rita.referral@sandbox.cbmentors.org",
+    "enteredOrganization": "Lakeview Florist",
+    "contactId": "contact-72",
+    "companyId": "account-71",
+    "matchStatus": "Created",
+    "referralOutcome": "Not yet",
+    "marketingAgreed": true,
+    "note": "Opening a second shop next spring and wants help with the lease."
+   }
+  ]
+ ],
+ "complete": [
+  [
+   "update",
+   "CEngagement",
+   "cengagement-18",
+   {
+    "description": "Owner is expanding to a second site. Mentor asked for a finance-side co-mentor."
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-19",
+   {
+    "description": "Seasonal cash-flow. Check in before Q4."
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-20",
+   {
+    "description": "Assigned but not yet started — chase."
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-21",
+   {
+    "description": "On hold at the client's request until the new year."
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-22",
+   {
+    "description": "Unresponsive since spring. Consider closing."
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-23",
+   {
+    "referringPartnerId": "cpartnerprofile-12"
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-24",
+   {
+    "referringPartnerId": "cpartnerprofile-12"
+   }
+  ],
+  [
+   "update",
+   "CEngagement",
+   "cengagement-25",
+   {
+    "referringPartnerId": "cpartnerprofile-13"
+   }
+  ]
+ ]
+}

@@ -26,6 +26,14 @@ What this does NOT cover, and why:
 
 Idempotent by name, like the seed. Read-only unless ``--apply``.
 
+**The dry run reports only what is left to do** (topic 142, repair R8). A
+line that begins ``would`` is a change an apply would make, and the count at
+the end counts those lines only; on a complete system it reads
+``0 change(s).`` What is already there is still said, without ``would`` and
+uncounted. For the notes and the referral credits the dry run reads the
+record and compares before it reports. An apply writes exactly what it wrote
+before: it does not compare, and writes every note and credit again.
+
     uv run python scripts/sandbox/enrich_training_data.py
     uv run python scripts/sandbox/enrich_training_data.py --apply
 """
@@ -180,6 +188,15 @@ EVENT_SHOWCASE: tuple[tuple[str, tuple, tuple[str, ...], tuple[str, ...], tuple[
 )
 
 
+def same_text(current, expected) -> bool:
+    """Whether the CRM's value says what we would write, compared as a reader
+    would: an empty value reads back as null, and line endings and trailing
+    space are changed by the CRM (the rule of ``core.receipts._same``)."""
+    def key(value) -> str:
+        return "" if value is None else str(value).replace("\r\n", "\n").replace("\r", "\n").rstrip()
+    return key(current) == key(expected)
+
+
 class Enricher:
     def __init__(self, client: EspoClient, *, apply: bool) -> None:
         self.client = client
@@ -195,8 +212,23 @@ class Enricher:
         return rows[0] if rows else None
 
     async def note(self, message: str) -> None:
+        """A change: made by an apply, or that a dry run would make. Counted."""
         self.did.append(message)
         print(f"  {'' if self.apply else 'would '}{message}")
+
+    def say(self, message: str) -> None:
+        """Something already as it should be. Printed, never counted."""
+        print(f"  {message}")
+
+    async def holds(self, entity: str, record_id: str, values: dict) -> bool:
+        """Whether the record already holds ``values``, read from the CRM.
+        Only a dry run asks. A record that cannot be read does not hold them:
+        when in doubt the dry run reports work, never "nothing left"."""
+        try:
+            current = await self.client.get(entity, record_id, select=",".join(values))
+        except EspoError:
+            return False
+        return all(same_text(current.get(k), v) for k, v in values.items())
 
 
 async def add_threads(e: Enricher, now: datetime) -> None:
@@ -230,7 +262,7 @@ async def add_threads(e: Enricher, now: datetime) -> None:
                         "value": existing["id"]}],
             )).get("total") or 0)
         if have >= len(messages):
-            await e.note(f"thread on {SHOWCASE[key]} already complete ({have} messages)")
+            e.say(f"thread on {SHOWCASE[key]} already complete ({have} messages)")
             continue
         await e.note(
             f"add thread {subject!r} to {SHOWCASE[key]} "
@@ -296,7 +328,7 @@ async def add_domain_sessions(e: Enricher, now: datetime) -> None:
                     "value": parent["id"]}],
         )).get("total") or 0)
         if already >= 4:
-            await e.note(f"{key} already has {already} sessions")
+            e.say(f"{key} already has {already} sessions")
             continue
         for n in range(4 - already):
             start = (now - timedelta(days=45 * (n + 1 + already))).replace(
@@ -489,6 +521,8 @@ async def add_notes_and_referrals(e: Enricher) -> None:
         record = await e.by_name("CEngagement", engagement_name)
         if not record:
             continue
+        if not e.apply and await e.holds("CEngagement", record["id"], {"description": note}):
+            continue
         await e.note(f"note on {engagement_name}")
         if e.apply:
             await e.client.update("CEngagement", record["id"], {"description": note})
@@ -497,6 +531,9 @@ async def add_notes_and_referrals(e: Enricher) -> None:
         engagement = await e.by_name("CEngagement", engagement_name)
         partner = await e.by_name("CPartnerProfile", partner_name)
         if not (engagement and partner):
+            continue
+        if not e.apply and await e.holds(
+                "CEngagement", engagement["id"], {"referringPartnerId": partner["id"]}):
             continue
         await e.note(f"credit {engagement_name} to {partner_name}")
         if e.apply:
@@ -548,7 +585,7 @@ async def add_ambassador_activity(e: Enricher, now: datetime) -> None:
 
     async def report(ref: str, values: dict) -> str | None:
         if await exists(ref):
-            await e.note(f"ambassador report {ref} already there")
+            e.say(f"ambassador report {ref} already there")
             return None
         await e.note(f"add ambassador report {ref}: {values['activityType']}")
         if not e.apply:
@@ -592,7 +629,7 @@ async def add_ambassador_activity(e: Enricher, now: datetime) -> None:
 
     first, last, email, org = (sandbox_targets.localise(v, TARGET) for v in AMBASSADOR_REFERRAL)
     if await exists("AMB-SEED0004"):
-        await e.note("ambassador report AMB-SEED0004 already there")
+        e.say("ambassador report AMB-SEED0004 already there")
         return
     await e.note(f"add referred contact {first} {last} and report AMB-SEED0004")
     if not e.apply:
