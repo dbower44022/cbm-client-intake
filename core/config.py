@@ -287,12 +287,14 @@ class Settings(BaseSettings):
     # how the drift happened (pre-stamp-era records, the collaborators
     # switch, hand edits in the CRM UI). 0 disables.
     assignment_reconcile_seconds: int = 86400
-    # --- Training-sandbox nightly reset (crm-test only) -------------------
+    # --- Training-sandbox nightly reset (a training sandbox only) ---------
     # crm-test doubles as the training sandbox and the release-test
     # environment, so it is restored to a golden baseline every night: the CRM
     # half on the droplet (scripts/sandbox/reset_crm_sandbox.py), the app's own
     # Postgres here (core/sandbox_reset.py). Both halves refuse to run against
-    # a CRM whose base URL is not crm-test, whatever the flag says. OFF by
+    # a CRM that is not a training sandbox, whatever the flag says: crm-test,
+    # or a host on the fixed list in the code (core.sandbox_reset.is_sandbox;
+    # the Business Mentors Association's CRM, topic 142). OFF by
     # default — this empties the Submission Admin queue and the Drive index.
     # Anchored to a local hour so it lands at the same time nightly rather than
     # at a worker-restart offset, and scheduled AFTER the droplet's CRM reset
@@ -300,6 +302,13 @@ class Settings(BaseSettings):
     sandbox_nightly_reset: bool = False
     sandbox_reset_hour: int = 1             # local hour (0-23); CRM half runs at 00:00
     sandbox_reset_tz: str = "America/New_York"
+    # The UTC hour (0-23) at which the CRM half restores the CRM on this
+    # sandbox: the hour of the scheduled job on the CRM server, which this
+    # setting does not move. The application reads it only to keep the login
+    # integrity check and the report on the CRM's own screens out of the
+    # quiet hours, from this hour to one hour after the application half
+    # above (integrity/run.py, topic 142 draft D3). No effect off a sandbox.
+    sandbox_crm_reset_hour_utc: int = 4
     # The domain this deployment's INVENTED training addresses sit on
     # (core/sandbox_addresses.py; Association ruling 77). Set, the app never
     # sends mail to, shares a Drive folder with, adds to a Google group, or
@@ -444,8 +453,9 @@ class Settings(BaseSettings):
     # reads every mentor profile, login and mentor Contact under the key-based
     # account and records conditions 1-6 as faults in the application's
     # database (integrity/). Report only: a log line and a read-only script,
-    # never an email. On crm-test the run never lands between 04:00 and 06:00
-    # UTC, while the nightly restore leaves the CRM and the app disagreeing.
+    # never an email. On a training sandbox the run never lands in the quiet
+    # hours, from SANDBOX_CRM_RESET_HOUR_UTC to one hour after the application
+    # half of the nightly reset, while the CRM and the app disagree.
     login_integrity_check: bool = False
     login_integrity_hour: int = 7
     login_integrity_tz: str = "America/New_York"

@@ -10,34 +10,60 @@ from __future__ import annotations
 
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from core.config import Settings
-from core.sandbox_reset import SANDBOX_URL_MARKER
+from core.sandbox_reset import is_sandbox
 
 from .check import CONDITIONS, find_faults, read_crm
 
 log = logging.getLogger("cbm_intake.integrity")
 
-#: On the sandbox the CRM is restored at 04:00 UTC and the app's database at
-#: 05:00 UTC; between the two the data disagrees by design. A run that would
-#: land in [04:00, 06:00) UTC there is moved to 06:00 UTC.
-SANDBOX_QUIET_UTC = (4, 6)
+#: How long after the application half of the reset the quiet hours last.
+QUIET_AFTER_APP_HALF = timedelta(hours=1)
 
 
-def is_sandbox(settings: Settings) -> bool:
-    return SANDBOX_URL_MARKER in (settings.espo_base_url or "").lower()
+def quiet_hours_end(settings: Settings, when: datetime, next_local_hour) -> Optional[datetime]:
+    """When the sandbox's quiet hours that hold ``when`` end, or None when
+    ``when`` is outside them (and always None off a sandbox).
+
+    On a training sandbox the CRM is restored at ``SANDBOX_CRM_RESET_HOUR_UTC``
+    and the application's own record tables are emptied at
+    ``SANDBOX_RESET_HOUR`` in ``SANDBOX_RESET_TZ``; between the two the data
+    disagrees by design. The quiet hours run from the CRM half to one hour
+    after the first application half that follows it (topic 142, draft D3).
+    With every default that is 04:00 UTC to one hour after 01:00 Eastern:
+    06:00 UTC in summer, the fixed hours this replaced, and 07:00 UTC in
+    winter, when 01:00 Eastern is 06:00 UTC.
+
+    ``next_local_hour`` is the worker's scheduler (``worker._next_local_hour``).
+    """
+    if not is_sandbox(settings):
+        return None
+    when = when.astimezone(timezone.utc)
+    crm_hour = max(0, min(23, int(settings.sandbox_crm_reset_hour_utc)))
+    # The quiet hours that hold ``when`` began today or, when they cross
+    # midnight UTC, yesterday.
+    for days_back in (0, 1):
+        start = (when - timedelta(days=days_back)).replace(
+            hour=crm_hour, minute=0, second=0, microsecond=0)
+        app_half = next_local_hour(
+            settings.sandbox_reset_hour, settings.sandbox_reset_tz,
+            start - timedelta(seconds=1), label="sandbox reset")
+        end = app_half + QUIET_AFTER_APP_HALF
+        if start <= when < end:
+            return end
+    return None
 
 
 def next_run_time(settings: Settings, after: datetime, next_local_hour) -> datetime:
-    """The next run, at ``LOGIN_INTEGRITY_HOUR`` local time, never inside the
-    sandbox's restore window. ``next_local_hour`` is the worker's scheduler."""
+    """The next run, at ``LOGIN_INTEGRITY_HOUR`` local time, never inside a
+    sandbox's quiet hours. ``next_local_hour`` is the worker's scheduler."""
     when = next_local_hour(settings.login_integrity_hour, settings.login_integrity_tz,
                            after, label="login integrity check")
-    lo, hi = SANDBOX_QUIET_UTC
-    if is_sandbox(settings) and lo <= when.hour < hi:
-        moved = when.replace(hour=hi, minute=0, second=0, microsecond=0)
+    moved = quiet_hours_end(settings, when, next_local_hour)
+    if moved is not None:
         log.warning("login integrity check: %s UTC falls in the sandbox restore window; "
                     "running at %s UTC instead", when.strftime("%H:%M"), moved.strftime("%H:%M"))
         when = moved

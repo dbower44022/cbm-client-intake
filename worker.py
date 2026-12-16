@@ -477,23 +477,32 @@ async def main() -> None:
     nightly_task: Optional[asyncio.Task] = None
     nightly_runs = _make_test_runs(settings)
 
-    # Training-sandbox reset (crm-test only): empty the app's own record tables
-    # so they match the CRM the droplet restored an hour earlier. Refuses on any
-    # deployment whose CRM base URL is not crm-test, whatever the flag says.
+    # Training-sandbox reset (a training sandbox only): empty the app's own
+    # record tables so they match the CRM its server restored an hour earlier.
+    # Refuses on any deployment whose CRM is not a training sandbox
+    # (core.sandbox_reset.is_sandbox: crm-test, or a host on the fixed list in
+    # the code), whatever the flag says. The start-up line: "enabled" when
+    # armed; "NOT armed" with the reason when the switch is on and the guard
+    # refuses (a warning), and when this is a sandbox with the switch off
+    # (information). Silent only off a sandbox with the switch off.
     sandbox_on = False
     next_sandbox = _next_sandbox_reset(settings, datetime.now(timezone.utc))
-    if settings.sandbox_nightly_reset:
-        try:
-            from core.sandbox_reset import guard as sandbox_guard
+    try:
+        from core.sandbox_reset import guard as sandbox_guard
+        from core.sandbox_reset import is_sandbox as _is_sandbox
 
+        if settings.sandbox_nightly_reset:
             sandbox_guard(settings)
             sandbox_on = True
             log.info(
                 "training-sandbox reset enabled (%02d:00 %s; next %s UTC)",
                 settings.sandbox_reset_hour, settings.sandbox_reset_tz, next_sandbox,
             )
-        except Exception as exc:  # noqa: BLE001 — a refused guard must not boot-loop
-            log.warning("training-sandbox reset NOT armed: %s", exc)
+        elif _is_sandbox(settings):
+            log.info("training-sandbox reset NOT armed: sandbox_nightly_reset is off "
+                     "for this deployment")
+    except Exception as exc:  # noqa: BLE001 — a refused guard must not boot-loop
+        log.warning("training-sandbox reset NOT armed: %s", exc)
 
     # Events attendance (Phase 6a): pull the Zoom participant report for each
     # finished online event. Inert without Zoom, and bounded at both ends by the

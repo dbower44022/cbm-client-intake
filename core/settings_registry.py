@@ -1189,7 +1189,8 @@ SETTINGS: tuple[SettingSpec, ...] = (
        component="both",
        help="Local hour of the daily login integrity check; the digest follows it, and "
             "the report on the CRM's own screens runs an hour before. "
-            "On the training sandbox a time between 04:00 and 06:00 UTC moves to 06:00 UTC."),
+            "On a training sandbox a time inside the nightly reset's hours moves to "
+            "one hour after the sandbox wipe."),
     _s("login_integrity_tz", GROUP_EMAIL, "Integrity check timezone", component="both"),
     _s("integrity_shared_accounts", GROUP_EMAIL, "Shared CRM accounts", kind="csv",
        help="Logins whose sign-in to the CRM's own screens is reported. Empty means admin, "
@@ -1627,6 +1628,13 @@ SETTINGS: tuple[SettingSpec, ...] = (
     _s("sandbox_reset_tz", GROUP_SECURITY, "Sandbox wipe timezone",
        component="worker",
        help="The timezone the hour above is read in."),
+    _s("sandbox_crm_reset_hour_utc", GROUP_SECURITY, "Sandbox CRM restore hour (UTC)",
+       kind="int", component="both",
+       help="The hour, in UTC, at which the scheduled job on the CRM server restores "
+            "the CRM. Changing it here does not move that job: it only tells the login "
+            "integrity check and the report on the CRM's own screens when to stay "
+            "quiet, from this hour to one hour after the sandbox wipe. No effect on "
+            "a system that is not a training sandbox."),
     _s("sandbox_nightly_reset", GROUP_SECURITY, "Nightly sandbox wipe", kind="bool",
        component="worker",
        help="Worker-side. Empties this deployment's own submission queue and "

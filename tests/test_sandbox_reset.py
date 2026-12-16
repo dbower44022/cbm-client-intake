@@ -187,6 +187,217 @@ def test_the_reset_is_off_by_default():
     assert Settings().sandbox_nightly_reset is False
 
 
+# --- which CRMs are a sandbox (topic 142, task 1) ---------------------------
+
+CRM_TEST = "https://crm-test.clevelandbusinessmentors.org"
+ASSOCIATION = "https://crm.businessmentorsassociation.org"
+#: Chapters' production CRMs, by the host names the repository's documents
+#: give (the root CLAUDE.md, DEPLOYMENT.md, the chapter network documents).
+CLEVELAND = "https://crm.clevelandbusinessmentors.org"
+BOSTON = "https://crm.bbmentors.org"
+
+#: Addresses that must never count as a sandbox, whatever else is set.
+NEVER_A_SANDBOX = (
+    CLEVELAND,
+    BOSTON,
+    "",
+    "http://localhost:8080",
+    # Look-alikes of the Association's host: a longer host, a shorter one, a
+    # host in the path, in the query, as a user name, with a trailing dot.
+    "https://crm.businessmentorsassociation.org.evil.com",
+    "https://evilcrm.businessmentorsassociation.org",
+    "https://businessmentorsassociation.org",
+    "https://apps.businessmentorsassociation.org",
+    "https://crm.bbmentors.org/crm.businessmentorsassociation.org",
+    "https://crm.bbmentors.org/?next=https://crm.businessmentorsassociation.org",
+    "https://crm.businessmentorsassociation.org@crm.bbmentors.org",
+    "https://crm.businessmentorsassociation.org.",
+    # No scheme: the host cannot be read, so it is not a sandbox.
+    "crm.businessmentorsassociation.org",
+    "https://[not-an-address",
+)
+
+
+def test_the_sandboxes_are_crm_test_and_the_association():
+    for url in (CRM_TEST, ASSOCIATION, ASSOCIATION + "/", ASSOCIATION.upper().replace("HTTPS", "https"),
+                ASSOCIATION + ":443/api/v1"):
+        assert sandbox_reset.is_sandbox(Settings(espo_base_url=url)), url
+
+
+@pytest.mark.parametrize("url", NEVER_A_SANDBOX)
+def test_no_other_crm_is_a_sandbox(url):
+    assert not sandbox_reset.is_sandbox(Settings(espo_base_url=url)), url
+
+
+@pytest.mark.parametrize("url", NEVER_A_SANDBOX)
+@pytest.mark.parametrize("label", ["", "test", "Test", "sandbox", "crm-test",
+                                    "crm.businessmentorsassociation.org"])
+def test_the_guard_refuses_every_other_crm_whatever_the_label_or_the_settings(url, label):
+    """No ``ENV_LABEL`` and no other setting widens the guard: with the
+    arming switch on, a sandbox address domain set and every label tried,
+    a chapter's production CRM is refused, for a dry run and for applying."""
+    settings = Settings(espo_base_url=url, sandbox_nightly_reset=True, env_label=label,
+                        sandbox_address_domain="bma.test",
+                        app_base_url="https://apps.businessmentorsassociation.org")
+    for apply in (True, False):
+        with pytest.raises(sandbox_reset.SandboxResetRefused) as excinfo:
+            sandbox_reset.guard(settings, apply=apply)
+        assert "not the sandbox" in str(excinfo.value)
+
+
+def test_the_guard_accepts_the_association_when_armed():
+    sandbox_reset.guard(Settings(espo_base_url=ASSOCIATION, sandbox_nightly_reset=True))
+
+
+@pytest.mark.parametrize("url", [CRM_TEST, ASSOCIATION])
+def test_applying_still_needs_the_arming_switch_on_a_sandbox(url):
+    settings = Settings(espo_base_url=url)
+    with pytest.raises(sandbox_reset.SandboxResetRefused) as excinfo:
+        sandbox_reset.guard(settings)          # the default is the strict test
+    assert "sandbox_nightly_reset is off" in str(excinfo.value)
+    with pytest.raises(sandbox_reset.SandboxResetRefused):
+        sandbox_reset.guard(settings, apply=True)
+    sandbox_reset.guard(settings, apply=False)  # a dry run does not raise
+
+
+def test_the_application_and_the_server_script_name_the_same_hosts():
+    """Two guards, one list: the application's and the CRM server script's.
+    A host added to one and not the other fails here."""
+    assert sandbox_reset.SANDBOX_HOSTS == sandbox.ALLOWED_SITE_HOSTS
+    assert sandbox_reset.SANDBOX_URL_MARKER == sandbox.REQUIRED_SITE_URL_MARKER
+    assert sandbox_reset.SANDBOX_HOSTS == {"crm.businessmentorsassociation.org"}
+
+
+def test_the_host_list_is_fixed_in_the_code():
+    """The list is a frozen set in the module, and ``is_sandbox`` reads
+    nothing from the settings but the CRM's address."""
+    import inspect
+
+    assert isinstance(sandbox_reset.SANDBOX_HOSTS, frozenset)
+    body = inspect.getsource(sandbox_reset.is_sandbox)
+    assert body.count("settings.") == 1 and "settings.espo_base_url" in body
+    assert "get_settings" not in body and "environ" not in body
+
+
+class _FakeResult:
+    def scalar_one(self):
+        return 3
+
+
+class _FakeConn:
+    def __init__(self, seen):
+        self.seen = seen
+
+    async def execute(self, statement):
+        self.seen.append(str(statement))
+        return _FakeResult()
+
+
+class _FakeEngine:
+    """Records every statement; any statement but a count is a change."""
+
+    def __init__(self):
+        self.seen: list[str] = []
+        self.opened = 0
+
+    def begin(self):
+        engine = self
+
+        class _Ctx:
+            async def __aenter__(self):
+                engine.opened += 1
+                return _FakeConn(engine.seen)
+
+            async def __aexit__(self, *exc):
+                return False
+
+        return _Ctx()
+
+
+@pytest.mark.parametrize("url", [CRM_TEST, ASSOCIATION])
+async def test_a_dry_run_without_the_switch_counts_and_changes_nothing(url):
+    engine = _FakeEngine()
+    settings = Settings(espo_base_url=url)      # the arming switch is off
+    result = await sandbox_reset.reset_app_tables(engine, settings)
+    assert result["applied"] is False
+    assert set(result["tables"]) == set(sandbox_reset.RESET_TABLES)
+    assert result["total_rows"] == 3 * len(sandbox_reset.RESET_TABLES)
+    assert len(engine.seen) == len(sandbox_reset.RESET_TABLES)
+    assert all(s.lower().startswith("select count(*) from ") for s in engine.seen)
+    assert not any("truncate" in s.lower() or "delete" in s.lower() for s in engine.seen)
+
+
+@pytest.mark.parametrize("url", [CRM_TEST, ASSOCIATION])
+async def test_applying_without_the_switch_touches_nothing(url):
+    engine = _FakeEngine()
+    with pytest.raises(sandbox_reset.SandboxResetRefused):
+        await sandbox_reset.reset_app_tables(engine, Settings(espo_base_url=url), apply=True)
+    assert engine.opened == 0 and engine.seen == []
+
+
+@pytest.mark.parametrize("url", [CLEVELAND, BOSTON])
+@pytest.mark.parametrize("apply", [False, True])
+async def test_a_chapter_s_database_is_never_opened(url, apply):
+    """Refused before the database is touched, dry run included, armed or not."""
+    for armed in (False, True):
+        engine = _FakeEngine()
+        settings = Settings(espo_base_url=url, sandbox_nightly_reset=armed, env_label="test")
+        with pytest.raises(sandbox_reset.SandboxResetRefused):
+            await sandbox_reset.reset_app_tables(engine, settings, apply=apply)
+        assert engine.opened == 0 and engine.seen == []
+
+
+async def test_applying_on_an_armed_sandbox_empties_only_the_reset_tables():
+    engine = _FakeEngine()
+    settings = Settings(espo_base_url=ASSOCIATION, sandbox_nightly_reset=True)
+    result = await sandbox_reset.reset_app_tables(engine, settings, apply=True)
+    assert result["applied"] is True
+    truncates = [s for s in engine.seen if s.lower().startswith("truncate")]
+    assert len(truncates) == 1
+    for table in sandbox_reset.KEEP_TABLES:
+        assert f'"{table}"' not in truncates[0]
+
+
+def test_the_wizard_s_progress_and_its_calls_are_kept():
+    """Draft D2 of topic 142: a person's set-up work and real money spent."""
+    for table in ("integration_wizard", "integration_agent_call"):
+        assert table in sandbox_reset.KEEP_TABLES
+        assert table not in sandbox_reset.RESET_TABLES
+
+
+def test_the_arming_switch_is_not_changed_by_this_task():
+    """Off by default; this task adds one setting, the CRM half's hour."""
+    s = Settings()
+    assert s.sandbox_nightly_reset is False
+    assert s.sandbox_crm_reset_hour_utc == 4
+    assert (s.sandbox_reset_hour, s.sandbox_reset_tz) == (1, "America/New_York")
+
+
+def test_the_new_setting_is_registered_placed_and_in_the_fixture():
+    import json
+
+    from core.settings_areas import PLACEMENT
+    from core.settings_registry import SETTINGS
+
+    spec = next(s for s in SETTINGS if s.key == "sandbox_crm_reset_hour_utc")
+    assert spec.kind == "int" and spec.component == "both" and not spec.restart
+    assert PLACEMENT["sandbox_crm_reset_hour_utc"] == PLACEMENT["sandbox_reset_hour"]
+    fixture = json.loads(
+        (Path(__file__).parent / "fixtures/setup_payload_before_integrations.json").read_text())
+    rows = [s for g in fixture["groups"] for s in g["settings"]
+            if s["key"] == "sandbox_crm_reset_hour_utc"]
+    assert len(rows) == 1 and rows[0]["kind"] == "int" and rows[0]["help"] == spec.help
+
+
+def test_the_demo_links_job_uses_the_one_sandbox_test():
+    import inspect
+
+    from campaigns import sandbox_demo
+
+    body = inspect.getsource(sandbox_demo._parts)
+    assert "is_sandbox(settings)" in body and "SANDBOX_URL_MARKER" not in body
+
+
 # --- restored uploads must be writable by the container --------------------
 
 

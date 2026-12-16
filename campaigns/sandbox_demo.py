@@ -18,8 +18,9 @@ a link names a campaign the seeder does not make. A demo campaign the CRM does
 not hold (before the seeder has run, or a trainee renamed it) is skipped and
 reported, never an error.
 
-Refuses to run anywhere but crm-test, by the same CRM-address check as the reset,
-or a deployment that sets ``SANDBOX_ADDRESS_DOMAIN`` (it holds invented data too).
+Refuses to run anywhere but a training sandbox, by the same CRM-address check
+as the reset (``core.sandbox_reset.is_sandbox``), or a deployment that sets
+``SANDBOX_ADDRESS_DOMAIN`` (it holds invented data too).
 """
 
 from __future__ import annotations
@@ -235,10 +236,9 @@ def _parts(settings: Settings):
     # training data too (the Association's system, ruling 77), so the demo
     # links are allowed there. The destructive reset still is not.
     from core.sandbox_addresses import sandbox_domain
-    from core.sandbox_reset import SANDBOX_URL_MARKER, SandboxResetRefused
+    from core.sandbox_reset import SandboxResetRefused, is_sandbox
 
-    if SANDBOX_URL_MARKER not in (settings.espo_base_url or "").lower() \
-            and not sandbox_domain(settings):
+    if not is_sandbox(settings) and not sandbox_domain(settings):
         raise SandboxResetRefused(
             f"CRM base URL is not the sandbox ({settings.espo_base_url!r}) and no "
             "sandbox address domain is set — refusing")
