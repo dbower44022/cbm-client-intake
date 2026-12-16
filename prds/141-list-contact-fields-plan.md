@@ -1,12 +1,12 @@
 # Adding contact fields to a marketing list — plan (#141)
 
-Last Updated: 12-16-26 02:48 · Revision 0.7 — change log at the end.
+Last Updated: 12-16-26 02:53 · Revision 0.8 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-16-26 02:48):** how the application reaches a chapter's CRM database: A, a direct, encrypted connection from the application to the CRM server's database, with a database user that can only read; B, a continuously updated second copy of the CRM's database (a replica) that the application queries; C, queries passed through the agent already installed on the CRM server.
-- **Decided:** LF1, per list. LF2, every field. LF3, a lead and a Contact (to be put again, see below). LF4, lists read the CRM's database directly, read-only. The three-part requirement (any field, any query, any column at any size) was put to Doug at 02:47 for confirmation or correction; he replied with LF4 and corrected nothing, so it is taken as confirmed, not yet in his words.
-- **Open:** the path to the database; what replaces the CRM's access rules, which a direct read does not apply (LF2 says "may read"); which record types, now that the limit that argued for LF3 is gone; how the query builder looks; the columns, sort and filter of the result; the export; what the campaign build and the mailing service copy read (they resolve recipients through the same engine).
+- **Question last asked (12-16-26 02:53):** who may see which fields, now that a direct read does not apply the CRM's access rules: A, everyone who may open Marketing Management sees every field of the records a list can reach; B, the same, less the fields a CRM administrator names in a new setting, empty by default; C, each person sees only the fields their own CRM role allows, worked out by the application from the CRM's roles.
+- **Decided:** LF1, per list. LF2, every field. LF3, a lead and a Contact (to be put again). LF4, lists read the CRM's database directly, read-only. LF5, by a direct, encrypted connection with a read-only database user. The three-part requirement (any field, any query, any column at any size) is taken as confirmed, not yet in Doug's words.
+- **Open:** who sees which fields; which record types, now that the limit that argued for LF3 is gone; how the query builder looks; the columns, sort and filter of the result; the export; what the campaign build and the mailing service copy read; the live facts owed (whether each CRM server's database port is closed today, whether the application's outbound address is fixed, the charge for a fixed one).
 - **Next question:** the one above.
 
 ## The problem, in Doug's words
@@ -52,6 +52,7 @@ Prefix: LF.
 - **LF2 (12-16-26 02:27). The picker offers every field the signed-in user may read.** Asked which fields a person is offered when adding a field to a list (A, the existing curated list, the setting "Campaign list fields"; B, a second curated list for added fields only; C, every field of the record that the signed-in user may read in the CRM), and after asking how the curated list is edited and by whom, Doug: "c". He chose it against this session's recommendation of A, after being told A means a CRM administrator typing an internal field name into a text box at System Settings, and that C's cost is a long picker and no chapter control beyond the CRM's own field rules.
 - **LF3 (12-16-26 02:35). Fields can be added for a lead and a Contact.** Asked for which kinds of member fields can be added (A, a Contact only; B, a lead and a Contact; C, all five: lead, Contact, client, partner, funder), Doug: "b". Cost stated to him: a list of clients, partners or funders gains no fields from this work and would need a later topic.
 - **LF4 (12-16-26 02:47). Lists read the CRM's database directly, read-only.** Doug: "Go directly to the database. We control it, and it is read only. Why are we being limited by a shitty crm api?" This replaces the idea of an application-held copy of the records, and removes the 200-rows-a-request limit as a reason to narrow any answer in this plan. It bears on ruling 64 of the marketing arc ("no CRM change" for lists) only in that a chapter's CRM server gains a read-only database user and a way in; no CRM record or field changes.
+- **LF5 (12-16-26 02:53). The application connects to the CRM's database directly.** Asked how the application reaches a chapter's CRM database (A, a direct, encrypted connection with a read-only database user, the server's firewall admitting the application alone; B, a replica the application queries; C, queries passed through the agent on the CRM server), and after asking whether the CRM itself reaches the database through a port (it does, on a network private to the CRM server), Doug: "A". Cost stated to him: a new opening on each chapter's CRM server made by script with his go, heavy queries share the CRM's machine so every query carries a time limit, and possibly a paid fixed outbound address for the application.
 
 ## Change log
 
@@ -64,3 +65,4 @@ Prefix: LF.
 | 0.5 | 12-16-26 02:38 | Claude (Claude Code) | Ruling LF3 (a lead and a Contact). Fact 12. The question on sorting and filtering by an added field. |
 | 0.6 | 12-16-26 02:47 | Claude (Claude Code) | Doug's third statement: any field, complex queries. The sort and filter question withdrawn. Fact 13, what a list's query expresses today. The requirement restated for his confirmation. |
 | 0.7 | 12-16-26 02:48 | Claude (Claude Code) | Ruling LF4 (read the CRM's database directly, read-only). Fact 14, where the CRM's database runs. The question on the path to the database. |
+| 0.8 | 12-16-26 02:53 | Claude (Claude Code) | Ruling LF5 (a direct, encrypted, read-only connection). The question on who may see which fields. |
