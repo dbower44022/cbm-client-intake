@@ -5,6 +5,45 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.491.0] — 2026-12-16
+
+**feat: a calendar invitation is tried again when Google says it is busy**
+(`#140`, task 1 of `prds/140-session-invitations-plan.md`, ruling SI5). One
+new setting, `GCAL_RETRY_ATTEMPTS`, default 4; set to 1 it makes one try, as
+before. It acts on every system at once. No migration runs.
+
+**The fault.** On 12-15-26 a session saved on Cleveland's production made
+its calendar event, and the request that adds the invitees, one second
+later, was refused by Google with "Rate Limit Exceeded". Nobody was invited,
+and the message said to edit and re-save.
+
+**What a member sees now.** When Google answers that it is busy, the
+application tries again, up to four times, waiting at most eight seconds in
+all for one save. When it still fails, the message gives the reason in
+words and what to do: for example, "The invitations were not sent. Google
+was busy and refused the request after several tries. Wait a minute, then
+open the session and press Save session to send them." A refusal for
+another reason, such as an address Google rejects, is not tried again and
+is named.
+
+**A create is never repeated where Google may already have acted:** only a
+busy refusal repeats it, so a retry cannot make two events.
+
+**Also in this release, for task 2:** the plan and handoff for seven new
+fields on the session record (`scripts/plans/session-invitations.json`,
+`csession-invitation-fields-crm-handoff.md`), applied to the Association's
+CRM on 12-16-26 and read back; nothing uses them yet. `data-model.md`
+names them.
+
+**Checked:** the full test run on the merged tree; the retry against a
+stand-in for Google, waits recorded.
+
+**Owed:** the live check at the Association as a real mentor. Not proven:
+that tries inside a few seconds clear Google's limit; the log of 12-15-26
+shows success 13 minutes later, not seconds later. When a change to an
+existing event fails, the page still shows technical text.
+
+
 ## [0.490.0] — 2026-12-15
 
 **feat: In a campaign takes several values on Leads and Review** (`#139`,
