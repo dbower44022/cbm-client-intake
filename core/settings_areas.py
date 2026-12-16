@@ -235,7 +235,9 @@ AREAS: tuple[Area, ...] = (
            "central_services central_only central_reporting central_services_url central_enrollment_code report_detail",
            lead="central_services"),
         _h("Training sandbox",
-           "sandbox_nightly_reset sandbox_reset_hour sandbox_reset_tz sandbox_address_domain",
+           "sandbox_nightly_reset sandbox_reset_hour sandbox_reset_tz "
+           "sandbox_crm_reset_hour_utc sandbox_reset_hold_through "
+           "sandbox_address_domain",
            lead="sandbox_nightly_reset"),
         _h("This deployment",
            "settings_areas app_base_url env_label log_level request_timing_log_ms database_url "

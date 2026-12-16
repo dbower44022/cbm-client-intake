@@ -344,15 +344,18 @@ def test_explain_reads_only_and_never_submits():
     assert SECRET not in json.dumps(sent, default=str)
 
 
-def test_the_page_carries_the_wizard_and_the_tables_reset_nightly(monkeypatch):
-    from core.sandbox_reset import RESET_TABLES
+def test_the_page_carries_the_wizard_and_its_tables_survive_the_reset(monkeypatch):
+    # Draft D2 of prds/142-association-baseline-plan.md: the wizard's progress
+    # and its Ask Claude calls are kept by the nightly reset.
+    from core.sandbox_reset import KEEP_TABLES, RESET_TABLES
 
     page = TestClient(_app(monkeypatch)).get("/setup/api/settings").json()
     z = next(i for i in page["integrations"] if i["key"] == "zoom")
     assert z["wizard"]["screen"]["id"] == "zoom-use" and z["wizard"]["stored"] is True
     # Since phase 9 every integration has a wizard.
     assert next(i for i in page["integrations"] if i["key"] == "lob")["wizard"]["status"] == "running"
-    assert {"integration_wizard", "integration_agent_call"} <= set(RESET_TABLES)
+    assert {"integration_wizard", "integration_agent_call"} <= set(KEEP_TABLES)
+    assert not {"integration_wizard", "integration_agent_call"} & set(RESET_TABLES)
 
 
 # --- Back from where the wizard opened, and Review the screens (phase 11, option A) ----------

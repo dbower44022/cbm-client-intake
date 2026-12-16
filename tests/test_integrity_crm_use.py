@@ -138,6 +138,25 @@ def test_the_report_runs_an_hour_before_the_check():
         datetime(2026, 11, 6, 11, 0, tzinfo=timezone.utc)
 
 
+def test_the_report_stays_out_of_a_sandbox_s_quiet_hours():
+    """Topic 142, draft D3: the same rule as the check, from the reset's
+    settings, on any sandbox and nowhere else."""
+    from integrity.web_loop import next_report_time
+
+    after = datetime(2026, 12, 6, 0, 30, tzinfo=timezone.utc)
+    hours = dict(sandbox_crm_reset_hour_utc=9, sandbox_reset_hour=10, sandbox_reset_tz="UTC",
+                 login_integrity_hour=11, login_integrity_tz="UTC")   # the report at 10:00
+    association = Settings(espo_base_url="https://crm.businessmentorsassociation.org", **hours)
+    assert next_report_time(association, after) == datetime(2026, 12, 6, 11, 0, tzinfo=timezone.utc)
+    boston = Settings(espo_base_url="https://crm.bbmentors.org", **hours)
+    assert next_report_time(boston, after) == datetime(2026, 12, 6, 10, 0, tzinfo=timezone.utc)
+    # crm-test with the defaults, in summer: 04:00 to 06:00 UTC as before.
+    crm_test = Settings(espo_base_url="https://crm-test.clevelandbusinessmentors.org",
+                        login_integrity_hour=6, login_integrity_tz="UTC")
+    assert next_report_time(crm_test, datetime(2026, 7, 6, 0, 30, tzinfo=timezone.utc)) == \
+        datetime(2026, 7, 6, 6, 0, tzinfo=timezone.utc)
+
+
 def test_the_digest_lists_conditions_8_and_9():
     from integrity import digest
 

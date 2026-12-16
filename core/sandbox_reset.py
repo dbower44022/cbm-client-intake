@@ -1,7 +1,9 @@
 """The app-database half of the nightly training-sandbox reset.
 
 crm-test doubles as CBM's training sandbox and release-test environment, so it
-is restored to a golden baseline every night.  The CRM half of that runs on the
+is restored to a golden baseline every night. The Business Mentors
+Association's system is the second training sandbox (topic 142); which CRMs
+count is :func:`is_sandbox`, and nothing else.  The CRM half of that runs on the
 droplet (``scripts/sandbox/reset_crm_sandbox.py``); this is the other half —
 the app's own Postgres, which holds the Submission Admin queue, the
 partner/funder discussion comments, the Drive document index and the
@@ -35,7 +37,9 @@ What survives, and why:
 from __future__ import annotations
 
 import logging
-from typing import Iterable
+from datetime import date, datetime, timezone
+from typing import Iterable, Optional
+from urllib.parse import urlparse
 
 from sqlalchemy import text
 
@@ -43,10 +47,19 @@ from core.config import Settings
 
 log = logging.getLogger("cbm_intake.sandbox_reset")
 
-#: Marker that must appear in the CRM base URL for a reset to be allowed.
+#: Marker in the CRM base URL that names crm-test, the first training sandbox.
 #: Deliberately NOT ``Settings.environment`` — that honours an ``ENV_LABEL``
 #: override, and the guard on a destructive job should not be overridable.
 SANDBOX_URL_MARKER = "crm-test"
+
+#: The other training CRMs, matched by EXACT host name: the Business Mentors
+#: Association's (topic 142, rulings AB3 and D3). A fixed list in the code, on
+#: purpose: no setting, no ``ENV_LABEL`` and no stored override can add a host.
+#: The same list as ``ALLOWED_SITE_HOSTS`` in
+#: ``scripts/sandbox/reset_crm_sandbox.py``, the CRM half's own guard;
+#: ``tests/test_sandbox_reset.py`` fails when the two differ. A chapter's
+#: production CRM is never added here.
+SANDBOX_HOSTS: frozenset[str] = frozenset({"crm.businessmentorsassociation.org"})
 
 #: Training/record data: emptied on every reset.
 RESET_TABLES: tuple[str, ...] = (
@@ -101,9 +114,6 @@ RESET_TABLES: tuple[str, ...] = (
     # The integrations' recent errors (plan § 6.6): the sandbox starts each
     # day with none.
     "integration_event",
-    # The setup wizard's progress and its Ask Claude calls (plan § 10).
-    "integration_wizard",
-    "integration_agent_call",
     # The survey engine (surveys/, ruling BE23; Business Evaluation's links
     # among them): the links and the answers saved as the person goes. They
     # point at CRM records the restore takes away, so a link made on the
@@ -196,6 +206,13 @@ KEEP_TABLES: frozenset[str] = frozenset(
         "central_history",
         "central_admin_code",
         "reporting_dismissal",
+        # The integrations set-up wizard's progress and its Ask Claude calls
+        # (prds/integrations-tab-plan.md § 10). Kept since topic 142, draft
+        # D2: the Association is a real chapter with real integrations, the
+        # progress is a person's work, and the calls cost real money, as the
+        # enrichment runs above do.
+        "integration_wizard",
+        "integration_agent_call",
     }
 )
 
@@ -204,19 +221,71 @@ class SandboxResetRefused(RuntimeError):
     """Raised when a reset is attempted somewhere it must never run."""
 
 
-def guard(settings: Settings) -> None:
-    """Refuse anywhere that is not the crm-test sandbox.
+def is_sandbox(settings: Settings) -> bool:
+    """Whether this deployment's CRM is a training sandbox.
 
-    Two independent conditions, both required: the feature is switched on for
-    this deployment, and the CRM it talks to is crm-test.  The second is read
-    straight from ``espo_base_url`` so no label override can widen it.
+    The ONE test of that question in the application: the reset's guard, the
+    login integrity check's quiet hours and the demo campaign links all call
+    it. True only for a CRM address that holds ``crm-test``, or whose host is
+    exactly one of :data:`SANDBOX_HOSTS`. Read straight from
+    ``espo_base_url``; nothing else is consulted, so no label and no other
+    setting can widen it. An address that cannot be read is not a sandbox.
     """
-    if not settings.sandbox_nightly_reset:
-        raise SandboxResetRefused("sandbox_nightly_reset is off for this deployment")
-    if SANDBOX_URL_MARKER not in (settings.espo_base_url or "").lower():
+    url = (settings.espo_base_url or "").strip().lower()
+    if not url:
+        return False
+    if SANDBOX_URL_MARKER in url:
+        return True
+    try:
+        host = urlparse(url).hostname or ""
+    except ValueError:
+        return False
+    return host in SANDBOX_HOSTS
+
+
+def reset_hold(settings: Settings, *, today: Optional[date] = None) -> dict:
+    """The hold on the nightly reset: ``{"inForce": bool, "through": str | None}``.
+
+    The ONE reading of ``SANDBOX_RESET_HOLD_THROUGH`` (topic 142, ruling AB4):
+    the worker's half obeys it, and ``/healthz`` reports exactly this dict on
+    a sandbox, which is how the CRM server's script learns of it.
+
+    A hold is in force through the END of its date in UTC: ``today`` is the
+    UTC date, because both halves are scheduled in UTC (ruling AB5) and the
+    CRM server's clock is UTC, so one date decides both halves of one night
+    the same way. A date in the past is no hold. A value that cannot be read
+    as a date HOLDS, with ``through`` null: when in doubt the reset does not
+    run. ``core.config`` refuses such a value, so that case needs a hand edit.
+    """
+    raw = (getattr(settings, "sandbox_reset_hold_through", "") or "").strip()
+    if not raw:
+        return {"inForce": False, "through": None}
+    try:
+        through = date.fromisoformat(raw)
+    except ValueError:
+        return {"inForce": True, "through": None}
+    if today is None:
+        today = datetime.now(timezone.utc).date()
+    return {"inForce": through >= today, "through": through.isoformat()}
+
+
+def guard(settings: Settings, *, apply: bool = True) -> None:
+    """Refuse anywhere that is not a training sandbox.
+
+    The CRM this deployment talks to must be a sandbox (:func:`is_sandbox`),
+    whatever is being asked. Emptying the tables (``apply=True``, the default,
+    so a caller that says nothing gets the stricter test) needs a second,
+    independent condition as well: the arming switch ``SANDBOX_NIGHTLY_RESET``
+    is on for this deployment. A dry run (``apply=False``) only counts rows,
+    so it needs the sandbox test alone: an operator can check the
+    classification on a sandbox before the switch is ever set.
+    """
+    if not is_sandbox(settings):
         raise SandboxResetRefused(
             f"CRM base URL is not the sandbox ({settings.espo_base_url!r}) — refusing"
         )
+    if apply and not settings.sandbox_nightly_reset:
+        raise SandboxResetRefused("sandbox_nightly_reset is off for this deployment")
 
 
 async def reset_app_tables(engine, settings: Settings, *, apply: bool = False) -> dict:
@@ -224,9 +293,11 @@ async def reset_app_tables(engine, settings: Settings, *, apply: bool = False) -
 
     Returns a summary dict either way; with ``apply=False`` it reports the row
     counts it *would* clear and changes nothing, which is what the operations
-    runbook uses to check the classification before arming the job.
+    runbook uses to check the classification before arming the job. The dry
+    run needs a sandbox CRM but not the arming switch; applying needs both
+    (:func:`guard`).
     """
-    guard(settings)
+    guard(settings, apply=apply)
 
     counts: dict[str, int] = {}
     async with engine.begin() as conn:

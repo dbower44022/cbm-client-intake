@@ -265,13 +265,124 @@ def test_the_run_lands_at_the_local_hour():
 
 
 def test_the_sandbox_never_runs_inside_the_restore_window():
+    # Summer: 01:00 Eastern is 05:00 UTC, so the quiet hours are 04:00 to
+    # 06:00 UTC, the fixed hours this rule replaced.
     s = Settings(login_integrity_hour=4, login_integrity_tz="UTC",
                  espo_base_url="https://crm-test.example.org")
-    after = datetime(2026, 11, 6, 1, 0, tzinfo=timezone.utc)
-    assert _sched(s, after) == datetime(2026, 11, 6, 6, 0, tzinfo=timezone.utc)
+    after = datetime(2026, 7, 6, 1, 0, tzinfo=timezone.utc)
+    assert _sched(s, after) == datetime(2026, 7, 6, 6, 0, tzinfo=timezone.utc)
     prod = Settings(login_integrity_hour=4, login_integrity_tz="UTC",
                     espo_base_url="https://crm.example.org")
+    assert _sched(prod, after) == datetime(2026, 7, 6, 4, 0, tzinfo=timezone.utc)
+    # Winter: 01:00 Eastern is 06:00 UTC, so the quiet hours last to 07:00
+    # UTC (topic 142: one hour after the application half; the fixed hours
+    # ended at 06:00 UTC, the minute the application half began).
+    after = datetime(2026, 11, 6, 1, 0, tzinfo=timezone.utc)
+    assert _sched(s, after) == datetime(2026, 11, 6, 7, 0, tzinfo=timezone.utc)
     assert _sched(prod, after) == datetime(2026, 11, 6, 4, 0, tzinfo=timezone.utc)
+
+
+# --- the quiet hours follow the reset's settings (topic 142, draft D3) ----------
+
+CRM_TEST = "https://crm-test.clevelandbusinessmentors.org"
+ASSOCIATION = "https://crm.businessmentorsassociation.org"
+
+
+def _as_before(settings, after, *, hour_shift=0):
+    """The rule as it stood before topic 142: on crm-test only, a run landing
+    in [04:00, 06:00) UTC moves to 06:00 UTC."""
+    from worker import _next_local_hour
+
+    when = _next_local_hour((settings.login_integrity_hour + hour_shift) % 24,
+                            settings.login_integrity_tz, after, label="t")
+    if "crm-test" in settings.espo_base_url.lower() and 4 <= when.hour < 6:
+        when = when.replace(hour=6, minute=0, second=0, microsecond=0)
+    return when
+
+
+def test_with_every_default_crm_test_runs_exactly_when_it_did():
+    """Every day of a year, both daylight-saving changes included: with the
+    defaults the check and the report on crm-test land where they did."""
+    from integrity.web_loop import next_report_time
+
+    s = Settings(espo_base_url=CRM_TEST)
+    after = datetime(2026, 1, 1, 0, 30, tzinfo=timezone.utc)
+    for _ in range(366 * 4):
+        assert _sched(s, after) == _as_before(s, after), after
+        assert next_report_time(s, after) == _as_before(s, after, hour_shift=-1), after
+        after += timedelta(hours=6)
+
+
+def test_in_summer_crm_test_s_quiet_hours_are_the_old_fixed_hours():
+    """Any integrity hour, in summer: identical to the fixed 04:00 to 06:00."""
+    after = datetime(2026, 7, 6, 0, 30, tzinfo=timezone.utc)
+    for hour in range(24):
+        s = Settings(login_integrity_hour=hour, login_integrity_tz="UTC",
+                     espo_base_url=CRM_TEST)
+        assert _sched(s, after) == _as_before(s, after), hour
+
+
+def test_in_winter_only_the_hour_the_application_half_runs_differs():
+    """In winter the application half runs at 06:00 UTC, so 06:00 is now
+    quiet too and moves to 07:00; every other hour is as before."""
+    after = datetime(2026, 12, 6, 0, 30, tzinfo=timezone.utc)
+    for hour in range(24):
+        s = Settings(login_integrity_hour=hour, login_integrity_tz="UTC",
+                     espo_base_url=CRM_TEST)
+        got = _sched(s, after)
+        if hour in (4, 5, 6):
+            assert got == datetime(2026, 12, 6, 7, 0, tzinfo=timezone.utc), hour
+        else:
+            assert got == _as_before(s, after), hour
+
+
+def _association(**kw):
+    """The Association's hours (ruling AB5): the CRM at 09:00 UTC, the
+    application's record tables at 10:00 UTC."""
+    return Settings(espo_base_url=ASSOCIATION, sandbox_crm_reset_hour_utc=9,
+                    sandbox_reset_hour=10, sandbox_reset_tz="UTC", **kw)
+
+
+def test_the_association_is_quiet_from_nine_to_eleven_utc():
+    after = datetime(2026, 12, 6, 0, 30, tzinfo=timezone.utc)
+    day = datetime(2026, 12, 6, tzinfo=timezone.utc)
+    for hour in range(24):
+        got = _sched(_association(login_integrity_hour=hour, login_integrity_tz="UTC"), after)
+        expected = day.replace(hour=11) if hour in (9, 10) else day.replace(hour=hour)
+        if hour == 0:
+            expected += timedelta(days=1)       # 00:00 is before 00:30
+        assert got == expected, hour
+
+
+def test_the_quiet_hours_need_a_sandbox():
+    after = datetime(2026, 12, 6, 0, 30, tzinfo=timezone.utc)
+    for url in ("https://crm.clevelandbusinessmentors.org", "https://crm.bbmentors.org"):
+        s = Settings(espo_base_url=url, sandbox_crm_reset_hour_utc=9, sandbox_reset_hour=10,
+                     sandbox_reset_tz="UTC", sandbox_nightly_reset=True, env_label="test",
+                     login_integrity_hour=9, login_integrity_tz="UTC")
+        assert _sched(s, after) == datetime(2026, 12, 6, 9, 0, tzinfo=timezone.utc)
+
+
+def test_the_quiet_hours_do_not_need_the_arming_switch():
+    """A sandbox restored by hand still disagrees between the two halves."""
+    s = _association(login_integrity_hour=10, login_integrity_tz="UTC")
+    assert s.sandbox_nightly_reset is False
+    after = datetime(2026, 12, 6, 0, 30, tzinfo=timezone.utc)
+    assert _sched(s, after) == datetime(2026, 12, 6, 11, 0, tzinfo=timezone.utc)
+
+
+def test_quiet_hours_that_cross_midnight_utc():
+    s = Settings(espo_base_url=ASSOCIATION, sandbox_crm_reset_hour_utc=23,
+                 sandbox_reset_hour=0, sandbox_reset_tz="UTC",
+                 login_integrity_hour=0, login_integrity_tz="UTC")
+    after = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+    assert _sched(s, after) == datetime(2026, 12, 7, 1, 0, tzinfo=timezone.utc)
+    s = s.model_copy(update={"login_integrity_hour": 23})
+    assert _sched(s, after) == datetime(2026, 12, 7, 1, 0, tzinfo=timezone.utc)
+    s = s.model_copy(update={"login_integrity_hour": 1})
+    assert _sched(s, after) == datetime(2026, 12, 7, 1, 0, tzinfo=timezone.utc)
+    s = s.model_copy(update={"login_integrity_hour": 22})
+    assert _sched(s, after) == datetime(2026, 12, 6, 22, 0, tzinfo=timezone.utc)
 
 
 def test_the_switches_default_off_and_are_on_the_setup_page():

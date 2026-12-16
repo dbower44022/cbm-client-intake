@@ -22,14 +22,12 @@ TICK_SECONDS = 600
 def next_report_time(settings: Settings, after: datetime) -> datetime:
     from worker import _next_local_hour
 
-    from .run import SANDBOX_QUIET_UTC, is_sandbox
+    from .run import quiet_hours_end
 
     when = _next_local_hour((settings.login_integrity_hour - 1) % 24,
                             settings.login_integrity_tz, after, label="CRM-use report")
-    lo, hi = SANDBOX_QUIET_UTC
-    if is_sandbox(settings) and lo <= when.hour < hi:
-        when = when.replace(hour=hi, minute=0, second=0, microsecond=0)
-    return when
+    # Never inside a sandbox's quiet hours, by the same rule as the check.
+    return quiet_hours_end(settings, when, _next_local_hour) or when
 
 
 async def run_once(settings: Settings) -> bool:
