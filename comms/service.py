@@ -919,6 +919,13 @@ async def offer_addresses(system: Any, rows: list[dict[str, Any]]) -> None:
              if e["kind"] == contact_details.KIND_EMAIL and e["current"] and e["value"]),
             key=lambda e: (e["startDate"] or "", e["createdAt"]))
         offered: dict[str, dict[str, Any]] = {}
+        # CD13: a primary whose planned end has come is not offered, though
+        # the built-in field holds it until the nightly check has run.
+        arrived = {contact_details.email_key(e["value"]) for e in entries.get(row.get("id"), [])
+                   if e["kind"] == contact_details.KIND_EMAIL and contact_details.awaiting_check(e)}
+        gone = primary in arrived
+        if gone:
+            primary = ""
         if primary:
             offered[primary] = {"address": primary, "label": "", "primary": True}
         for entry in current:
@@ -927,7 +934,7 @@ async def offer_addresses(system: Any, rows: list[dict[str, Any]]) -> None:
             item["label"] = item["label"] or entry["label"]
             if not primary and entry["primary"]:
                 item["primary"] = True
-        if len(offered) > 1:
+        if len(offered) > 1 or (gone and offered):
             row["emails"] = sorted(offered.values(), key=lambda i: not i["primary"])
 
 

@@ -14,7 +14,10 @@ Start it (from the repository root)::
 It prints its links. On each page, on the Details tab:
 
 - the contacts table lists the active contacts: Rosa Rivera (the primary
-  contact), Luis Rivera and Marcus Bell. A row's **Other Actions ▾** holds
+  contact), Luis Rivera and Marcus Bell. Marcus has a planned end five days
+  ahead (ruling CD13): he is still an active contact and his row reads
+  "Ends" with that date; **End on this record** on him changes the date, or
+  removes it when the date box is emptied. A row's **Other Actions ▾** holds
   **End on this record** in place of Remove;
 - under it, **Former Partner Contacts** (Client, Funder) lists Dana
   Whitfield, who started Feb 1, 2023 and ended Jun 30, 2025, with **Make
@@ -71,16 +74,22 @@ class Crm(form.Crm):
 
 
 def _on_record(crm: Crm, contact_id: str, entity: str, record_id: str, *, start: Optional[str],
-               end: Optional[str] = None) -> None:
+               end: Optional[str] = None, note: Optional[str] = None) -> None:
     link, contacts = RECORD_LINK[entity]
     if contact_id not in crm.links.get((entity, record_id, contacts), []):
         crm.link(entity, record_id, contacts, contact_id)
     crm._names(crm.put(cdcrm.ENTITY, {            # noqa: SLF001
         "kind": "Record contact", "contactId": contact_id, link + "Id": record_id,
-        "isPrimary": False, "startDate": start, "endDate": end}))
+        "isPrimary": False, "startDate": start, "endDate": end, "note": note}))
 
 
 _form_seed = form.seed
+
+
+def form_planned_note() -> str:
+    from core import contact_details
+
+    return contact_details.PLANNED_NOTE
 
 
 def seed() -> Crm:
@@ -105,7 +114,9 @@ def seed() -> Crm:
                                        ("CEngagement", "E1", "2026-08-20")):
         _on_record(crm, "C1", entity, record_id, start=started)
         _on_record(crm, "C3", entity, record_id, start="2026-08-20")
-        _on_record(crm, "C5", entity, record_id, start="2024-01-10")
+        # A planned end five days ahead (CD13): still an active contact.
+        _on_record(crm, "C5", entity, record_id, start="2024-01-10", end=form.days_ahead(5),
+                   note=form_planned_note())
         _on_record(crm, "C4", entity, record_id, start="2023-02-01", end="2025-06-30")
     _on_record(crm, "C1", "CPartnerProfile", "P2", start="2025-09-01")
     return crm

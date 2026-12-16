@@ -5169,7 +5169,14 @@
         ? ([vals.firstName, vals.lastName].filter(Boolean).join(" ") || sec.name)
         : (item.name || sec.name)) || "this contact" };
       var tr = document.createElement("tr");
-      tr.appendChild(nameCell(item, sec, isClient));
+      var nameTd = nameCell(item, sec, isClient);
+      // A planned end (#136, CD13): still an active contact, until this day.
+      if (isClient && sec && sec.recordPlannedEnd) {
+        var ends = document.createElement("span"); ends.className = "sxd__ends";
+        ends.textContent = "Ends " + recordDate(sec.recordPlannedEnd);
+        nameTd.appendChild(ends);
+      }
+      tr.appendChild(nameTd);
       if (!isClient || showRole) tr.appendChild(roleCell(item, vals, isClient));
       tr.appendChild(tdText(fmtPhone(vals.phoneNumber)));
       tr.appendChild(emailCell(vals.emailAddress));
@@ -5315,6 +5322,7 @@
         action: action, who: uiContactName(sec), record: (currentDetail && currentDetail.name) || "this record",
         today: currentDetails.today || "", startDate: ending ? (sec.recordStartDate || "") : "",
         lastEnded: ending ? "" : (sec.recordEndDate || ""),
+        plannedEnd: ending ? (sec.recordPlannedEnd || "") : "",
         primary: { is: ending && !!primaryId && sec.id === primaryId, others: takeOver },
         signIn: showLogin,
         run: function (body) {

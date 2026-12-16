@@ -451,6 +451,8 @@ async def build_details(
                        _editable_for(levels.get(CONTACT), c, user_id))
         sec["recordStartDate"] = c.get("startDate") or ""
         if c.get("active", True):
+            # A planned end (CD13): still an active contact, until this day.
+            sec["recordPlannedEnd"] = c.get("plannedEnd") or ""
             contacts.append(sec)
         else:
             sec["recordEndDate"] = c.get("endDate") or ""
@@ -1165,10 +1167,15 @@ async def _on_record(cfg: DomainConfig, client: SessionClient, parent_id: str,
 async def end_record_contact(
     cfg: DomainConfig, client: SessionClient, system: Any, parent_id: str, contact_id: str, *,
     user_id: str, is_admin: bool = False, end_date: Optional[str] = None,
-    new_primary_id: str = "", actor: Optional[str] = None,
+    new_primary_id: str = "", actor: Optional[str] = None, cancel_planned: bool = False,
 ) -> dict[str, Any]:
     """*End on this record*: the contact becomes a former contact, with the
     date the member gave (today when none). **Nobody is unlinked.**
+
+    **A planned end** (ruling CD13): with a date after today the person
+    stays an active contact until that day, and the record's primary
+    contact is not asked about and not changed (``primaryKept``).
+    ``cancel_planned`` removes a planned end; the person stays active.
 
     Where the contact is the record's primary contact and the application
     can change the primary (partner, funder) and another active contact
@@ -1181,13 +1188,16 @@ async def end_record_contact(
     row, everyone = await _on_record(cfg, client, parent_id, contact_id)
     if not row.get("active", True):
         raise contact_details.ContactDetailError("This person is already a former contact of this record.")
-    if end_date:        # a date the engine will refuse is refused before the primary is touched
-        contact_details.check_dates(row.get("startDate") or None, end_date)
+    planned = False
+    if end_date and not cancel_planned:
+        # A date the engine will refuse is refused before the primary is touched.
+        _start, checked = contact_details.check_end_date(row.get("startDate") or None, end_date)
+        planned = contact_details.is_current({"endDate": checked})
     parent = await client.get(cfg.parent_entity, parent_id, select=cfg.primary_contact_id_attr)
     is_primary = parent.get(cfg.primary_contact_id_attr) == contact_id
     others = [c for c in everyone if c.get("active", True) and c.get("id") != contact_id]
     primary: dict[str, Any] = {}
-    if is_primary and cfg.primary_contact_settable and others:
+    if is_primary and cfg.primary_contact_settable and others and not planned and not cancel_planned:
         if not new_primary_id or not any(c["id"] == new_primary_id for c in others):
             raise SessionError(PRIMARY_NEEDED)
         from .service import set_primary_contact
@@ -1196,12 +1206,13 @@ async def end_record_contact(
     done = await contact_details.end_on_record(
         system, cfg.parent_entity, parent_id, contact_id,
         contact_name=row.get("name") or "", record_name=record.get("name") or "",
-        end_date=end_date or None, member_dates=bool(end_date))
+        end_date=end_date or None, member_dates=bool(end_date), cancel_planned=cancel_planned)
     fields = dict(done["fields"])
     if primary.get("changed"):
         fields["Primary contact"] = {"from": row.get("name") or None, "to": primary.get("contactName")}
     return {"status": "ok", "contactId": contact_id, "contactName": row.get("name") or "",
             "recordName": record.get("name") or "", "endDate": done["endDate"], "fields": fields,
+            "planned": done.get("planned") or "",
             "newPrimaryName": primary.get("contactName") if primary.get("changed") else None,
             "primaryKept": bool(is_primary and not primary.get("changed"))}
 
@@ -1230,6 +1241,10 @@ async def start_record_contact(
 def record_contact_summary(ended: bool, name: str, when: str) -> str:
     """The action log's one line."""
     who = name or "A contact"
+    if ended and not when:        # a planned end taken off (CD13)
+        return f"{who} stays an active contact: the planned end date was removed."
+    if ended and contact_details.is_current({"endDate": when}):
+        return f"{who} is set to become a former contact on {when}."
     return (f"{who} became a former contact, ended {when}." if ended
             else f"{who} was made an active contact again, started {when}.")
 

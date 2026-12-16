@@ -272,7 +272,7 @@ class RecordContactIn(BaseModel):
     it is today. ``newPrimaryId`` names who becomes the record's primary
     contact when the primary contact is ended."""
 
-    endDate: Optional[str] = None
+    endDate: Optional[str] = None       # may be after today: a planned end (CD13); "" removes one
     startDate: Optional[str] = None
     newPrimaryId: str = ""
 
@@ -817,7 +817,8 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                     cfg, client, system, parent_id, contact_id,
                     user_id=user["userId"], is_admin=bool(user.get("isAdmin")),
                     end_date=body.endDate or None, new_primary_id=body.newPrimaryId or "",
-                    actor=user.get("name") or user.get("userName"))
+                    actor=user.get("name") or user.get("userName"),
+                    cancel_planned=body.endDate == "")
             else:
                 result = await details_svc.start_record_contact(
                     cfg, client, system, parent_id, contact_id,
@@ -916,7 +917,8 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                 app=cfg.title, category=action_log.CAT_CONTACT,
                 action=details_svc.DETAIL_ACTIONS[action][0],
                 parent_type="Contact", parent_id=contact_id,
-                summary=details_svc.detail_summary(action, result.get("kind") or "", result.get("name") or ""),
+                summary=details_svc.detail_summary(action, result.get("kind") or "", result.get("name") or "",
+                                                   result.get("planned") or "", result.get("plannedEnd") or ""),
                 actor_id=user["userId"], actor_name=user["name"],
                 details={"kind": result.get("kind"), "fields": fields},
             )
