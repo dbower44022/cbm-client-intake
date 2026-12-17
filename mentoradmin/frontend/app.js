@@ -1968,16 +1968,29 @@
     var extra = document.createElement("div"); card.appendChild(extra);
     var actions = document.createElement("div"); actions.className = "modal-actions";
     var closeBtn = document.createElement("button"); closeBtn.type = "button"; closeBtn.className = "cbm-button";
-    closeBtn.textContent = "Working…"; closeBtn.disabled = true;
+    // Never disabled (Doug's rule, #118 (e)): while the run works, a press
+    // says so in the window's foot and keeps the window open, because the
+    // run's result, a temporary password included, is shown only here.
+    closeBtn.textContent = "Close";
+    var busyMsg = document.createElement("p"); busyMsg.className = "prov-busy"; busyMsg.hidden = true;
+    busyMsg.setAttribute("role", "status");
     var finished = false;
     function close() {
       overlay.remove(); document.removeEventListener("keydown", onKey);
       // Refresh the detail so the badge + assigned-user reflect the new login.
       if (current) openMentor(current.id);
     }
-    function onKey(e) { if (e.key === "Escape" && finished) close(); }
-    closeBtn.addEventListener("click", function () { if (finished) close(); });
+    function stillWorking() {
+      busyMsg.textContent = "Still setting up the " + who + "'s " + (what || "login") +
+        "… Wait until every step above has finished, then press Close. " +
+        "Closing now would lose the result, including any temporary password.";
+      busyMsg.hidden = false;
+    }
+    function closeOrSay() { if (finished) close(); else stillWorking(); }
+    function onKey(e) { if (e.key === "Escape") closeOrSay(); }
+    closeBtn.addEventListener("click", closeOrSay);
     document.addEventListener("keydown", onKey);
+    card.appendChild(busyMsg);
     actions.appendChild(closeBtn); card.appendChild(actions);
     overlay.appendChild(card); document.body.appendChild(overlay);
 
@@ -1995,7 +2008,7 @@
       li.querySelector(".prov-step__text").textContent = message;
     }
     function done() {
-      finished = true; closeBtn.disabled = false; closeBtn.textContent = "Close"; closeBtn.focus();
+      finished = true; busyMsg.hidden = true; closeBtn.focus();
     }
     function showCreds(result) {
       if (!result || !result.tempPassword) return;
