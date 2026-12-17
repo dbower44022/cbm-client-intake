@@ -292,19 +292,64 @@ def test_every_marketing_grid_keeps_filter_values_out_of_the_shared_address():
 
 def test_no_marketing_grid_pages_or_draws_below_itself():
     for src in (PAGE, MEMBERS_PAGE):
-        body = src[:src.index('id="ls_listsView"')] + src[src.index('<!-- ============================ CALLS'):] if 'id="ls_listsView"' in src else src
+        body = src
         assert ">Previous<" not in body and ">Next<" not in body, "a converted grid scrolls (UI-22)"
-    for name in ("app.js", "calls.js", "listview.js", "list-members.js", "imports.js"):
+    for name in ("app.js", "calls.js", "listview.js", "list-members.js", "imports.js", "lists.js"):
         src = (FRONT / name).read_text()
         assert "This is the last page." not in src, name
         assert "statusAfter" not in src, name
 
 
-def test_the_old_lists_screens_are_left_as_they_were():
-    """Superseded by the list view (CAMPAIGN_LIST_SCREENS) and due to be
-    retired: not converted, and still served while that switch is off."""
-    old = (FRONT / "lists.js").read_text()
-    assert "s.listScreensOn && window.CBMListView" in old and 'id="ls_prevBtn"' in PAGE and "toolbar" not in old
+OLD = (FRONT / "lists.js").read_text()
+
+
+def test_the_old_lists_screens_still_serve_the_tab_while_the_newer_ones_are_off():
+    """Doug, 12-17-26 (#129): the three older Lists screens are converted to
+    the grid standard, not left to retire. They still take the tab only
+    while CAMPAIGN_LIST_SCREENS is off."""
+    assert "s.listScreensOn && window.CBMListView" in OLD
+
+
+def test_the_old_list_of_lists_declares_type_and_status_and_opens_on_the_active_lists():
+    assert _declared("Old lists") == [("type", "Type", "several"), ("status", "Status", "several")]
+    part = _part(CONVERTED["Old lists"]["js"])
+    for text in ('options: ["Active", "Retired"], start: ["Active"]',
+                 'field: function (l) { return l.status === "retired" ? "Retired" : "Active"; }',
+                 'field: function (l) { return l.kind === "static" ? "Static" : "Dynamic"; }',
+                 'toolbar: { host: $("ls_listBar"), noun: "list|lists", filters: OLD_LIST_FILTERS, text: listText,',
+                 'listGrid.bar.drawn({ shown: rows.length, total: state.lists.length, tbody: tb });'):
+        assert text in part, text
+    # Show retired became the Status filter; the count and the empty line are the toolbar's.
+    for gone in ('id="ls_showRetired"', 'id="ls_listCount"', 'id="ls_listsEmpty"'):
+        assert gone not in PAGE, gone
+    assert re.search(r'id="ls_listActions"><button type="button" class="cbm-button" id="ls_newListBtn">', PAGE)
+
+
+def test_the_old_used_by_has_the_count_and_options_and_nothing_below():
+    part = _part(CONVERTED["Old list used by"]["js"])
+    assert 'M.plainDrawn(M.plainGrid("ls_usedGrid", "lists.oldUsedBy", { host: "ls_usedBar", noun: "campaign|campaigns", search: false,' in part
+    assert "filters:" not in part
+    assert 'id="ls_usedEmpty"' not in PAGE
+    # Versions stand in a card of their own, so nothing sits below the grid.
+    html = _part(CONVERTED["Old list used by"]["html"])
+    assert "ls_versions" not in html
+
+
+def test_the_old_members_scroll_and_the_server_searches_and_sorts():
+    part = _part(CONVERTED["Old list members"]["js"])
+    for text in ('search: { placeholder: "Search by name" }', "server: true", "serverSort: true",
+                 'memberScroll = CBMGridBar.scrollLoad($("ls_memberGrid"), loadMoreMembers);',
+                 'var sort = memberGrid ? memberGrid.sortParam() : "", q = memberGrid ? memberGrid.bar.view().search : "";',
+                 "memberGrid.bar.drawn({ shown: state.total, total: state.all, tbody: $(\"ls_memberRows\") });",
+                 "var res = await api(membersPath(state.members.length));"):
+        assert text in part, text
+    assert "filters:" not in part, "the old members grid has no filter: no Filter and no Clear"
+    for gone in ('id="ls_memberSearch"', 'id="ls_memberCount"', 'id="ls_prevBtn"', 'id="ls_nextBtn"', 'id="ls_membersEmpty"'):
+        assert gone not in PAGE, gone
+    for gone in ("This is the last page.", "This is the first page.", "state.offset", "function sortHead("):
+        assert gone not in OLD, gone
+    # Export is one of the toolbar's actions.
+    assert re.search(r'id="ls_memberActions"><button type="button" class="cbm-button cbm-button--secondary" id="ls_exportBtn">', PAGE)
 
 
 def test_every_marketing_grid_scrolls_sideways_in_its_own_box():
@@ -312,7 +357,7 @@ def test_every_marketing_grid_scrolls_sideways_in_its_own_box():
     the page. Each table sits directly in a box that scrolls sideways, and
     the boxes around those may be narrower than a table."""
     for table in ("campaignGrid", "reviewGrid", "cl_callGrid", "cl_panelGrid", "cl_doneGrid", "importsGrid", "im_templates",
-                  "im_history", "linksGrid", "rcGrid", "responsesGrid", "touchGrid"):
+                  "im_history", "linksGrid", "rcGrid", "responsesGrid", "touchGrid", "ls_listGrid", "ls_usedGrid", "ls_memberGrid"):
         assert re.search(r'<div class="cm__gridwrap"[^>]*>\s*<table class="cm__grid" id="%s">' % table, PAGE), table
     for table in ("lv_grid", "lv_eMemGrid"):
         assert re.search(r'<div class="lv__tablebox">\s*<table class="[^"]*" id="%s">' % table, PAGE), table

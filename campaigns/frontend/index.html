@@ -278,16 +278,16 @@
       <p class="cm__hint" id="ls_intro">Named lists a campaign sends to. A <strong>dynamic</strong> list is a search — who to include, who to leave out — run again before every send. A <strong>static</strong> list holds exactly the people you add to it.</p>
       <div class="ls" id="ls_listsView" hidden>
         <section class="cm__panel ls__index">
-          <div class="cm__controls">
-            <span class="cm__count" id="ls_listCount"></span>
-            <label class="cm__check"><input type="checkbox" id="ls_showRetired" /> Show retired</label>
-            <div class="cm__actions"><button type="button" class="cbm-button" id="ls_newListBtn">+ New list</button></div>
+          <!-- The one toolbar (UI-31): the filters, Clear, the count, the
+               search and the drop-down are drawn by /shared/gridbar.js. -->
+          <div id="ls_listBar"></div>
+          <div class="cm__actions" id="ls_listActions"><button type="button" class="cbm-button" id="ls_newListBtn">+ New list</button></div>
+          <div class="cm__gridwrap">
+            <table class="cm__grid" id="ls_listGrid">
+              <thead><tr><th data-col="name">List</th><th data-col="kind">Kind</th><th data-col="members">Members</th><th data-col="lastUsed">Last used</th></tr></thead>
+              <tbody id="ls_listRows"></tbody>
+            </table>
           </div>
-          <table class="cm__grid" id="ls_listGrid">
-            <thead><tr><th>List</th><th>Kind</th><th>Members</th><th>Last used</th></tr></thead>
-            <tbody id="ls_listRows"></tbody>
-          </table>
-          <p class="cm__empty" id="ls_listsEmpty" hidden>No lists yet — start with + New list.</p>
         </section>
 
         <section class="cm__panel ls__detail" id="ls_detail" hidden>
@@ -369,32 +369,32 @@
               <table class="cm__grid"><thead><tr><th></th><th>Type</th><th>Name</th><th></th></tr></thead><tbody id="ls_findRows"></tbody></table>
             </section>
 
-            <section class="cm__card">
+            <div class="ls__stack">
+            <section class="cm__card" id="ls_usedCard">
               <h3>Used by</h3>
-              <table class="cm__grid"><thead><tr><th>Campaign</th><th>Kind</th><th>Status</th><th>Date</th><th>Reach</th></tr></thead><tbody id="ls_usedRows"></tbody></table>
-              <p class="cm__empty" id="ls_usedEmpty" hidden>No campaign uses this list yet.</p>
+              <div id="ls_usedBar"></div>
+              <div class="cm__gridwrap">
+                <table class="cm__grid" id="ls_usedGrid"><thead><tr><th data-col="campaign">Campaign</th><th data-col="kind">Kind</th><th data-col="status">Status</th><th data-col="date">Date</th><th data-col="reach">Reach</th></tr></thead><tbody id="ls_usedRows"></tbody></table>
+              </div>
+            </section>
+            <section class="cm__card" id="ls_versionsCard">
               <h4 class="ls__h4">Versions</h4>
               <ul class="ls__plain" id="ls_versions"></ul>
             </section>
+            </div>
           </div>
 
-          <section class="cm__card">
-            <div class="cm__controls">
-              <h3 class="cm__grow" id="ls_membersTitle">Members</h3>
-              <input type="search" class="ls__membersearch" id="ls_memberSearch" placeholder="Search members by name…" />
-              <span class="cm__count" id="ls_memberCount"></span>
-              <button type="button" class="cm__rowbtn" id="ls_exportBtn">Export</button>
-              <div class="cm__pager">
-                <button type="button" class="cm__rowbtn" id="ls_prevBtn">Previous</button>
-                <button type="button" class="cm__rowbtn" id="ls_nextBtn">Next</button>
-              </div>
-            </div>
+          <section class="cm__card" id="ls_membersCard">
+            <h3 id="ls_membersTitle">Members</h3>
             <p class="cm__hint" id="ls_staleNote" hidden>The list has changed since it last ran — press Run now to see who is on it today and which group brought each one in.</p>
-            <table class="cm__grid" id="ls_memberGrid">
-              <thead id="ls_memberHead"></thead>
-              <tbody id="ls_memberRows"></tbody>
-            </table>
-            <p class="cm__empty" id="ls_membersEmpty" hidden></p>
+            <div id="ls_memberBar"></div>
+            <div class="cm__actions" id="ls_memberActions"><button type="button" class="cbm-button cbm-button--secondary" id="ls_exportBtn">Export</button></div>
+            <div class="cm__gridwrap">
+              <table class="cm__grid" id="ls_memberGrid">
+                <thead id="ls_memberHead"><tr><th data-col="type">Type</th><th data-col="name">Name</th><th></th></tr></thead>
+                <tbody id="ls_memberRows"></tbody>
+              </table>
+            </div>
           </section>
         </section>
       </div>
