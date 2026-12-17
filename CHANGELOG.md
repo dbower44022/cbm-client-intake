@@ -5,6 +5,39 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.499.1] — 2026-12-16
+
+**fix: the CRM database port, once opened, survives every start of the
+CRM** (`#141`). A change to the server script `scripts/crm_db_reader.py`
+only; the application is unchanged and nothing on any server changes with
+this release.
+
+**The fault, found before anything was applied.** The script's `port` part
+published the database's port through a `docker-compose.override.yml`. The
+CRM's own command script on the server names `docker-compose.yml` alone in
+every start, rebuild and upgrade, which ignores an override file: the next
+such start would have closed the port with no warning. Reproduced on
+throwaway containers.
+
+**Now** the port is four marked lines in the CRM's own
+`docker-compose.yml`, under the database service. Before the file is
+replaced it is saved beside itself, and docker compose must read the new
+file exactly as the old one except for the database's port; a failed start
+puts the old file back. The script still refuses a public address, a port
+before its firewall rule, and any file not as expected. `undo-port` gives
+the file back byte for byte. `status` compares the file with what Docker
+publishes and now also searches the CRM's own folder.
+
+**Proven** on throwaway containers with the server's real command script:
+the port stayed published through start, restart, build, stop then start,
+a forced re-creation and a patch-style start. **Not proven:** the firewall
+part applied (it needs root), an upgrade with a real image pull, a reboot.
+**Known:** restoring an older copy of that file, or running the installer
+again, drops the port; the step is then applied again.
+
+`prds/141-crm-database-access-plan.md` is at revision 0.4.
+
+
 ## [0.499.0] — 2026-12-16
 
 **feat: a list's conditions as one database query, dark; and the last two
