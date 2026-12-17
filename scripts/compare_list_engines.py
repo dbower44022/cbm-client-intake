@@ -39,7 +39,8 @@ Reading a difference. ``only through the CRM`` and ``only through the
 database`` list CRM record ids, as ``kind:id``. Known, intended causes are in
 the module text of ``campaigns/audience_sql.py``: a multiple-choice field the
 CRM was not told to index matches nothing through the CRM and is read
-truthfully from the database.
+truthfully from the database; and "is empty" on a number counts a 0 as empty
+through the CRM and not through the database.
 """
 
 from __future__ import annotations

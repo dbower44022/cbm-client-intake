@@ -31,10 +31,18 @@ THE QUERY
 The comparisons are today's (``audience.OPERATORS``) and are written to give
 what the CRM gives for today's ``condition_where``, including where that is
 surprising: "is not one of" leaves out a record whose value is blank, and the
-text of "contains" keeps the database's two wildcards. One deliberate
-difference: a multiple-choice field is read from the record's own column,
-where today's engine reads the CRM's index of it (the table ``array_value``),
-which is empty for a field the CRM was not told to index.
+text of "contains" keeps the database's two wildcards. Two deliberate
+differences, both where today's answer is wrong:
+
+* a multiple-choice field is read from the record's own column (opened with
+  JSON_TABLE, so MariaDB 10.6 or later), where today's engine reads the CRM's
+  index of it (the table ``array_value``), which is empty for a field the CRM
+  was not told to index;
+* "is empty" on a number is "holds no number". Through the CRM today a number
+  that is 0 also counts as empty, because the CRM is asked "blank or equal to
+  empty text" and the database reads empty text as 0 (seen on a real database,
+  12-16-26). ``scripts/compare_list_engines.py`` reports such a list as a
+  difference; this is the cause to look for first.
 """
 
 from __future__ import annotations
