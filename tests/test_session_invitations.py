@@ -1940,7 +1940,7 @@ BLOCK = APP_JS[APP_JS.index("// === Session invitations: the pop-ups (#140, task
                APP_JS.index("  // --- attendees ---\n  // The record's CBM contacts")]
 PURE = ["pad2", "parseNaive", "invAskFor", "invSaveFields", "invWhen", "invDay", "invWhenRange",
         "invPopupModel", "invSectionState", "invOutcomeWords", "_invSentence", "invMissing",
-        "invPersonLines", "invAnswerClass", "invButtonWords"]
+        "invPersonLines", "invAnswerClass", "invButtonWords", "invTranscriptModel"]
 
 
 def _js_function(src: str, name: str) -> str:
@@ -2048,10 +2048,10 @@ def test_each_button_sends_the_matching_choice(page_js):
           {"invitation": "withoutNotifying", "invitationMessage": "Changed."}, {},
           {"invitationMessage": "Changed."}, {}]
     for verb in ("PUT", "POST"):
-        assert APP_JS.count("}, invSaveFields(inv.on, calendarDecision, $(\"invMessage\").value, inv.baseline)))") == 2, verb
+        assert APP_JS.count("}, invSaveFields(inv.on, calendarDecision, $(\"invMessage\").value, inv.baseline, inv.transcribe)))") == 2, verb
     # The pressed button hands its choice and the pop-up's message to the save.
     popup = _js_function(APP_JS, "invOpenPopup")
-    assert "await opts.choose(b.choice, drawn.message.value)" in popup
+    assert "await opts.choose(b.choice, drawn.message.value, transcribe)" in popup
     assert '$("invMessage").value = message;\n        return await saveSession(choice);' in BLOCK
 
 
@@ -2350,3 +2350,270 @@ def test_escape_on_an_open_list_closes_only_the_list():
     assert "uiOpenList = null;" in esc and "document.activeElement === t" in esc
     assert '["mousedown", "keydown", "change", "input", "blur"].forEach' in APP_JS
     assert 'uiEditorDlg.ask("You have unsaved changes. Save them before going back?"' in _js_function(APP_JS, "leaveEditor")
+
+
+
+# --- the transcript choice (#140, task 6; ruling SI7) ----------------------------
+# Google opens a Meet transcript to every invitee in the host's organization
+# (the plan's fact 40). Where a chapter member who is not on the record is
+# invited and the meeting would be transcribed, the pop-up warns and the
+# member chooses; the choice is kept as meetingTranscribed ("Yes", "No") and
+# followed: no switch-on at create, or Google's autoTranscriptionGeneration
+# switched OFF (or ON) on a meeting that exists.
+
+SETTINGS_T = types.SimpleNamespace(**vars(SETTINGS), meet_transcripts=True)
+
+
+class Meet:
+    """Google Meet: every switch of a space's automatic transcription, as
+    (mailbox, "on" or "off", space). ``fail`` makes the next switch refused."""
+
+    def __init__(self):
+        self.calls, self.fail = [], None
+
+    def client(self, sa_info, mailbox, timeout=20):
+        meet = self
+
+        class _M:
+            async def get_space(self, code):
+                return {"name": f"spaces/{code}", "meetingCode": code}
+
+            async def enable_auto_transcription(self, space):
+                meet._switch(mailbox, "on", space)
+
+            async def disable_auto_transcription(self, space):
+                meet._switch(mailbox, "off", space)
+        return _M()
+
+    def _switch(self, mailbox, how, space):
+        if self.fail:
+            exc, self.fail = self.fail, None
+            raise exc
+        self.calls.append((mailbox, how, space))
+
+
+@pytest.fixture
+def meet(monkeypatch):
+    m = Meet()
+    monkeypatch.setattr(gcal, "MeetClient", m.client)
+    return m
+
+
+SPACE = "spaces/abc-defg-hij"
+
+
+async def _create_t(cfg, crm, attendees=("c1",), **kw):
+    return await service.create_session(
+        cfg, crm, "R1", dict(NEW), list(attendees), owner_user_id="u1",
+        settings=SETTINGS_T, actor_name="Dana Mentor", **kw)
+
+
+async def _update_t(cfg, crm, sid, changes, attendees=None, **kw):
+    return await service.update_session(
+        cfg, crm, sid, changes, attendees, user_id="u1", settings=SETTINGS_T,
+        actor_name="Dana Mentor", **kw)
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_the_warning_names_only_a_chapter_member_off_the_record_when_transcribed(
+        cfg, on, google):
+    crm = Outside(cfg)
+
+    async def preview(settings=SETTINGS_T, **kw):
+        return (await gcal.invitation_preview(
+            settings, cfg, crm, "u1", actor_name="Dana Mentor", **kw))["transcript"]
+
+    # Morgan is a chapter member off the record; Corey is on it (the co-mentor
+    # or co-manager); Pat and Vera are not chapter members.
+    got = await preview(parent_id="R1", changes=dict(NEW), attendees=["c1", "cM", "cC", "c9"])
+    assert got == {"applies": True, "transcribed": True, "current": None, "warn": True,
+                   "people": [{"id": "cM", "name": "Morgan Member", "email": MORGAN}]}
+    # A co-mentor or co-manager draws no warning.
+    got = await preview(parent_id="R1", changes=dict(NEW), attendees=["c1", "cC", "c9"])
+    assert got["people"] == [] and got["warn"] is False
+    # Automatic transcripts switched off for the chapter: nothing would be transcribed.
+    got = await preview(settings=SETTINGS, parent_id="R1", changes=dict(NEW), attendees=["cM"])
+    assert got["applies"] is False and got["warn"] is False and got["people"] == []
+    # A hand-typed meeting link is not the application's meeting to transcribe.
+    got = await preview(parent_id="R1", changes=dict(NEW, videoMeetingLink="https://zoom.us/j/1"),
+                        attendees=["cM"])
+    assert got["applies"] is False and got["warn"] is False
+    # A meeting already set not to be transcribed: no warning.
+    sid = crm.seed(attendees=("c1",), googleCalendarEventId="ev9", calendarOrganizerId="u1",
+                   videoMeetingLink=MEET, invitationStatus="Sent", meetingTranscribed="No")
+    got = await preview(session_id=sid, attendees=["c1", "cM"])
+    assert got["current"] is False and got["transcribed"] is False and got["warn"] is False
+    assert [p["id"] for p in got["people"]] == ["cM"]
+    # Chosen "Yes" before: a member added later is warned about again.
+    crm.records[("CSession", sid)]["meetingTranscribed"] = "Yes"
+    got = await preview(session_id=sid, attendees=["c1", "cM"])
+    assert got["current"] is True and got["warn"] is True
+    assert google.calls == []                                    # the preview asks Google nothing
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_do_not_transcribe_skips_the_switch_on_at_create_and_is_stored(cfg, on, google, meet):
+    crm = Outside(cfg)
+    session = await _create_t(cfg, crm, attendees=("c1", "cM"), invitation="send",
+                              meeting_transcribed=False)
+    cal = session["calendar"]
+    assert cal["action"] == gcal.ACTION_SENT
+    assert cal["transcription"] == {"ok": True, "enabled": False, "skipped": True, "choice": False}
+    assert meet.calls == []
+    assert crm.state(session["id"])["meetingTranscribed"] == "No"
+    assert session["invitation"]["transcribed"] == "No"
+    assert cal["fields"]["Meeting transcribed"] == {"from": None, "to": "No"}
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_transcribe_switches_on_at_create_and_is_stored(cfg, on, google, meet):
+    crm = Outside(cfg)
+    session = await _create_t(cfg, crm, attendees=("c1", "cM"), invitation="send",
+                              meeting_transcribed=True)
+    assert session["calendar"]["transcription"] == {"ok": True, "enabled": True, "choice": True}
+    assert meet.calls == [(DANA, "on", SPACE)]
+    assert crm.state(session["id"])["meetingTranscribed"] == "Yes"
+    # No choice made (nobody to warn about): transcribed as today, nothing stored.
+    crm2 = Outside(cfg)
+    meet.calls.clear()
+    other = await _create_t(cfg, crm2, attendees=("c1",), invitation="send")
+    assert meet.calls == [(DANA, "on", SPACE)]
+    assert crm2.state(other["id"])["meetingTranscribed"] is None
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_a_choice_made_after_the_meeting_exists_switches_it_as_the_organizer(
+        cfg, on, google, meet):
+    """A chapter member added later: "Do not transcribe" switches the
+    meeting's automatic transcription OFF, as the organizer's mailbox, even
+    when a second member saves; "Transcribe" switches it back ON."""
+    crm = Outside(cfg)
+    sid = (await _create_t(cfg, crm, attendees=("c1",), invitation="send"))["id"]
+    meet.calls.clear()
+    session = await service.update_session(
+        cfg, crm, sid, {}, ["c1", "cM"], user_id="u2", settings=SETTINGS_T,
+        actor_name="Corey Second", invitation="send", meeting_transcribed=False)
+    assert meet.calls == [(DANA, "off", SPACE)]
+    assert session["calendar"]["transcription"] == {"ok": True, "enabled": False, "choice": False}
+    assert crm.state(sid)["meetingTranscribed"] == "No"
+    assert MORGAN in _invited(google, DANA, "ev1")
+    # The same choice again asks Google nothing.
+    meet.calls.clear()
+    await _update_t(cfg, crm, sid, {"sessionNotes": "<p>n</p>"}, ["c1", "cM"],
+                    meeting_transcribed=False)
+    assert meet.calls == []
+    # Changing it back switches it on.
+    await _update_t(cfg, crm, sid, {}, ["c1", "cM"], invitation="send", meeting_transcribed=True)
+    assert meet.calls == [(DANA, "on", SPACE)]
+    assert crm.state(sid)["meetingTranscribed"] == "Yes"
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_a_switch_google_refuses_leaves_the_stored_choice(cfg, on, google, meet):
+    crm = Outside(cfg)
+    sid = (await _create_t(cfg, crm, attendees=("c1",), invitation="send"))["id"]
+    meet.fail = RuntimeError("Meet PATCH HTTP 403")
+    session = await _update_t(cfg, crm, sid, {}, ["c1", "cM"], invitation="send",
+                              meeting_transcribed=False)
+    tr = session["calendar"]["transcription"]
+    assert tr["ok"] is False and tr["choice"] is False and "403" in tr["error"]
+    assert crm.state(sid)["meetingTranscribed"] is None     # the meeting is not as chosen
+    assert session["calendar"]["ok"] is True                # the save and the update stand
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_send_invitation_carries_the_choice(cfg, on, google, meet):
+    crm = Outside(cfg)
+    sid = (await _create_t(cfg, crm, attendees=("c1", "cM"), invitation="withoutInviting",
+                           meeting_transcribed=False))["id"]
+    assert crm.state(sid)["meetingTranscribed"] == "No" and google.ops("create") == []
+    session = await service.send_invitation(cfg, crm, sid, user_id="u1", settings=SETTINGS_T,
+                                            actor_name="Dana Mentor", meeting_transcribed=False)
+    assert session["calendar"]["action"] == gcal.ACTION_SENT
+    assert meet.calls == []                          # made, and never switched on
+
+
+async def test_switch_off_every_generated_meet_is_transcribed_as_today(google, meet):
+    """SESSION_INVITATIONS off: a transcript choice sent anyway is ignored,
+    the generated Google Meet is transcribed, and nothing is stored."""
+    for cfg in DOMAINS:
+        crm = Outside(cfg)
+        meet.calls.clear()
+        session = await _create_t(cfg, crm, attendees=("c1", "cM"), meeting_transcribed=False)
+        assert session["calendar"]["transcription"] == {"ok": True, "enabled": True}
+        assert meet.calls == [(DANA, "on", SPACE)]
+        assert crm.state(session["id"])["meetingTranscribed"] is None
+        assert "transcript" not in await gcal.invitation_preview(
+            SETTINGS_T, cfg, crm, "u1", parent_id="R1", changes=dict(NEW), attendees=["cM"])
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+def test_the_save_and_the_send_carry_the_choice(cfg, on, app, monkeypatch):
+    api = _api(app, cfg)
+    sid = app.crm.seed(attendees=("c1",))
+    seen = []
+
+    async def spy(*a, **kw):
+        seen.append(kw.get("meeting_transcribed"))
+        return {"id": sid, "calendar": {}}
+
+    monkeypatch.setattr(service, "update_session", spy)
+    monkeypatch.setattr(service, "send_invitation", spy)
+    assert app.http.put(f"{api}/sessions/{sid}", json={
+        "changes": {}, "meetingTranscribed": False}).status_code == 200
+    assert app.http.put(f"{api}/sessions/{sid}", json={"changes": {}}).status_code == 200
+    assert app.http.post(f"{api}/sessions/{sid}/invitation/send", json={
+        "meetingTranscribed": True}).status_code == 200
+    assert seen == [False, None, True]
+
+
+def test_the_pop_up_warns_by_name_and_offers_the_two_choices(page_js):
+    one = {**PREVIEW, "transcript": {"applies": True, "transcribed": True, "current": None, "warn": True,
+                                     "people": [{"id": "c9", "name": "Vera Lane", "email": "vera@chapter.org"}]}}
+    two = {**one, "transcript": {**one["transcript"], "people": [
+        {"id": "c9", "name": "Vera Lane", "email": "vera@chapter.org"},
+        {"id": "c8", "name": "Ola Park", "email": "ola@chapter.org"}], "current": True}}
+    quiet = {**one, "transcript": {**one["transcript"], "warn": False}}
+    a, b, c, d = page_js(
+        f"invPopupModel({json.dumps(one)}, 'invitation', {{outside: ['c9']}}).transcript",
+        f"invPopupModel({json.dumps(two)}, 'update', {{}}).transcript",
+        f"invPopupModel({json.dumps(quiet)}, 'invitation', {{}}).transcript",
+        f"invPopupModel({json.dumps(PREVIEW)}, 'invitation', {{}}).transcript")
+    assert a["warning"] == (
+        "Vera Lane is a chapter member who is not on this record. Google lets every invitee from "
+        "the chapter open the meeting's transcript, so Vera Lane will be able to open this "
+        "meeting's transcript in Google.")
+    assert [x["label"] for x in a["choices"]] == ["Transcribe this meeting", "Do not transcribe this meeting"]
+    assert [x["value"] for x in a["choices"]] == [True, False]
+    assert a["selected"] is None and a["people"] == []
+    assert b["people"] == ["Vera Lane", "Ola Park"] and b["selected"] is True   # one per line (UI-16)
+    assert c is None and d is None
+    # The choice rides with the save only when one was made.
+    assert page_js(
+        "invSaveFields(true, 'send', 'Hello.', 'Hello.', false)",
+        "invSaveFields(true, 'send', 'Hello.', 'Hello.', true)",
+        "invSaveFields(true, 'send', 'Hello.', 'Hello.', null)",
+        "invSaveFields(false, 'send', 'Hello.', 'Hello.', false)",
+    ) == [{"invitation": "send", "invitationMessage": "Hello.", "meetingTranscribed": False},
+          {"invitation": "send", "invitationMessage": "Hello.", "meetingTranscribed": True},
+          {"invitation": "send", "invitationMessage": "Hello."}, {}]
+    # No button is disabled: a press with no choice says what to do, in the
+    # pop-up's foot; Save without inviting makes no meeting and needs none.
+    popup = _code(_js_function(APP_JS, "invOpenPopup"))
+    assert 'if (drawn.transcript && transcribe === null && b.choice !== "withoutInviting") {' in popup
+    assert "h.say(model.transcript.missing);" in popup and ".disabled" not in popup
+    assert a["missing"] == "Choose Transcribe this meeting or Do not transcribe this meeting first."
+    body = _code(_js_function(BLOCK, "invPopupBody"))
+    assert 'r.type = "radio"' in body and ".disabled" not in body
+    # The section's Send carries it too.
+    assert "body.meetingTranscribed = transcribe;" in _js_function(BLOCK, "invSendNow")
+
+
+def test_a_refused_switch_is_said_after_the_save(page_js):
+    cal = {"ok": True, "action": "updated", "invitation": {"status": "Sent"},
+           "transcription": {"ok": False, "choice": False, "error": "HTTP 403"}}
+    out = page_js(f"invOutcomeWords({json.dumps(cal)}, 'Session saved.')")
+    assert out["text"] == (
+        "Session saved. The update was sent to the invitees. Google did not accept the change, so the "
+        "meeting is still set to be transcribed. Open the session and save it again to try once more.")
+    assert out["error"] is True

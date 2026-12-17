@@ -58,6 +58,7 @@ from sessions.service import (
     CAL_FIELD,
     INV_MESSAGE_FIELD,
     INV_NOT_INVITED,
+    TRANSCRIBED_FIELD,
     INV_NOT_NOTIFIED,
     INV_NOT_SENT,
     INV_NOTE_FIELD,
@@ -117,6 +118,7 @@ async def sync_session_calendar(
     before: Optional[dict[str, Any]] = None,
     actor_name: str = "",
     force: bool = False,
+    transcribe: Optional[bool] = None,
 ) -> dict[str, Any]:
     """Reconcile the session's Google Calendar event with its saved state.
 
@@ -124,8 +126,9 @@ async def sync_session_calendar(
     the response reflects the final record without a re-read. ``calendar`` is a
     test-injection seam (any object with create/get/patch/delete_event).
 
-    ``invitation``, ``message``, ``before``, ``actor_name`` and ``force``
-    belong to session invitations (#140) and are read only when the session
+    ``invitation``, ``message``, ``before``, ``actor_name``, ``force`` and
+    ``transcribe`` (the member's transcript choice, ruling SI7; None = none
+    made) belong to session invitations (#140) and are read only when the session
     carries ``invitationsEnabled`` (the switch on and the CRM's seven fields
     present, decided in :func:`sessions.service.get_session`); otherwise this
     function behaves exactly as before them. See :func:`_reconcile`.
@@ -159,6 +162,7 @@ async def sync_session_calendar(
                 attendees_changed=attendees_changed, is_new=is_new,
                 parent_id=parent_id, calendar=calendar, invitation=invitation,
                 message=message, before=before, actor_name=actor_name, force=force,
+                transcribe=transcribe,
             ))
         return await _sync(
             settings, cfg, client, user_id, session, changes,
@@ -600,12 +604,12 @@ def _invite_error(exc: BaseException) -> str:
 
 
 async def _enable_transcription(
-    settings: Any, sa_info: dict[str, Any], mailbox: str, link: str
+    settings: Any, sa_info: dict[str, Any], mailbox: str, link: str, *, on: bool = True,
 ) -> dict[str, Any]:
-    """Turn on auto-transcription for the Meet space behind ``link``, as the
-    organizer. Best-effort: a failure only means the meeting isn't
-    auto-transcribed (the retrieval job still picks up manually-started
-    transcripts)."""
+    """Turn auto-transcription on (or, ``on=False``, off: #140, ruling SI7)
+    for the Meet space behind ``link``, as the organizer. Best-effort: a
+    failure only means the meeting's setting did not change (the retrieval
+    job still picks up manually-started transcripts)."""
     code = meeting_code(link)
     if not code:
         return {"ok": False, "error": f"no Meet meeting code in {link!r}"}
@@ -614,10 +618,14 @@ async def _enable_transcription(
             sa_info, mailbox, getattr(settings, "request_timeout_seconds", 20)
         )
         space = await meet.get_space(code)
-        await meet.enable_auto_transcription(space["name"])
-        return {"ok": True, "enabled": True}
+        if on:
+            await meet.enable_auto_transcription(space["name"])
+        else:
+            await meet.disable_auto_transcription(space["name"])
+        return {"ok": True, "enabled": on}
     except Exception as exc:  # noqa: BLE001 — never break the saved session
-        log.warning("could not enable Meet transcription on %s: %s", code, exc)
+        log.warning("could not switch Meet transcription %s on %s: %s",
+                    "on" if on else "off", code, exc)
         return {"ok": False, "error": str(exc)}
 
 
@@ -710,6 +718,12 @@ class _Ctx:
     identities: dict[str, dict[str, Any]] = field(default_factory=dict)
     state_error: bool = False
     parent_read: bool = False
+    #: The member's transcript choice sent with the save (ruling SI7):
+    #: True = Transcribe this meeting, False = Do not transcribe this
+    #: meeting, None = no choice made (the stored one, else today's rule).
+    transcribe: Optional[bool] = None
+    #: The organizer's mailbox, once the path has opened their calendar.
+    organizer_mailbox: str = ""
 
     async def parent(self) -> Optional[str]:
         """The record's id, read off the session once when the caller did
@@ -1032,6 +1046,7 @@ async def _sync_invitations(ctx: _Ctx) -> dict[str, Any]:
     ctx.start = dict(service.invitation_summary(ctx.session))
     try:
         result = await _reconcile(ctx)
+        await _follow_transcript_choice(ctx, result)
     except Exception as exc:  # noqa: BLE001 — never break the saved session
         log.warning("calendar sync failed for session %s: %s", ctx.session.get("id"), exc)
         from integrations.events import record_event
@@ -1071,6 +1086,7 @@ def _field_changes(ctx: _Ctx) -> dict[str, dict[str, Any]]:
 
     put("Invitation status", ctx.start.get("status"), now.get("status"))
     put("Invitation note", ctx.start.get("note"), now.get("note"))
+    put("Meeting transcribed", ctx.start.get("transcribed"), now.get("transcribed"))
     if not _same_text(ctx.start.get("message"), now.get("message")):
         put("Message to invitees", ctx.start.get("message"), now.get("message"))
     before = ctx.before
@@ -1083,6 +1099,89 @@ def _field_changes(ctx: _Ctx) -> dict[str, dict[str, Any]]:
         if old_names != new_names:
             out["Attendees"] = {"from": old_names, "to": new_names}
     return out
+
+
+# --- the transcript choice (#140, task 6; ruling SI7) ---------------------------
+#
+# Google opens a Meet transcript to every invitee in the host's organization
+# (the plan's fact 40), so a chapter member invited to one session who is not
+# on its record could read it in Google. The pop-up warns, and the member
+# chooses; ``meetingTranscribed`` keeps the choice ("Yes", "No"; blank =
+# today's rule, transcribed). Google's Meet interface switches automatic
+# transcription off with ``autoTranscriptionGeneration = OFF``
+# (``core.gmeet.MeetClient.disable_auto_transcription``).
+
+TRANSCRIBE_YES = "Yes"
+TRANSCRIBE_NO = "No"
+
+
+def transcribed_choice(value: Any) -> Optional[bool]:
+    """The stored ``meetingTranscribed`` as True, False or None (not set)."""
+    if value == TRANSCRIBE_YES:
+        return True
+    if value == TRANSCRIBE_NO:
+        return False
+    return None
+
+
+def _will_transcribe(ctx: _Ctx) -> bool:
+    """Whether a Google Meet the application makes now is transcribed: the
+    choice sent with the save, else the stored one, else today's rule (yes)."""
+    choice = ctx.transcribe
+    if choice is None:
+        choice = transcribed_choice(ctx.start.get("transcribed"))
+    return choice is not False
+
+
+def _transcription_applies(settings: Any, link: str, has_event: bool) -> bool:
+    """Whether the application sets transcription on this session's meeting:
+    automatic transcripts are on for the chapter (``MEET_TRANSCRIPTS``) and
+    the Google Meet is, or will be, the one the application generated (no
+    link yet and no event, or a Google Meet link on the session's event)."""
+    if not getattr(settings, "meet_transcripts", False):
+        return False
+    link = (link or "").strip()
+    if not link:
+        return not has_event
+    return has_event and "meet.google.com" in link
+
+
+async def _follow_transcript_choice(ctx: _Ctx, result: dict[str, Any]) -> None:
+    """Keep the member's transcript choice on the session and, for a meeting
+    that already existed, switch Google's automatic transcription to match.
+
+    A meeting made by this save already followed the choice
+    (:func:`_create_invited`). A switch that Google refuses leaves the stored
+    choice as it was, because the meeting is not as chosen; the answer's
+    ``transcription`` says so (``ok`` false, ``choice``, ``error``)."""
+    want = ctx.transcribe
+    if want is None:
+        return
+    session = ctx.session
+    event_id = session.get(CAL_FIELD) or ""
+    link = (session.get("videoMeetingLink") or "").strip()
+    was_on = transcribed_choice(ctx.start.get("transcribed")) is not False
+    made_now = bool(event_id) and not ctx.start.get("hasEvent")
+    if "transcription" in result:
+        result["transcription"] = dict(result["transcription"], choice=want)
+    if (event_id and not made_now and want != was_on and ctx.sa_info
+            and session.get("status") == "Scheduled"
+            and _transcription_applies(ctx.settings, link, True)):
+        mailbox = ctx.organizer_mailbox
+        if not mailbox:
+            cal, _uid = await _organizer(ctx, event_id)
+            mailbox = "" if isinstance(cal, dict) else (getattr(cal, "mailbox", "") or "")
+        if mailbox:
+            switched = await _enable_transcription(
+                ctx.settings, ctx.sa_info, mailbox, link, on=want)
+        else:
+            switched = {"ok": False, "error": "the organizer's calendar could not be opened"}
+        result["transcription"] = dict(switched, choice=want)
+        if not switched.get("ok"):
+            log.warning("transcript choice %s not applied on session %s: %s",
+                        "on" if want else "off", session.get("id"), switched.get("error"))
+            return
+    await _store(ctx, {TRANSCRIBED_FIELD: TRANSCRIBE_YES if want else TRANSCRIBE_NO})
 
 
 async def _reconcile(ctx: _Ctx) -> dict[str, Any]:
@@ -1202,6 +1301,7 @@ async def _reconcile(ctx: _Ctx) -> dict[str, Any]:
     cal, organizer_id = await _organizer(ctx, event_id)
     if isinstance(cal, dict):
         return cal if cal.get("sandbox") else await _problem(ctx, cal)
+    ctx.organizer_mailbox = getattr(cal, "mailbox", "") or ""
     members = await _members_for(ctx, organizer_id)
     former = await _former_contact_ids(ctx.cfg, ctx.client, session, await ctx.parent())
     invited, left = _classify(session, cal.mailbox, members, former)
@@ -1349,8 +1449,12 @@ async def _create_invited(ctx: _Ctx, cal: CalendarClient, given: Optional[str]) 
             invite_exc = exc
     if (wants_meet and link and ctx.sa_info
             and getattr(ctx.settings, "meet_transcripts", False)):
-        result["transcription"] = await _enable_transcription(
-            ctx.settings, ctx.sa_info, cal.mailbox, link)
+        if _will_transcribe(ctx):
+            result["transcription"] = await _enable_transcription(
+                ctx.settings, ctx.sa_info, cal.mailbox, link)
+        else:
+            # "Do not transcribe this meeting" (SI7): the switch-on is skipped.
+            result["transcription"] = {"ok": True, "enabled": False, "skipped": True}
     if invite_exc is not None:
         await _store(ctx, {INV_MESSAGE_FIELD: text})
         failed = await _failed(ctx, invite_exc, stage="invite", ok=True)
@@ -1577,6 +1681,9 @@ async def invitation_preview(
     else:
         kind = "update" if words or state.get("status") in (INV_NOT_SENT, INV_NOT_NOTIFIED) else "none"
     link = (draft.get("videoMeetingLink") or "").strip()
+    transcript = await _transcript_question(
+        settings, cfg, client, pid, invited, link=link, has_event=bool(event_id),
+        current=state.get("transcribed"))
     return {
         "enabled": True,
         # "invitation" = the Send invitation pop-up applies; "update" = Send
@@ -1600,6 +1707,46 @@ async def invitation_preview(
         "standardMessage": standard,
         "changes": words,
         "changeItems": items,
+        "transcript": transcript,
+    }
+
+
+async def _transcript_question(
+    settings: Any, cfg: DomainConfig, client: SessionClient, parent_id: Optional[str],
+    invited: list[dict[str, Any]], *, link: str, has_event: bool, current: Any,
+) -> dict[str, Any]:
+    """The pop-up's transcript warning (#140, task 6; ruling SI7).
+
+    ``people``: each invited chapter member who is not on the record (not
+    one of its members, nor a contact of it), who could open the meeting's
+    transcript in Google. ``warn``: true only when there is such a person
+    AND the meeting would be transcribed (the application sets the meeting's
+    transcription and the stored choice is not "No"). ``current``: the
+    stored choice, "Yes", "No" or None. When the record's people cannot be
+    read, every invited chapter member is named: a warning too many is safer
+    than one missing."""
+    applies = _transcription_applies(settings, link, has_event)
+    choice = transcribed_choice(current)
+    transcribed = applies and choice is not False
+    people: list[dict[str, Any]] = []
+    members = [p for p in invited if p.get("member")]
+    if applies and members:
+        on_record: set[str] = set()
+        if parent_id:
+            try:
+                got = await service.record_people(cfg, client, parent_id)
+                on_record = got["members"] | got["contacts"] | got["former"]
+            except Exception as exc:  # noqa: BLE001 — warn about everyone
+                log.warning("preview: the record's people not read for the transcript "
+                            "warning: %s", exc)
+        people = [{"id": p["id"], "name": p.get("name") or p["email"], "email": p["email"]}
+                  for p in members if p["id"] not in on_record]
+    return {
+        "applies": applies,
+        "transcribed": transcribed,
+        "current": choice,
+        "people": people,
+        "warn": bool(people) and transcribed,
     }
 
 

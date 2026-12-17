@@ -183,6 +183,9 @@ class SessionIn(BaseModel):
     # ``invitationMessage`` is the "Message to invitees"; None = not sent.
     invitation: Optional[str] = None
     invitationMessage: Optional[str] = None
+    # The transcript choice (#140, task 6; ruling SI7): true = Transcribe this
+    # meeting, false = Do not transcribe this meeting, None = no choice made.
+    meetingTranscribed: Optional[bool] = None
 
 
 class InvitationPreviewIn(BaseModel):
@@ -200,8 +203,10 @@ class InvitationPreviewIn(BaseModel):
 
 class InvitationSendIn(BaseModel):
     """Send a session's invitation now (#140). ``invitationMessage`` None =
-    the message as stored (or the standard message for a first invitation)."""
+    the message as stored (or the standard message for a first invitation).
+    ``meetingTranscribed`` the transcript choice (ruling SI7), as on a save."""
     invitationMessage: Optional[str] = None
+    meetingTranscribed: Optional[bool] = None
 
 
 class CoMentorIn(BaseModel):
@@ -2717,6 +2722,7 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                 invitation=body.invitation,
                 invitation_message=body.invitationMessage,
                 actor_name=user.get("name") or "",
+                meeting_transcribed=body.meetingTranscribed,
             )
         except service.SessionError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
@@ -2790,6 +2796,7 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                 invitation=body.invitation,
                 invitation_message=body.invitationMessage,
                 actor_name=user.get("name") or "",
+                meeting_transcribed=body.meetingTranscribed,
             )
         except service.SessionError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
@@ -2914,6 +2921,7 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             result = await service.send_invitation(
                 cfg, client, session_id, user_id=user["userId"], settings=settings,
                 message=body.invitationMessage, actor_name=user.get("name") or "",
+                meeting_transcribed=body.meetingTranscribed,
             )
         except service.SessionError as exc:
             raise HTTPException(status_code=409, detail=str(exc))

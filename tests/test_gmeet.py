@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from core.gmeet import format_transcript_html, meeting_code, participant_names
+import asyncio
+
+from core.gmeet import MeetClient, format_transcript_html, meeting_code, participant_names
 
 
 # --- meeting_code -------------------------------------------------------------
@@ -83,3 +85,32 @@ def test_format_skips_blank_entries():
         {"participant": "p/1", "text": "real"},
     ], NAMES)
     assert html.count("<p>") == 1 and "real" in html
+
+
+# --- switching automatic transcription (#140, task 6; ruling SI7) --------------
+
+def _recording_client(calls):
+    client = MeetClient({"client_email": "sa@x"}, "dana@chapter.org")
+
+    async def request(method, path, *, params=None, json_body=None):
+        calls.append((method, path, params, json_body))
+        return {"name": path.lstrip("/")}
+
+    client._request = request
+    return client
+
+
+def test_switching_transcription_off_and_on_patches_the_space():
+    """Google's Meet API: SpaceConfig.artifactConfig.transcriptionConfig.
+    autoTranscriptionGeneration is ON or OFF (AutoGenerationType)."""
+    calls = []
+    client = _recording_client(calls)
+    asyncio.run(client.disable_auto_transcription("spaces/abc"))
+    asyncio.run(client.enable_auto_transcription("spaces/abc"))
+    mask = "config.artifactConfig.transcriptionConfig.autoTranscriptionGeneration"
+    assert calls == [
+        ("PATCH", "/spaces/abc", {"updateMask": mask},
+         {"config": {"artifactConfig": {"transcriptionConfig": {"autoTranscriptionGeneration": "OFF"}}}}),
+        ("PATCH", "/spaces/abc", {"updateMask": mask},
+         {"config": {"artifactConfig": {"transcriptionConfig": {"autoTranscriptionGeneration": "ON"}}}}),
+    ]

@@ -119,13 +119,20 @@ class MeetClient:
         """The Meet space for a meeting code (``spaces/{meetingCode}`` lookup)."""
         return await self._request("GET", f"/spaces/{meeting_code}")
 
-    async def enable_auto_transcription(self, space_name: str) -> dict[str, Any]:
-        """Turn on automatic transcription for every future call in the space.
+    async def set_auto_transcription(self, space_name: str, on: bool) -> dict[str, Any]:
+        """Switch automatic transcription on or off for every future call in
+        the space: ``SpaceConfig.artifactConfig.transcriptionConfig.
+        autoTranscriptionGeneration`` set to ``ON`` or ``OFF``
+        (https://developers.google.com/workspace/meet/api/reference/rest/v2/spaces,
+        enum ``AutoGenerationType``: ``OFF`` = "The artifact is not generated
+        automatically").
 
         Only the space owner (the impersonated organizer) may set this — which
         is why the client is always built for the manager who scheduled the
-        meeting.
+        meeting. ``OFF`` stops only the AUTOMATIC transcript: a participant
+        allowed to transcribe can still start one by hand in the meeting.
         """
+        value = "ON" if on else "OFF"
         space = await self._request(
             "PATCH",
             f"/{space_name}",
@@ -138,13 +145,23 @@ class MeetClient:
             json_body={
                 "config": {
                     "artifactConfig": {
-                        "transcriptionConfig": {"autoTranscriptionGeneration": "ON"}
+                        "transcriptionConfig": {"autoTranscriptionGeneration": value}
                     }
                 }
             },
         )
-        log.info("auto-transcription enabled as %s on %s", self.mailbox, space_name)
+        log.info("auto-transcription %s as %s on %s",
+                 "enabled" if on else "disabled", self.mailbox, space_name)
         return space
+
+    async def enable_auto_transcription(self, space_name: str) -> dict[str, Any]:
+        """Turn on automatic transcription for every future call in the space."""
+        return await self.set_auto_transcription(space_name, True)
+
+    async def disable_auto_transcription(self, space_name: str) -> dict[str, Any]:
+        """Turn off automatic transcription for every future call in the space
+        (#140, ruling SI7: the member chose *Do not transcribe this meeting*)."""
+        return await self.set_auto_transcription(space_name, False)
 
     # --- conference artifacts (retrieval) -----------------------------------
 
