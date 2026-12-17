@@ -1,6 +1,6 @@
 # 144 — The tester's sign-in: the test credential file and the sign-in script
 
-Last Updated: 12-17-26 15:12 · Revision 1.0 — change log at the end.
+Last Updated: 12-17-26 15:09 · Revision 1.0 — change log at the end.
 
 ## The problem, in Doug's words (12-17-26)
 
@@ -152,7 +152,7 @@ The application's `bma.test` guard keeps the account from ever being sent mail.
      - the page names no password and no value from the credential file.
    - **Stop for Doug:** he reviews `coordination/tester.md`, since it is a draft for his review.
 
-**Check of this section** (12-17-26 15:12):
+**Check of this section** (12-17-26 15:09):
 - every ruling is carried: TR1 by tasks 1 to 3 (no application change), TR2 by 1, TR3 by 1, TR4 by 2, TR5 by 3;
 - tasks 2 and 3 may run side by side and touch different files; task 1 alone touches `credentials.py` and the coordinator's `pyproject.toml` and `uv.lock`;
 - every change to a chapter's system is named (tasks 2 and 3);
@@ -163,7 +163,7 @@ The application's `bma.test` guard keeps the account from ever being sent mail.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 1.0 | 12-17-26 15:12 | Claude (Claude Code) | Ruling TR5; facts 14 and 15; the options considered, the chosen design, what is left out and the tasks for the coordinator. "Where we stopped" removed: the design is finished. |
+| 1.0 | 12-17-26 15:09 | Claude (Claude Code) | Ruling TR5; facts 14 and 15; the options considered, the chosen design, what is left out and the tasks for the coordinator. "Where we stopped" removed: the design is finished. |
 | 0.6 | 12-17-26 15:07 | Claude (Claude Code) | Ruling TR4; fact 13 (mailbox reading by delegation); next question TR-Q5. |
 | 0.5 | 12-17-26 14:55 | Claude (Claude Code) | Ruling TR3; fact 12 (the administrator sign-ins; Mia Membertest due for removal); next question TR-Q4. |
 | 0.4 | 12-17-26 14:51 | Claude (Claude Code) | Ruling TR2; fact 11 (training passwords are shared with trainees and fixed); next question TR-Q3. |
