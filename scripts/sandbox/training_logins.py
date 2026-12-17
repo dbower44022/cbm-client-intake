@@ -11,7 +11,11 @@ Two halves, so a password never passes through anyone but the person who
 keeps it:
 
 * ``--apply`` creates each missing sign-in **with no password** — it cannot
-  be signed in to yet. Never lowers or removes anything on an existing one.
+  be signed in to yet. For a listed sign-in that already exists it adds any
+  listed team the sign-in lacks (topic 142, repair R6), and nothing else: it
+  never removes a team, never changes the password, the name or the roles,
+  and never reads for change a sign-in that is not in its own list. The dry
+  run names each addition, one per line.
 * ``--set-passwords`` asks for each sign-in's password at the keyboard
   (nothing echoed, nothing written down) and sets it. Run it yourself, in your
   own terminal, and keep the passwords in the password vault.
@@ -55,7 +59,8 @@ LOGINS: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
     ("sally.sponsor", "Sally", "Sponsor", ("Sponsor Management Team",)),
     # crm-test's Mentor Admin is an Admin-type user; guide step 14.2 says never.
     ("mentoradmin", "Mentor", "Admin", ("Mentor Administration Team", MENTOR)),
-    ("mark.marketing", "Mark", "Marketing", ("Marketing Admin Team",)),
+    # Analytics Admin Team: training/CLAUDE.md names him its Association member.
+    ("mark.marketing", "Mark", "Marketing", ("Marketing Admin Team", "Analytics Admin Team")),
 )
 
 
@@ -91,6 +96,8 @@ async def main() -> int:
         print(f"! teams missing on this CRM: {', '.join(missing_team)} — nothing done")
         return 1
 
+    changes = 0
+    unread = 0
     for local, first, last, team_names in LOGINS:
         user_name = target.login(local)
         existing = users.get(user_name)
@@ -112,7 +119,14 @@ async def main() -> int:
             continue
         if existing:
             print(f"  {user_name}: exists ({existing.get('type')})")
+            topped = await top_up_teams(client, existing, user_name, team_names, teams,
+                                        apply=args.apply)
+            if topped is None:
+                unread += 1
+            else:
+                changes += topped
             continue
+        changes += 1
         print(f"  {'create' if args.apply else 'would create'} {user_name} — "
               f"{first} {last}, Regular, teams {', '.join(team_names)}")
         if args.apply:
@@ -121,9 +135,41 @@ async def main() -> int:
                 "firstName": first, "lastName": last, "emailAddress": user_name,
                 "teamsIds": team_ids, "defaultTeamId": team_ids[0],
             })
-    if not (args.apply or args.set_passwords):
-        print("\nDry run. Re-run with --apply to create.")
-    return 0
+    if args.set_passwords:
+        return 0
+    if unread:
+        print(f"\n! {unread} sign-in(s) whose teams could not be read were left alone.")
+    if not changes and not unread:
+        print("\nNothing left: every listed sign-in exists and holds every listed team.")
+    if not args.apply:
+        print("\nDry run. Re-run with --apply to create the sign-ins and add the teams.")
+    return 1 if unread else 0
+
+
+async def top_up_teams(client, existing: dict, user_name: str, team_names, teams: dict,
+                       *, apply: bool) -> int | None:
+    """Add to an existing training sign-in every listed team it lacks.
+
+    Only ``teamsIds`` is written, and it is the sign-in's current teams with
+    the missing ones appended, so no team is ever removed and nothing else
+    about the sign-in (password, name, roles, default team) is touched. The
+    current teams are read from the sign-in's own record, never from the
+    list, because a list may leave a link-multiple field out; a sign-in whose
+    teams cannot be read is left alone (None), since writing a guessed list
+    could remove a team. Returns the number of teams added (or that a dry run
+    would add)."""
+    record = await client.get("User", existing["id"], select="id,teamsIds")
+    current = (record or {}).get("teamsIds")
+    if not isinstance(current, list):
+        print(f"  ! {user_name}: its teams could not be read — left alone")
+        return None
+    missing = [t for t in team_names if teams[t] not in current]
+    for team in missing:
+        print(f"  {'add' if apply else 'would add'} {user_name} to {team}")
+    if missing and apply:
+        await client.update("User", existing["id"],
+                            {"teamsIds": list(current) + [teams[t] for t in missing]})
+    return len(missing)
 
 
 if __name__ == "__main__":

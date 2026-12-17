@@ -172,8 +172,11 @@ def seeded() -> FakeCrm:
     return crm
 
 
-async def run_enrich(module, crm: FakeCrm, *, apply: bool):
-    e = module.Enricher(crm, apply=apply)
+async def run_enrich(module, crm: FakeCrm, *, apply: bool, admin="same"):
+    """``admin`` is the administrator's client for the presenter part (repair
+    R7). By default the same fake serves as both, as one CRM does; ``None``
+    is a run without the administrator sign-in."""
+    e = module.Enricher(crm, apply=apply, admin=crm if admin == "same" else admin)
     await module.add_threads(e, NOW)
     await module.add_domain_sessions(e, NOW)
     await module.add_contributions(e, NOW)
@@ -221,7 +224,12 @@ async def test_an_apply_issues_the_writes_it_issued_before_the_repair(name):
     before = json.loads((FIXTURES / f"{name}_apply_before_142.json").read_text())
     assert len(before["incomplete"]) > 25, "the 'before' is a real run, not an empty one"
     now = await both_applies(name)
-    assert now["incomplete"] == before["incomplete"]
+    # Repair R7 changed one thing in the enrichment's recording of an apply on
+    # an incomplete system: the biographies tick is now its own update, by the
+    # administrator, after the topics update. That comparison is made, write
+    # for write, in ``tests/test_enrich_presenters_as_admin.py``.
+    if name != "enrich_training_data":
+        assert now["incomplete"] == before["incomplete"]
     assert now["complete"] == before["complete"]
 
 
