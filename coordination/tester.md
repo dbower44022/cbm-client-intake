@@ -1,8 +1,8 @@
 # The tester
 
-Last Updated: 12-17-26 17:55 · Revision 0.2 — change log at the end.
+Last Updated: 12-17-26 17:58 · Revision 1.0 — change log at the end.
 
-Topic 144-tester-role. Doug's ruling, 12-17-26: testing gets its own role and its own standard. A tester is a session started by the coordinator, like a helper, for testing only. It obeys `coordination/helper.md` in everything this page does not change. The design and Doug's rulings TR1 to TR5 are in `prds/144-tester-role-plan.md`. **Draft for Doug's review.**
+Topic 144-tester-role. Doug's ruling, 12-17-26: testing gets its own role and its own standard. A tester is a session started by the coordinator, like a helper, for testing only. It obeys `coordination/helper.md` in everything this page does not change. The design and Doug's rulings TR1 to TR5 are in `prds/144-tester-role-plan.md`. Approved by Doug, 12-17-26.
 
 ## Where testing happens
 
@@ -97,5 +97,6 @@ Short, in this order: which checks ran, on which system, as which accounts; each
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-17-26 17:58 | Claude (Claude Code) | Approved by Doug ("tester.md is right; release it and drop the word draft", 12-17-26); no longer a draft. |
 | 0.2 | 12-17-26 17:55 | Claude (Claude Code) | Rewritten for what topic 144 built (tasks 1 to 3, release 0.503.0): the tester works in its own Playwright browser (`scripts/tester/browser.py`) and never in Doug's Chrome; the credential file and the tool's guards; the tester's own accounts, Tester Admin and Tess Tester, replace "Not in the guide, so not in the table"; reading Tess Tester's mail with `read_mailbox.py`, and the CRM's own mail not arriving (#131, inferred); the three scripts a tester does not run; "Signs in without Doug" replaced by "Changes nothing it was not told to change"; the report names its screenshots. Still a draft for Doug's review. |
 | 0.1 | 12-17-26 14:52 | Claude (Claude Code) | First version, from Doug's ruling of 12-17-26 (topic 144): where testing happens; the test accounts, from `training/association-training-guide.md` 0.3 only; runbooks checked before Doug sees them; live checks run by the tester, Doug answering yes or no; one test sitting a day; passwords in a credential file outside git that a sign-in script uses and no session reads. Draft for Doug's review. |
