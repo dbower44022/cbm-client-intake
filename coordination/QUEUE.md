@@ -8,6 +8,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
+| 144-tester-role | Building | Coordinator | Plan `prds/144-tester-role-plan.md` 1.0 (TR1 to TR5), handed over 12-17-26. Task 1 (browser: Playwright tester, credential file, `set_credentials.py`) with a helper since 16:05. Then 2 (a scripted tester administrator, Doug's go for `--apply`) and 3 (a test member with a real mailbox, Tess Tester, three gos) side by side; then 4 (`tester.md`). |
 | 136-contact-details | Released, check owed | Coordinator | Tasks 1 to 8 and ruling CD13 released (to 0.492.0), both settings on at the Association only. Doug approved tasks 5, 7 and 8 and the planned end on the Association (12-17-26). Owed: the live checks listed in the item. Next: task 9, chapters: Boston, Finger Lakes and Cleveland's production, each step with his go, and the guides. |
 | 141-list-contact-fields | Waiting on Doug | Doug | Tasks 1 and 2 released dark (to 0.499.1). On the Association: the read-only database user and the port on the private address are applied (changes a and b). Next, each with his go: (c) link the two private networks; (d) join the application to the private network (a redeploy); he enters the connection settings from a runbook page; then the comparison report and task 3. |
 | 142-association-baseline | Building | Coordinator | All code released dark (to 0.499.0): the guard, the hold (tried live), the date shift, the clean-up evening's commands. Next: the coordinator writes out the run sheet's hand steps (revision 0.3, `prds/142-association-baseline/clean-night-run-sheet.md`); then Doug reads it and names the evening; then task 5 (the evening), 6 (arm), 7 (documents). |
@@ -21,7 +22,6 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 144-tester-role | Ready to design | Doug | `coordination/tester.md` 0.1 written (draft for Doug's review). The credential file and sign-in script need a design session: kickoff `coordination/kickoff/144-tester-role.md`. |
 
 ## Waiting on Doug
 

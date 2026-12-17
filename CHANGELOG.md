@@ -5,6 +5,41 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.502.0] — 2026-12-17
+
+**fix: session invitation pop-ups, the repairs from the live check**
+(`#140`, task 5; Doug's ruling 12-17-26 on the button). After a send the
+button says what happened: "Invitation sent ✓", "Update sent ✓", "Saved,
+not sent ✓", "Cancellation sent ✓". A cancelled session's Invitation
+section says when and by whom it was cancelled, and its guests read
+Cancelled. A save pressed before the form has loaded waits for it, so it
+can no longer drop the guests from outside the record. Escape on an open
+list closes only the list.
+
+**feat: lists keep their toolbar in sight** (`#129`, Doug's rulings
+12-17-26). User Administration's accounts and Logins and their Contacts,
+and the email templates, scroll inside the page. Login faults opens on the
+unacknowledged faults. A ranked list counts what it ranks ("8 mentors").
+
+**fix: two faults from the test sitting** (`#122`). A sign-in set-up that
+fails the same way again adds no new History line. A problem report's
+trail names each box typed in, by its label only, never what was typed and
+never a password box.
+
+**feat: testing without Doug** (`#144`, tasks 1 to 3). `scripts/tester/`:
+a tester's own browser signed in as any training person from a credential
+file outside git that no session reads; a scripted administrator for the
+tester; the test member's password script and mailbox reader. Tools on
+Doug's computer only: Playwright is in the dev group and not in the
+deployed image. `coordination/coordinator.md` 0.5: plain words, and
+runbook entries on Your list.
+
+**Checked:** the full suite; each change on a local copy in headless Chrome
+at 1600 and 600 pixels; the tester signed in as all six training people
+on the Association. **Owed:** the tester's check of this release at the
+Association; Tess Tester's approval by Doug.
+
+
 ## [0.501.0] — 2026-12-17
 
 **feat: session invitation pop-ups** (`#140`, task 5; reviewed by Doug on a

@@ -1,6 +1,6 @@
 # The coordinator
 
-Last Updated: 12-17-26 12:53 · Revision 0.4 — change log at the end.
+Last Updated: 12-17-26 16:05 · Revision 0.5 — change log at the end.
 
 Read `coordination/README.md` first, then this page, then `coordination/HANDOVER.md` and `coordination/QUEUE.md`. That is everything a new coordinator needs; do not read `OPEN-ITEMS.md` whole (it is over 400,000 characters) — search it by item number.
 
@@ -28,6 +28,16 @@ Every request the coordinator makes of Doug, in a reply or on the Your list page
 5. **What to send back:** the exact words, written out in full, one copyable block per possible answer. Never "the four things you wrote down at step 3" and never "the result from section 2": name each value in full.
 
 A request that cannot fill all five parts is not sent. The coordinator finds the missing part first, or asks a helper to.
+
+**Plain words** (Doug, 12-17-26). Each entry on Your list, and every request to Doug, answers three things in plain words, in this order:
+
+- **What this is about:** what the feature or problem is, as a member would describe it, in one or two sentences.
+- **What you are asked:** one question Doug can answer yes or no, or a choice, in bold first; then only the facts he needs to answer it.
+- **What waits on your answer:** what happens next once he answers.
+
+The entry title names the thing in plain words, never only the topic's short name. A label from a plan or the code (stop 2, task 5, change (c), a setting's name, a system's internal name) is never used alone: either say what it is in the same sentence or leave it out. Before publishing, read each entry as someone who has never seen the plan; if any sentence needs the plan to make sense, rewrite it.
+
+**Entries that point at a runbook** (Doug, 12-17-26). When an action has steps, the steps live only in its runbook, and the Your list entry never summarises them. The entry's What to do reads exactly: "Everything you do is in the runbook. Open <runbook full name, as a link> and do its steps in order. You need nothing from this page while you work through it. When you have finished, come back here, pick an answer below, and fill in the blanks in the note box." Every value the runbook asks Doug to write down is pre-filled in the note as one labelled line with a blank, in the runbook's words and order. The runbook's last section names the same values. An entry with no runbook has at most one action and no steps.
 
 ### The Your list page
 
@@ -104,6 +114,7 @@ The first reply states the time, the operating mode, the `CLAUDE.md` files loade
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-17-26 16:05 | Claude (Claude Code) | "Asking Doug" gains two rules from Doug's answers of 12-17-26: plain words (what this is about, what you are asked, what waits on your answer; no plan or code label alone) and entries that point at a runbook (the steps live only in the runbook; the note is pre-filled with the runbook's values). |
 | 0.4 | 12-17-26 12:53 | Claude (Claude Code) | New section "Asking Doug" (Doug's rulings PI3 and PI4, 12-17-26): every request in a five-part form (topic, needs you, why, what to do, what to send back in full); the Your list page at one fixed link, rewritten whenever something changes; "Status." opens with its link. |
 | 0.3 | 12-14-26 21:23 | Claude (Claude Code) | New section "Which model a helper runs on" (Doug's ruling CO6): Haiku for fetching and reporting, Sonnet for a defined procedure with a clear pass or fail, Opus or Fable for building, shared code, a fault, a live change or judgement; the stronger model when in doubt, and a re-run on the stronger model after uncertainty or a failed test run. Release step 1: the branch is `release-<version>`, and git commands name the worktree with `git -C`. |
 | 0.2 | 12-14-26 18:21 | Claude (Claude Code) | The exact words Doug types (New topic, Fault, Status, Prepare to hand over, "<number> is ready") and what each one starts. |
