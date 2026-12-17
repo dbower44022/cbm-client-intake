@@ -315,6 +315,9 @@ async def test_a_second_members_cancel_deletes_the_organizers_event(cfg, on, goo
     state = crm.state(sid)
     assert state["calendarOrganizerId"] is None and state["invitationStatus"] is None
     assert session["googleCalendarEventId"] is None and session["videoMeetingLink"] is None
+    # When and by whom the cancellation went out (the repair round, 12-17-26).
+    assert state["invitationSentBy"] == "Corey Second"
+    datetime.strptime(state["invitationSentAt"], "%Y-%m-%d %H:%M:%S")
 
 
 @pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
@@ -1937,7 +1940,7 @@ BLOCK = APP_JS[APP_JS.index("// === Session invitations: the pop-ups (#140, task
                APP_JS.index("  // --- attendees ---\n  // The record's CBM contacts")]
 PURE = ["pad2", "parseNaive", "invAskFor", "invSaveFields", "invWhen", "invDay", "invWhenRange",
         "invPopupModel", "invSectionState", "invOutcomeWords", "_invSentence", "invMissing",
-        "invPersonLines", "invAnswerClass"]
+        "invPersonLines", "invAnswerClass", "invButtonWords"]
 
 
 def _js_function(src: str, name: str) -> str:
@@ -2243,8 +2246,12 @@ def test_switched_off_the_editor_and_its_dialog_are_todays():
     assert '<div class="sx__inv-msgbox" id="invMessageBox" hidden>' in PAGE
     start = _js_function(BLOCK, "invEditorStart")
     assert "if (saved && !currentSession.invitationsEnabled) return;" in start
-    assert "if (token !== inv.token || !p || !p.enabled) return;\n    inv.on = true;" in start
-    assert start.index("inv.on = true;") < start.index('$("invOthers").hidden = false;')
+    assert "if (token !== inv.token || !p || !p.enabled) return;\n      inv.on = true;" in start
+    assert start.index("inv.on = true;") < start.index('$("invMessageBox").hidden = false;')
+    # A saved session's others invited show at once, and only where the
+    # session itself says invitations are on (the repair round, 12-17-26).
+    assert (start.index("if (saved && !currentSession.invitationsEnabled) return;")
+            < start.index('$("invOthers").hidden = false;'))
     reset = _js_function(BLOCK, "invEditorReset")
     assert "inv.on = false;" in reset and '$("invOthers").hidden = true; $("invMessageBox").hidden = true;' in reset
     # Off, every other hook is a no-op.
@@ -2257,3 +2264,89 @@ def test_one_code_path_for_client_partner_and_funder_management():
     code = _code(BLOCK)
     for word in ("SLUG", "mentorsessions", "partnersessions", "sponsorsessions", "config.domain", "parentEntity"):
         assert word not in code, word
+
+
+# --- the repair round of task 5 (the live check at the Association, 12-17-26) ---
+
+
+def test_after_a_send_the_button_names_the_outcome_in_short_words(page_js):
+    """Doug's ruling 12-17-26: the pressed button says what happened, never a
+    bare "Done"; every failure stays in its pop-up."""
+    assert page_js(
+        "invButtonWords({ok: true, action: 'sent', invitation: {}})",
+        "invButtonWords({ok: true, action: 'updated', invitation: {}})",
+        "invButtonWords({ok: true, action: 'notNotified', invitation: {}})",
+        "invButtonWords({ok: true, action: 'notInvited', invitation: {}})",
+        "invButtonWords({ok: true, skipped: true, declined: true, invitation: {}}, 'withoutInviting')",
+        "invButtonWords({ok: true, action: 'cancelled', invitation: {}})",
+        "invButtonWords({ok: true, skipped: true, invitation: {}}, 'asked')",
+        "invButtonWords({ok: false, failed: 'create', action: 'failed', invitation: {}}, 'send')",
+        "invButtonWords({ok: true, action: 'sent', invitation: {}, stateError: 'x'})",
+        "invButtonWords({ok: true, meetLink: 'x'})",
+        "invButtonWords(null, 'send')",
+    ) == ["Invitation sent", "Update sent", "Saved, not sent", "Saved, not sent", "Saved, not sent",
+          "Cancellation sent", None, None, None, None, None]
+    # The words reach the button; a success shows on a button the member can
+    # see, the region's own lasting button when the pressed one has gone.
+    note = _js_function(APP_JS, "notice")
+    assert note.startswith("function notice(elId, text, kind, words) {")
+    assert 'var target = uiVisible(uiPressed) ? uiPressed : $(NOTICE_STANDIN[elId] || "");' in note
+    assert 'window.CBMDialog.done(target, words || (short.length <= 22 ? short : "Done"));' in note
+    assert 'detailNotice: "newSessionBtn", viewNotice: "viewEditBtn"' in APP_JS
+    assert "invButtonWords(cal, calendarDecision) || undefined" in _js_function(APP_JS, "saveSession")
+    assert 'invButtonWords(out && out.calendar, "send") || undefined' in _js_function(BLOCK, "invSendNow")
+
+
+def test_a_cancelled_session_says_when_and_by_whom_the_cancellation_went(page_js):
+    done, failed, never, notsent = page_js(
+        "invSectionState({sentAt: '2026-12-17 20:10:00', sentBy: 'Mia Membertest'}, true)",
+        "invSectionState({status: 'Not sent', note: 'Google was busy', hasEvent: true}, true)",
+        "invSectionState({}, true)",
+        "invSectionState({status: 'Not sent', note: 'x'}, true)",
+    )
+    assert done == {"kind": "cancelled", "button": None, "line":
+                    "Cancelled Thu, Dec 17, 3:10 PM by Mia Membertest. The invitees were sent a cancellation."}
+    assert failed == {"kind": "cancelNotSent", "button": None, "line":
+                      "The cancellation was not sent: Google was busy. Open the session and press Save session to try again."}
+    assert never is None and notsent is None
+    section = _js_function(BLOCK, "invSection")
+    assert 'var cancelled = statusClass(s.status) === "cancelled";' in section
+    assert "var state = invSectionState(st, cancelled);\n    if (!state) return null;" in section
+    # A cancelled session's attendees no longer read Invited, and an empty
+    # facts box is not drawn.
+    assert 'if (scls === "cancelled") return "Cancelled";' in _js_function(APP_JS, "attendeeStatusLabel")
+    assert "if (grid.children.length) hcard.appendChild(grid);" in _js_function(APP_JS, "renderSessionView")
+
+
+def test_a_save_before_the_editor_has_loaded_keeps_the_others_invited():
+    """The others invited are drawn from the saved session at once, before the
+    server's answer; a save pressed before that answer waits for it, says so
+    in the pop-up's foot and never disables a button (UI-8)."""
+    start = _js_function(BLOCK, "invEditorStart")
+    assert start.index("invRenderOthers();") < start.index("invPreviewRequest(")
+    assert '.filter(function (d) { return d.kind === "outside"; })' in start
+    assert "inv.ready = ready;" in start
+    save = _js_function(APP_JS, "saveSession")
+    wait = save.index("if (calendarDecision === undefined && inv.ready) {")
+    assert wait < save.index("if (calendarDecision === undefined && inv.on && config && config.gcalEnabled) {")
+    assert "if (await invWaitForStart()) saveSession(calendarDecision, followUpDecision);" in save
+    waiting = _js_function(BLOCK, "invWaitForStart")
+    assert "The session is still loading. The save goes ahead as soon as it has loaded." in waiting
+    assert "Still loading. The save goes ahead as soon as the session has loaded." in waiting
+    assert ".disabled" not in _code(waiting)
+    # The others invited are what the save lists, so they stay on the session.
+    assert '#outsideAttendees .sx__attendee:checked' in _js_function(APP_JS, "chosenAttendees")
+    # Invite someone else, pressed before the answer, says why it cannot act.
+    other = _js_function(BLOCK, "invOpenInviteOther")
+    assert "The invitation is still loading. Try again in a moment." in other
+
+
+def test_escape_on_an_open_list_closes_only_the_list():
+    """Chrome passes the Escape that closes a list's choices to the pop-up as
+    a Cancel; the editor spends it on the list. Otherwise Escape is Cancel,
+    which asks first when something changed (leaveEditor)."""
+    assert "onCloseRequest: function () { if (!uiSelectEscape()) leaveEditor(); }," in APP_JS
+    esc = _js_function(APP_JS, "uiSelectEscape")
+    assert "uiOpenList = null;" in esc and "document.activeElement === t" in esc
+    assert '["mousedown", "keydown", "change", "input", "blur"].forEach' in APP_JS
+    assert 'uiEditorDlg.ask("You have unsaved changes. Save them before going back?"' in _js_function(APP_JS, "leaveEditor")
