@@ -306,6 +306,26 @@ HOME_PAGE = """<!doctype html><html><head><title>Home</title></head><body>
 </body></html>"""
 
 
+TOOLS_PAGE = """<!doctype html><html><head><title>Tools</title>
+<style>#faults { height: 120px; overflow-y: auto; } #faults li { height: 40px; }
+.dim { opacity: 0.4; cursor: not-allowed; } body { min-height: 3000px; }</style></head><body>
+<h1>Tools</h1>
+<section aria-label="Login faults"><ul id="faults">LIST</ul></section>
+<button id="off" disabled>Off button</button>
+<button id="soft" aria-disabled="true" class="dim">Soft button</button>
+<label for="k">Key box</label><input id="k" name="keybox" value="secret-ish">
+<label for="pw">Your password</label><input id="pw" name="pw" type="password">
+<p id="keys"></p>
+<a href="/other" target="_blank">New tab</a>
+<a href="https://evil.example/" target="_blank">Away tab</a>
+<script>document.addEventListener('keydown', function (e) {
+  document.getElementById('keys').textContent = 'Last key ' + e.key; });</script>
+</body></html>""".replace("LIST", "".join(f"<li>Fault {i}</li>" for i in range(1, 21)))
+
+OTHER_PAGE = """<!doctype html><html><head><title>Other</title></head><body>
+<h1>The other tab</h1></body></html>"""
+
+
 class _Stub(BaseHTTPRequestHandler):
     def log_message(self, *a):  # quiet
         pass
@@ -335,6 +355,10 @@ class _Stub(BaseHTTPRequestHandler):
             if not who:
                 return self._send(200, STUB_PAGE)
             return self._send(200, HOME_PAGE.replace("NAME", NAMES[who]))
+        if self.path in ("/tools", "/other"):
+            if not self._who():
+                return self._send(200, STUB_PAGE)
+            return self._send(200, TOOLS_PAGE if self.path == "/tools" else OTHER_PAGE)
         if self.path == "/api/portal/me":
             who = self._who()
             if not who:
@@ -461,6 +485,98 @@ def test_browser_end_to_end(tmp_path, stub_site):
         assert sorted(p.name for p in home.iterdir()) == ["shots"]
         rc, out = run("text")
         assert rc == 1 and "No tester browser is running" in out
+    finally:
+        _run(env, "stop")
+    for out in outputs:
+        _no_password_in(out)
+    assert not _files_hold_a_password(home)
+
+
+@pytest.mark.skipif(not _chromium_ready(), reason="Playwright's Chromium is not installed")
+def test_browser_press_scroll_attrs_and_new_tab(tmp_path, stub_site):
+    home = Path(os.path.realpath(tmp_path)) / "t"
+    cred = _write_fake(tmp_path / "c.json")
+    env = {**os.environ, creds.ENV_PATH: str(cred), browser.ENV_HOME: str(home)}
+    outputs: list[str] = []
+
+    def run(*args: str) -> tuple[int, str]:
+        rc, out = _run(env, *args)
+        outputs.append(out)
+        return rc, out
+
+    def field(out: str, key: str) -> str:
+        return next(line.split(": ", 1)[1] for line in out.splitlines()
+                    if line.startswith(key + ": "))
+
+    try:
+        rc, out = run("start", "--as", "joe.mentor@bma.test", "--base-url", stub_site)
+        assert rc == 0, out
+        rc, out = run("open", "/tools")
+        assert rc == 0 and "title: Tools" in out, out
+
+        # press: a key on whatever has the focus
+        rc, out = run("click", "Key box")
+        assert rc == 0, out
+        rc, out = run("press", "Escape")
+        assert rc == 0 and "pressed: Escape" in out and "Key box" in field(out, "focus"), out
+        rc, out = run("wait", "Last key Escape", "--seconds", "5")
+        assert rc == 0, out
+        rc, out = run("press", "NotAKey")
+        assert rc == 1 and "Could not press" in out
+        rc, out = run("press", "Tab")   # on to the password box
+        assert rc == 0 and "Your password" in field(out, "focus"), out
+        assert "secret-ish" not in out   # never a field's value
+        # in a password box only Tab, Shift+Tab and Escape
+        rc, out = run("click", "Your password")
+        assert rc == 0, out
+        rc, out = run("press", "a")
+        assert rc == 1 and "password box has the focus" in out, out
+        rc, out = run("press", "Enter")
+        assert rc == 1 and "password box" in out
+        rc, out = run("press", "Shift+Tab")
+        assert rc == 0, out
+
+        # scroll: a named list (the part that scrolls around the match), then the page
+        rc, out = run("scroll", "Fault 1", "--to", "end")
+        assert rc == 0, out
+        assert field(out, "scrolled") == "ul#faults"
+        top = int(field(out, "scrollTop"))
+        assert top > 0 and field(out, "atEnd") == "True", out
+        assert "pageScrollY" in out
+        rc, out = run("scroll", "Fault 1", "--to", "top")
+        assert rc == 0 and int(field(out, "scrollTop")) == 0, out
+        rc, out = run("scroll", "Fault 1", "--by", "50")
+        assert rc == 0 and int(field(out, "scrollTop")) == 50, out
+        rc, out = run("scroll", "page", "--by", "400")
+        assert rc == 0 and int(field(out, "pageScrollY")) == 400, out
+        rc, out = run("scroll", "Tools")
+        assert rc == 1 and "Nothing that scrolls" in out
+        rc, out = run("scroll", "Fault", "--to", "end")
+        assert rc == 1 and "--nth" in out   # the same matching as click
+
+        # attrs: drawn state, never a value
+        rc, out = run("attrs", "Off button")
+        assert rc == 0 and field(out, "disabled") == "True" and field(out, "tag") == "button", out
+        rc, out = run("attrs", "Soft button")
+        assert rc == 0, out
+        assert field(out, "disabled") == "False" and field(out, "ariaDisabled") == "true"
+        assert field(out, "opacity") == "0.4" and field(out, "cursor") == "not-allowed"
+        assert field(out, "hidden") == "False"
+        rc, out = run("attrs", "Key box")
+        assert rc == 0 and "secret-ish" not in out and field(out, "tag") == "input", out
+
+        # a link that opens a new tab: the tester moves into it
+        rc, out = run("click", "New tab")
+        assert rc == 0, out
+        assert field(out, "newTab").endswith("/other") and field(out, "previousTab").endswith("/tools")
+        rc, out = run("text")
+        assert "The other tab" in out
+        # a new tab to a refused address is closed; the tester stays put
+        rc, out = run("open", "/tools")
+        rc, out = run("click", "Away tab")
+        assert "evil.example" in out and "refused" in field(out, "newTab"), out
+        rc, out = run("text")
+        assert "Tools" in out
     finally:
         _run(env, "stop")
     for out in outputs:
