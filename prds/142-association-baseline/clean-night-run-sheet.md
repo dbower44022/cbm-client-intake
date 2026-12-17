@@ -1,16 +1,14 @@
 # 142 — the clean night: run sheet for task 5
 
-Last Updated: 12-16-26 18:09 · Revision 0.2 — change log at the end.
+Last Updated: 12-16-26 23:40 · Revision 0.3 — change log at the end.
 
 Topic 142-association-baseline, task 4 (`run-sheet`). Plan: `prds/142-association-baseline-plan.md`, section 8, tasks 4 and 5.
 
-**This run sheet cannot be followed yet.** Revision 0.2 gives a command to the steps that had none: (a), (d), (i) and (j). Those commands are on the branch `feat/142-association-baseline-repairs`; they are not released, and none has been run against the Association. Still open, each named where it bites:
+**This run sheet cannot be followed yet.** Revision 0.2 gave a command to the steps that had none: (a), (d), (i) and (j); those commands were released in version 0.498.0. Revision 0.3 adds repairs R6 and R7 and writes in Doug's rulings of 12-16-26. Repairs R6 and R7 are on the branch `feat/142-association-baseline-training-scripts`; they are not released, and nothing in revision 0.3 has been run against the Association. Still open, each named where it bites:
 
-- The manager teams of step (k) have no command. Repair R3 is a decision for Doug (section 7, item 12).
-- The apply of step (i) is refused as the code stands, because the arming switch is off until task 6. How the switch is on that evening is a decision for Doug (section 7, item 10).
-- Mark Marketing's team in step (e) is still done by hand. Repair R6 is a decision for Doug (section 7, item 13).
-- The four presenters of step (g) cannot be added by the script. Repair R7 is a decision for Doug (section 7, item 14).
-- The date shift's option names in step (m) are to be confirmed from task 3, which is not released.
+- Repairs R6 and R7 must be released before the evening (steps (c), (e) and (g)).
+- The screen steps for Doug's own sign-in in step (e), and the screen steps named in steps (h), (i), (k) and (m), are written out by the coordinator.
+- Whether the rest of the nightly stamp clean-up (phases A to C) needs a run on demand before the capture is still open (section 7, item 12). The manager teams are no longer part of the evening.
 
 **Nothing was changed to write it.** Every command in section 3 was run without `--apply`, after its source was read to confirm that every write sits behind `--apply`. No command was run on the customer relationship management system (CRM) server, and none in the applications' container.
 
@@ -19,7 +17,7 @@ Words used here. "The Association" is the Business Mentors Association, whose sy
 ## 1. Before you start
 
 1. Tasks 1, 2 and 3 are released, and the Association's applications run that release.
-2. The repairs of section 5 are released, the decisions of section 7, items 10 and 12 to 14, are made, and this run sheet is revised to match.
+2. The repairs of section 5 are released, and this run sheet is revised to match anything still open in section 7.
 3. Doug has reviewed the leave-alone list `prds/142-association-baseline/date-shift-columns.md`.
 4. The setting "Hold the nightly reset through" is empty on the Association's System Settings page. After task 2 the reset script asks the application for a hold before it restores, and a hold makes step (c) do nothing.
 5. Nobody else is using the Association's applications that evening. Chapter demonstrations read the same CRM.
@@ -66,8 +64,8 @@ Twelve teams exist. Four have no member: Data Integrity Team, System Administrat
 
 The restore puts back the membership table as it was at the capture. The source of each line is the CRM's action log (read) and the creation dates (read).
 
-1. **Mark Marketing leaves Analytics Admin Team.** Added 12-09-26 09:02 UTC in User Administration. `training/CLAUDE.md` names him as the Association's member of that team, so the membership is wanted (inferred). **No script remakes it**: `scripts/sandbox/training_logins.py` lists Mark Marketing with Marketing Admin Team only and never changes a sign-in that exists. Repair R6, or by hand in User Administration in step (e).
-2. **Doug's own sign-in leaves Marketing Admin Team.** Added 12-13-26 07:05 UTC in User Administration. No script remakes it. Whether the baseline should hold it is Doug's decision (section 7).
+1. **Mark Marketing leaves Analytics Admin Team.** Added 12-09-26 09:02 UTC in User Administration. `training/CLAUDE.md` names him as the Association's member of that team, so the membership is wanted (inferred). **Since repair R6** `scripts/sandbox/training_logins.py` lists Mark Marketing with Marketing Admin Team and Analytics Admin Team, and adds a listed team that an existing training sign-in lacks. Step (e).
+2. **Doug's own sign-in leaves Marketing Admin Team.** Added 12-13-26 07:05 UTC in User Administration. No script remakes it: Doug's sign-in is not a training sign-in. The baseline keeps it, by a screen step in step (e).
 3. **Joe Mentor leaves Partner Manager Team.** Joined 12-14-26 01:08 UTC, when he was named a manager. Topic 111's team.
 4. **Partner Manager leaves Partner Manager Team.** Joined 12-14-26 01:08 UTC. Topic 111's team.
 5. **Mia Membertest's sign-in and `pwtest.stop2` are removed whole**, with Mia Membertest's place in the Mentor Team. Wanted: both are test sign-ins (plan, fact 24).
@@ -75,7 +73,7 @@ The restore puts back the membership table as it was at the capture. The source 
 
 Every other membership in 2.1 predates the capture and is put back unchanged (inferred from the dates: the twelve training sign-ins and their teams were last changed 12-06-26).
 
-**Topic 111's manager teams, and why this is a repair.** Who belongs in the two teams follows from who manages a partner or funder. Read today: Partner Manager manages seven partners, Joe Mentor one (Maple Ridge Enterprise Center) and is an additional manager on one more; Sally Sponsor manages five funders, Joe Mentor one (Cedarcrest Charitable Fund) and is an additional manager on one more. By topic 111's rule Sally Sponsor and Joe Mentor belong in Sponsor Manager Team. **The team is empty.** The only joins in the action log were made by a person naming a manager on a screen, never by the nightly clean-up. So the nightly clean-up does not put a manager in the team on this system (the empty team and the log rows are read). The cause, read from the code for revision 0.2: a team membership is written only by the provisioning administrator sign-in (`sessions/manager_access.py`, `Reach.set_team`), which a process holds only when its environment has `ESPO_PROVISION_USERNAME` and `ESPO_PROVISION_PASSWORD` (`core/admin_client.py`). Without them the clean-up still stamps each manager on the records, under the applications' key, and records "team membership needs the provisioning administrator sign-in" as an error for each manager. The root `CLAUDE.md` says that sign-in is on the web component only; the clean-up runs in the worker. Whether the Association's worker holds those two values was not read. Nothing that exists today remakes memberships 3 and 4 after a restore, and nothing has ever made Sally Sponsor's. Repair R3.
+**Topic 111's manager teams, and why this is a repair.** Who belongs in the two teams follows from who manages a partner or funder. Read today: Partner Manager manages seven partners, Joe Mentor one (Maple Ridge Enterprise Center) and is an additional manager on one more; Sally Sponsor manages five funders, Joe Mentor one (Cedarcrest Charitable Fund) and is an additional manager on one more. By topic 111's rule Sally Sponsor and Joe Mentor belong in Sponsor Manager Team. **The team is empty.** The only joins in the action log were made by a person naming a manager on a screen, never by the nightly clean-up. So the nightly clean-up does not put a manager in the team on this system (the empty team and the log rows are read). The cause, read from the code for revision 0.2: a team membership is written only by the provisioning administrator sign-in (`sessions/manager_access.py`, `Reach.set_team`), which a process holds only when its environment has `ESPO_PROVISION_USERNAME` and `ESPO_PROVISION_PASSWORD` (`core/admin_client.py`). Without them the clean-up still stamps each manager on the records, under the applications' key, and records "team membership needs the provisioning administrator sign-in" as an error for each manager. The root `CLAUDE.md` says that sign-in is on the web component only; the clean-up runs in the worker. Whether the Association's worker holds those two values was not read. Nothing that exists today remakes memberships 3 and 4 after a restore, and nothing has ever made Sally Sponsor's. **Doug ruled 12-16-26 that the Sponsor Manager Team and the Partner Manager Team belong to open item 111's unfinished feature and are not part of this evening; the new baseline holds them as the restore leaves them.**
 
 **The restore also reverts the sign-ins themselves.** Doug's own sign-in, Joe Mentor's, Matt Mentor's, Partner Manager's and Mark Marketing's were changed after the capture (read: their change dates). Each returns to its state at the capture, password included. After step (c) Doug signs in with the password he had on 12-08-26 at 02:46 UTC. The administrator sign-in `crm.config` and both API users are unchanged since 12-06-26 (read), so the scripts and the applications keep working.
 
@@ -93,7 +91,9 @@ PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma
 
 Printed: twelve lines ending `exists (regular)`, one for each of `joe.mentor`, `matt.mentor`, `tony.tiger`, `wally.walrus`, `tom.gold`, `jim.beem`, `tommy.tranell`, `kitty.cat`, `partner.manager`, `sally.sponsor`, `mentor.admin`, `mark.marketing`, all at `bma.test`. Then `Dry run. Re-run with --apply to create.`
 
-What it would add: nothing. On the evening: the same (all twelve predate the capture). It runs as the administrator, so it is also the proof that the administrator sign-in still works after the restore.
+What it would add: nothing. On the evening: no sign-in to create (all twelve predate the capture). It runs as the administrator, so it is also the proof that the administrator sign-in still works after the restore.
+
+**Since repair R6** (not run on the Association): after each `exists` line it reads that sign-in's own record and names, one per line, each listed team the sign-in lacks: `would add <sign-in> to <team>`. When every listed team is held it prints `Nothing left: every listed sign-in exists and holds every listed team.` Its last line now reads `Dry run. Re-run with --apply to create the sign-ins and add the teams.` On the evening, after the restore, the one addition is `would add mark.marketing@bma.test to Analytics Admin Team` (inferred from section 2.2). An apply writes only the sign-in's teams, as its current teams plus the missing ones: it never removes a team and never changes a password, a name or a role, and it never reads for change a sign-in that is not in its list (proven against a fake).
 
 ### 3.2 `seed_training_data.py` — mentors, clients, sessions, partners, funders
 
@@ -155,7 +155,9 @@ Printed, 24 lines:
 
 What it would add: four event presenters (the plan's census says five; the dry run names four); the "show presenter biographies" tick on three events; three partner referral credits; four Ambassador reports, one Ambassador Contact session, the contact Rita Referral and the company Lakeview Florist. The CRM holds no presenter and no Ambassador report today (read: 0 and 0).
 
-**It cannot add the presenters.** It runs under the applications' key, and that key's role may not create a presenter (read: CustomAppAPIRole, `CEventPresenter`, create `no`). The script is written to report the refusal and go on. After the refusal it also skips the biographies tick. Repair R7.
+**It could not add the presenters.** It ran under the applications' key, and that key's role may not create a presenter (read: CustomAppAPIRole, `CEventPresenter`, create `no`). The script reported the refusal and went on, and after the refusal it also skipped the biographies tick.
+
+**Since repair R7** (not run on the Association) the script makes the four presenters, the guest presenter's contact and the three biography ticks with the administrator sign-in that `scripts/run_with_admin.py` places in its environment. Every other write stays under the applications' key. No role changes. The administrator sign-in must be for the same CRM and an administrator, or the script refuses before it signs in. Without that sign-in in the environment, the dry run prints one line beginning `! the event presenters and their biography ticks need the CRM administrator sign-in` and ending `run this script through scripts/run_with_admin.py`, and still lists the presenters and ticks as `would` lines. An apply without it prints the same line, prints `skipped:` before each presenter and tick, writes everything else, and ends `NOT DONE: 7 piece(s) of presenter work were skipped.` with the same words and exit code 3. Every command in this run sheet goes through `scripts/run_with_admin.py`, so on the evening the administrator sign-in is there.
 
 **Its count never reaches zero.** The five "note on" lines and the three "credit" lines print on every run, and each "already" line is counted as a change (read from the source). With everything loaded the dry run read `17 change(s)`.
 
@@ -304,13 +306,17 @@ Three small scripts, kept outside the repository in `/tmp/claude-1000/s/91775873
 - **R5. Built.** `scripts/sandbox/census_read.py` is the census script of 12-16-26, in the repository. It issues GET requests only, under the applications' key. It writes its copy to a folder that must be outside the repository, and prints counts, never a record. The original held no credential and no person's address in its source; it wrote its copy beside itself, which the new script refuses. Steps (a) and (l).
 - **R8. Built.** The dry runs of `enrich_training_data.py` and `deepen_showcase_records.py` compare before they report (sections 3.3 and 3.4). What an apply writes is unchanged, compared in tests with recordings made before the change.
 
-**Waiting for Doug's decision.** Nothing was built for these three, because each touches who holds which rights.
+**Built**, on the branch `feat/142-association-baseline-training-scripts`, after Doug's rulings of 12-16-26 (ruling AB6: the new baseline holds everything the training scripts make). Each is proven against fakes in tests. Neither was run against a live system. Each must be released before the evening.
 
-- **R3. The whole nightly stamp clean-up on demand, the manager teams included.** `assignments.stamps.run_stamp_reconciliation` has four phases. Phase A puts each mentor's sign-in on the mentor's own contact. Phase B puts each engagement's mentors on the engagement, its contacts, its client profile and its company. Phase C puts the domain team on each partner and funder, its company and its contacts. Phase D (topic 111, `sessions.manager_access.run_reconciliation`) puts each partner's and funder's managers on its records and in the manager team. Phases A, B and C, and the stamps of phase D, need only the applications' key. The team memberships of phase D need the provisioning administrator sign-in (section 2.2). The Operations job *Assignment-stamp audit and heal* runs phases A and B. The clean-up has no dry run: it writes as it reads. Until this is decided the manager teams of step (k) have no command. Section 7, item 12.
-- **R6. Mark Marketing's place in Analytics Admin Team.** `training_logins.py` gives a team only when it creates a sign-in, and never changes one that exists. A script for this would be a new behaviour: adding a team to an existing sign-in. Until it is decided, step (e) is by hand. Section 7, item 13.
-- **R7. The four event presenters and three biography ticks.** The applications' role may not create a presenter, and `enrich_training_data.py` runs under the applications' key. Until it is decided, the presenters are not in the baseline. Section 7, item 14.
+- **R6. Built.** `scripts/sandbox/training_logins.py` lists Mark Marketing with Analytics Admin Team, and for a listed sign-in that exists it adds each listed team the sign-in lacks. It never removes a team, never changes anything else about an existing sign-in, and never reads for change a sign-in outside its list. The dry run names each addition, one per line. Section 3.1, step (e).
+- **R7. Built.** `scripts/sandbox/enrich_training_data.py` makes the presenters and the biography ticks as the administrator, and everything else under the applications' key. Section 3.3, step (g).
 
-**Waiting on task 3, not a repair:** the option that turns the date shift on and the option that forces a number of weeks. Step (m) marks each "to be confirmed from task 3".
+**Settled without a build.** The manager teams of R3: Doug ruled 12-16-26 that the Sponsor Manager Team and the Partner Manager Team belong to open item 111's unfinished feature and are not part of this evening; the new baseline holds them as the restore leaves them.
+
+**Still open.**
+
+- **R3. The whole nightly stamp clean-up on demand.** The manager teams are no longer part of it for this evening (above). `assignments.stamps.run_stamp_reconciliation` has four phases. Phase A puts each mentor's sign-in on the mentor's own contact. Phase B puts each engagement's mentors on the engagement, its contacts, its client profile and its company. Phase C puts the domain team on each partner and funder, its company and its contacts. Phase D (topic 111, `sessions.manager_access.run_reconciliation`) puts each partner's and funder's managers on its records and in the manager team. Phases A, B and C, and the stamps of phase D, need only the applications' key. The team memberships of phase D need the provisioning administrator sign-in (section 2.2). The Operations job *Assignment-stamp audit and heal* runs phases A and B. The clean-up has no dry run: it writes as it reads. Until this is decided the manager teams of step (k) have no command. Section 7, item 12.
+**The date shift's options**, read from the released script `scripts/sandbox/reset_crm_sandbox.py`: `--shift-dates` turns the shift on for `reset`; `--shift-weeks N` forces N whole weeks and needs `--shift-dates`. Step (m).
 
 ## 6. The evening: steps (a) to (m)
 
@@ -434,7 +440,7 @@ Expected: lines beginning `reset:`, among them `pausing the EspoCRM daemon`, `tr
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/training_logins.py --env-file ~/.config/cbm-bma/bma.env
 ```
 
-Expected: `Business Mentors Association: https://crm.businessmentorsassociation.org`, twelve lines ending `exists (regular)`, and `Dry run. Re-run with --apply to create.` If a line reads `login rejected`, stop and tell me exactly what you see. What it does: proves the administrator sign-in works after the restore and the twelve training sign-ins are there. It changes nothing.
+Expected: `Business Mentors Association: https://crm.businessmentorsassociation.org`, twelve lines ending `exists (regular)`, one line `would add mark.marketing@bma.test to Analytics Admin Team`, and `Dry run. Re-run with --apply to create the sign-ins and add the teams.` If a line reads `login rejected`, or a line begins `would create`, stop and tell me exactly what you see. What it does: proves the administrator sign-in works after the restore and the twelve training sign-ins are there. It changes nothing.
 
 What step (c) leaves, all inferred from the lists and counts read: no contact detail; 40 intake receipts, and within the hour up to 13 more, which the applications make again from their own rows (plan, fact 23) until step (i); no sign-in for Mia Membertest or `pwtest.stop2`; the memberships of section 2.2 gone; the email templates "XX Practice" and "EventCancelled" still there.
 
@@ -478,29 +484,51 @@ Expected: `No email template named "XX Practice". Nothing to do.` If a `found:` 
 
 ### (e) Remake the team memberships
 
-Needs Doug's go: yes.
+Needs Doug's go: yes, before step e4 and before step e6.
 
-Two memberships, by hand. Repair R6, a script for the first, waits for Doug's decision (section 7, item 13). The manager teams of topic 111 are not remade here: who belongs in them follows from who manages which partner and funder, and step (g) writes that. They are remade in step (k).
+Two memberships. Mark Marketing's place in Analytics Admin Team is made by `training_logins.py` (repair R6). Doug's own sign-in's place in Marketing Admin Team, which he holds today, is a screen step. Doug ruled 12-16-26 that the Sponsor Manager Team and the Partner Manager Team belong to open item 111's unfinished feature and are not part of this evening; the new baseline holds them as the restore leaves them.
 
-**e1.** Where: the Association's applications, `https://apps.businessmentorsassociation.org/`, in your ordinary browser window, signed in with a CRM administrator sign-in. Which administrator sign-in Doug uses is not known to this run sheet (section 7, item 6). Action: click **User Administration**. Expected: the list of sign-ins. If not, stop and tell me exactly what you see. What it does: opens the screen that changes a sign-in's teams.
+**e1.** Where: your desktop computer (host name doug-System-Product-Name). Action: open a terminal (press Ctrl+Alt+T). Expected: a terminal window. If not, stop and tell me exactly what you see. What it does: gives you a place to type.
 
-**e2.** Where: User Administration, the list of sign-ins. Action: click the row **Mark Marketing**. Expected: Mark Marketing's details, with Teams reading Marketing Admin Team only. If Analytics Admin Team is already there, skip step e3 and tell me. What it does: opens the sign-in.
-
-**e3.** Where: Mark Marketing's details, the Teams control. Action: add the team below and save.
+**e2.** Where: that terminal. Action: type the line below and press Enter.
 
 ```
-Analytics Admin Team
+cd ~/Dropbox/Projects/cbm-client-intake
 ```
 
-Expected: Teams reads Marketing Admin Team and Analytics Admin Team. If not, stop and tell me exactly what you see. What it does: gives Mark Marketing the Analytics application again. **This step changes the CRM.** Undo: remove the team in the same place.
+Expected: the prompt ends in `cbm-client-intake$`. If not, stop and tell me exactly what you see. What it does: moves to the folder the later commands run in.
 
-**e4.** Doug's own sign-in and Marketing Admin Team: only if Doug decides the baseline should hold it (section 7, item 1). The same three actions, on the row for his own sign-in, with the team below.
+**e3.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+
+```
+PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/training_logins.py --env-file ~/.config/cbm-bma/bma.env
+```
+
+Expected: `Business Mentors Association: https://crm.businessmentorsassociation.org`; twelve lines ending `exists (regular)`; one line `would add mark.marketing@bma.test to Analytics Admin Team`; then `Dry run. Re-run with --apply to create the sign-ins and add the teams.` If a line begins `would create`, any other `would add` line appears, or a line begins `!`, stop and paste the output. What it does: the dry run; it names each team it would add and changes nothing.
+
+**e4.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+
+```
+PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/training_logins.py --env-file ~/.config/cbm-bma/bma.env --apply
+```
+
+Expected: the twelve `exists (regular)` lines and one line `add mark.marketing@bma.test to Analytics Admin Team`, with no `Dry run` line. If a line begins `!` or `create`, stop and paste the output. What it does: adds Analytics Admin Team to Mark Marketing's sign-in. It writes only that sign-in's teams, as Marketing Admin Team and Analytics Admin Team; it removes no team and changes no password, name or role. **This step changes the CRM.** Undo: remove the team from Mark Marketing in User Administration.
+
+**e5.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
+
+```
+PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/training_logins.py --env-file ~/.config/cbm-bma/bma.env
+```
+
+Expected: the twelve `exists (regular)` lines, no line beginning `would`, and `Nothing left: every listed sign-in exists and holds every listed team.` If a `would` line remains, stop and paste the output. What it does: proves every training sign-in holds its listed teams. It changes nothing.
+
+**e6.** Doug's own sign-in keeps Marketing Admin Team, which he holds today and the restore removes. Where: the Association's applications, `https://apps.businessmentorsassociation.org/`, User Administration, the row for Doug's own sign-in, its teams. Action: add the team below and save.
 
 ```
 Marketing Admin Team
 ```
 
-The names of the controls in User Administration were not checked on screen for this run sheet (no browser was used). The coordinator checks steps e1 to e4 against the page before the evening.
+Expected: the sign-in's teams read Mentor Team and Marketing Admin Team. **This step changes the CRM.** Undo: remove the team in the same place. The screen's exact steps, the administrator sign-in to use (section 7, item 6) and the names of the controls were not checked on screen for this run sheet; **the coordinator completes this step** against the page before the evening.
 
 ### (f) Make the contact details again
 
@@ -578,7 +606,7 @@ Expected: `APPLY — records will be created`; `completed Joe Mentor`; `complete
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/enrich_training_data.py --env-file ~/.config/cbm-bma/bma.env
 ```
 
-Expected, since repair R8 (inferred from the output of section 3.3 and the changed source; not run on the Association): five lines without `would`, saying what is already there (three beginning `thread on`, then `partner already has 4 sessions` and `funder already has 4 sessions`); then lines beginning `would`: four `would add presenter`, three `would set showPresenterBios`, three `would credit`, three `would add ambassador report` and one `would add referred contact`; then `14 change(s).` A line beginning `would note on` is a note the restore put back to an older text; step g6 writes it, and it is not a reason to stop. If a line begins `would !`, stop and paste the output. What it does: the enrichment's dry run. It changes nothing.
+Expected, since repairs R7 and R8 (inferred from the output of section 3.3 and the changed source; not run on the Association): five lines without `would`, saying what is already there (three beginning `thread on`, then `partner already has 4 sessions` and `funder already has 4 sessions`); then lines beginning `would`: four `would add presenter`, three `would set showPresenterBios`, three `would credit`, three `would add ambassador report` and one `would add referred contact`; then `14 change(s).` A line beginning `would note on` is a note the restore put back to an older text; step g6 writes it, and it is not a reason to stop. If a line begins `would !`, or a line says the presenters need the CRM administrator sign-in, stop and paste the output. What it does: the enrichment's dry run. It changes nothing.
 
 **g6.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
@@ -586,7 +614,7 @@ Expected, since repair R8 (inferred from the output of section 3.3 and the chang
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/enrich_training_data.py --env-file ~/.config/cbm-bma/bma.env --apply
 ```
 
-Expected until repair R7 is decided: a line beginning `! presenters refused by this CRM key`; five `note on` lines, three `credit` lines and four Ambassador lines, all without `would`. With repair R7: four `add presenter` lines and three `set showPresenterBios` lines as well. If a line reads `STOPPED:`, stop and paste the output. What it does: adds the referral credits, the Ambassador reports, the contact Rita Referral and the company Lakeview Florist, and writes the five notes again. **Changes the CRM.**
+Expected, since repair R7: four `add presenter` lines and three `set showPresenterBios` lines; five `note on` lines, three `credit` lines and four Ambassador lines; all without `would`; and no `NOT DONE` line. If a line reads `STOPPED:`, `NOT DONE:` or begins `skipped:`, or a line begins `! presenters refused`, stop and paste the output. What it does: adds the four event presenters (as the administrator) and ticks "show presenter biographies" on three events, adds the referral credits, the Ambassador reports, the contact Rita Referral and the company Lakeview Florist, and writes the five notes again. **Changes the CRM.**
 
 **g7.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
@@ -594,7 +622,7 @@ Expected until repair R7 is decided: a line beginning `! presenters refused by t
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/enrich_training_data.py --env-file ~/.config/cbm-bma/bma.env
 ```
 
-Expected: no line beginning `would`, and `0 change(s).` Until repair R7 is decided the four `would add presenter` lines and the three `would set showPresenterBios` lines remain, and it reads `7 change(s).` If any other line begins `would`, stop and paste the output. What it does: proves the enrichment is complete.
+Expected: no line beginning `would`, and `0 change(s).` If any line begins `would`, stop and paste the output. What it does: proves the enrichment is complete, the presenters included.
 
 **g8.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
@@ -674,7 +702,7 @@ Expected: `total: 0 record(s)`. If not, stop and paste the output. What it does:
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/audit_showcase_records.py --env-file ~/.config/cbm-bma/bma.env
 ```
 
-Expected: a `TOTAL` line no lower than `fields 197/211, relationships 76/125`. Tell me the line. If either first number is lower, stop and paste the output. What it does: measures how full the showcase records are. It changes nothing.
+Expected: a `TOTAL` line no lower than `fields 197/211, relationships 76/125`; the presenter relationships fill now that repair R7 makes the presenters. Tell me the line. If either first number is lower, stop and paste the output. What it does: measures how full the showcase records are. It changes nothing.
 
 **g18.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
@@ -728,21 +756,23 @@ cd /app
 
 Expected: the prompt shows `/app`. If not, stop and tell me exactly what you see. What it does: moves to the folder the application runs from.
 
+**The arming switch for this one run** (Doug's ruling of 12-16-26, section 7, item 10, option A). The arming switch `SANDBOX_NIGHTLY_RESET` stays off for the deployment until task 6. In steps i3 and i4 the value `SANDBOX_NIGHTLY_RESET=true` is typed in front of the one command, so it holds for that run only and arms nothing else; the worker's nightly job stays off. That the typed value is honoured is **inferred from the code**: the setting is read from the process environment with no prefix (`core/config.py`). By the same reading, a value of "Nightly sandbox wipe" stored on the System Settings page would beat the typed value, because a stored setting overrides the environment. **The dry run does not prove the typed value**: a dry run needs no arming switch and does not print it (`core/sandbox_reset.py`). The proof is the apply's own output in step i4: `CLEARED` and not `REFUSED: sandbox_nightly_reset is off for this deployment`.
+
 **i3.** Where: the console of the Association's application, prompt ending in `/app$` or `/app#`. Action: type the line below and press Enter.
 
 ```
-.venv/bin/python -m core.sandbox_reset
+SANDBOX_NIGHTLY_RESET=true .venv/bin/python -m core.sandbox_reset
 ```
 
-Expected: 33 lines, one for each table, each a table's name and its row count; a line beginning `total` and ending `in 33 tables`; then `DRY RUN: nothing changed. Re-run with --apply to empty these tables.` From the read of 12-16-26 the total is about 600: the largest are `integration_test_run` 187, `analytics_cache` 151 and `submission` 53. The numbers will have moved by the evening. If a line begins `REFUSED` or `FAILED`, stop and tell me exactly what you see. What it does: counts the rows the emptying would remove. It changes nothing, and never prints the database's address.
+Expected: 33 lines, one for each table, each a table's name and its row count; a line beginning `total` and ending `in 33 tables`; then `DRY RUN: nothing changed. Re-run with --apply to empty these tables.` From the read of 12-16-26 the total is about 600: the largest are `integration_test_run` 187, `analytics_cache` 151 and `submission` 53. The numbers will have moved by the evening. If a line begins `REFUSED` or `FAILED`, stop and tell me exactly what you see. What it does: the dry run; counts the rows the emptying would remove. It changes nothing, and never prints the database's address.
 
-**i4.** **Not to be run until section 7, item 10 is decided.** As the code stands this command answers `REFUSED: sandbox_nightly_reset is off for this deployment. Nothing changed.`, because the arming switch is set only in task 6. Where: the console of the Association's application, prompt ending in `/app$` or `/app#`. Action: type the line below and press Enter.
+**i4.** Where: the console of the Association's application, prompt ending in `/app$` or `/app#`. Action: type the line below and press Enter.
 
 ```
-.venv/bin/python -m core.sandbox_reset --apply
+SANDBOX_NIGHTLY_RESET=true .venv/bin/python -m core.sandbox_reset --apply
 ```
 
-Expected, once the switch is on by the way Doug decides: the same 33 table lines and `total` line, then a line beginning `CLEARED: the tables above are empty.` If a line begins `REFUSED` or `FAILED`, stop and tell me exactly what you see. What it does: empties the applications' record tables: the Submission Admin queue, discussion comments, the Drive document index, survey links and answers, Ambassador reports and the rest of the 33. **This step changes the applications' own database and cannot be undone.** It keeps the System Settings, each member's preferences, course progress and the other kept tables.
+Expected: the same 33 table lines and `total` line, then a line beginning `CLEARED: the tables above are empty.` If the line `REFUSED: sandbox_nightly_reset is off for this deployment. Nothing changed.` appears, the typed value was not honoured, perhaps because "Nightly sandbox wipe" is stored on the System Settings page: nothing changed; stop and tell me. If any other line begins `REFUSED` or `FAILED`, stop and tell me exactly what you see. What it does: empties the applications' record tables: the Submission Admin queue, discussion comments, the Drive document index, survey links and answers, Ambassador reports and the rest of the 33. **This step changes the applications' own database and cannot be undone.** It keeps the System Settings, each member's preferences, course progress and the other kept tables.
 
 **i5.** Where: the console of the Association's application, prompt ending in `/app$` or `/app#`. Action: type the line below and press Enter.
 
@@ -750,7 +780,7 @@ Expected, once the switch is on by the way Doug decides: the same 33 table lines
 .venv/bin/python -m core.sandbox_reset
 ```
 
-Expected: every table's count is 0, or a small number for work the application did in the last minute, and `DRY RUN: nothing changed.` If `submission` is not 0, stop and tell me the line. What it does: proves the tables are empty. It changes nothing.
+Expected: every table's count is 0, or a small number for work the application did in the last minute, and `DRY RUN: nothing changed.` If `submission` is not 0, stop and tell me the line. What it does: proves the tables are empty. It changes nothing. It needs no arming switch, so the value is not typed in front of it.
 
 **i6.** Where: the Association's applications, `https://apps.businessmentorsassociation.org/setup`, in your ordinary browser window, signed in with a CRM administrator sign-in; the **Operations** tab; the job **Sandbox demo campaign links**. Action: click the job's dry run control. Expected: a report naming the demo links, lead codes, ready-made lists and the import template it would make. If it reports a refusal, stop and tell me exactly what you see. What it does: says what the job would put back. It changes nothing.
 
@@ -804,7 +834,7 @@ Needs Doug's go: yes.
 
 The rule: each clean-up below is run, then run again, and the second run must change nothing. Then the baseline holds what the first night's clean-up would have made, and the morning after a reset is the same as the evening before it.
 
-**k1.** The whole stamp clean-up, the manager teams included. **No command yet: repair R3 waits for Doug's decision (section 7, item 12).** Expected on the first run, inferred from sections 2.2 and 3: managers stamped on partner and funder records, Joe Mentor and Partner Manager put in Partner Manager Team, Sally Sponsor and Joe Mentor put in Sponsor Manager Team. Expected on the second run: nothing changed.
+**k1.** The stamp clean-up. Doug ruled 12-16-26 that the Sponsor Manager Team and the Partner Manager Team belong to open item 111's unfinished feature and are not part of this evening; the new baseline holds them as the restore leaves them. **Whether the rest of the clean-up (phases A to C) needs a run on demand is still open** (section 7, item 12).
 
 Partly available today, and not enough: System Settings, Operations, **Assignment-stamp audit and heal** settles the mentors' stamps on engagements, contacts, client profiles and companies, dry run then apply. It does not stamp the domain team on companies and contacts and does nothing for the manager teams.
 
@@ -896,13 +926,13 @@ grep -l -e "Lori Test" -e "Maple Street Bakery XX" -e "Membertest" -e "DB cancel
 
 Expected: no output at all. If a file name prints, a test record of census group 1 is still in the CRM: stop and tell me the file names. What it does: searches the second copy for the names of the test records. It changes nothing. The altered records of census group 3 cannot be found by name; the restore of step (c) is what put them back.
 
-The dry runs of step (g) are the rest of the check: steps g7 and g10 read `0 change(s).`, less the presenters while repair R7 is undecided.
+The dry runs of steps (e) and (g) are the rest of the check: step e5 reads `Nothing left`, and steps g7 and g10 read `0 change(s).`
 
 ### (m) The proof
 
 Needs Doug's go: yes, before each restore. Each restore here is undone by nothing and needs nothing undone: it returns the system to the baseline just captured.
 
-The reset script's option that turns the date shift on, and its option that forces a number of weeks, are being built by task 3 and are not released. Each is marked **to be confirmed from task 3** below. The plan names the first `--shift-dates`; it gives the second no name.
+The date shift's options are read from the released script `scripts/sandbox/reset_crm_sandbox.py`: `--shift-dates` turns the shift on for `reset`; `--shift-weeks N` forces N whole weeks, from 0 to the script's limit, and needs `--shift-dates`.
 
 **m1.** Where: your desktop computer (host name doug-System-Product-Name). Action: open a terminal (press Ctrl+Alt+T). Expected: a terminal window. If not, stop and tell me exactly what you see. What it does: gives you a place to type.
 
@@ -926,23 +956,23 @@ ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_san
 
 Expected: `reset: baseline of` with the evening's date; `reset: the application's hold: no hold in force`; `reset: DRY RUN — nothing changed. Re-run with --apply.`; and **no** line about tables newer than the baseline. If such a line appears, or the line `reset: with --apply this run would do NOTHING, because of the hold line above.`, stop and paste the output. What it does: the reset's dry run; it changes nothing.
 
-**m6.** The reset, applied once with the date shift forced to one week. **Both option names are to be confirmed from task 3**; the line below is its form, not yet a command to type.
+**m6.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter. Allow several minutes. The reset, applied once with the date shift forced to one week.
 
 ```
-ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_sandbox.py reset --apply --shift-dates <the option that forces one week>'
+ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_sandbox.py reset --apply --shift-dates --shift-weeks 1'
 ```
 
-Expected: lines beginning `reset:`, among them `pausing the EspoCRM daemon` and `importing the golden record tables`, no line about tables newer than the baseline, and no `ERROR`; and the lines task 3 adds for the weeks shifted. If `reset: HELD by the application. Nothing done.` or a line beginning `reset: SKIPPED` appears, nothing was restored: stop and paste the last lines shown. What it does: restores the CRM to the new baseline and moves every date forward one week. **Changes the CRM**; the next step returns it to the baseline.
+Expected: lines beginning `reset:`, among them `pausing the EspoCRM daemon` and `importing the golden record tables`, no line about tables newer than the baseline, and no `ERROR`; a line beginning `reset: date shift: FORCED to 1 week(s), 7 day(s)`; one line beginning `reset: date shift:` for each table shifted, naming its columns; and `reset: complete`. If the line `reset: complete, but the dates were NOT shifted` appears, stop and paste the last lines shown. If `reset: HELD by the application. Nothing done.` or a line beginning `reset: SKIPPED` appears, nothing was restored: stop and paste the last lines shown. What it does: restores the CRM to the new baseline and moves every date forward one week. **Changes the CRM**; the next step returns it to the baseline.
 
-**m7.** The dates are read: one session and one event of the training data, each seven days later than at the capture. How they are read is to be confirmed from task 3, whose dry run prints the weeks and each column it would shift.
+**m7.** The dates are read: one session and one event of the training data, each seven days later than at the capture. Which session and event, and the screen's steps, are written out by the coordinator before the evening. The tables and columns step m6 names are the ones shifted.
 
-**m8.** The reset, applied again without the force. **The option name is to be confirmed from task 3.**
+**m8.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter. Allow several minutes. The reset, applied again without the force.
 
 ```
 ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_sandbox.py reset --apply --shift-dates'
 ```
 
-Expected: lines beginning `reset:`, among them `pausing the EspoCRM daemon` and `importing the golden record tables`, no line about tables newer than the baseline, and no `ERROR`; and a shift of zero weeks, because the capture was made the same day. If `reset: HELD by the application. Nothing done.` or a line beginning `reset: SKIPPED` appears, stop and paste the last lines shown. What it does: restores the CRM to the new baseline with its dates as captured.
+Expected: lines beginning `reset:`, among them `pausing the EspoCRM daemon` and `importing the golden record tables`, no line about tables newer than the baseline, and no `ERROR`; a line beginning `reset: date shift: 0 whole week(s) since the capture of`, because the capture was made the same day; `reset: date shift: 0 weeks: no date changed`; and `reset: complete`. If `reset: HELD by the application. Nothing done.` or a line beginning `reset: SKIPPED` appears, stop and paste the last lines shown. What it does: restores the CRM to the new baseline with its dates as captured.
 
 **m9.** Where: your ordinary browser window. Action: open the address below; sign in to DigitalOcean with the Business Mentors Association's account if asked; click **bma-intake**; click the **Console** tab; choose the component **web**.
 
@@ -960,21 +990,21 @@ cd /app
 
 Expected: the prompt shows `/app`. If not, stop and tell me exactly what you see. What it does: moves to the folder the application runs from.
 
-**m11.** Where: the console of the Association's application, prompt ending in `/app$` or `/app#`. Action: type the line below and press Enter.
+**m11.** Where: the console of the Association's application, prompt ending in `/app$` or `/app#`. Action: type the line below and press Enter. The value `SANDBOX_NIGHTLY_RESET=true` in front holds for this run only, as in step (i): inferred from the code to be honoured, and not proven by this dry run, which needs no arming switch; step m12's own output is the proof.
 
 ```
-.venv/bin/python -m core.sandbox_reset
+SANDBOX_NIGHTLY_RESET=true .venv/bin/python -m core.sandbox_reset
 ```
 
 Expected: 33 lines, one for each table; the line for `submission` reads 1 or more, for the form of step m4; a line beginning `total` and ending `in 33 tables`; then `DRY RUN: nothing changed. Re-run with --apply to empty these tables.` If a line begins `REFUSED` or `FAILED`, stop and tell me exactly what you see. What it does: counts the rows the emptying would remove. It changes nothing.
 
-**m12.** **Not to be run until section 7, item 10 is decided.** As the code stands this command answers `REFUSED: sandbox_nightly_reset is off for this deployment. Nothing changed.` Where: the console of the Association's application, prompt ending in `/app$` or `/app#`. Action: type the line below and press Enter.
+**m12.** Where: the console of the Association's application, prompt ending in `/app$` or `/app#`. Action: type the line below and press Enter.
 
 ```
-.venv/bin/python -m core.sandbox_reset --apply
+SANDBOX_NIGHTLY_RESET=true .venv/bin/python -m core.sandbox_reset --apply
 ```
 
-Expected, once the switch is on by the way Doug decides: the same 33 table lines and `total` line, then a line beginning `CLEARED: the tables above are empty.` If a line begins `REFUSED` or `FAILED`, stop and tell me exactly what you see. What it does: empties the applications' record tables, the submission of step m4 among them. **This step changes the applications' own database and cannot be undone.**
+Expected: the same 33 table lines and `total` line, then a line beginning `CLEARED: the tables above are empty.` If the line `REFUSED: sandbox_nightly_reset is off for this deployment. Nothing changed.` appears, the typed value was not honoured: nothing changed; stop and tell me. If any other line begins `REFUSED` or `FAILED`, stop and tell me exactly what you see. What it does: empties the applications' record tables, the submission of step m4 among them. **This step changes the applications' own database and cannot be undone.**
 
 **m13.** Where: the Association's applications, `https://apps.businessmentorsassociation.org/setup`, in your ordinary browser window, signed in with a CRM administrator sign-in; the **Operations** tab; the job **Sandbox demo campaign links**. Action: click the job's apply control. Expected: a report naming the demo links, lead codes, ready-made lists and the import template, as done. If it reports a refusal, stop and tell me exactly what you see. What it does: puts back the demo campaign links, the lead codes, the ready-made lists and the import template. **This step changes the applications' own database and writes lead codes to the CRM.** Undo: none needed.
 
@@ -992,7 +1022,7 @@ Checkpoint for (m): send back the last lines of steps m6 and m8, the last line o
 
 ## 7. Not established, and decisions
 
-1. **Doug decides:** does the new baseline hold his own sign-in in Marketing Admin Team (added 12-13-26, removed by the restore)?
+1. **Decided 12-16-26:** the new baseline holds Doug's own sign-in in Marketing Admin Team, which he holds today. Step e6.
 2. **Not established: why the nightly clean-up puts nobody in a manager team at the Association.** The result is read (Sponsor Manager Team is empty; six funders have managers). The cause is inferred. The worker's log would say; it was not read.
 3. **Not established: what the restore does to the partner and funder records' assigned people.** Topic 111 switched both record types to Multiple Assigned Users on 12-09-26, after the capture, and at that moment copied each record's single assigned person into the new list. The restore puts back the rows of 12-08-26. `scripts/create_manager_own_access.py` copies only while the switch is off, and the switch stays on (read from its source). So a person who was a record's single assigned person at the capture may be on no list after the restore. Whether any such record exists was not read. The script was not run: it is outside the leave given for this task. Its dry run after step (c), and a read of the fourteen records' assigned people, would settle it.
 4. **Not established: whether the copy of step (a) should be more than the census.** The census, under the applications' key, cannot read attachments or documents.
@@ -1001,24 +1031,24 @@ Checkpoint for (m): send back the last lines of steps m6 and m8, the last line o
 7. **Not established: when the worker's daily clean-up runs.** It runs at the worker's start and every 24 hours after. If it runs between step (g) and step (l) it does part of step (k) by itself, which is harmless.
 8. **The Chapter News draft "CONTACT 1.0 RC!"** was not read; the applications' record type for Chapter News was not found under the name tried. Inferred: the restore removes it, because the reset's dry run names only two tables as newer than the baseline.
 9. **`SANDBOX-RESET.md`'s list of the Association's run** omits `home_needs_examples.py` and `convert_contact_details.py`. Task 7 rewrites that section.
-10. **Doug decides: how the arming switch is on for step i4, and for step m12.** The plan's task 5 empties the applications' record tables on the evening, and its task 6 sets the arming switch `SANDBOX_NIGHTLY_RESET` afterwards. The guard refuses an apply without the switch, and repair R4 did not loosen it. The options:
+10. **Decided by Doug 12-16-26: option A.** `SANDBOX_NIGHTLY_RESET=true` is typed in front of the one command, for that run only, dry run first (steps i3, i4, m11 and m12). The question as it was put: The plan's task 5 empties the applications' record tables on the evening, and its task 6 sets the arming switch `SANDBOX_NIGHTLY_RESET` afterwards. The guard refuses an apply without the switch, and repair R4 did not loosen it. The options:
     - **A. The switch is given to that one command, in the console.** The line of step i4 is typed with `SANDBOX_NIGHTLY_RESET=true` in front of it. Benefit: no deployment, nothing else is armed, the worker's nightly job stays off. Weakness: the rule in `SANDBOX-RESET.md` that arming "should cost a deliberate `doctl` apply" is met by a typed word instead; anyone with the console could do the same, though the console already reaches the database itself.
     - **B. Task 6's change to the worker is made before the evening, and the command is typed in the worker's console instead.** Benefit: the switch is armed the way the runbook says, by a specification change. Weakness: from that night the worker empties the tables at its hour every night, before the new baseline exists, unless the hold is set; and the hold also makes the reset script of step (c) and this command do nothing. It is also a deployment that Doug must ask for by name, earlier than planned.
     - **C. The switch is set on the web part by a specification change before the evening.** Benefit: the guard is met by the deployment's own setting. Weakness: one more deployment that Doug must ask for by name, and the web part stays able to empty the tables on command until the setting is removed.
     - **D. The guard gains a named exception for a one-time run.** Not offered: it loosens the guard.
     - Recommendation: A. Its cost: the arming switch is, for one command, a word typed by the operator and not a setting of the deployment.
 11. **Not established: what the two revised dry runs print on the Association** (repair R8). They compare with the CRM, and a CRM does not always hand a value back as it was sent. A field the CRM refuses or does not store would be named on every dry run of `deepen_showcase_records.py`; `Contact.title` on a contact with no company is one the root `CLAUDE.md` says is not stored. Both dry runs change nothing, so they can be run on the Association once the branch is released, before the evening, to learn the true "nothing left" lines for steps g7 and g10.
-12. **Doug decides: repair R3. How is the whole stamp clean-up, the manager teams included, run on demand for step (k)?** Today phases A and B run from Operations, phase C and the stamps of phase D run only in the worker once a day, and the team memberships of phase D are written by nothing but a person naming a manager on a screen (section 2.2, section 5). The clean-up has no dry run. The options:
+12. **Partly settled 12-16-26.** Doug ruled that the Sponsor Manager Team and the Partner Manager Team belong to open item 111's unfinished feature and are not part of this evening; the new baseline holds them as the restore leaves them. **Still open:** whether the rest of the clean-up (phases A to C) needs a run on demand before the capture. The question as it was put: repair R3. How is the whole stamp clean-up, the manager teams included, run on demand for step (k)? Today phases A and B run from Operations, phase C and the stamps of phase D run only in the worker once a day, and the team memberships of phase D are written by nothing but a person naming a manager on a screen (section 2.2, section 5). The clean-up has no dry run. The options:
     - **A. A new Operations job runs the worker's own function, `run_stamp_reconciliation`, in the web part.** The web part holds the provisioning administrator sign-in. Benefit: one press does all four phases exactly as the night does, at any chapter, and no credential moves. Weakness: a build and a release before the evening, in `assignments/stamps.py`, `sessions/manager_access.py` and `setup/jobs.py`; and a true dry run has to be built into the clean-up first, because today it writes as it reads and records each change in the action log.
     - **B. The worker at the Association is given the provisioning administrator sign-in.** Benefit: no new code; the nightly clean-up then makes the memberships itself, every night. Weakness: the administrator's password sits in a second part of the application, which the root `CLAUDE.md` says it does not today; it is a deployment Doug must ask for by name; and it is still not on demand: the clean-up runs when the worker starts and every 24 hours after.
     - **C. The four memberships are made by hand in User Administration on the evening.** Joe Mentor and Partner Manager into Partner Manager Team; Sally Sponsor and Joe Mentor into Sponsor Manager Team. Benefit: no code and no release. Weakness: the memberships are typed from a list, not derived from who manages what; phase C still cannot be run on demand, so the capture waits for the worker's daily pass or risks a first night that changes records; and the worker goes on recording an error for each manager every night.
     - Recommendation: A, with the dry run. Its cost: the largest of the three builds, and step (k) waits for its release.
     - Whichever is chosen: once the new baseline holds the memberships, every nightly restore puts them back, so the gap matters afterwards only for a manager the clean-up, not a person on a screen, would have added.
-13. **Doug decides: repair R6. Which script, if any, puts Mark Marketing in Analytics Admin Team?** The restore removes it and `training/CLAUDE.md` relies on it. `training_logins.py` is the script that owns the training sign-ins' teams. It gives a team only when it creates a sign-in, and its header promises it never changes one that exists. The options:
+13. **Decided 12-16-26 under ruling AB6: option A, built** (section 5). The question as it was put: repair R6. Which script, if any, puts Mark Marketing in Analytics Admin Team? The restore removes it and `training/CLAUDE.md` relies on it. `training_logins.py` is the script that owns the training sign-ins' teams. It gives a team only when it creates a sign-in, and its header promises it never changes one that exists. The options:
     - **A. `training_logins.py` gains the team in Mark Marketing's line, and a top-up: a team in the list that an existing sign-in lacks is added, never one removed, with the dry run naming each addition.** Benefit: the training scripts can rebuild the sign-ins' teams from nothing, which ruling AB6 asks of the baseline; steps e1 to e3 become one command. Weakness: a script that today never touches an existing sign-in would add rights to one; a team taken off a training sign-in on purpose would come back on the next apply.
     - **B. By hand in User Administration, steps e1 to e3 as written.** Benefit: no code; it is needed once, because the new baseline then holds the membership and every restore puts it back. Weakness: a later rebuild from the scripts lacks it unless someone remembers this step.
     - Recommendation: A. Its cost: a small build, a test and a release before the evening, and a script that from then on adds a listed team to an existing training sign-in.
-14. **Doug decides: repair R7. How are the four event presenters and three biography ticks made?** The applications' role may not create a presenter on this CRM (read 12-16-26), and `enrich_training_data.py` runs under the applications' key. The options:
+14. **Decided 12-16-26 under ruling AB6: option A, built** (section 5). The question as it was put: repair R7. How are the four event presenters and three biography ticks made? The applications' role may not create a presenter on this CRM (read 12-16-26), and `enrich_training_data.py` runs under the applications' key. The options:
     - **A. The script makes the presenters, and sets the ticks, as the administrator.** The launcher already hands the script the administrator's sign-in; the script would use it for that one part and the applications' key for the rest. Without the administrator's sign-in it reports the refusal and goes on, as today. Benefit: the script makes everything it describes, on any training system, with no change to any role. Weakness: four presenter records are made by the administrator account and not by the applications' key; the script holds an administrator session it did not hold before.
     - **B. The applications' role gains the right to create a presenter.** Benefit: the script works unchanged. Weakness: a live change to a role, at every chapter if it goes into the roles standard, to serve training data; the script's own comment says the standard has Event Administration add presenters as the signed-in person.
     - **C. A person adds the four presenters and ticks the three boxes in Event Administration on the evening.** Benefit: no code; it is needed once, because the new baseline then holds them. Weakness: about seven hand steps on a long evening; a later rebuild from the scripts lacks them; the script's dry run reads `7 change(s).` for ever.
@@ -1030,3 +1060,4 @@ Checkpoint for (m): send back the last lines of steps m6 and m8, the last line o
 |---|---|---|---|
 | 0.1 | 12-16-26 17:50 | Claude (Claude Code, helper) | First version: the team memberships, the twelve dry runs of 12-16-26 with their output, eight repairs, and steps (a) to (m) as far as commands exist. |
 | 0.2 | 12-16-26 18:09 | Claude (Claude Code, helper) | Repairs R1, R2, R4, R5 and R8 built on the branch `feat/142-association-baseline-repairs`; steps (a), (d), (i) and (j) given their commands and what each prints; step (g) gains the two dry runs that now can read "nothing left", and its later steps are renumbered; step (l) gains the census check; steps (b), (c) and (m) use the released reset script's own lines for the hold (`HEALTH_URLS`, "HELD", "SKIPPED"), and step (m) is written out with the date shift's option names marked "to be confirmed from task 3". Section 5 says what is built and what waits. Section 7 gains items 10 to 14: the arming switch on the evening, the revised dry runs on the live system, and repairs R3, R6 and R7 as decisions. Section 2.2 gives the cause of the empty manager team as read from the code. Section 3.4's count of lines corrected. |
+| 0.3 | 12-16-26 23:40 | Claude (Claude Code, helper) | Repairs R6 and R7 built on the branch `feat/142-association-baseline-training-scripts` (sections 3.1, 3.3 and 5). Step (e) becomes the one `training_logins.py` command, dry run, apply and dry run again, and a screen step, for the coordinator to complete, keeping Doug's own sign-in in Marketing Admin Team. The manager teams are removed from the evening (Doug's ruling of 12-16-26), in sections 2.2 and 5 and steps (e) and (k). Steps g5 to g7 name the presenters as made by the script. Steps i3, i4, m11 and m12 carry `SANDBOX_NIGHTLY_RESET=true` typed in front of the one command (Doug's ruling of 12-16-26, option A), with the dry run first and the apply's own output as the proof. Step (m) uses the released date-shift options `--shift-dates` and `--shift-weeks 1` and their own lines. Step c5's expected output follows repair R6. Section 7, items 1, 10, 12, 13 and 14 record the rulings. |
