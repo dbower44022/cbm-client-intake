@@ -1,12 +1,12 @@
 # 144 — The tester's sign-in: the test credential file and the sign-in script
 
-Last Updated: 12-17-26 14:41 · Revision 0.1 — change log at the end.
+Last Updated: 12-17-26 14:46 · Revision 0.2 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (TR-Q1):** how a tester's browser is signed in as a named test account without the password passing through a session.
+- **Question last asked (TR-Q1, reframed 12-17-26 14:46 after Doug proposed a test sign-in built into the application):** does the test credential live outside the application (a credential file and a sign-in script) or inside it (a test sign-in on the Association's system that takes a short-lived key in place of a password)?
 - **Decided:** nothing yet.
-- **Open:** TR-Q1; where the credential file lives and who writes it; whether the tester keeps using Doug's Chrome; the accounts the training guide does not name.
+- **Open:** TR-Q1; then which browser the tester works in (Playwright, separate Chrome profiles, or Doug's Chrome); where the credential lives and who writes it; the accounts the training guide does not name.
 - **Next question:** TR-Q1, awaiting Doug's answer.
 
 ## The problem, in Doug's words (12-17-26)
@@ -22,13 +22,17 @@ Last Updated: 12-17-26 14:41 · Revision 0.1 — change log at the end.
 5. Google Chrome is installed (`/usr/bin/google-chrome`), and Playwright's Chromium builds are cached in `~/.cache/ms-playwright` (builds 1208 and 1228). **Verified** by listing, 12-17-26. Whether this repository's environment can import Playwright is **not checked**.
 6. The Claude in Chrome extension offers tools to list, select and switch connected browsers. Whether two Chrome profiles on one computer can each be connected and switched between is **inferred from the tool names, not tried**.
 7. Training passwords are set by `scripts/sandbox/training_logins.py --set-passwords` at the keyboard and kept in Doug's password vault. **Verified** by the kickoff session (read its header).
-8. Existing credential files (`~/.config/cbm-bma/bma.env`) are read by scripts, never by a session (`coordination/README.md`, rule 4).
+8. The application cannot act as a member without that member's CRM token, and the only way it gets one is EspoCRM's `App/user` with the member's user name and password. Every page then reads and writes as that token. **Verified:** read `assignments/auth.py` (`authenticate`, `_SESSION_FIELDS` holds `token`), 12-17-26. A sign-in that skips the password in the application must therefore still hold the password, or another way to obtain a CRM token, on the server. Whether EspoCRM lets an administrator mint a token for another user through its API is **inferred not available, not checked**.
+9. Existing credential files (`~/.config/cbm-bma/bma.env`) are read by scripts, never by a session (`coordination/README.md`, rule 4).
 
 ## Options
 
-### TR-Q1 — how the tester's browser is signed in
+### TR-Q1 — where the test credential lives
 
-To be written after Doug's ruling.
+Two questions were folded together in the first asking: how the password reaches the application, and which browser the tester works in. Doug's option (12-17-26: "designed the login system to automatically authenticate test users on the association environment … or a daily / hourly token could be passed in as the password that would allow only named test users to bypass password entry") answers the first and leaves the second open.
+
+- **Outside the application (credential file + sign-in script).** Nothing in the sign-in path changes. Benefit: no new way in exists on any system. Weakness: the saved sign-in a script produces is tied to a browser the script controls; a check made by clicking needs that browser connected to the tester.
+- **Inside the application (test sign-in).** A switch, on only at the Association, lets a named non-administrator `@bma.test` account sign in through the ordinary form with a key that expires within the day or hour. The server holds the test passwords (encrypted System Settings secrets, written by Doug, never readable) and signs in to the CRM with them. Benefit: any browser, the ordinary form, no file on the tester's computer. Weakness: a password bypass in code that ships to every system, Cleveland's production included, held off only by a switch; the key still reaches the session that types it; it does not solve the one-sign-in-per-Chrome-profile problem.
 
 ## Rulings
 
@@ -42,4 +46,5 @@ To be written when the design is finished.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-17-26 14:46 | Claude (Claude Code) | Doug's option of a test sign-in inside the application; TR-Q1 reframed as where the credential lives; fact 8, the CRM token needs the password. |
 | 0.1 | 12-17-26 14:41 | Claude (Claude Code) | First version: the problem, the facts verified so far, the first question. |
