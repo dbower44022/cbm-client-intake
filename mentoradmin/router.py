@@ -1206,6 +1206,12 @@ async def _log_save(
     links = after.get("loginLinksReconciled") or {}
     provision = dict(after.get("provision") or {})
     provision.pop("tempPassword", None)
+    if (provision and not provision.get("ok") and not provision.get("disabled")
+            and await _repeats_last_failure(mentor_id, provision.get("error"))):
+        # Doug's ruling 12-17-26 (#122 a): the sign-in is tried again on
+        # every save, but a failure that repeats the last one word for word
+        # adds no History row. The rest of the save is still recorded.
+        provision = {}
     if not (moved or links or (provision and not provision.get("disabled"))):
         return
     parts = []
@@ -1227,6 +1233,67 @@ async def _log_save(
                   summary="; ".join(parts) + ".", details=details,
                   outcome="Partial" if provision and not provision.get("ok")
                   and not provision.get("disabled") else "Success")
+
+
+_DID_NOT_COMPLETE = " — did not complete: "
+# How far back the latest provisioning outcome is looked for. A profile's
+# History holds few rows; a failure further back than this is treated as
+# new, which writes one row too many, never one too few.
+_LAST_FAILURE_ROWS = 20
+
+
+def _provision_outcome(row: dict[str, Any]) -> tuple[bool, str | None]:
+    """(carries a provisioning outcome, its failure text or None on success)
+    for one CActionLog row. A save's row keeps the outcome in
+    ``details.provision``; the provisioning window's row (``_log_provision``)
+    keeps the error only in its summary, after ``_DID_NOT_COMPLETE``."""
+    details = row.get("details")
+    if isinstance(details, str):
+        try:
+            details = json.loads(details)
+        except ValueError:
+            details = None
+    prov = details.get("provision") if isinstance(details, dict) else None
+    if isinstance(prov, dict) and prov:
+        if prov.get("disabled"):
+            return False, None  # "provisioning is off" is not an attempt
+        return True, (None if prov.get("ok") else str(prov.get("error") or ""))
+    if row.get("category") == action_log.CAT_PROVISIONING:
+        summary = str(row.get("summary") or "")
+        if _DID_NOT_COMPLETE in summary:
+            return True, summary.split(_DID_NOT_COMPLETE, 1)[1]
+        return True, None
+    return False, None
+
+
+async def _repeats_last_failure(mentor_id: str, error: Any) -> bool:
+    """Whether ``error`` is word for word the failure of the profile's latest
+    History row that records a sign-in attempt (#122 a).
+
+    Costs one CRM read, under the org-wide key, and only on a save whose
+    sign-in attempt failed — never on an ordinary save. Fails open: when the
+    History cannot be read, the row is written."""
+    key = action_log._actionlog_client()  # noqa: SLF001 — the same key the rows are written with
+    if key is None:
+        return False
+    try:
+        page = await key.list(
+            action_log.ACTION_LOG_ENTITY,
+            where=[
+                {"type": "equals", "attribute": "recordType", "value": service.MENTOR_PROFILE},
+                {"type": "equals", "attribute": "recordId", "value": mentor_id},
+            ],
+            max_size=_LAST_FAILURE_ROWS, order_by="createdAt", order="desc",
+            select="category,summary,details,createdAt",
+        )
+    except Exception as exc:  # noqa: BLE001 — a lost read writes the row, never hides one
+        log.warning("mentor %s: could not read the last sign-in failure: %s", mentor_id, exc)
+        return False
+    for row in (page or {}).get("list") or []:
+        found, failure = _provision_outcome(row)
+        if found:
+            return failure is not None and failure.strip() == str(error or "").strip()
+    return False
 
 
 def _sse(event: dict[str, Any]) -> str:
@@ -1265,7 +1332,7 @@ async def _log_provision(
         action = action_log.ACT_LOGIN_PROVISIONED
         what = f"CRM login {result.get('userName') or result.get('email') or ''}".strip()
         what += " linked" if result.get("reused") else " created"
-    summary = f"{what}." if not error else f"{what} — did not complete: {error}"
+    summary = f"{what}." if not error else f"{what}{_DID_NOT_COMPLETE}{error}"
     try:
         await action_log.record_action(
             client, app="Mentor Administration",

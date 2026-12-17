@@ -2343,3 +2343,118 @@ def test_the_roster_and_documents_grids_fit_the_window():
     assert roster.index("fit: true") < roster.index("toolbar:")
     thead = html[html.index('id="mentorTable"'):html.index('id="mentorBody"')]
     assert thead.count("<th ") == thead.count("data-kind=")
+
+
+# --- #122 (a): a sign-in failure that repeats word for word adds no History row ---
+
+class _HistoryKey:
+    """The org-wide key's CActionLog read, newest first."""
+
+    def __init__(self, rows):
+        self.rows = rows
+        self.calls = 0
+
+    async def list(self, entity, **kw):
+        self.calls += 1
+        assert entity == "CActionLog"
+        assert {"type": "equals", "attribute": "recordId", "value": "m1"} in kw["where"]
+        assert kw["order"] == "desc"
+        return {"list": list(self.rows)}
+
+
+def _failed_save(monkeypatch, rows, *, error="the CRM refused the user", moved=False):
+    import json as _json
+    history = _capture_history(monkeypatch)
+    key = _HistoryKey([dict(r, details=_json.dumps(r["details"])) if isinstance(r.get("details"), dict)
+                       else r for r in rows])
+    monkeypatch.setattr("mentoradmin.router.action_log._actionlog_client", lambda: key)
+    after = {"mentorStatus": "Approved", "acceptingNewClients": moved,
+             "provision": {"ok": False, "error": error}}
+    _save_stubs(monkeypatch, before={"mentorStatus": "Approved", "acceptingNewClients": False},
+                after=after)
+    changes = {"mentorStatus": "Approved"}
+    if moved:
+        changes["acceptingNewClients"] = True
+    with TestClient(_app(monkeypatch)) as c:
+        r = c.put("/mentoradmin/api/mentors/m1", json={"changes": changes})
+    assert r.status_code == 200
+    assert r.json()["provision"]["ok"] is False      # the page still hears of the failure
+    return history, key
+
+
+def test_repeated_identical_sign_in_failure_adds_no_history_row(monkeypatch):
+    history, key = _failed_save(monkeypatch, [
+        {"category": "Record Edit", "summary": "Saved Notes.", "details": {"fields": {}}},
+        {"category": "Status Change", "summary": "login provisioning did not complete.",
+         "details": {"fields": {}, "provision": {"ok": False, "error": "the CRM refused the user"}}},
+    ])
+    assert history == [] and key.calls == 1
+
+
+def test_a_different_failure_text_is_recorded(monkeypatch):
+    history, _ = _failed_save(monkeypatch, [
+        {"category": "Status Change", "summary": "x",
+         "details": {"provision": {"ok": False, "error": "the CRM refused the user"}}},
+    ], error="the mailbox does not exist yet")
+    assert len(history) == 1
+    assert history[0]["details"]["provision"]["error"] == "the mailbox does not exist yet"
+    assert history[0]["outcome"] == "Partial"
+
+
+def test_first_failure_and_failure_after_a_success_are_recorded(monkeypatch):
+    history, _ = _failed_save(monkeypatch, [])
+    assert len(history) == 1
+    history, _ = _failed_save(monkeypatch, [
+        {"category": "Provisioning", "summary": "CRM login jane@x created.", "details": {}},
+        {"category": "Status Change", "summary": "x",
+         "details": {"provision": {"ok": False, "error": "the CRM refused the user"}}},
+    ])
+    assert len(history) == 1
+
+
+def test_the_provisioning_windows_failure_row_counts_as_the_last_failure(monkeypatch):
+    history, _ = _failed_save(monkeypatch, [
+        {"category": "Provisioning",
+         "summary": "CRM login jane@x created — did not complete: the CRM refused the user",
+         "details": {}},
+    ])
+    assert history == []
+
+
+def test_a_repeat_still_records_the_fields_the_save_moved(monkeypatch):
+    history, _ = _failed_save(monkeypatch, [
+        {"category": "Status Change", "summary": "x",
+         "details": {"provision": {"ok": False, "error": "the CRM refused the user"}}},
+    ], moved=True)
+    assert len(history) == 1
+    assert "provision" not in history[0]["details"]
+    assert "did not complete" not in history[0]["summary"]
+    assert history[0]["outcome"] == "Success"
+
+
+def test_an_unreadable_history_writes_the_row(monkeypatch):
+    class Broken:
+        async def list(self, entity, **kw):
+            raise RuntimeError("CRM down")
+    history = _capture_history(monkeypatch)
+    monkeypatch.setattr("mentoradmin.router.action_log._actionlog_client", lambda: Broken())
+    _save_stubs(monkeypatch, before={"mentorStatus": "Approved"},
+                after={"mentorStatus": "Approved", "provision": {"ok": False, "error": "e"}})
+    with TestClient(_app(monkeypatch)) as c:
+        assert c.put("/mentoradmin/api/mentors/m1",
+                     json={"changes": {"mentorStatus": "Approved"}}).status_code == 200
+    assert len(history) == 1
+
+
+def test_an_ordinary_save_reads_no_history(monkeypatch):
+    history = _capture_history(monkeypatch)
+
+    def no_key():
+        raise AssertionError("an ordinary save must not read the History")
+    monkeypatch.setattr("mentoradmin.router.action_log._actionlog_client", no_key)
+    _save_stubs(monkeypatch, before={"acceptingNewClients": False},
+                after={"acceptingNewClients": True, "provision": {"ok": True}})
+    with TestClient(_app(monkeypatch)) as c:
+        assert c.put("/mentoradmin/api/mentors/m1",
+                     json={"changes": {"acceptingNewClients": True}}).status_code == 200
+    assert len(history) == 1
