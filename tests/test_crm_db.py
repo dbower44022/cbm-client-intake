@@ -599,7 +599,10 @@ def test_the_port_is_only_ever_published_on_a_private_address_of_the_server(monk
     for refused in ("0.0.0.0/0", "8.8.8.8", "anything"):
         with pytest.raises(m.Stop):
             m.admitted(refused)
-    text = m.override_text("espocrm-db", "10.132.0.3")
+    for refused in ("0.0.0.0", "169.254.1.1"):
+        with pytest.raises(m.Stop):
+            m.private_address(refused)
+    text = m.with_port("services:\n  espocrm-db:\n    image: mariadb\n", "espocrm-db", "10.132.0.3")
     assert '- "10.132.0.3:3306:3306"' in text and "0.0.0.0" not in text and m.MARK in text
 
 
@@ -624,7 +627,7 @@ def test_every_changing_part_needs_apply_and_children_get_no_standard_input():
     source = (ROOT / "scripts/crm_db_reader.py").read_text()
     m = _script()
     for part in (m.cmd_user, m.cmd_undo_user, m.cmd_firewall, m.cmd_undo_firewall,
-                 m.cmd_port, m.cmd_undo_port):
+                 m._change_port):
         import inspect
 
         assert "if not args.apply:" in inspect.getsource(part), part.__name__
