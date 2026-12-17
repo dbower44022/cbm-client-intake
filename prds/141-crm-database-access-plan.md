@@ -1,8 +1,10 @@
 # Read-only access to a chapter CRM's database — the live changes (#141, task 1)
 
-Last Updated: 12-16-26 23:35 · Revision 0.3 — change log at the end.
+Last Updated: 12-16-26 23:51 · Revision 0.4 — change log at the end.
 
 This file is the record of every change made to a chapter's systems so that the application can read the chapter CRM's own database. It belongs to task 1, `connection`, of `prds/141-list-contact-fields-plan.md` (rulings LF4, LF5 and LF6). The Association is first. Cleveland's production and Boston follow in task 6, by this same file.
+
+**Revision 0.4 changes how step b2 publishes the port.** An override file would have been lost at the CRM's next start through its own command script. The port now goes in the CRM's own `docker-compose.yml`, between the script's marker lines. The finding, the options and the reason are in "The port: the finding" and "The port: the options" below. Step b2 is rewritten to match. Changes (a) to (d) are otherwise unchanged.
 
 **Change (a) is applied on the Association (12-16-26 23:34, Doug's go "go" of 23:33):** the dry run showed 198 tables described, 169 read whole, 6 read with secret columns left out, 21 never read; the apply ran 175 statements and read back "kinds of privilege held: SELECT, USAGE"; `status` afterwards shows the user, "must connect encrypted: yes", the password file present, no override file and no firewall rule; the CRM answered straight after. Changes (b), (c) and (d) are not applied. The sentence that follows was true until then.
 
@@ -38,7 +40,7 @@ ssh -i ~/.ssh/crm-bma root@104.131.180.52 python3 - status < scripts/crm_db_read
 | 2 | Does the database already accept encrypted connections? (`status`, "Fact 2": `have_ssl` reads YES) | Yes: `have_ssl` YES, TLS 1.2 and 1.3, `require_secure_transport` OFF (read 12-16-26 23:31) | to be read | to be read |
 | 3 | The database's version. MariaDB makes its own certificate from version 11.4; an older one needs a certificate made first, which this plan does not cover. | MariaDB 13.0.2, so it makes its own certificate and has `JSON_TABLE` (read 12-16-26 23:31) | 12.3.2 on 12-06-26 (`prds/espocrm-10-upgrade-plan.md`), to be read again | to be read |
 | 4 | The CRM server's private address (`status`, the addresses list) | `10.108.0.2` on `eth1`; `eth0` also carries `10.17.0.5`, which is DigitalOcean's own anchor address and not the private network (inferred from its being on the public interface) (read 12-16-26 23:31) | to be read | to be read |
-| 5 | Does anything on the server start the CRM while naming `docker-compose.yml` alone? (`status`, last section; such a command would leave the port unpublished) | One file names it: `/root/install.sh`. Inferred from its name, not read: the one-time installer, which nothing runs again (read 12-16-26 23:31) | to be read | to be read |
+| 5 | Does anything on the server start the CRM while naming `docker-compose.yml` alone? (`status`, last section; such a command ignores an override file) | One file names it: `/root/install.sh`. Inferred from its name, not read: the one-time installer, which nothing runs again (read 12-16-26 23:31). **Missed by that search:** `/var/www/espocrm/command.sh`, the CRM's own command script, names it alone in every start (read 12-16-26 from a copy). The search now looks in the CRM's folder too. Since revision 0.4 the port is in `docker-compose.yml` itself, so such a command keeps it. | to be read | to be read |
 | 6 | Does a `docker-compose.override.yml` already exist beside the CRM's `docker-compose.yml`? (`status`) | Absent (read 12-16-26 23:31) | to be read | to be read |
 | 7 | The address range of the private network the application will join (`doctl vpcs list`, in the account's doctl context) | The account has two private networks: `default-nyc1`, `10.116.0.0/20`, and `default-nyc3`, `10.108.0.0/20`. The CRM server is in the `nyc3` one at `10.108.0.2`. The application is in neither yet. The range to admit is `10.116.0.0/20` (read 12-16-26 23:35) | to be read | to be read |
 | 8 | Does the cloud firewall filter traffic that arrives over the private network? Inferred from DigitalOcean's documentation, not checked: yes. If yes, change (b) needs step b3. | Still inferred, not checked. The cloud firewall `crm-crm.businessmentorsassociation.org` admits only ports 22, 80 and 443 and ICMP today (read 12-16-26 23:35), so step b3 is planned | to be read | to be read |
@@ -69,6 +71,78 @@ Its limits:
 4. The connection is encrypted, and the database's certificate is not checked against an authority, because MariaDB makes its own. The path is the private network, and the database user is made with REQUIRE SSL, so the database refuses an unencrypted sign-in.
 
 **What Save answers.** Connected, encrypted and read-only: saved, with the count of tables. The user can do more than read, or the connection is not encrypted: refused, not saved. Cannot connect, or the database refused the sign-in: saved, with the reason in plain words. That last case does not block because the five settings are saved one at a time, and refusing each while another is wrong would leave no order in which two wrong values could be corrected. A setting still empty: saved, with the names of those still empty.
+
+## The port: the finding (revision 0.4)
+
+**The fault.** Revision 0.3's step b2 published the port through a file `docker-compose.override.yml` beside the CRM's `docker-compose.yml`. Docker Compose reads an override file only when it is given no file name. The CRM's own command script, `/var/www/espocrm/command.sh`, gives one in every command: `docker compose -f "$homeDirectory/docker-compose.yml" …`. Its next start would have made the database container again from `docker-compose.yml` alone, without the port. The application's connection would have stopped with no warning. **Proven 12-16-26 on throwaway containers on Doug's desktop computer:** with the override file in force, the CRM's own command script's `start` took the port away.
+
+**The terms in this section.**
+
+- **Made again** (Docker's word: re-created): the container is removed and a new one is made from the compose file. Only then does a change to a published port take effect, or get lost.
+- **Restarted**: the same container is stopped and started. It keeps the port it was made with.
+- **Honours an override file**: the command reads `docker-compose.override.yml` as well as `docker-compose.yml`. A command honours it only when it names no compose file.
+
+**Where each answer comes from.** "Read" means read from the copy of the server's file made 12-16-26 (`command.sh`, `docker-compose.yml`). "Repository" means read from this repository's code. "Inferred" means not read and not proven. "Proven" means run on the throwaway containers (MariaDB 11.4, EspoCRM 10.1.5, a copy of the CRM's command script with only its root check removed).
+
+**The CRM's command script, `/var/www/espocrm/command.sh`, command by command.** Every command that runs `docker compose` names `docker-compose.yml` alone, so none honours an override file (read).
+
+- `start` and `start <service>`: `up -d`. Makes the database container again whenever the container differs from the file, and makes it when it is missing. Does not honour an override file. Read; proven.
+- `build`: `up -d --build`. The same as `start`. Read; proven.
+- `stop`: `down`. Removes every container; the next `start` makes them from the file. Read; proven.
+- `restart` and `restart <service>`: `restart`. Restarts; never makes the database again. Read; proven.
+- `upgrade`: a backup, then `pull`, then `up -d`. Makes the database container again when its image or its settings changed. Does not honour an override file. Read; the `pull` was not run, so the database image did not change in the proof.
+- `apply-domain`: `stop`, then `build`. Makes every container again. Read.
+- `restore <backup>`: `stop`, replaces the whole CRM folder with the backup's, then `start`. Makes every container again from the **restored** `docker-compose.yml`. Read. A backup made before step b2 gives back a file without the port.
+- `import-sql`: restarts the database. Read.
+- `cert-renew` (the server's nightly job) and `cert-generate`: run the certificate container and reload the web server. The certificate container depends on nothing, so the database is not touched. Read; that `run` leaves the database alone is inferred.
+- `rebuild`, `clean`, `logs`, `backup`, `export-sql`, `export-table-sql`, `status`, the cron commands: `docker exec`, `docker ps` or files only. Read.
+
+**Server Administration's agent** (`server_agent/cbm_server_agent.py`). It runs its `docker compose` commands in the CRM's folder without naming a file, so it would honour an override file (repository).
+
+- *Restart one container*: `docker restart`. Restarts; keeps the port. Repository.
+- *Apply a CRM patch*: saves `docker-compose.yml`, changes its EspoCRM image lines only, and starts the PHP containers with `--no-deps`. Never makes the database again; the marked lines are not touched. Repository; the image-line change is in the tests.
+- *Restart the server*: the containers come back by their `restart: always` setting as the same containers, with their ports. Inferred from Docker's documented behaviour; `docker restart` was proven.
+- *Operating system updates*: may restart Docker itself; the same as a restart of the server. Inferred.
+- *Renew the certificate*: runs `command.sh cert-renew`. As above.
+- *Clear cache and rebuild*, *Clean the disk*, *Fix the upload folder's owner*: no container is made again. Repository.
+
+**This repository's scripts run by hand on a CRM server** (`scripts/harden_crm_server.sh`, `upgrade_espocrm10.sh`, `migrate_espocrm10_layout.sh`, `patch_nginx2root.sh`, `patch_php2shell.sh`, `rehearsal/isolate_copy.sh`). Each names no compose file, so each would honour an override file. Each edits only image, mount, address or port 8080 lines, and none matches the marked lines. Each undo puts back a copy of `docker-compose.yml` saved before it ran (`docker-compose.yml.pre-…`). A copy saved before step b2 has no port. Repository.
+
+**The sandbox reset script** (`scripts/sandbox/reset_crm_sandbox.py`). It runs `docker exec` and stops and starts the daemon container only. It never makes the database again. It reads `docker-compose.yml` for `KEY: value` lines and `- ./` mounts; the marked lines are neither. Repository; a test holds the second point. **Not read:** the Association's on-demand restore, `~/.config/cbm-bma/sandbox.sh restore`, which is in a folder of credentials this helper may not open.
+
+**EspoCRM's own upgrade.** On these servers EspoCRM is upgraded by a new image: the command script's `upgrade`, or the agent's *Apply a CRM patch*. Neither rewrites `docker-compose.yml` beyond the image lines. EspoCRM's installer (`/root/install.sh` on the Association, not read) writes a new `docker-compose.yml`; running it again would drop the port. Inferred.
+
+**What follows.** Six paths make the database container again while ignoring an override file: the command script's `start`, `build`, `stop` then `start`, `upgrade`, `apply-domain` and `restore`. Every one of them reads `docker-compose.yml`. So the port must be in `docker-compose.yml`. Three paths could then still lose it: a `restore` of a backup older than step b2, the undo of an earlier script that copies back an older `docker-compose.yml`, and a new run of the installer. Each loses the port; none publishes it anywhere wider. `status` says when that has happened.
+
+## The port: the options (revision 0.4)
+
+**A. The port in the CRM's own `docker-compose.yml`, between marked lines. Recommended, and built.**
+
+- **What it is:** four lines under the database's service: a begin marker, `ports:`, `- "<private address>:3306:3306"`, an end marker. The file is saved first as `docker-compose.yml.pre-cbm-db-port-<date and time>`. Docker Compose must read the changed file exactly as the old one, except the database's port, before the file is replaced.
+- **Benefit:** every path above reads that file, so every start, restart, rebuild and upgrade keeps the port. Proven for `start`, `restart`, `build`, `stop` then `start`, a forced remake naming the file, the agent's way of starting the CRM, and `docker restart`. The database container was not even made again by `start`, `build` or `restart` once the port was in the file. `status` compares the file with what Docker publishes and says plainly whether they agree.
+- **Weakness:** it edits the CRM's own file. An older copy of the file put back (a `restore`, another script's undo) or a new run of the installer drops the port. That fails closed: the port is unpublished, never wider, and the application's lists stop until `port --apply` is run again. EspoCRM's upgrade does not rewrite the file (read for the command script, repository for the agent). A file not as expected is refused: no single `services:` line, the database's service missing or twice, a `ports:` or `network_mode:` the script did not write, half a block.
+- **Undo:** `undo-port --apply`. It saves the file, takes the four lines out and makes the database container again (the same few seconds). Proven to give back the file byte for byte. By hand: copy the saved file back and run `/var/www/espocrm/command.sh start`.
+
+**B. Keep the override file, and make the server keep it in force.**
+
+- **What it is:** either a guard (a timer that finds the port unpublished and makes the database again with the override), or a change to the command script so that it also names the override file.
+- **Benefit:** the CRM's `docker-compose.yml` is never edited.
+- **Weakness:** a guard leaves a gap after every start through the command script, and itself makes the database container again, a second outage after each one, on a timer nobody watches. The command script is EspoCRM's installer's file (its header says "EspoCRM installer v2.8.1"); a new installer version or a reinstall replaces it, and the edit is lost silently. Both add a moving part on every server.
+- **Undo:** remove the guard's timer, or put back the command script; then the override file's own undo.
+
+**C. A separate forwarder, outside the CRM's compose project.**
+
+- **What it is:** a small program on the private address that passes each connection to the database. Either a small container joined to the CRM's network (`docker run --restart always --network <project>_espocrm-network -p <private address>:3306:3306 <a forwarder image> …`), or a service on the server itself (systemd's `systemd-socket-proxyd`, or `socat`).
+- **Benefit:** no compose command of the CRM's ever touches it. The database is not made again, so publishing needs **no outage at all**. This is true for the container form and for the server-service form alike.
+- **Weakness:** the container form needs a forwarder image on every CRM server, pulled and kept patched; none of the images on these servers holds one (inferred: MariaDB's and EspoCRM's images were not searched for `socat`). It holds the CRM's network open, so the command script's `stop` (`down`) can no longer remove that network (inferred, not tried). The server-service form must follow the database container's address on the CRM's network, which changes each time the container is made again, and it listens through the server's own firewall (ufw), not Docker's chain, so step b1's rule would not cover it and would have to be redone. Neither form was proven here: both need root or a new image.
+- **Undo:** remove the container, or stop and remove the service.
+
+**D. Considered and set aside.**
+
+- Setting `COMPOSE_FILE` for the server: ignored when a command names its file, as the command script's does.
+- A fixed address for the database on the CRM's network, with a forwarder on the server: needs both A's edit and C's moving part.
+
+**Why A.** Weighed by the brief's tests. **No exposure on a public address:** A, B and C are equal; the script refuses a public, unspecified or link-local address, and docker compose must read the address back as given. **Survival:** A survives every path that reads the file, which is every path found; C survives them too; B has gaps. **EspoCRM's upgrade:** neither A nor C is reverted by it; B's command-script edit is. **How plainly `status` shows the truth:** A best: one file, compared with what Docker publishes. **Undo:** A and C are each one command. A's cost against C: some seconds without the database, once at apply and once at undo, and the edit of the CRM's own file. C's cost against A: a new image or a new firewall design on every server, and nothing provable here.
 
 ## The four changes, the Association first
 
@@ -173,3 +247,4 @@ Needed at the Association and Boston, whose CRM servers are in the datacenter `n
 | 0.1 | 12-16-26 17:42 | Claude (Claude Code) | First version, written with task 1's code. Nothing applied; every live fact marked "to be read". |
 | 0.2 | 12-16-26 23:32 | Claude (Claude Code) | Facts 1 to 6 read on the Association's CRM server by the `status` part (Doug's go, 12-16-26 23:30). |
 | 0.3 | 12-16-26 23:35 | Claude (Claude Code) | Change (a) applied on the Association and read back. Facts 7 and 8 read from the account. |
+| 0.4 | 12-16-26 23:51 | Claude (Claude Code) | The port: the finding (an override file is ignored by the CRM's own command script, so its next start would take the port away; every path that makes the database container again, one by one) and the options (A, the port in the CRM's own file between marked lines, recommended and built; B, the override kept in force; C, a separate forwarder). Fact 5 corrected. Step b2 rewritten. Proven on throwaway containers. |
