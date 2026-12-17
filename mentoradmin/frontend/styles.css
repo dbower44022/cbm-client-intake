@@ -99,6 +99,8 @@
 .prov-step.is-error .prov-step__icon { color: var(--cbm-danger); }
 .prov-creds { margin: 0.3rem 0 1rem; padding: 0.75rem 0.9rem; background: #fff6e6;
   border: 1px solid var(--cbm-warning); border-radius: var(--cbm-radius); font-size: var(--cbm-text-sm); }
+/* a press of Close while the run works answers here, in the window's foot */
+.modal-card .prov-busy { margin: 0.2rem 0 0.4rem; color: var(--cbm-marker-amber, #7a4a00); font-weight: 600; }
 .prov-creds code { background: var(--cbm-white); padding: 0.05rem 0.35rem; border-radius: 4px;
   border: 1px solid var(--cbm-border); }
 

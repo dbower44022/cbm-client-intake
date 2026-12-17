@@ -336,3 +336,55 @@ def test_test_connection_tests_the_connection_in_use(monkeypatch):
     assert d.asked == ["admin@example.org"]
     assert r.json() == {"ok": True, "message": "The connection from System Settings works: "
                         "connected to Google Workspace and found admin@example.org."}
+
+
+# --- the provisioning window's Close is never disabled (#133, #118 (e)) ------
+
+def test_close_stays_live_while_the_run_works_and_says_why():
+    """A press of Close, or Escape, while the run works keeps the window open
+    and says so; after the run ends the same press closes it."""
+    import json
+
+    js = _page_script()
+    code = js[js.index("  function buildProvisionModal("):js.index("  function escapeHtml(s)")]
+    assert "closeBtn.disabled" not in code
+    out = json.loads(_node("""
+function El(tag) { this.tagName = tag; this.children = []; this.hidden = false; this.textContent = "";
+  this.listeners = {}; this.removed = false; this.attrs = {}; }
+El.prototype.appendChild = function (c) { this.children.push(c); return c; };
+El.prototype.addEventListener = function (t, f) { this.listeners[t] = f; };
+El.prototype.setAttribute = function (k, v) { this.attrs[k] = v; };
+El.prototype.remove = function () { this.removed = true; };
+El.prototype.focus = function () {};
+El.prototype.querySelector = function () { return new El("span"); };
+var made = [], keys = null;
+var document = {
+  getElementById: function () { return null; },
+  createElement: function (t) { var e = new El(t); made.push(e); return e; },
+  addEventListener: function (t, f) { keys = f; }, removeEventListener: function () {},
+  body: new El("body"),
+};
+var current = null;
+var PROV_ICON = {};
+""" + code + """
+var m = buildProvisionModal("login", "member");
+var btn = made.filter(function (e) { return e.tagName === "button"; })[0];
+var msg = made.filter(function (e) { return e.className === "prov-busy"; })[0];
+var overlay = made[0];
+var r = { label: btn.textContent, disabled: !!btn.disabled, msgHidden0: msg.hidden };
+btn.listeners.click();
+r.afterPress = { open: !overlay.removed, msgHidden: msg.hidden, text: msg.textContent };
+msg.hidden = true; keys({ key: "Escape" });
+r.afterEscape = { open: !overlay.removed, msgHidden: msg.hidden };
+m.finish();
+r.finishedMsgHidden = msg.hidden;
+btn.listeners.click();
+r.closedAfterRun = overlay.removed;
+console.log(JSON.stringify(r));
+"""))
+    assert out["label"] == "Close" and out["disabled"] is False and out["msgHidden0"] is True
+    assert out["afterPress"]["open"] is True and out["afterPress"]["msgHidden"] is False
+    assert out["afterPress"]["text"].startswith("Still setting up the member's login…")
+    assert "temporary password" in out["afterPress"]["text"]
+    assert out["afterEscape"] == {"open": True, "msgHidden": False}
+    assert out["finishedMsgHidden"] is True and out["closedAfterRun"] is True
