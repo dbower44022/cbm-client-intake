@@ -655,7 +655,6 @@ body.sx--resizing { cursor: col-resize; user-select: none; }
 /* §12.1 navigation row (unchanged from the prior build). */
 .sx__viewnav { display: inline-flex; align-items: center; gap: 0.5rem; }
 .sx__navbtn { padding: 0.35rem 0.7rem; font-size: 1.1rem; line-height: 1; }
-.sx__navbtn:disabled { opacity: 0.4; cursor: default; }
 .sx__viewpos { font-size: var(--cbm-text-sm, 0.85rem); color: var(--cbm-slate-700, #556); min-width: 4.5rem; text-align: center; font-variant-numeric: tabular-nums; }
 
 #viewBody { display: grid; gap: 1rem; }
