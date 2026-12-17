@@ -34,8 +34,16 @@ uncounted. For the notes and the referral credits the dry run reads the
 record and compares before it reports. An apply writes exactly what it wrote
 before: it does not compare, and writes every note and credit again.
 
-    uv run python scripts/sandbox/enrich_training_data.py
-    uv run python scripts/sandbox/enrich_training_data.py --apply
+**The event presenters and their biography ticks are written as the CRM
+administrator** (topic 142, repair R7): the applications' role may not create
+a presenter. Every other write stays under the applications' key. The
+administrator sign-in is the one ``scripts/run_with_admin.py`` places in the
+environment (``ESPO_ADMIN_*``), and it must be for the same CRM. Without it the
+dry run says so and lists the presenters as work still to do, and an apply
+skips them with the same words and exits 3.
+
+    PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env \
+      scripts/sandbox/enrich_training_data.py --env-file ~/.config/cbm-bma/bma.env [--apply]
 """
 
 from __future__ import annotations
@@ -52,6 +60,8 @@ from core.espo import EspoClient, EspoError, is_forbidden  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import targets as sandbox_targets  # noqa: E402
+
+from espo_admin import connect, credentials  # noqa: E402
 
 #: The training system this run writes to (set in :func:`main`). Records below
 #: are written in crm-test's terms and localised to it (``sandbox_targets.localise``).
@@ -197,11 +207,42 @@ def same_text(current, expected) -> bool:
     return key(current) == key(expected)
 
 
+#: Said once, by a dry run and by an apply, when presenter work is left and the
+#: administrator sign-in is not in the environment.
+NEEDS_ADMIN = ("the event presenters and their biography ticks need the CRM "
+               "administrator sign-in, because the applications' key may not create a "
+               "presenter: run this script through scripts/run_with_admin.py")
+
+
 class Enricher:
-    def __init__(self, client: EspoClient, *, apply: bool) -> None:
+    def __init__(self, client: EspoClient, *, apply: bool, admin=None) -> None:
         self.client = client
         self.apply = apply
+        #: The administrator's client, for the presenters and their ticks only.
+        self.admin = admin
         self.did: list[str] = []
+        #: Presenter work an apply skipped for want of the administrator sign-in.
+        self.skipped: list[str] = []
+        self._said_needs_admin = False
+
+    def needs_admin(self) -> None:
+        """Say once that the presenter part needs the administrator sign-in."""
+        if not self._said_needs_admin:
+            self._said_needs_admin = True
+            print(f"  ! {NEEDS_ADMIN}")
+
+    async def admin_part(self, message: str) -> bool:
+        """Report one piece of presenter work; True when it is to be written now.
+        Without the administrator a dry run lists it as work still to do and an
+        apply skips it (listed, uncounted, and the run ends non-zero)."""
+        if self.admin is None:
+            self.needs_admin()
+            if self.apply:
+                self.skipped.append(message)
+                print(f"  skipped: {message}")
+                return False
+        await self.note(message)
+        return self.apply
 
     async def by_name(self, entity: str, name: str) -> dict | None:
         data = await self.client.list(
@@ -420,6 +461,10 @@ async def add_event_showcase(e: Enricher) -> None:
     from events import config as ecfg
     from events import service as events_service
 
+    # Presenters are read and written by the administrator when the run has
+    # its sign-in; without it they are read under the applications' key, which
+    # may read them, so a dry run can still say what is left.
+    presenter_client = e.admin or e.client
     presenters_ok = await events_service.presenters_available(e.client)
     links = {l.name: l for l in await events_service.live_sponsor_links(e.client)}
     fields = await e.client.metadata(f"entityDefs.{ecfg.EVENT}.fields") or {}
@@ -443,7 +488,7 @@ async def add_event_showcase(e: Enricher) -> None:
 
         if presenters_ok and presenters:
             have = {r.get("contactId") for r in await events_service.list_presenters(
-                e.client, event_id)}
+                presenter_client, event_id)}
             for who in presenters:
                 if isinstance(who, dict):
                     label = f"{who['firstName']} {who['lastName']} (guest)"
@@ -459,10 +504,9 @@ async def add_event_showcase(e: Enricher) -> None:
                     kwargs = {"contact_id": contact["id"]}
                 if contact and contact["id"] in have:
                     continue
-                await e.note(f"add presenter {label} to {name}")
-                if e.apply:
+                if await e.admin_part(f"add presenter {label} to {name}"):
                     try:
-                        await events_service.add_presenter(e.client, event_id, **kwargs)
+                        await events_service.add_presenter(e.admin, event_id, **kwargs)
                     except events_service.DuplicatePresenter:
                         pass
                     except EspoError as exc:
@@ -472,8 +516,8 @@ async def add_event_showcase(e: Enricher) -> None:
                         # links, topics, notes and referrals after it still land.
                         if not is_forbidden(exc):
                             raise
-                        await e.note(f"! presenters refused by this CRM key ({exc}) — "
-                                     "add them in Event Administration")
+                        await e.note(f"! presenters refused to the administrator sign-in "
+                                     f"({exc}) — add them in Event Administration")
                         presenters_ok = False
                         break
 
@@ -508,12 +552,15 @@ async def add_event_showcase(e: Enricher) -> None:
                     await e.note(f"! topic {t!r} is not a live option — dropped")
             if valid and set(row.get(ecfg.TOPICS_FIELD) or []) != set(valid):
                 changes[ecfg.TOPICS_FIELD] = valid
-        if bios_ok and presenters and presenters_ok and not row.get(ecfg.SHOW_BIOS_FIELD):
-            changes[ecfg.SHOW_BIOS_FIELD] = True
         if changes:
             await e.note(f"set {', '.join(sorted(changes))} on {name}")
             if e.apply:
                 await e.client.update("CEvent", event_id, changes)
+        # The biographies tick is part of the presenter work, so it is written
+        # by the administrator, in its own update after the topics.
+        if bios_ok and presenters and presenters_ok and not row.get(ecfg.SHOW_BIOS_FIELD):
+            if await e.admin_part(f"set {ecfg.SHOW_BIOS_FIELD} on {name}"):
+                await e.admin.update("CEvent", event_id, {ecfg.SHOW_BIOS_FIELD: True})
 
 
 async def add_notes_and_referrals(e: Enricher) -> None:
@@ -666,8 +713,24 @@ async def main() -> int:
     TARGET = target
     sandbox_targets.localise_names(globals(), ("GUEST_PRESENTER", "EVENT_SHOWCASE"), target)
 
+    admin = None
+    admin_env = dict(os.environ)
+    admin_base = credentials(admin_env)[0]
+    if all(credentials(admin_env)):
+        # Same CRM, or nothing: a stale export must never send the presenters
+        # to another system. Checked before the sign-in.
+        if sandbox_targets.resolve(admin_base) is not target:
+            print(f"REFUSING: the administrator sign-in in the environment is for "
+                  f"{admin_base!r}, not {base!r}.")
+            return 2
+        admin, me = await connect(admin_env)
+        if me.get("type") != "admin":
+            print("REFUSING: the administrator sign-in in the environment is not an "
+                  "Admin-type account.")
+            return 2
+
     client = EspoClient(base, api_key, timeout)
-    e = Enricher(client, apply=args.apply)
+    e = Enricher(client, apply=args.apply, admin=admin)
     now = datetime.now(timezone.utc)
 
     print(f"\nEnriching {base}")
@@ -685,6 +748,10 @@ async def main() -> int:
         return 1
 
     print(f"\n{len(e.did)} change(s).")
+    if e.skipped:
+        print(f"NOT DONE: {len(e.skipped)} piece(s) of presenter work were skipped. "
+              f"{NEEDS_ADMIN[0].upper()}{NEEDS_ADMIN[1:]}.")
+        return 3
     if not args.apply:
         print("Re-run with --apply.")
     return 0

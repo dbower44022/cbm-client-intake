@@ -129,7 +129,7 @@ async def test_event_showcase_adds_everything_once_and_removes_nothing():
                       if r["name"] == "Harrowgate Family Trust")
     crm.links[("CEvent", pricing["id"], "sponsorProfiles")] = {harrowgate["id"]}
 
-    e = enrich.Enricher(crm, apply=True)
+    e = enrich.Enricher(crm, apply=True, admin=crm)
     await enrich.add_event_showcase(e)
 
     presenters = list(crm.rows["CEventPresenter"].values())
@@ -146,7 +146,7 @@ async def test_event_showcase_adds_everything_once_and_removes_nothing():
     assert len(relates) == 5  # 3 partner links + 2 new funder links; Harrowgate kept
     first_pass = len(crm.writes)
 
-    e2 = enrich.Enricher(crm, apply=True)
+    e2 = enrich.Enricher(crm, apply=True, admin=crm)
     await enrich.add_event_showcase(e2)
     assert len(crm.writes) == first_pass, "a second run must write nothing"
     assert len(crm.rows["CEventPresenter"]) == 4
