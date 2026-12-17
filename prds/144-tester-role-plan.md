@@ -1,13 +1,13 @@
 # 144 — The tester's sign-in: the test credential file and the sign-in script
 
-Last Updated: 12-17-26 14:51 · Revision 0.4 — change log at the end.
+Last Updated: 12-17-26 14:55 · Revision 0.5 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (TR-Q3):** does the tester sign in as the training sign-ins (Joe Mentor and the rest, passwords from Doug's vault) or as accounts of its own, made by script with passwords nobody ever sees?
-- **Decided:** TR1, the credential lives outside the application. TR2, the tester's browser is its own, driven through Playwright.
-- **Open:** TR-Q3; the accounts the training guide does not name (an administrator; a member with a real mailbox).
-- **Next question:** TR-Q3, awaiting Doug's answer.
+- **Question last asked (TR-Q4):** how the tester signs in as an administrator, for the checks of administrator-only screens.
+- **Decided:** TR1 credential outside the application; TR2 a Playwright browser of the tester's own; TR3 the training sign-ins, passwords typed once by Doug through a hidden-input script.
+- **Open:** TR-Q4; then a member with a real mailbox (Mia Membertest is to be removed, #130 (6), #87).
+- **Next question:** TR-Q4, awaiting Doug's answer.
 
 ## The problem, in Doug's words (12-17-26)
 
@@ -26,7 +26,8 @@ Last Updated: 12-17-26 14:51 · Revision 0.4 — change log at the end.
 9. Only one Chrome is connected to the Claude in Chrome extension today ("Browser 1", Linux, in use). **Verified:** `list_connected_browsers`, 12-17-26 14:48. The extension's own rule for its tools: when several browsers are connected, the session must ask the user which to use and must never pick one itself. **Verified:** read the tool's description, 12-17-26. A tester switching between several connected Chrome profiles would therefore need Doug's choice in each session.
 10. Playwright is not installed in this repository's environment nor in the system Python; only its browser builds are cached (from another project). **Verified:** import attempted, 12-17-26 14:48. Using it means adding it as a development dependency (`pyproject.toml`, `uv.lock`, the coordinator's files) or a separate tool environment.
 11. The training sign-ins' passwords are given to trainees by an administrator, "stay the same from session to session", and survive a restore as part of the baseline (`training/association-training-guide.md`, lines 126 and 1020). `scripts/sandbox/training_logins.py --apply` creates a sign-in with no password; `--set-passwords` asks for each at the keyboard, echoes nothing and writes nothing down. **Verified:** read both files, 12-17-26 14:50. A tester may therefore not change a training sign-in's password.
-12. Existing credential files (`~/.config/cbm-bma/bma.env`) are read by scripts, never by a session (`coordination/README.md`, rule 4).
+12. The Association's CRM holds three administrator sign-ins, all made before the 12-06-26 capture (`prds/142-association-baseline-plan.md`, fact 24, read live 12-16-26). One is `crm.config`, whose password is in `~/.config/cbm-bma/bma.env` and which deployment scripts use (`OPEN-ITEMS.md` #87). The only member with a real mailbox used in testing, Mia Membertest, is a test person due for removal (`OPEN-ITEMS.md` #130 (6), #87). **Verified** by reading those files, 12-17-26 14:54.
+13. Existing credential files (`~/.config/cbm-bma/bma.env`) are read by scripts, never by a session (`coordination/README.md`, rule 4).
 
 ## Options
 
@@ -41,6 +42,7 @@ Two questions were folded together in the first asking: how the password reaches
 
 - **TR1 (12-17-26).** The test credential lives outside the application: a credential file and a sign-in script; the sign-in code is not changed. Doug chose Option 1 ("1") over a test sign-in inside the application, for the reason that a password bypass would ship to every system behind only a switch.
 - **TR2 (12-17-26).** The tester works in a browser of its own, driven through Playwright: the sign-in script signs a Chromium browser in as the named account and saves that state outside git and Dropbox; the tester acts one step at a time (open, click, fill, screenshot). Doug's words: "A, the Playwright browser of its own". Chosen over Chrome profiles connected to the extension (Doug would choose the browser in every session) and over Doug's own Chrome.
+- **TR3 (12-17-26).** The tester signs in as the training sign-ins named in `training/association-training-guide.md` (Joe Mentor, Kitty Cat, Mentor Admin, Partner Manager, Sally Sponsor, Mark Marketing). Doug puts their existing passwords into the credential file once, through a script that asks for each and echoes nothing; the tester never changes a training password. Doug's words: "1". Chosen over accounts of the tester's own, which own no training data.
 
 ## Tasks for the coordinator
 
@@ -50,6 +52,7 @@ To be written when the design is finished.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-17-26 14:55 | Claude (Claude Code) | Ruling TR3; fact 12 (the administrator sign-ins; Mia Membertest due for removal); next question TR-Q4. |
 | 0.4 | 12-17-26 14:51 | Claude (Claude Code) | Ruling TR2; fact 11 (training passwords are shared with trainees and fixed); next question TR-Q3. |
 | 0.3 | 12-17-26 14:48 | Claude (Claude Code) | Ruling TR1; facts 9 and 10 (one connected Chrome and the extension's rule on choosing browsers; Playwright not installed); next question TR-Q2. |
 | 0.2 | 12-17-26 14:46 | Claude (Claude Code) | Doug's option of a test sign-in inside the application; TR-Q1 reframed as where the credential lives; fact 8, the CRM token needs the password. |
