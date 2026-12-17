@@ -293,3 +293,104 @@ def test_the_report_never_names_help_or_itself_as_the_form():
     for cls in ("cbm-hdr__help", "cbm-hdr__about", "cbm-hdr__chatq", "cbm-hdr__signin-lead"):
         assert '"%s"' % cls in header, cls
     assert '"cbm-rpt"' in form
+
+
+# --- typing: one line per box, by its label only (Doug's ruling 12-17-26, #122 b) ---------------
+
+
+def _typing_run(cases_js: str) -> list:
+    js = (ROOT / "frontend/shared/busy.js").read_text()
+    secret = js[js.index("  var SECRET_KEY ="):js.index("  // A field called \"key\"")]
+    own = js[js.index("  var OWN_UI ="):js.index('  document.addEventListener("focusin", function (e)')]
+    typing = js[js.index("  var TYPED_TYPES ="):js.index('  document.addEventListener("focusin", function () { typedIn')]
+    script = """
+      var trail = [];
+      function noteAction(what, detail) { trail.push([what, detail]); }
+      var labels = {};
+      var document = {
+        getElementById: function (id) { return labels["#" + id] || null; },
+        querySelector: function (sel) { var m = /for="([^"]+)"/.exec(sel); return m ? labels[m[1]] || null : null; }
+      };
+      var window = {};
+      function text(v) { return { nodeType: 3, nodeValue: v, nextSibling: null }; }
+      function kids(n, list) {
+        n.firstChild = list[0] || null;
+        for (var i = 0; i < list.length; i++) { list[i].nextSibling = list[i + 1] || null; list[i].parentNode = n; }
+        return n;
+      }
+      function el(tag, attrs, parent) {
+        var a = attrs || {};
+        return { nodeType: 1, tagName: tag, type: a.type, name: a.name || "", id: a.id || "", value: a.value,
+                 isContentEditable: !!a.editable, parentNode: parent || null, firstChild: null, nextSibling: null,
+                 className: a.cls || "",
+                 getAttribute: function (k) { return a[k] == null ? null : a[k]; },
+                 hasAttribute: function (k) { return k === "data-cbm-noshot" && !!a.noshot; },
+                 closest: function (sel) { for (var n = this.parentNode; n; n = n.parentNode) if (n.tagName === "LABEL") return n; return null; } };
+      }
+      function type(t, trusted) { noteTyping({ target: t, isTrusted: trusted !== false }); }
+      function focus() { typedIn = null; }
+    """ + secret + own + typing + cases_js + "console.log(JSON.stringify(trail));"
+    return json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_typing_adds_one_line_per_box_named_by_its_label_never_its_value():
+    trail = _typing_run("""
+      var body = el("BODY");
+      labels["notes"] = kids(el("LABEL"), [text("Next   steps")]);
+      var notes = el("TEXTAREA", { id: "notes", value: "Call the bank about the loan" }, body);
+      type(notes); type(notes); type(notes);          // one line for the whole spell of typing
+      focus(); type(notes);                           // back in the box later: a new line
+      var wrap = el("LABEL", {}, body);
+      var city = el("INPUT", { type: "text", value: "Lakewood" }, wrap);
+      kids(wrap, [text("City "), city]);
+      type(city);
+      labels["#h1"] = kids(el("SPAN"), [text("Client")]);
+      labels["#h2"] = kids(el("SPAN"), [text("email")]);
+      var mail = el("INPUT", { type: "email", "aria-labelledby": "h1 h2", value: "jane@example.com" }, body);
+      type(mail);
+      type(el("INPUT", { type: "search", "aria-label": "Search mentors", value: "smith" }, body));
+      type(el("INPUT", { placeholder: "ZIP code", value: "44107" }, body));   // no type: a text box
+      type(el("INPUT", { type: "text", name: "companyName", id: "co", value: "Acme" }, body));
+      var editor = el("DIV", { editable: true, "aria-label": "Session notes" }, body);
+      type(el("P", { editable: true }, editor));
+    """)
+    assert trail == [
+        ["Typed in", "Next steps"], ["Typed in", "Next steps"], ["Typed in", "City"],
+        ["Typed in", "Client email"], ["Typed in", "Search mentors"], ["Typed in", "ZIP code"],
+        ["Typed in", "a box with no label"],              # never its name or id
+        ["Typed in", "Session notes"]]
+    for value in ("Call the bank", "Lakewood", "jane@example.com", "smith", "44107", "Acme", "companyName"):
+        assert value not in json.dumps(trail)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_a_password_or_secret_box_is_never_named_and_other_input_is_left_out():
+    trail = _typing_run("""
+      var body = el("BODY");
+      type(el("INPUT", { type: "password", "aria-label": "Your sign-in", value: "hunter2" }, body));
+      type(el("INPUT", { type: "text", autocomplete: "current-password", "aria-label": "Shown", value: "hunter2" }, body));
+      type(el("INPUT", { type: "text", name: "new_password", "aria-label": "Shown", value: "hunter2" }, body));
+      type(el("INPUT", { type: "text", id: "apiKey", "aria-label": "Key", value: "hunter2" }, body));
+      type(el("INPUT", { type: "text", "aria-label": "Confirm password", value: "hunter2" }, body));
+      type(el("INPUT", { type: "text", "aria-label": "Access key", value: "hunter2" }, body));
+      type(el("INPUT", { type: "text", "aria-label": "Client secret", value: "hunter2" }, body));
+      type(el("INPUT", { type: "checkbox", "aria-label": "Ticked" }, body));
+      type(el("INPUT", { type: "file", "aria-label": "Upload" }, body));
+      type(el("SELECT", { "aria-label": "Status" }, body));
+      type(el("INPUT", { type: "text", "aria-label": "City" }, body), false);     // filled by a script
+      var help = el("DIV", { cls: "cbm-hdr__help" }, body);
+      type(el("TEXTAREA", { "aria-label": "Your question" }, help));              // Help's own box
+      var report = el("DIV", { noshot: true }, body);
+      type(el("TEXTAREA", { "aria-label": "What happened?" }, report));           // the report form
+    """)
+    assert trail == []
+
+
+def test_typing_is_recorded_from_the_input_event_and_reads_no_value():
+    js = (ROOT / "frontend/shared/busy.js").read_text()
+    typing = js[js.index("  var TYPED_TYPES ="):js.index('  window.addEventListener("offline"')]
+    assert 'document.addEventListener("input", noteTyping, true);' in typing
+    # Nothing in the recorder reads what is in a box.
+    for reads in (".value", "textContent", "innerText", "innerHTML"):
+        assert reads not in typing, reads
