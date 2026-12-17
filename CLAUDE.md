@@ -17,12 +17,11 @@ size or it costs every future session. The rule that keeps it small:
 - **Detail about one application belongs in that application's folder**, in
   its own `CLAUDE.md` (`assignments/`, `mentoradmin/`, `sessions/`, `setup/`,
   `campaigns/`, `events/`, `docs/`, `ops/`, `training/`, `users/`, `mysettings/`,
-  `central/`, `reporting/`
+  `central/`, `reporting/`, `comms/`, `portal/`, `mentorprofile/`
   so far). Claude Code
   loads it only when a session works in that folder, so a rule another package
-  depends on stays here, with a pointer. This file was moved under that rule on
-  10-20-26, when it reached 182,447 characters against Claude Code's 150,000
-  limit; keep it under 80,000.
+  depends on stays here, with a pointer. Keep this file under 80,000
+  characters (Claude Code's own limit is 150,000).
 - The "Current status" section at the bottom is a **rolling window of the last
   few releases**. When a release is deployed and verified, delete its block —
   the changelog owns it. Do not prepend a new block and keep the old ones.
@@ -165,9 +164,10 @@ Cross-form behaviour worth knowing before changing an orchestrator:
 
 ## Deployment
 
-Four DigitalOcean App Platform apps build `main` from
-`dbower44022/cbm-client-intake` — **a push deploys the Association's test
-system, crm-test AND prod.** Full runbook: `DEPLOYMENT.md`; plain-language
+Five DigitalOcean App Platform apps build from
+`dbower44022/cbm-client-intake`. Four build `main` — **a push deploys the
+Association's test system, crm-test, dev AND prod** — and the fifth, central,
+builds `release`. Full runbook: `DEPLOYMENT.md`; plain-language
 console companion: `STAFF-DEPLOYMENT-GUIDE.md`.
 
 **The test system is the Business Mentors Association's** (Doug's decision,
@@ -251,22 +251,10 @@ not on crm-test. Its application left the release train that day
   secrets), see [[do-app-console-scripting]]. Admin CRM creds are on **web**
   only.
 - **The CRM droplets pin their EspoCRM image to an exact tag** (since
-  10-22-26): **Cleveland production `espocrm/espocrm:10.1.5-fpm` since
-  12-06-26** (Advanced Pack 3.14.6; Google Integration removed), **the Association and
-  Boston `10.1.5-fpm` since 12-06-26**, Lakeside `10.0.10-fpm`, crm-test
-  `9.3.10-fpm` (never upgraded: it is shut down once the Association is fully
-  tested, Doug 12-06-26). **A 9.3 CRM mounts the
-  whole `/var/www/html` ("legacy" layout), which EspoCRM 10's images will not
-  upgrade:** moving one to 10 is `scripts/migrate_espocrm10_layout.sh`, to
-  Boston's `persistent/`+`ephemeral/` layout, after Advanced Pack ≥ 3.13 and
-  `scripts/fix_espocrm_file_owner.sh` — the whole order and its traps are
-  `prds/espocrm-10-upgrade-plan.md` §§ 10–12. A patch or a minor
-  version goes through Server Administration's *Apply a CRM patch* on a
-  server running agent 1.4.0 or later — every server does: Cleveland's
-  production and the Association since 12-07-26, Boston since 12-13-26
-  (plan phase 8, `OPEN-ITEMS.md` #103 (a)). Cleveland
-  production's database is pinned by digest and sits behind a DigitalOcean
-  firewall.
+  10-22-26; every chapter's CRM runs EspoCRM 10, crm-test stays on 9.3 and
+  is never upgraded). A patch or a minor version goes through Server
+  Administration's *Apply a CRM patch*. The tags, and moving a 9.3 CRM to
+  10: `servers/CLAUDE.md` § *The CRM servers' images*.
 
 **⚠️ crm-test reverts to a fixed snapshot every night.** It doubles as the
 training sandbox, and since 2026-08-22 a nightly reset runs in two halves — the
@@ -448,42 +436,14 @@ enforces their ACL and records them as modifier. The dev app (no
   `busy.js` and `textsize.js` with no work of its own; never send
   `X-CBM-As-User` by hand.
 - **The new home page** (`HOME_V2`, off by default; plan
-  `prds/home-page-plan.md`): a second view inside `portal/frontend/index.html`
-  drawn by `home.js`, which moves the events rail and the analytics panel in
-  by element id. Its look is `frontend/shared/panel.css`, the shared panel
-  standard for every screen reworked after it. **The header and the panels
-  are ruled in `UI-STANDARDS.md` UI-30 and UI-38** (v0.469.0): one row of
-  applications with text drop-downs (Marketing ▾ with Analytics, System
-  Admin ▾, Public pages ▾, Directories ▾), no Applications button (one
-  Applications ▾ below 720 px), *Log an activity* in the member's menu as
-  the one way to the Ambassador activity page, and one Options ▾ per panel;
-  a hidden panel is shown again in My Settings. **My clients reads
-  `GET /api/portal/home/mentoring`**, which calls Client Management's own
-  `sessions.service.list_records` as the member — never a second way to
-  find a mentor's engagements. **My Events (was Today) reads `GET
-  /api/portal/home/myevents`** (`portal/myevents.py`): seven days of the
-  member's sessions, from that same list, and the chapter events they are
-  registered for, from the events rail's own read. **Reminders reads `GET
-  /api/portal/home/needs`**: its rules are `portal/needs.py` (*Where
-  you're needed* is its kind `calls`), it shares the engagement read for
-  20 seconds per sign-in, and its staff rows are the attention counts
-  (`_attention_items`). **My Analytics (was At the chapter) reads `GET
-  /api/portal/home/mine`** (`analytics/home.py`): the Analytics dashboard
-  location *My home page*, the member's own figures run live as the
-  member; no panel for a member typed Member or with no mentor profile.
-  **Chapter Analytics** is the Analytics engine's home page, shown to every
-  signed-in member; a member who cannot open Analytics gets no list of
-  records, drill-down, download or refresh. Where Analytics is off,
-  `portal/chapter.py` (`GET /api/portal/home/chapter`) stays as the
-  fallback. **The header bar is
-  sticky and sits in `<body>` beside the view** (v0.352.0), so the footer
-  cannot push it off. **Chapter News** (`CHAPTER_NEWS`, phase 5; package
-  `news/`): who sees an item is `news/rules.py` alone — never re-filter
-  news elsewhere; everything runs under the org-wide key (members' receipts
-  and publishers' items alike, the publisher gate is
-  `NEWS_PUBLISH_ALLOWED_TEAMS`); the member's renderer
-  `frontend/shared/news.js` also draws the publisher's preview. The CRM
-  record types exist on the Association's CRM only.
+  `prds/home-page-plan.md`): **detail `portal/CLAUDE.md`.** Rules other
+  packages rely on: its header and panels are ruled in `UI-STANDARDS.md`
+  UI-30 and UI-38; its look is `frontend/shared/panel.css`, the shared panel
+  standard for every screen reworked after it; each panel reads the owning
+  package's own code as the member (My clients through
+  `sessions.service.list_records` — never a second way to find a mentor's
+  engagements); Reminders' rules are `portal/needs.py`; who sees a Chapter
+  News item is `news/rules.py` alone — never re-filter news elsewhere.
 - **The events rail (the Chapter Events panel) and the member page**
   (`PORTAL_CALENDAR`, off by default): what the rail selects is `events/service.portal_calendar` +
   `events/visibility.py` — never re-filter in the portal. Detail in
@@ -555,49 +515,25 @@ hand*). Rules other packages rely on:
 
 ### My Profile (was My Mentor Profile) — `/mentorprofile`
 
-One page for every signed-in member (v0.470.0; `prds/my-profile-plan.md`,
-rulings MP1 to MP7), **with no team gate**, opened from the menu under the
-member's name above My Settings — never from the row of applications. **Its
-sections follow the member's own record, decided on the server through
-`core/member_kinds.py`**: a mentor sees every section and the website
-preview; a member typed Member sees Contact information, Personal details,
-Personal interests and the photo, and a mentoring field in their save is
-dropped; a sign-in with no member record edits what its own Contact or
-sign-in holds. A field fellow members can see says so under the field. A
-mentor edits their OWN
-profile + linked Contact, with a live preview that is an **exact reproduction of
-the public website mentor page** — the Elementor HTML and CSS were copied
-verbatim from the live site into `mentorprofile/frontend/`. **Keep the marked
-block in styles.css in sync if the website template changes.** Rendered at the
-site's 1200px desktop width and scaled to fit; the mobile media block is
-deliberately omitted.
+One page for every signed-in member (`prds/my-profile-plan.md`, rulings MP1
+to MP7), **with no team gate**, opened from the menu under the member's name
+— never from the row of applications. **Detail: `mentorprofile/CLAUDE.md`.**
+Rules other packages rely on:
 
-- **The shared preview** (`MENTOR_PREVIEW_SHARED`, off by default; on at the
-  Association since 11-16-26, never planned for Cleveland's production for
-  now): the preview is drawn by the chapter website's own mentor profile,
-  `website/content.profile_html`, from the mentor's unsaved values
-  (`POST /mentorprofile/api/preview`). That function is the ONE drawing of a
-  mentor profile — change the website profile there, never in a copy
-  (decision 4.5 of `prds/chapter-website-plan.md`, answered B 11-16-26).
-- **Always "me"** — no record id from the client. Every endpoint resolves the
-  caller's own profile server-side via `resolve_manager_profile`.
+- **Its sections follow the member's own record, decided on the server
+  through `core/member_kinds.py`**; a mentoring field in the save of a member
+  who does not mentor is dropped.
+- **Always "me"** — no record id from the client; every endpoint resolves
+  the caller's own profile through `resolve_manager_profile`.
 - **`PROFILE_FIELDS`** is the layout + whitelist and is deliberately
-  **non-administrative**: status/type, compliance, dues, cbmEmail and departure
-  are NOT in it, and smuggled changes are dropped. The page has no width cap.
-  **Client Preferences** (`CMentorProfile.clientPreferences`) is written
+  **non-administrative**; smuggled changes are dropped.
+- **`website/content.profile_html` is the ONE drawing of a mentor profile**
+  — change the website profile there, never in a copy.
+- **Client Preferences** (`CMentorProfile.clientPreferences`) is written
   here and read only by the Client Administration team: never on the
   website, its preview, the member profile page or the Directories.
-- Photo upload is base64 JSON → Attachment → `profilePhotoId`; display proxies
-  through the app (`GET /photo`) because the browser can't reach the CRM.
-- Also hosts the **email-signature editor** (EspoCRM `Preferences.signature`),
-  whose toolbar carries the Insert-logo button (`ORGANIZATION_LOGO_URL` — see
-  the CBMRichText convention); uploaded/pasted images stay refused because
-  recipients can't reach them.
-- The `description` field is surfaced here as **"Personal interests"** — it is
-  what the directory's mentor profile page shows to fellow members, and this is
-  the single edit surface for it.
-- The page-slot ↔ CRM-field mapping for the WordPress feed is in
-  `cmentorprofile-summary-field.md`.
+- It is the single edit place for a member's name, phone, photo, email
+  signature and "Personal interests" (`description`).
 
 ### Session Management — `/mentorsessions`, `/partnersessions`, `/sponsorsessions`
 
@@ -703,16 +639,10 @@ from `/layout/detail`; **`UI-STANDARDS.md` UI-25 (12-09-26) rules that it be
 replaced by a designed View screen** — built for Company and Contact, owed for the rest (#114). The Mentors grid lists members too.
 **The four grids are on the grid standard** (UI-31; detail `directory/CLAUDE.md`): the filters are declared at run time from the CRM's fields, the list scrolls and never pages, and **the server applies only a filter the grid declares** (`service._where`) — a name sent by hand never reaches the CRM. **A staff-only field (`directory.service.STAFF_ONLY_FIELDS`) is never a column, a filter or a search field.**
 
-- **Contacts get a full record page** (`/directory/contacts/record/{id}`) with
-  Overview + Communications, the latter scoped to **only the signed-in user's own
-  conversations** (filtered server-side).
-- **Mentors get a rich read-only profile page**
-  (`/directory/mentors/record/{id}`) — a warm internal "get to know your
-  colleague" view, deliberately not the CRM pop-up and not the public website
-  look: hero, professional lane, "Get to know them" (interests, birthday
-  month+day, spouse, city), mentoring availability with a slot bar, and
-  reach-out links. Editing lives in My Profile. Guide:
-  `mentor-directory.md`.
+- **Contacts and Mentors each have a record page** (a Contact's
+  Communications shows only the signed-in user's own conversations,
+  filtered on the server; a mentor's page is read-only, and editing lives
+  in My Profile): detail `directory/CLAUDE.md`. Guide: `mentor-directory.md`.
 - Availability is computed under the **org-wide API key** (a peer mentor can't
   read another's engagements as themselves; it's a non-sensitive aggregate).
 - Composite `address` fields must be composed from sub-fields — reading them as
@@ -730,7 +660,7 @@ in record — reply there"; full compose lives on the record page.
 
 **Detail: `analytics/CLAUDE.md`** (the upgrade's modules, `analytics/fiscal.py`, and the Analytics agent's rules).
 A **metric library → panels → pages** engine, gated by `ANALYTICS_ENABLED`.
-Live on both environments. User guide: `analytics-guide.md`; activation runbook:
+User guide: `analytics-guide.md`; activation runbook:
 `ANALYTICS-SETUP.md`; design record: `prds/analytics-app-plan.md`.
 **Only the Analytics team (`ANALYTICS_VIEW_ALLOWED_TEAMS` /
 `ANALYTICS_ADMIN_ALLOWED_TEAMS`) and CRM administrators open the
@@ -738,33 +668,15 @@ application** (Doug's ruling, option C, v0.469.0): never add another way in
 for one page. Panels drawn outside the application (a record's Analytics
 tab, the home page) are a separate matter, with their own rules.
 
-- Four result shapes — `scalar` / `series` / `breakdown` / `rows` — each tied to
-  one panel renderer. Charts are **hand-rolled SVG/HTML** in
-  `frontend/shared/charts.js` (Doug's decision: no charting library).
-- **Hybrid caching**: cheap counts run live off the EspoCRM list `total`
-  envelope; sweeps are cached in `analytics_cache`. A metric error degrades to
-  an "unavailable" panel, never a 500.
 - System metrics compute under the **org-wide API key** (the team gate and
   per-panel visibility are the boundary). **Record-scoped metrics always run
   live as the user, never cached** — a shared per-record cache would leak scope.
-- **Authoring is self-serve** — admins build metrics (entity + filters +
-  aggregation, with live preview) and compose pages in-app, no deploy.
-- **Built-ins are defaults**: a DB page or metric with the same key overrides
-  the built-in, and deleting a built-in writes a `source='suppressed'` marker.
-  The three operational metrics read the app's own data and so aren't
-  builder-editable.
-- **Rankings are a builder measure, `rank`** (`prds/ranking-metrics-plan.md`,
-  rulings RK1 to RK4): a breakdown, highest first, ranked by a link or one
-  step further (a session reaches its mentor only through its engagement),
-  following the page's date range when a date is chosen, with optional
-  co-mentor credit. **Every builder measure over Sessions leaves out
-  Ambassador Contacts** (v0.393.0), not only rankings.
-- **The Manage view keeps Doug's action rules** (v0.394.0, v0.395.2): each
-  row has an Edit button and Other actions ▾, every action opens a pop-up
-  (`confirmAction`), never the browser's confirm or alert, and no button is
-  styled as a link — a test fails otherwise. Its messages go through
-  `notice()`, which writes into the open pop-up or the Manage view; the
-  dashboards' notice line is hidden there.
+- Charts are **hand-rolled SVG/HTML** in `frontend/shared/charts.js` (Doug's
+  decision: no charting library).
+- **Every builder measure over Sessions leaves out Ambassador Contacts**
+  (v0.393.0), not only rankings.
+- The engine's own detail (result shapes, caching, authoring, built-ins,
+  rankings, the Manage view's action rules) is in `analytics/CLAUDE.md`.
 - **A dashboard's `scope` IS its location**, one dashboard per record type,
   enforced at save. **All seven record views host one** — Mentor / Engagement /
   Partner / Funder / Contact / Company / Client, each with a starter dashboard.
@@ -780,8 +692,7 @@ tab, the home page) are a separate matter, with their own rules.
 ### System Settings — `/setup`
 
 **EspoCRM admins only** (not a team gate). Changes this deployment's runtime
-settings from the browser; gated by `SETUP_ENABLED` + a database; live on both
-environments. Runbook: `SYSTEM-SETTINGS-SETUP.md`; rulings:
+settings from the browser; gated by `SETUP_ENABLED` + a database. Runbook: `SYSTEM-SETTINGS-SETUP.md`; rulings:
 `prds/system-settings-plan.md`. **Detail: `setup/CLAUDE.md`.** Rules other
 packages rely on:
 
@@ -874,13 +785,10 @@ The link is a random token, never a CRM id; the draft report never reaches the c
 purpose-specific code; `/evaluation/{token}` redirects there.
 
 **Feedback surveys are the engine's second purpose, `feedback/`** (rulings
-BE29 to BE33, v0.354.0, dark behind `FEEDBACK_SURVEYS`; **detail:
-`feedback/CLAUDE.md`**): a 0-to-10 recommendation score, a
-`CSurveyResponse` per answer, follow-up alerts to staff, a quiet period, four
-automatic moments in the worker and a Feedback page in Analytics, which only
-the Analytics team opens (the same holds for the Ambassador Program page;
-drawing both where their teams work is owed, #124). Mentors
-read their own responses and see no figures.
+BE29 to BE33, dark behind `FEEDBACK_SURVEYS`; **detail:
+`feedback/CLAUDE.md`**). Its Feedback page is in Analytics, which only the
+Analytics team opens (#124). Mentors read their own responses and see no
+figures.
 
 ### Members who do not mentor — `core/member_kinds.py`
 
@@ -924,82 +832,31 @@ partner, funder or client, and referrals are credited (decisions AM1 to AM7,
 
 ### Email
 
-Umbrella reference: **`email-management.md`**. Deep dives:
-`communications-tab.md`, `submission-email-flow.md`.
+Umbrella reference: **`email-management.md`**. **Detail: `comms/CLAUDE.md`**
+(sync, cleaning, compose, templates, the template editor, signatures,
+attachments). Rules other packages rely on:
 
-- **Sync** (`comms/`, worker, `GMAIL_SYNC`): per-mailbox Gmail clients under the
-  service-account + domain-wide-delegation stack, historyId cursors with
-  expired-cursor and new-address backfills, RFC Message-ID dedup across
-  co-mentor mailboxes, and upsert into `CConversation`/`CCommunication` with
-  parent/contact links. **The scopes (who handles which records) are cached
-  across passes** (`comms/scopes.py`, v0.247.0): each pass asks the CRM only
-  whether any of the five watched entities changed since the last build, and
-  rebuilds every `COMMS_SCOPE_REBUILD_SECONDS` (3600) regardless. Doug's
-  ruling (option A, 10-09-26): linking an already-known contact to an existing
-  record is not seen until the hourly rebuild, and a message skipped meanwhile
-  is not captured for that record — set the interval to 0 if that ever bites. A failed message ingest **holds the cursor** (the replay
-  is cheap thanks to dedup) and dead-letters after 5 consecutive failing passes.
-- **`core/email_clean.py`** produces two zones: quoted reply demoted into
-  `blockquote.quoted-reply`, signatures and boilerplate deleted. **Outbound
-  messages are cleaned with `outbound=True`** — the inbound signature-stripping
-  heuristics used to delete everything after an early "Thanks," in a message our
-  own user wrote.
-- **Two sending identities, deliberately**: mentor↔client mail sends as the
-  manager's own `@cbmentors.org`; staff-tool outbound (Submission Admin,
-  quick-compose) sends as the shared **info@ / "Cleveland Business Mentors"**
-  identity. Alerts keep their own address. **A personal email to a lead
-  is the first kind** (v0.288.0, ruling 120): the assignee's own mailbox —
-  their mentor profile's address, else their user's own on the mail domain
-  (`comms.crm.user_mailbox`, one rule for the compose, the send and the
-  sync scopes); the shared composer is `frontend/shared/compose.js`.
-- **Internal CBM↔CBM mail links to the members' Contacts, never to records** —
-  it was polluting engagement Communications tabs.
-- **Compose** is one shared surface: templates, signature, attachments (local +
-  from the record's Documents + forwarded originals), drafts, Cc/Bcc,
-  reply/reply-all/forward, and an Email-record write-back with a retry screen.
-  Every address shown anywhere in the staff UIs is a **compose link, never a
-  bare `mailto:`** — record pages use the record-scoped compose, everywhere else
-  uses the shared `quickmail.js` widget.
-- **Templates**: EspoCRM renders (`POST EmailTemplate/{id}/prepare`), the app
-  sends. **EspoCRM 10 blanks an unresolved `{Person.*}`** (an address it
-  matches to nobody; seen 12-09-26), where 9.3 left it literal:
-  `templates.blank_tokens` matches the raw template against the render, so
-  the notice names blanked and literal ones alike (v0.422.2). The domain
-  filter rides the **native template category** — `EmailTemplate` is
-  `customizable:false`, so a custom field is impossible
-  ([[espo-system-entities-not-customizable]]). `{CMentorProfile.*}` resolves
-  because the parse passes the record's manager profile as `relatedType/Id`.
-- **The template editor** (`EMAIL_TEMPLATE_EDITOR`, off; plan
-  `prds/email-template-editor-plan.md`; `comms/template_editor.py`, page
-  `frontend/shared/template-editor.html`): staff write templates in the
-  application. **A template the code finds by its name goes in
-  `named_templates()`**, the one list the editor protects from rename and
-  delete — a test fails on a name used but missing there.
-  **A new template is assigned to its maker** (v0.410.2): the Marketing
-  Admin Role deletes templates at *own*, so an unassigned template cannot
-  be deleted by the person who made it. Before the switch goes on at a
-  chapter, its Marketing Admin Role needs read on `EmailTemplateCategory`
-  (`emailtemplatecategory-read-crm-handoff.md`).
-- **Signatures** come from the user's EspoCRM `Preferences.signature` and are
-  re-appended below a rendered template — so templates must not carry sign-offs.
-- **Email attachments auto-file** to the record's Documents tab, received
-  and sent alike (sent since v0.392.1, Doug's ruling 12-04-26) (real
-  attachments only, never inline images), with per-record SHA-256 dedup and a
-  `comm_attachment` retry ledger. A managed **never-file list**
-  (`COMMS_ATTACHMENT_EXCLUDED_TYPES`, editable at `/setup`) drops mail plumbing
-  before filing — calendar invites, S/MIME blobs, `winmail.dat`. The dedup
-  cannot handle invites on its own: a reschedule, a cancellation and every
-  acceptance are all different bytes. It is applied at the FILING step, never
-  in `is_attachment` — an excluded part is still a real attachment and stays in
-  View original. Emptying the setting is the rollback. Documents filed before
-  the list existed are archived by `/setup` → Operations → *Clean up excluded
-  email attachments* (`scripts/cleanup_excluded_attachments.py`). **View original** renders the sanitized
-  original in a sandboxed iframe. Bounces are classified and rendered as a red
-  "Delivery failed" card rather than masquerading as a reply.
-- All four thread windows render through the shared
-  **`frontend/shared/conversation.js`** ([[shared-conversation-renderer]]).
-- **The impersonation subject must be a real licensed mailbox** — a group or
-  alias 403s `unauthorized_client`
+- **Two sending identities, deliberately**: mentor↔client mail, and a
+  personal email to a lead (ruling 120), sends as the manager's own mailbox
+  (`comms.crm.user_mailbox`, one rule for the compose, the send and the sync
+  scopes); staff-tool outbound (Submission Admin, quick-compose) sends as the
+  shared **info@** identity. Alerts keep their own address.
+- **Every address shown anywhere in the staff UIs is a compose link, never a
+  bare `mailto:`** — record pages use the record-scoped compose, everywhere
+  else the shared `quickmail.js`; the shared composer is
+  `frontend/shared/compose.js`.
+- **Outbound messages are cleaned with `outbound=True`**
+  (`core/email_clean.py`); the inbound heuristics delete our own text.
+- **Internal CBM↔CBM mail links to the members' Contacts, never to records.**
+- **Templates: EspoCRM renders, the app sends**, and a template carries no
+  sign-off (the user's signature is appended below it). **A template the
+  code finds by its name goes in `named_templates()`** — a test fails on a
+  name used but missing there.
+- **Email attachments auto-file** to the record's Documents tab; the
+  never-file list is applied at the FILING step, never in `is_attachment`.
+- Every thread window renders through `frontend/shared/conversation.js`
+  ([[shared-conversation-renderer]]).
+- **The impersonation subject must be a real licensed mailbox**
   ([[gmail-delegation-needs-licensed-mailbox]]).
 
 ### Documents — Google Drive
@@ -1313,42 +1170,11 @@ entries are `check_only` because their live copy differs on purpose
 (`data-model.md`'s PNGs, the Email Guide's rewording): drift is reported,
 publishing refused.
 
-| Doc | What it covers |
-|---|---|
-| `README.md` | Repo overview; how to run locally / add a form |
-| `DEPLOYMENT.md` | Engineer deploy runbook, env vars, reliability ops, backups |
-| `STAFF-DEPLOYMENT-GUIDE.md` | Console-only companion for CBM staff |
-| `SYSTEM-ADMIN-TROUBLESHOOTING.md` | **Verify + troubleshoot the whole platform without an engineer** — health check, weekly sweep, symptom index, the safe-remediation toolkit and its off-limits list. Audience: EspoCRM Admin + DO console, no CLI |
-| `CHAPTER-WEBSITE-SETUP.md` | Runbook: connecting a chapter website — the Website group, the images, the switches, a campaign link to a website page, and switching it all off. Plan: `prds/chapter-website-plan.md` |
-| `server-administration.md` | **Server Administration** (`/servers/`): switching it on, the tokens, adding a server, every reason on a card and what to do, the action menu and the safety copy, the alerts |
-| `chapter-website-integration-guide.md` | **For chapters' web people**: what the applications offer a public website, what to send first, embedding a form on Squarespace, WordPress, Wix, Google Sites or plain HTML (the frame and its height script), checks, and the pages still to come. Draft |
-| `SYSTEM-SETTINGS-SETUP.md` | `/setup` activation + use: the override model, the denylist, temporary and scoped changes, the environment diff, the ops jobs, break-glass |
-| `intake-processing-overview.md` | Plain-language capture → worker → CRM pipeline, per-form records, where each intake kind gets worked |
-| `data-model.md` | **ERD reference** — the CRM entity model, the 18 Postgres tables, the soft key that joins them, and the cardinality rulings. **Published to the docs site** as *Data Model → How the data is structured* — keep the two in sync |
-| `mentor-administration.md` | `/mentoradmin` functionality + the completeness rules |
-| `user-administration.md` | User Administration (`/users`) for CRM administrators: the list, an account's tabs, making and editing, other actions, logins and their Contacts, account health. Draft, to be published after Doug's review |
-| `mentor-directory.md` | Mentors directory + the read-only mentor profile page |
-| `training/training-guide.md` | **Delivering a training session**: who to sign in as, the per-audience walkthroughs, what to tell the room, and how the overnight reset behaves. **Published to the docs site** as *Training Sandbox → Running a training session* — keep the two in sync, and note the published copy omits the sign-in usernames because that site is public |
-| `training/demo-records.md` | The data reference behind that guide — which record to open for each user type, and what is on each of its tabs |
-| `SANDBOX-RESET.md` | The training sandbox: the nightly restore, containment, capturing and re-baselining |
-| `address-paste.md` | Staff guide to pasting a whole address into one box |
-| `chapter-colours.md` | **Changing a chapter's colours**: the colour file, entering its address at `/setup`, where each of the four colours appears and what stays fixed, the check, the undo. Companion to deployment guide step 6.5 |
-| `birthday-greetings.md` | The portal birthday celebration, rules, and how to test it without touching data |
-| `email-management.md` | **Umbrella** email reference; links to the deep-dives |
-| `communications-tab.md` | The session tools' Communications tab |
-| `submission-email-flow.md` | Inbound info@ → queue and outbound respond-to-a-form lifecycles |
-| `submission-admin.md` | `/ops` work queue, resolution workflow, conversations |
-| `analytics-guide.md` / `ANALYTICS-SETUP.md` | Analytics user guide / activation runbook |
-| `event-administration.md` / `EVENTS-SETUP.md` | Events staff guide / activation + 20-min test script |
-| `ambassador-program-overview.md` / `ambassador-program.md` / `ambassador-activity-crm-handoff.md` | Ambassador Program: how it works (leaders, board) / user guide (members, program team, administrators) / its CRM build. Demo course: `training/ambassador-course/` |
-| `GDRIVE-DOCS-SETUP.md`, `GCAL-GOOGLE-SETUP.md`, `GMAIL-INTEGRATION-GUIDE.md` | Google integration activation runbooks |
-| `prds/CBM_Client_Intake_Requirements_Specification.md` | What the client-intake process must do (the formal spec) |
-| `prds/CBM_Client_Intake_Technical_Design.md` | How it is built — deployment §6, open issues §7, EspoCRM mapping §3 |
-| `prds/v2/` | The V2 reliability platform specs (requirements, technical design, operations guide) |
-| `email-executive-summary.md` | Published to the docs site as the Email Guide — **keep the two in sync** |
-| `training-courses.md` | Training courses: members (the Training button, the reminder, a course page, I need help), the report team (the training report, its download, help questions by step) and administrators (the settings). **Published to the docs site** as *Training Courses → Training courses — user guide* — keep the two in sync. How a course is written: `training/CLAUDE.md` |
-| `my-settings.md` | **My settings** member and administrator guide; draft, to be published to the docs site after Doug's review |
-| `business-evaluation-guide.md` | The staff user guide to Business Evaluation and feedback surveys, the whole journey; draft, to be published to the docs site after Doug's review. Its course is `training/evaluation-staff-course/` |
+**Every guide and runbook, with what each covers, is listed in
+`DOCUMENTATION-INDEX.md`**. Four have a published twin
+on the docs site and must be kept in sync with it: `data-model.md`,
+`training/training-guide.md`, `training-courses.md` and
+`email-executive-summary.md` (the Email Guide).
 
 The formal PRDs cover the **client-intake** form and process only; every other
 form, tool and platform arc is documented in this file, the application folders'
@@ -1468,60 +1294,7 @@ holds anything still owed.*
 push that had not happened, and a session shipped a feature to production on
 the strength of it.
 
-- **v0.320.0 (2026-11-12) pushed 11-12-26**, deploys started 15:52 UTC:
-  an event run by an outside host (rulings D3-3, D3-4; `CEvent.hostedBy`,
-  on crm-test's CRM only). Owed: the live check on crm-test the same day
-  (`prompts/followup-2026-11-12-outside-host.md`), then production and
-  Boston CRM (#80).
-- **v0.356.5 (2026-11-20) is live everywhere** (pushed 11-20-26 23:23): an
-  invented training address gets a plain calendar note. Owed: the check as
-  Joe Mentor on the Association (a Completed session with a next date).
-- **v0.360.0 to v0.364.1 (2026-11-21) are pushed; the Ambassador Program is
-  live and checked on the Association** (switch on there, off in production):
-  Doug's runbook passed after v0.360.1 and v0.360.2, the referral's applied
-  half passed, the portal's shared sign-in (v0.361.0) passed; the overview,
-  the user guide and the demo course (v0.364.1). CRM build on the
-  Association's CRM and crm-test only. Owed in #91; resume prompt
-  `prompts/ambassador-resume-prompt.md`.
-- **Release v0.373.1 (2026-12-02) reached Boston and Lakeside** (cut and
-  pushed 12-02-26 23:50, Doug's yes; Boston verified 23:52: version, release
-  tag, migrations at 0058, worker, EspoCRM test). **Boston's settings
-  12-03-26 00:09** (Doug, in his Chrome as Admin): the activity page, the History tab,
-  the new home page and the settings sub-tabs on; the two test courses
-  hidden (#92). **12-03-26 00:20: the events audience fields and Chapter News built on
-  Boston's CRM; Chapter News and the events rail switched on** (#89).
-  Business Evaluation and Ambassador still wait for Boston's CRM builds.
-  12-03-26 01:07: Boston's colour file setting reset — it held the literal
-  placeholder `CHAPTER_TOKENS_URL`, so every page linked a stylesheet that
-  404'd. Boston's website is Squarespace: forms by frame, not the WordPress
-  connector (`chapter-website-integration-guide.md`); its values are asked
-  of Boston.
-- **v0.460.2 and v0.461.0 (2026-12-13) are pushed; release v0.461.0 cut
-  12-13-26 14:07 (Doug) and live at Boston and Finger Lakes.** v0.460.2
-  fixed the worker stopping every delivery wherever `CENTRAL_SERVICES` is
-  on. v0.461.0 is central services phase 6: `CENTRAL_ONLY`, the console
-  command `python -m central.bootstrap`, the History tab. **The production
-  central system `bma-central` is live** at
-  https://central.businessmentorsassociation.org (`DEPLOYMENT.md` § *The
-  production central system*); Cleveland, Boston and Finger Lakes enrolled;
-  stop 6 passed at Finger Lakes; #116 closed. Members outside the
-  Association file reports only once `UI_HEADER` and `UI_HELP` are on at
-  their chapter (#114). Guide drafts `central-services-member-guide.md`
-  and `central-services-admin-guide.md` await Doug's review.
-- **Cancelling an event is live at Cleveland's production and Boston
-  (12-13-26)**: ledger option, `EventCancelled` template, `EVENT_CANCEL` on
-  (#110 (6) closed).
-- **v0.468.1 to v0.471.0 (12-13/14-26) are live on the Association,
-  crm-test and Cleveland's production**; the chapters, which track
-  `release`, run release v0.461.0. What each owes — live checks, CRM
-  changes authored and not applied — is `OPEN-ITEMS.md` #122 to #130.
-- **The Association has every feature that can run switched on since
-  12-14-26 02:26**, and every prepared CRM plan applied; what only Doug can
-  do there is in `OPEN-ITEMS.md`.
-- **One coordinator session assigns every version number and every
-  `OPEN-ITEMS.md` number, and merges to `main` one at a time** (Doug,
-  12-13-26, #122). A build session works in its own worktree and leaves
-  `CHANGELOG.md`, the version and `OPEN-ITEMS.md` to the coordinator.
-- **The grid conversion is in progress** by `prds/grid-standard-plan.md`
-  (§ 6: what is converted, what is left); #129.
-Everything else still owed is in `OPEN-ITEMS.md`.
+- **v0.474.1 (12-15-26) is live on every system `main` deploys**; the
+  chapters, which track `release`, run release v0.461.0. What each release
+  still owes is in `coordination/QUEUE.md` and `OPEN-ITEMS.md` (the
+  Association's readiness is #131, the grid conversion #129).

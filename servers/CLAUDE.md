@@ -130,3 +130,25 @@ closes the tool cuts it, in this order, and stops where marked:
    362feb29-5dcd-47cb-97d5-b44530ebc2dc --status`.
 5. **Report**, then put to Doug whether `SERVER_ADMIN` is switched on at
    Boston: it ships off, and switching it on is a separate decision.
+
+## The CRM servers' images
+
+Moved verbatim from the root `CLAUDE.md` on 12-15-26 00:38 (open item 133, Doug's choice of option A), which had passed its limit of 80,000 characters.
+
+- **The CRM droplets pin their EspoCRM image to an exact tag** (since
+  10-22-26): **Cleveland production `espocrm/espocrm:10.1.5-fpm` since
+  12-06-26** (Advanced Pack 3.14.6; Google Integration removed), **the Association and
+  Boston `10.1.5-fpm` since 12-06-26**, Lakeside `10.0.10-fpm`, crm-test
+  `9.3.10-fpm` (never upgraded: it is shut down once the Association is fully
+  tested, Doug 12-06-26). **A 9.3 CRM mounts the
+  whole `/var/www/html` ("legacy" layout), which EspoCRM 10's images will not
+  upgrade:** moving one to 10 is `scripts/migrate_espocrm10_layout.sh`, to
+  Boston's `persistent/`+`ephemeral/` layout, after Advanced Pack ≥ 3.13 and
+  `scripts/fix_espocrm_file_owner.sh` — the whole order and its traps are
+  `prds/espocrm-10-upgrade-plan.md` §§ 10–12. A patch or a minor
+  version goes through Server Administration's *Apply a CRM patch* on a
+  server running agent 1.4.0 or later — every server does: Cleveland's
+  production and the Association since 12-07-26, Boston since 12-13-26
+  (plan phase 8, `OPEN-ITEMS.md` #103 (a)). Cleveland
+  production's database is pinned by digest and sits behind a DigitalOcean
+  firewall.

@@ -1,6 +1,6 @@
 # campaigns/ — Marketing Management (was Campaign Management)
 
-Last Updated: 12-15-26 14:20 · Revision 1.27
+Last Updated: 12-17-26 13:20 · Revision 1.28
 
 Detail for Campaign Management (`/campaigns`, prospect marketing Phases 1 to 4 and the lead model): links, postcards, the landing page, imports, the Leads and Review grids, calls, texts, email, attribution and reporting.
 
@@ -162,9 +162,10 @@ the reason.
     History, and Calls' Done today.
   - **Recipients' Status choices carry no counts** (ruling GS8); the route
     still answers `statusCounts`, which now only names the statuses.
-  - **The old Lists screens (`lists.js`, ids `ls_`) are not converted.**
-    They show only while `CAMPAIGN_LIST_SCREENS` is off and are due to be
-    retired with that switch. `uilist.js` is deleted.
+  - **The old Lists screens (`lists.js`, ids `ls_`) are on the grid
+    standard too** (Doug's ruling 12-17-26, v0.500.0). They show only while
+    `CAMPAIGN_LIST_SCREENS` is off. Add people's find results stay a picker,
+    not a grid. `uilist.js` is deleted.
 - **The partner's Campaigns tab** (CM-5): `DomainConfig.sponsored_campaigns_link`
   on the partner domain only, the Events-tab shape exactly.
 - **Phase 2 — the public forms honour the ids** (v0.259.0, 10-17-26; build plan
@@ -634,6 +635,7 @@ On **Campaigns**, Event, Partner and Funder are declared by `field` (`relationId
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.28 | 12-17-26 13:20 | Claude (Claude Code) | The old Lists screens are on the grid standard (#129, v0.500.0). |
 | 1.27 | 12-15-26 14:20 | Claude (Claude Code) | New section *Filters and "Not set" (UI-31, #137)* (open item 137, task 3, v0.485.0). |
 | 1.26 | 12-14-26 02:26 | Claude (Claude Code) | Every other grid on the shared toolbar (the grid standard's roll-out): Review, Campaigns, Calls and Done today, the list of lists, Edit list's members, a list's members page, the Imports grids, a campaign's Links, Responses, Touches and Recipients. The old Lists screens left for retirement; `uilist.js` deleted. |
 | 1.25 | 12-14-26 01:22 | Claude (Claude Code) | The Leads bullet names ruling 138. |

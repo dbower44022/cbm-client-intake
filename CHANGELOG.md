@@ -5,6 +5,37 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.500.0] — 2026-12-17
+
+**feat: Marketing Management's three older Lists screens on the grid
+standard** (`#129`, Doug's ruling 12-17-26). Where `CAMPAIGN_LIST_SCREENS`
+is off, the list of lists, a list's Used by and its Members now use the one
+toolbar. The list of lists filters by Type and Status and opens on Active
+lists; "Show retired" is gone (Show everything does it); "+ New list" is on
+the toolbar. Used by has its count and Options; the Versions list is its own
+card below it. Members loads more as you scroll, with search and Export on
+the toolbar; Previous, Next and the "x-y of z" line are gone. Add people's
+find results stay a picker. Reviewed by Doug on a local copy.
+
+**fix: the provisioning window's Close is never greyed out** (`#133`,
+`#118` (e), approved by Doug 12-17-26). In Mentor Administration, a press of
+Close or Escape while a login is still being set up keeps the window open
+and says why: closing would lose the result, the temporary password
+included. When the run ends, Close closes as before.
+
+**Also:** the root `CLAUDE.md` cut to the rules that stay true, with
+detail moved into `portal/`, `comms/`, `mentorprofile/` and other folders'
+own `CLAUDE.md` and a new `DOCUMENTATION-INDEX.md` (`#133`, approved by Doug
+12-17-26); UI-31 and `campaigns/CLAUDE.md` record the conversion.
+
+**Checked:** the full suite; each screen in a headless browser at a wide
+and a narrow width. **Owed:** a live look at the Association as a real
+non-administrator (the Lists tab with `CAMPAIGN_LIST_SCREENS` off; the
+provisioning window during a run); the clean-up of `grid.js`; the other
+buttons in Mentor Administration that grey while a request runs (nine,
+listed in `OPEN-ITEMS.md` #133), for Doug's approval.
+
+
 ## [0.499.1] — 2026-12-16
 
 **fix: the CRM database port, once opened, survives every start of the

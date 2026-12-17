@@ -1,6 +1,6 @@
 # CLAUDE.md — the Workspace Directories (`directory/`)
 
-Last Updated: 12-15-26 03:25 · Revision 0.6 — change log at the end.
+Last Updated: 12-15-26 03:34 · Revision 0.7 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule.
 
@@ -62,10 +62,24 @@ Behind `CONTACT_DETAILS`, and only where the CRM has the Contact Detail record t
 - **A staff-only field stays out**: the lists send an entry's own fields and nothing of a record, and the Mentors directory has no lists.
 - **The field check** covers the record type too: `views.CONTACT_DETAIL_VIEW` marks every Contact Detail field as shown in the lists or left out.
 
+## The Contact and Mentor record pages
+
+- **Contacts get a full record page** (`/directory/contacts/record/{id}`) with
+  Overview + Communications, the latter scoped to **only the signed-in user's own
+  conversations** (filtered server-side).
+- **Mentors get a rich read-only profile page**
+  (`/directory/mentors/record/{id}`) — a warm internal "get to know your
+  colleague" view, deliberately not the CRM pop-up and not the public website
+  look: hero, professional lane, "Get to know them" (interests, birthday
+  month+day, spouse, city), mentoring availability with a slot bar, and
+  reach-out links. Editing lives in My Profile. Guide:
+  `mentor-directory.md`.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-15-26 03:34 | Claude (Claude Code) | New section *The Contact and Mentor record pages*: two paragraphs moved verbatim from the root `CLAUDE.md`, which had passed its limit of 80,000 characters (open item 133, Doug's choice of option A, 12-15-26). Uncommitted until Doug has reviewed the cut. |
 | 0.6 | 12-15-26 03:25 | Claude (Claude Code) | A contact's emails, phones, postal addresses and companies on the Contact and Company pages, from the engine (#136, task 8). |
 | 0.5 | 12-14-26 02:30 | Claude (Claude Code) | The four grids, the record pages' tables and a company's contacts converted to the grid standard: declared filters, scroll-loading, one version; a staff-only field kept out of the filters. |
 | 0.4 | 12-13-26 01:19 | Claude (Claude Code) | The grids' search and filters (v0.442.0, v0.453.0); the field check's address and currency parts. |

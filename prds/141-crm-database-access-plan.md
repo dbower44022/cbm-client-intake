@@ -1,8 +1,18 @@
 # Read-only access to a chapter CRM's database — the live changes (#141, task 1)
 
-Last Updated: 12-16-26 23:51 · Revision 0.4 — change log at the end.
+Last Updated: 12-17-26 00:35 · Revision 0.5 — change log at the end.
 
 This file is the record of every change made to a chapter's systems so that the application can read the chapter CRM's own database. It belongs to task 1, `connection`, of `prds/141-list-contact-fields-plan.md` (rulings LF4, LF5 and LF6). The Association is first. Cleveland's production and Boston follow in task 6, by this same file.
+
+**Change (b) is applied on the Association (12-16-26 23:58 to 12-17-26 00:33, Doug's go "go" of 12-16-26 23:57 for the steps as rewritten in revision 0.4).**
+
+- **b1, 12-16-26 23:58:** exactly two rules in `DOCKER-USER`: admit `10.116.0.0/20` to `10.108.0.2:3306`, drop everyone else for that address and port. The service `cbm-crm-db-firewall.service` keeps them.
+- **b2, 12-17-26 00:33:** the CRM's file was saved as `/var/www/espocrm/docker-compose.yml.pre-cbm-db-port-20261217-053315`, the four marked lines were added, and the database container was made again. The script printed "Published now: 10.108.0.2:3306." and "Done. The database answers, and its port is on the private address only, from the CRM's own file, so every start of the CRM keeps it." Read straight after: the container up with `10.108.0.2:3306->3306/tcp`; the server listening on `10.108.0.2:3306` only.
+- **b3, 12-17-26 00:33:** the cloud firewall `crm-crm.businessmentorsassociation.org` gained `protocol:tcp,ports:3306,address:10.116.0.0/20`.
+- **Checked from Doug's desktop computer:** port 3306 does not answer on the public address `104.131.180.52`, before and after b3. The CRM's sign-in page answers 200. The application's worker made 447 CRM calls answered 200 and 21 answered 404 across the change, none 5xx.
+- **Not checked:** that a connection from `10.116.0.0/20` is admitted; nothing is in that private network until change (d).
+
+**How b2 was run, and a caution for every later run.** Twice on 12-16-26 and 12-17-26, after several ssh connections from Doug's desktop computer to this server inside about a minute, port 22 stopped answering that computer for roughly ten minutes, while ports 80 and 443 answered. The server's fail2ban log holds no ban of that address and ufw allows 22 plainly; the cause is not known. Connect at most once every few minutes, do everything in one connection, and use `-o IdentitiesOnly=yes`. So that a dropped connection could not leave b2 half done, the script was copied to a temporary file on the server and run there under `nohup` with its output in `/root/cbm-port-apply.log`; the temporary file was removed. A first attempt at 00:14 ran an empty file and did nothing (a backgrounded shell list reads no standard input).
 
 **Revision 0.4 changes how step b2 publishes the port.** An override file would have been lost at the CRM's next start through its own command script. The port now goes in the CRM's own `docker-compose.yml`, between the script's marker lines. The finding, the options and the reason are in "The port: the finding" and "The port: the options" below. Step b2 is rewritten to match. Changes (a) to (d) are otherwise unchanged.
 
@@ -269,3 +279,4 @@ Needed at the Association and Boston, whose CRM servers are in the datacenter `n
 | 0.2 | 12-16-26 23:32 | Claude (Claude Code) | Facts 1 to 6 read on the Association's CRM server by the `status` part (Doug's go, 12-16-26 23:30). |
 | 0.3 | 12-16-26 23:35 | Claude (Claude Code) | Change (a) applied on the Association and read back. Facts 7 and 8 read from the account. |
 | 0.4 | 12-16-26 23:51 | Claude (Claude Code) | The port: the finding (an override file is ignored by the CRM's own command script, so its next start would take the port away; every path that makes the database container again, one by one) and the options (A, the port in the CRM's own file between marked lines, recommended and built; B, the override kept in force; C, a separate forwarder). Fact 5 corrected. Step b2 rewritten. Proven on throwaway containers. |
+| 0.5 | 12-17-26 00:35 | Claude (Claude Code) | Change (b) applied on the Association and checked; the caution about ssh connections to that server. |

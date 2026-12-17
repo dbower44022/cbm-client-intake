@@ -1,6 +1,6 @@
 # The coordinator
 
-Last Updated: 12-14-26 21:23 · Revision 0.3 — change log at the end.
+Last Updated: 12-17-26 12:53 · Revision 0.4 — change log at the end.
 
 Read `coordination/README.md` first, then this page, then `coordination/HANDOVER.md` and `coordination/QUEUE.md`. That is everything a new coordinator needs; do not read `OPEN-ITEMS.md` whole (it is over 400,000 characters) — search it by item number.
 
@@ -13,9 +13,50 @@ State, not content. The coordinator knows what is waiting, running, published an
 - **"New topic: …"** (an issue or idea that needs a decision about what to build): give it the next open-item number, add its item to `OPEN-ITEMS.md` and its line to `QUEUE.md` as *Ready to design*, write `coordination/kickoff/<number>-<topic>.md` (the problem in Doug's words, the facts already known and how each was verified, what to analyse, the deliverable), and give Doug the one line to type into a new session, in a copy block: `Role: design session. Topic: <number>-<topic>. Read coordination/design-session.md, then coordination/kickoff/<number>-<topic>.md, and begin.` Answer one immediate fact if he asks one; do not run the design discussion here. The kickoff file must be readable by the new session: until `coordination/` is on `origin/main` it is read from the Dropbox checkout by its full path.
 - **"Fault: …"** (a fault on a live system): diagnose it (helpers read the systems), fix it as its own small release, and record it. A fault is a task, not a topic, unless the fix needs a design decision.
 - **"<number> is ready":** merge the design branch into the next release worktree, read only the plan's last section, "Tasks for the coordinator", and move the queue line to *Ready to build*. If a task is unclear, ask Doug one question; do not read the design discussion to guess.
-- **"Status."**: the version live on both systems (read from `/healthz`), what is running, and the queue's groups, in one short reply.
+- **"Status."**: the Your list page's link first, then the version live on both systems (read from `/healthz`), what is running, and the top three entries of the page in the form of "Asking Doug", in one short reply.
 - **"Prepare to hand over."**: finish or name anything in flight, rewrite `HANDOVER.md`, commit it with any pending documents if Doug has approved a push (otherwise leave it in the Dropbox checkout and say so), and reply "ready to hand over".
 - **A decision about running the work** (order, what to publish, a go for a live change): ask it here, one question per reply.
+
+## Asking Doug
+
+Every request the coordinator makes of Doug, in a reply or on the Your list page, has these five parts, in this order. Doug's rulings PI3 and PI4, 12-17-26: "I am not sure what I am supposed to do, if anything."
+
+1. **The topic:** its number and plain name, for example "141 · Marketing lists by any field". Never the number alone, never a code name.
+2. **Needs you:** "yes" and what it blocks, in one line ("yes: it blocks the list engine"), or "yes, not blocking", or "not yet".
+3. **Why:** one sentence on what the work is for, in words a member would use.
+4. **What to do:** the action. When there are steps, the runbook's full name and its link, never "the runbook" alone. When there is a choice, every option written out.
+5. **What to send back:** the exact words, written out in full, one copyable block per possible answer. Never "the four things you wrote down at step 3" and never "the result from section 2": name each value in full.
+
+A request that cannot fill all five parts is not sent. The coordinator finds the missing part first, or asks a helper to.
+
+### The Your list page
+
+- One page at one fixed link: https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`). The link never changes; the coordinator republishes the same page.
+- Grouped in this order: blocking work in progress; live checks that need Doug's sign-in; coming to him soon; decisions that block nothing today. Within a group, the entry that unblocks the most comes first.
+- Every entry is in the five-part form above. A fact the files do not state plainly is marked "coordinator to confirm" until the coordinator confirms it.
+- The page carries a "Last Updated" line, a revision and a change log, like every document.
+- Each entry has a fixed id (for example `141c`) that never changes while the entry stays on the page, so Doug's picks survive a rewrite. An entry added in the current revision carries `added` set to that revision, which shows it as New.
+- Each entry with a choice names the coordinator's recommended answer and why, in one sentence (field `rec`, the answer's position, and `recWhy`). It is marked "(recommended)" but never pre-selected. Where the coordinator has no basis for a recommendation, it says so.
+- New entries are marked New: by the coordinator, with `added` set to the current revision, and by the page itself, for any entry Doug has not seen on his last visit.
+- Doug picks one answer per entry ("Not now" by default), adds a note where he wants, and pastes one combined prompt into the coordinator session. It opens "Answers from Your list, revision <n>".
+
+**Answering a pasted prompt:** the reply takes each numbered answer in turn, with the same number, and says in one line what was done or what happens next. An answer that gives a go for a live change is acted on one change at a time, as README rule 5 requires. An answer to an entry that is no longer on the page, or that came from an older revision than the live one, is read back to Doug before it is acted on. The page is rewritten in the same turn.
+
+**When the page is rewritten:** in the same turn as any of these, before the reply is sent:
+
+- the coordinator asks Doug something new;
+- Doug answers, or gives a go;
+- a release goes live;
+- a topic's state changes in `QUEUE.md`;
+- the coordinator prepares to hand over.
+
+**When Doug looks:** morning and evening. Between those times the coordinator updates the page and sends Doug a message only for something urgent: a live change left paused partway, a live system that is down or wrong, or an answer that cannot wait for the next look without losing work. Every other request goes on the page and nowhere else.
+
+**Status replies** open with the page's link, on its own line, then the version live on both systems, what is running, and the top three entries of the page in the five-part form.
+
+**Checking it is current:** at hand-over, the coordinator compares the page with `QUEUE.md` line by line and corrects either one. `HANDOVER.md` records the page's link and its revision.
+
+Not verified: that a coordinator session in Claude Code on Doug's desktop computer can republish this page. The first coordinator to use this section checks it once and reports the result to Doug.
 
 ## Running a build
 
@@ -63,6 +104,7 @@ The first reply states the time, the operating mode, the `CLAUDE.md` files loade
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-17-26 12:53 | Claude (Claude Code) | New section "Asking Doug" (Doug's rulings PI3 and PI4, 12-17-26): every request in a five-part form (topic, needs you, why, what to do, what to send back in full); the Your list page at one fixed link, rewritten whenever something changes; "Status." opens with its link. |
 | 0.3 | 12-14-26 21:23 | Claude (Claude Code) | New section "Which model a helper runs on" (Doug's ruling CO6): Haiku for fetching and reporting, Sonnet for a defined procedure with a clear pass or fail, Opus or Fable for building, shared code, a fault, a live change or judgement; the stronger model when in doubt, and a re-run on the stronger model after uncertainty or a failed test run. Release step 1: the branch is `release-<version>`, and git commands name the worktree with `git -C`. |
 | 0.2 | 12-14-26 18:21 | Claude (Claude Code) | The exact words Doug types (New topic, Fault, Status, Prepare to hand over, "<number> is ready") and what each one starts. |
 | 0.1 | 12-14-26 18:11 | Claude (Claude Code) | First version. Draft for Doug's review. |

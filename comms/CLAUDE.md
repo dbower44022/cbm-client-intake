@@ -1,0 +1,101 @@
+# CLAUDE.md — email (`comms/`)
+
+Last Updated: 12-15-26 00:37 · Revision 0.2 — change log at the end.
+
+Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the email subsystem's detail.
+
+## Email
+
+Umbrella reference: **`email-management.md`**. Deep dives:
+`communications-tab.md`, `submission-email-flow.md`.
+
+- **Sync** (`comms/`, worker, `GMAIL_SYNC`): per-mailbox Gmail clients under the
+  service-account + domain-wide-delegation stack, historyId cursors with
+  expired-cursor and new-address backfills, RFC Message-ID dedup across
+  co-mentor mailboxes, and upsert into `CConversation`/`CCommunication` with
+  parent/contact links. **The scopes (who handles which records) are cached
+  across passes** (`comms/scopes.py`, v0.247.0): each pass asks the CRM only
+  whether any of the five watched entities changed since the last build, and
+  rebuilds every `COMMS_SCOPE_REBUILD_SECONDS` (3600) regardless. Doug's
+  ruling (option A, 10-09-26): linking an already-known contact to an existing
+  record is not seen until the hourly rebuild, and a message skipped meanwhile
+  is not captured for that record — set the interval to 0 if that ever bites. A failed message ingest **holds the cursor** (the replay
+  is cheap thanks to dedup) and dead-letters after 5 consecutive failing passes.
+- **`core/email_clean.py`** produces two zones: quoted reply demoted into
+  `blockquote.quoted-reply`, signatures and boilerplate deleted. **Outbound
+  messages are cleaned with `outbound=True`** — the inbound signature-stripping
+  heuristics used to delete everything after an early "Thanks," in a message our
+  own user wrote.
+- **Two sending identities, deliberately**: mentor↔client mail sends as the
+  manager's own `@cbmentors.org`; staff-tool outbound (Submission Admin,
+  quick-compose) sends as the shared **info@ / "Cleveland Business Mentors"**
+  identity. Alerts keep their own address. **A personal email to a lead
+  is the first kind** (v0.288.0, ruling 120): the assignee's own mailbox —
+  their mentor profile's address, else their user's own on the mail domain
+  (`comms.crm.user_mailbox`, one rule for the compose, the send and the
+  sync scopes); the shared composer is `frontend/shared/compose.js`.
+- **Internal CBM↔CBM mail links to the members' Contacts, never to records** —
+  it was polluting engagement Communications tabs.
+- **Compose** is one shared surface: templates, signature, attachments (local +
+  from the record's Documents + forwarded originals), drafts, Cc/Bcc,
+  reply/reply-all/forward, and an Email-record write-back with a retry screen.
+  Every address shown anywhere in the staff UIs is a **compose link, never a
+  bare `mailto:`** — record pages use the record-scoped compose, everywhere else
+  uses the shared `quickmail.js` widget.
+- **Templates**: EspoCRM renders (`POST EmailTemplate/{id}/prepare`), the app
+  sends. **EspoCRM 10 blanks an unresolved `{Person.*}`** (an address it
+  matches to nobody; seen 12-09-26), where 9.3 left it literal:
+  `templates.blank_tokens` matches the raw template against the render, so
+  the notice names blanked and literal ones alike (v0.422.2). The domain
+  filter rides the **native template category** — `EmailTemplate` is
+  `customizable:false`, so a custom field is impossible
+  ([[espo-system-entities-not-customizable]]). `{CMentorProfile.*}` resolves
+  because the parse passes the record's manager profile as `relatedType/Id`.
+- **The template editor** (`EMAIL_TEMPLATE_EDITOR`, off; plan
+  `prds/email-template-editor-plan.md`; `comms/template_editor.py`, page
+  `frontend/shared/template-editor.html`): staff write templates in the
+  application. **A template the code finds by its name goes in
+  `named_templates()`**, the one list the editor protects from rename and
+  delete — a test fails on a name used but missing there.
+  **A new template is assigned to its maker** (v0.410.2): the Marketing
+  Admin Role deletes templates at *own*, so an unassigned template cannot
+  be deleted by the person who made it. Before the switch goes on at a
+  chapter, its Marketing Admin Role needs read on `EmailTemplateCategory`
+  (`emailtemplatecategory-read-crm-handoff.md`).
+- **Signatures** come from the user's EspoCRM `Preferences.signature` and are
+  re-appended below a rendered template — so templates must not carry sign-offs.
+- **Email attachments auto-file** to the record's Documents tab, received
+  and sent alike (sent since v0.392.1, Doug's ruling 12-04-26) (real
+  attachments only, never inline images), with per-record SHA-256 dedup and a
+  `comm_attachment` retry ledger. A managed **never-file list**
+  (`COMMS_ATTACHMENT_EXCLUDED_TYPES`, editable at `/setup`) drops mail plumbing
+  before filing — calendar invites, S/MIME blobs, `winmail.dat`. The dedup
+  cannot handle invites on its own: a reschedule, a cancellation and every
+  acceptance are all different bytes. It is applied at the FILING step, never
+  in `is_attachment` — an excluded part is still a real attachment and stays in
+  View original. Emptying the setting is the rollback. Documents filed before
+  the list existed are archived by `/setup` → Operations → *Clean up excluded
+  email attachments* (`scripts/cleanup_excluded_attachments.py`). **View original** renders the sanitized
+  original in a sandboxed iframe. Bounces are classified and rendered as a red
+  "Delivery failed" card rather than masquerading as a reply.
+- All four thread windows render through the shared
+  **`frontend/shared/conversation.js`** ([[shared-conversation-renderer]]).
+- **The impersonation subject must be a real licensed mailbox** — a group or
+  alias 403s `unauthorized_client`
+  ([[gmail-delegation-needs-licensed-mailbox]]).
+
+## Mail and a contact's details (#136, task 7)
+
+Where `CONTACT_DETAILS` is on and the CRM has the Contact Detail record type. Text proposed by the task's helper, v0.482.0.
+
+- **A record's scope is its ACTIVE contacts' email entries, current and ended** (`comms/crm.py` `_apply_contact_details`, `contact_mail`). A former contact's addresses sit in `RecordRef.former` with the day they ended on the record; `MailboxScope.records_for(addresses, sent_at)` files their mail only when the message's UTC date is on or before that day. Nothing already filed is ever removed. Where two contacts hold one address, the one for whom it is current wins (`ended_winners`, the engine's `lookup_many`); two current holders both match. The mailbox is searched for `query_addresses`, active and former. Never read a record's contacts for mail another way.
+- **Failure never stalls the sync.** Entries that cannot be read leave the scope of `CONTACT_ALL_ADDRESSES`, or the scope before it, with a warning that says "contact details unreadable".
+- **The change check** (`comms/scopes.py`) asks about Contact Detail with one more one-row read a pass while the switch is on (`DETAIL_ENTITY`, apart from `WATCHED_ENTITIES`); a 404 there means the CRM has no record type, not "rebuild".
+- **Sending.** `_record_ref` and `contact_ref` set `sendable` (current addresses of active contacts). The guard refuses an ended address in words (`ended_address_words`), whatever was confirmed, and checks the whole CRM (`ended_recipients`); an address current for anyone is not ended. A former contact is an unknown recipient the member confirms. The composer's choices come from `offer_addresses` (called in `sessions.service.get_detail`): a contact row gains `emails` only when it has more than one current address.
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 0.2 | 12-15-26 03:55 | Claude (Claude Code) | New section *Mail and a contact's details* (open item 136, task 7, v0.482.0). |
+| 0.1 | 12-15-26 00:37 | Claude (Claude Code) | Moved verbatim from the root `CLAUDE.md` (open item 133, Doug's choice of option A, 12-15-26), which had passed its limit of 80,000 characters. |

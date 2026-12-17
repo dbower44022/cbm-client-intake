@@ -1,0 +1,51 @@
+# CLAUDE.md — the portal and the home page (`portal/`)
+
+Last Updated: 12-15-26 00:37 · Revision 0.1 — change log at the end.
+
+Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the new home page's detail; sign-in and the team gates stay in the root file.
+
+## The new home page
+
+- **The new home page** (`HOME_V2`, off by default; plan
+  `prds/home-page-plan.md`): a second view inside `portal/frontend/index.html`
+  drawn by `home.js`, which moves the events rail and the analytics panel in
+  by element id. Its look is `frontend/shared/panel.css`, the shared panel
+  standard for every screen reworked after it. **The header and the panels
+  are ruled in `UI-STANDARDS.md` UI-30 and UI-38** (v0.469.0): one row of
+  applications with text drop-downs (Marketing ▾ with Analytics, System
+  Admin ▾, Public pages ▾, Directories ▾), no Applications button (one
+  Applications ▾ below 720 px), *Log an activity* in the member's menu as
+  the one way to the Ambassador activity page, and one Options ▾ per panel;
+  a hidden panel is shown again in My Settings. **My clients reads
+  `GET /api/portal/home/mentoring`**, which calls Client Management's own
+  `sessions.service.list_records` as the member — never a second way to
+  find a mentor's engagements. **My Events (was Today) reads `GET
+  /api/portal/home/myevents`** (`portal/myevents.py`): seven days of the
+  member's sessions, from that same list, and the chapter events they are
+  registered for, from the events rail's own read. **Reminders reads `GET
+  /api/portal/home/needs`**: its rules are `portal/needs.py` (*Where
+  you're needed* is its kind `calls`), it shares the engagement read for
+  20 seconds per sign-in, and its staff rows are the attention counts
+  (`_attention_items`). **My Analytics (was At the chapter) reads `GET
+  /api/portal/home/mine`** (`analytics/home.py`): the Analytics dashboard
+  location *My home page*, the member's own figures run live as the
+  member; no panel for a member typed Member or with no mentor profile.
+  **Chapter Analytics** is the Analytics engine's home page, shown to every
+  signed-in member; a member who cannot open Analytics gets no list of
+  records, drill-down, download or refresh. Where Analytics is off,
+  `portal/chapter.py` (`GET /api/portal/home/chapter`) stays as the
+  fallback. **The header bar is
+  sticky and sits in `<body>` beside the view** (v0.352.0), so the footer
+  cannot push it off. **Chapter News** (`CHAPTER_NEWS`, phase 5; package
+  `news/`): who sees an item is `news/rules.py` alone — never re-filter
+  news elsewhere; everything runs under the org-wide key (members' receipts
+  and publishers' items alike, the publisher gate is
+  `NEWS_PUBLISH_ALLOWED_TEAMS`); the member's renderer
+  `frontend/shared/news.js` also draws the publisher's preview. The CRM
+  record types exist on the Association's CRM only.
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 0.1 | 12-15-26 00:37 | Claude (Claude Code) | Moved verbatim from the root `CLAUDE.md` (open item 133, Doug's choice of option A, 12-15-26), which had passed its limit of 80,000 characters. |

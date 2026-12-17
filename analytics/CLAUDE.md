@@ -1,6 +1,6 @@
 # analytics/ — the Analytics application
 
-Last Updated: 12-14-26 21:53 · Revision 1.6 — see the change log at the end.
+Last Updated: 12-15-26 00:37 · Revision 1.7 — see the change log at the end.
 
 Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; this file holds the package's own detail. User guide `analytics-guide.md`, runbook `ANALYTICS-SETUP.md`, design records `prds/analytics-app-plan.md`, `prds/ranking-metrics-plan.md` and `prds/analytics-upgrade-plan.md`.
 
@@ -63,10 +63,38 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 - Drafts (`analytics_agent_draft`) are deleted 30 days after their last change unless suggested or saved (`agent_prune`, on each open of the pane); spend (`analytics_agent_spend`) holds no words.
 - Viewers may suggest and export; authors also save to the library and add to a page.
 
+## The engine
+
+- Four result shapes — `scalar` / `series` / `breakdown` / `rows` — each tied to
+  one panel renderer. Charts are **hand-rolled SVG/HTML** in
+  `frontend/shared/charts.js` (Doug's decision: no charting library).
+- **Hybrid caching**: cheap counts run live off the EspoCRM list `total`
+  envelope; sweeps are cached in `analytics_cache`. A metric error degrades to
+  an "unavailable" panel, never a 500.
+- **Authoring is self-serve** — admins build metrics (entity + filters +
+  aggregation, with live preview) and compose pages in-app, no deploy.
+- **Built-ins are defaults**: a DB page or metric with the same key overrides
+  the built-in, and deleting a built-in writes a `source='suppressed'` marker.
+  The three operational metrics read the app's own data and so aren't
+  builder-editable.
+- **Rankings are a builder measure, `rank`** (`prds/ranking-metrics-plan.md`,
+  rulings RK1 to RK4): a breakdown, highest first, ranked by a link or one
+  step further (a session reaches its mentor only through its engagement),
+  following the page's date range when a date is chosen, with optional
+  co-mentor credit. **Every builder measure over Sessions leaves out
+  Ambassador Contacts** (v0.393.0), not only rankings.
+- **The Manage view keeps Doug's action rules** (v0.394.0, v0.395.2): each
+  row has an Edit button and Other actions ▾, every action opens a pop-up
+  (`confirmAction`), never the browser's confirm or alert, and no button is
+  styled as a link — a test fails otherwise. Its messages go through
+  `notice()`, which writes into the open pop-up or the Manage view; the
+  dashboards' notice line is hidden there.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.7 | 12-15-26 00:37 | Claude (Claude Code) | New section *The engine*: six paragraphs moved verbatim from the root `CLAUDE.md`, which had passed its limit of 80,000 characters (open item 133, Doug's choice of option A, 12-15-26). |
 | 1.6 | 12-14-26 21:53 | Claude (Claude Code) | A dashboard's table in a panel with its own menu is a hosted grid: one drop-down (GS10, #129). |
 | 1.5 | 12-14-26 18:52 | Claude (Claude Code) | The drill-down pop-up on the grid standard (#129). |
 | 1.4 | 12-14-26 18:47 | Claude (Claude Code) | The grids: the metric library, the pages list, Suggestions and a dashboard's tables on the grid standard (#129); what is left. |
