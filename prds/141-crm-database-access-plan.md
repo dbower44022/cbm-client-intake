@@ -185,18 +185,37 @@ ssh -i ~/.ssh/crm-bma root@104.131.180.52 python3 - firewall --private-address <
 - **Expected:** "Rules in force now:" with exactly two rules, then "Done."
 - **Undo:** `undo-firewall --apply`.
 
-**b2. The port.**
+**b2. The port** (rewritten in revision 0.4).
 
-- **What changes:** a file `docker-compose.override.yml` is written beside the CRM's `docker-compose.yml`, publishing the database's port on `<private address>` only. The database container is made again, so **the CRM is without its database for some seconds** and a member mid-save may see an error. The script refuses a public address, refuses to run before b1, and refuses to touch an override file it did not write.
-- **Dry run:**
+- **What changes:** the CRM's own file `/var/www/espocrm/docker-compose.yml` gains four lines under the service `espocrm-db`, between the script's marker lines `# >>> cbm-crm-db-port` and `# <<< cbm-crm-db-port`, publishing the database's port on `<private address>` only. Nothing else in the file changes. The file is saved first as `/var/www/espocrm/docker-compose.yml.pre-cbm-db-port-<date and time>`. No override file is written. The database container is made again once, naming `docker-compose.yml` alone, the way the CRM's command script starts it. **The CRM is without its database for some seconds**: about five on the throwaway copy, for the whole apply; inferred longer on a chapter's database, by the time MariaDB takes to start. A member mid-save may see an error. The CRM container itself is not restarted. The script refuses a public, unspecified or link-local address, refuses to run before b1, refuses a file not as expected, and refuses when an override file it did not write is there.
+- **Dry run** (prints the four lines it would add, then "DRY RUN: nothing was changed."):
 
 ```
 ssh -i ~/.ssh/crm-bma root@104.131.180.52 python3 - port --private-address <private address> < scripts/crm_db_reader.py
 ```
 
-- **Apply:** the same line with `--apply` added before the `<`.
-- **Expected:** "Published now: `<private address>`:3306." and "Done. The database answers, and its port is on the private address only."
-- **Undo:** `undo-port --apply`. It deletes the file and makes the database container again (the same few seconds).
+- **Doug's go covers:** those four lines in the Association's `docker-compose.yml`, the saved copy beside it, and making the database container again once.
+- **Apply:**
+
+```
+ssh -i ~/.ssh/crm-bma root@104.131.180.52 python3 - port --private-address <private address> --apply < scripts/crm_db_reader.py
+```
+
+- **Expected:** "docker compose reads the changed file exactly as the CRM's own, except the database's port.", "Saved the CRM's file as …", "Published now: `<private address>`:3306." and "Done. The database answers, and its port is on the private address only, from the CRM's own file, so every start of the CRM keeps it."
+- **Check after:** `status` reads, under "The port", "The port is published from the CRM's own file. Every start, restart, rebuild and upgrade through command.sh keeps it."
+
+```
+ssh -i ~/.ssh/crm-bma root@104.131.180.52 python3 - status < scripts/crm_db_reader.py
+```
+
+- **Undo:** takes the four lines out and makes the database container again (the same few seconds). Its dry run is the same line without `--apply`.
+
+```
+ssh -i ~/.ssh/crm-bma root@104.131.180.52 python3 - undo-port --apply < scripts/crm_db_reader.py
+```
+
+- **Undo by hand, if the script cannot run:** copy the saved file back over `/var/www/espocrm/docker-compose.yml`, then run `/var/www/espocrm/command.sh start`.
+- **Afterwards, on any server with the port:** restoring an older backup with the command script's `restore`, or another script's undo that copies back a `docker-compose.yml.pre-…` saved before b2, takes the port away (never wider). Run b2's apply line again after either.
 
 **b3. The cloud firewall** (only if fact 8 reads yes).
 
@@ -205,7 +224,7 @@ ssh -i ~/.ssh/crm-bma root@104.131.180.52 python3 - port --private-address <priv
 - **Apply:** `doctl compute firewall add-rules <firewall id> --inbound-rules "protocol:tcp,ports:3306,address:<range>"`
 - **Undo:** `doctl compute firewall remove-rules <firewall id> --inbound-rules "protocol:tcp,ports:3306,address:<range>"`
 
-- **Doug's go for (b) covers:** the two rules and their service, the override file and the remaking of the database container, and the one cloud firewall rule, on the Association's CRM server and account.
+- **Doug's go for (b) covers:** the two rules and their service (b1), the four marked lines in the CRM's `docker-compose.yml` with its saved copy and the remaking of the database container once (b2), and the one cloud firewall rule (b3), on the Association's CRM server and account.
 - **Check after (b):** from Doug's desktop computer, the port does not answer on the server's public address: `nc -vz -w 5 104.131.180.52 3306` must fail.
 
 **For the coordinator to decide before (b):** `<range>` admits the whole private network the application joins, not the application alone. Inferred, not checked: the application's own private address is not fixed. If it proves fixed after (d), b1 and b3 are run again with that one address.
@@ -238,7 +257,9 @@ Needed at the Association and Boston, whose CRM servers are in the datacenter `n
 
 **Verified 12-16-26 on a throwaway local MariaDB 11.4 and EspoCRM 10.1.5 (no chapter system):** the script's `status`, `user` (dry run, apply, second apply with nothing to do) and `undo-user`; the database refused the user's unencrypted sign-in; through `core/crm_db.py` the user read a granted table, was refused the user table's password column, `auth_token` and `email_account`, and was refused UPDATE, DELETE, INSERT and CREATE TABLE; a long query was stopped by the database at its one-second limit; the probe answered read-only for the user, "can write" for the database's root, sign-in refused for a wrong password and cannot connect for a closed port; no message held a password. The override file was accepted by `docker compose config`.
 
-**Not verified, because it needs a live server or root:** the `firewall` and `port` parts when applied (only their refusals, the rule script's shell syntax and the override file's form were checked); that the rule leaves the CRM's own database connection alone on a real server; (c) and (d) entirely; every fact marked "to be read"; that EspoCRM 9.3 describes its records to the script as EspoCRM 10 does (crm-test is not changed, by ruling).
+**Verified 12-16-26 23:44 to 23:50 on throwaway containers on Doug's desktop computer (revision 0.4):** a copy of the Association's compose file's shape (MariaDB 11.4 in place of the pinned image, EspoCRM 10.1.5, a named volume) with a copy of the CRM's command script, its root check alone removed. The fault: an override file publishing the port, then `command.sh start`, left the port unpublished. The new `port` part: the dry run changed nothing; the apply saved the file, added the four lines and published the port on the address given, in about five seconds; a second apply did nothing. With the port in the file, it stayed published through `command.sh start`, `restart`, `restart espocrm-db`, `build`, `stop` then `start`, `docker compose -f docker-compose.yml up -d --force-recreate espocrm-db`, the agent's `docker compose up -d --no-deps espocrm`, and `docker restart`. `start`, `restart` and `build` did not even make the database container again. An override file an earlier version wrote was removed by the apply. An override file the script did not write stopped both `port` and `undo-port`. `undo-port` gave back the file byte for byte and unpublished the port, and a later `command.sh start` left it unpublished. `status` named the files the container was made from and warned when the port was published by the override file alone. The address given was the computer's Docker bridge address, `172.17.0.1`, reported to the script as the server's private address, because the computer has no private network card. The containers, network and volume were removed afterwards by id.
+
+**Not verified, because it needs a live server or root:** the `firewall` part when applied (only its refusals and the rule script's shell syntax were checked); the `port` part with the firewall rule in force (the proof used `--without-firewall`, since the rule needs root); the command script's `upgrade` with a real image change (its `pull` was not run), `apply-domain` and `restore`; a real server restart; the Association's on-demand restore (`~/.config/cbm-bma/sandbox.sh`, not read); that the rule leaves the CRM's own database connection alone on a real server; (c) and (d) entirely; every fact marked "to be read"; that EspoCRM 9.3 describes its records to the script as EspoCRM 10 does (crm-test is not changed, by ruling).
 
 ## Change log
 
