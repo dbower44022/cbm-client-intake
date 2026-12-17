@@ -1113,6 +1113,12 @@ class Settings(BaseSettings):
     # follows links: client: engagementClient.industrySector). Empty: the
     # defaults in campaigns/audience.py. Checked against the CRM at /setup.
     campaign_list_fields: str = ""
+    # The fields a marketing list never offers (#141, ruling LF7), in the same
+    # form: "contact: description; client: engagementClient.annualRevenueRange".
+    # A named field is withheld on its record however it is reached. Empty:
+    # nothing is withheld beyond what the database user cannot read. Read per
+    # request by campaigns/list_fields.py; checked against the CRM at /setup.
+    campaign_list_withheld_fields: str = ""
     # --- The CRM's own database, read directly and read-only (#141,
     # prds/141-list-contact-fields-plan.md, rulings LF4 to LF6; core/crm_db.py).
     # The chapter CRM's MariaDB database, reached over the private network as

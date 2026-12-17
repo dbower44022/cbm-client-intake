@@ -265,6 +265,40 @@ async def _probe_campaign_list_fields(_key: str, value: str) -> Result:
                   "; ".join(f"{t} {len(n)}" for t, n in parsed.items()) + ".")
 
 
+async def _probe_campaign_list_withheld_fields(_key: str, value: str) -> Result:
+    """Ruling LF7 (#141): every field named must be a field (or a link) of
+    its record type in the CRM. Read-only."""
+    from campaigns import audience, list_fields
+
+    if not value.strip():
+        return Result(OK, "Cleared — a marketing list withholds no field.")
+    parsed = list_fields.parse_withheld(value)
+    if not parsed:
+        return Result(FAILED, "Write it as 'lead: field, field; contact: field' — nothing could be read.")
+    unknown = [t for t in parsed if t not in audience.TYPES]
+    if unknown:
+        return Result(FAILED, f"Unknown record type {', '.join(unknown)} — use "
+                              f"{' or '.join(audience.TYPES)}.")
+    from core.config import get_settings
+
+    settings = get_settings()
+    if settings.espo_dry_run or not settings.espo_api_key:
+        return Result(UNKNOWN, "No CRM to check the field names against (dry run).")
+    from core.espo import EspoClient, EspoTransportError
+
+    client = EspoClient(settings.espo_base_url, settings.espo_api_key, 10)
+    try:
+        problems = await list_fields.check_withheld(client, value)
+    except EspoTransportError as exc:
+        return Result(UNKNOWN, f"Could not reach the CRM to check: {exc}")
+    except Exception as exc:  # noqa: BLE001
+        return Result(UNKNOWN, f"Could not check the fields: {exc}")
+    if problems:
+        return Result(FAILED, "; ".join(problems) + ".")
+    return Result(OK, "Every field exists in the CRM and is withheld from marketing lists: " +
+                  "; ".join(f"{t} {len(n)}" for t, n in parsed.items()) + ".")
+
+
 # --- The CRM's own database, read directly and read-only (#141) -------------
 # prds/141-list-contact-fields-plan.md, task 1; core/crm_db.py.
 
@@ -351,6 +385,7 @@ PROBES: dict[str, Callable[[str, str], Awaitable[Result]]] = {
     "google_service_account_json": _probe_google_service_account,
     "session_secret": _probe_session_secret,
     "campaign_list_fields": _probe_campaign_list_fields,
+    "campaign_list_withheld_fields": _probe_campaign_list_withheld_fields,
     "espo_provision_password": _probe_nonempty("A password", 8),
     "espo_provision_username": _probe_nonempty("A username", 3),
     "password_min_length": _probe_password_min_length,

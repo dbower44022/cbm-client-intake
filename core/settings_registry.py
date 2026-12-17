@@ -488,6 +488,15 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "engagementClient.industrySector). Record types: lead, contact, client, partner, "
             "funder. Empty uses the defaults. Each field is checked against the CRM when "
             "saved; a field the CRM lacks is refused."),
+    _s("campaign_list_withheld_fields", GROUP_FEATURES, "Campaign list withheld fields", component="both",
+       help="The fields a marketing list never offers where 'Campaign list query' is on, as a "
+            "condition or as a column, per record type, written as 'contact: description; client: "
+            "engagementClient.annualRevenueRange'. Use the CRM's field names; a dotted name follows "
+            "links. Record types: lead, contact, client, partner, funder. A named field is withheld "
+            "on its record however a list reaches it, and a named link field also closes that link. "
+            "Empty withholds nothing: every stored field is offered to everyone who may open "
+            "Marketing Management. Each name is checked against the CRM when saved; a name the CRM "
+            "lacks is refused. Read per request: no restart."),
     # --- The CRM's own database, read directly and read-only (#141) ---------
     # One block: the switch (used by nothing until tasks 2 to 5) and the
     # connection core/crm_db.py makes. Each connection setting is tried when
