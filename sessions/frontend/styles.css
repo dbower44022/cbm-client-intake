@@ -1273,7 +1273,8 @@ body.cbm-ui-sessions #detailTabs .sx__tab.ui-tab-more { display: none; }
 /* The Invitation section of a saved session. */
 .sx__inv-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .sx__inv-state { margin: 0; font-weight: 600; color: #111827; flex: 1 1 20rem; min-width: 0; }
-.sx__inv-state.is-notSent { color: var(--cbm-marker-red, #9b1c1c); }
+.sx__inv-state.is-notSent,
+.sx__inv-state.is-cancelNotSent { color: var(--cbm-marker-red, #9b1c1c); }
 .sx__inv-state.is-notNotified { color: var(--cbm-marker-amber, #7a4a00); }
 .sx__inv-answers { margin-top: 6px; min-height: 1.5em; }
 .sx__inv-answer { font-weight: 600; }

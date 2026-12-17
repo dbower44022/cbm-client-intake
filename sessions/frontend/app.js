@@ -159,6 +159,33 @@
   // pop-up's Save session presses the editor's own, and Cancel goes through
   // the editor's own "Unsaved changes" question.
   var uiEditorDlg = null, uiEditorHome = null;
+  // Escape on an open drop-down closes the drop-down only (#140, fault 5 of
+  // the live check, 12-17-26). The browser draws a list's choices itself and
+  // tells the page nothing while they are open, and Chrome also passes that
+  // Escape to the pop-up as a Cancel; so the page notes a list it saw
+  // opened (a press on it, or the keys that open it) and forgets it once a
+  // choice is made or the focus leaves. A Cancel that comes while such a
+  // list still has the focus is that Escape: it is spent on the list.
+  var uiOpenList = null;
+  ["mousedown", "keydown", "change", "input", "blur"].forEach(function (type) {
+    document.addEventListener(type, function (ev) {
+      var t = ev.target;
+      if (!t || t.tagName !== "SELECT" || !t.closest || !t.closest("#editorView")) return;
+      if (type === "mousedown") { uiOpenList = uiOpenList === t ? null : t; return; }
+      if (type === "keydown") {
+        var opens = ev.key === " " || ev.key === "F4" || (ev.altKey && (ev.key === "ArrowDown" || ev.key === "ArrowUp"));
+        if (opens) uiOpenList = t;
+        else if (ev.key === "Enter" || ev.key === "Tab") uiOpenList = null;
+        return;
+      }
+      if (uiOpenList === t) uiOpenList = null;
+    }, true);
+  });
+  function uiSelectEscape() {
+    var t = uiOpenList;
+    uiOpenList = null;
+    return !!(t && document.activeElement === t);
+  }
   function uiEditorOpen() {
     if (uiEditorDlg) return;
     var v = $("editorView");
@@ -168,7 +195,7 @@
     uiEditorDlg = window.CBMDialog.open({
       title: ($("editorTitle").textContent || "Session").trim(), body: v, size: "large", close: "Cancel",
       actions: [{ label: "Save session", main: true, keepOpen: true, run: function () { $("saveSessionBtn").click(); return false; } }],
-      onCloseRequest: function () { leaveEditor(); },
+      onCloseRequest: function () { if (!uiSelectEscape()) leaveEditor(); },
       onClose: function () {
         uiEditorDlg = null;
         if (uiEditorHome && uiEditorHome.parentNode) { uiEditorHome.parentNode.insertBefore(v, uiEditorHome); uiEditorHome.remove(); }
@@ -198,7 +225,15 @@
   function uiDate(v) { return window.CBMFormat ? CBMFormat.date(String(v).slice(0, 10)) : String(v).slice(0, 10); }
   function uiDateTime(v) { return window.CBMFormat ? CBMFormat.dateTime(v) : String(v); }
 
-  function notice(elId, text, kind) {
+  // A button the member can see now (in the page, drawn, not hidden).
+  function uiVisible(b) { return !!(b && document.contains(b) && b.getClientRects().length); }
+  // Where a success shows when the pressed button has gone from view (the
+  // editor's pop-up closed and the record was drawn again): the region's
+  // own lasting button.
+  var NOTICE_STANDIN = { detailNotice: "newSessionBtn", viewNotice: "viewEditBtn", editorNotice: "saveSessionBtn" };
+  // words: the short outcome for the button (UI-18), such as "Invitation
+  // sent"; without it a short text is shown as it is, a long one as "Done".
+  function notice(elId, text, kind, words) {
     var n = $(elId);
     // UI-18: a failure or a warning opens a pop-up; a success shows on the
     // button that was pressed. The page's line stays hidden.
@@ -206,9 +241,12 @@
       hide(n);
       if (kind === "error" || kind === "warn") {
         window.CBMDialog.message({ title: kind === "error" ? "That did not work" : "Please check", text: String(text) });
-      } else if (uiPressed && document.contains(uiPressed)) {
+        return;
+      }
+      var target = uiVisible(uiPressed) ? uiPressed : $(NOTICE_STANDIN[elId] || "");
+      if (uiVisible(target)) {
         var short = String(text).replace(/[.!]$/, "");
-        window.CBMDialog.done(uiPressed, short.length <= 22 ? short : "Done");
+        window.CBMDialog.done(target, words || (short.length <= 22 ? short : "Done"));
       }
       return;
     }
@@ -8563,7 +8601,7 @@
     // has transcriptDocUrl and the worker filled it).
     addKV(grid, "Transcript / recording link", (s.transcriptDocUrl || "").trim(), "copylink");
     addKV(grid, "Next session", s.nextSessionDateTime, "datetime");
-    hcard.appendChild(grid);
+    if (grid.children.length) hcard.appendChild(grid);   // no empty box (a cancel clears a Meet link)
     body.appendChild(hcard);
 
     // === Attendee grid (Doug's 2026-07-12 ruling; §12.4 keeps the No Show
@@ -8637,6 +8675,7 @@
   function attendeeStatusLabel(scls) {
     if (scls === "completed") return "Attended";
     if (scls === "noshow") return "Expected";
+    if (scls === "cancelled") return "Cancelled";   // #140: never "Invited" once cancelled
     return "Invited";
   }
 
@@ -9455,6 +9494,8 @@
     outside: [],        // others invited: [{id, name, email, inviteAt, chapterMember}]
     asking: false,      // the preview before a save is on its way
     cancelInEditor: null, // set while a pop-up stands in the editor's pop-up
+    ready: null,        // the editor's start, while it is on its way (a save waits for it)
+    waiting: false,     // a save is waiting for the start
   };
   var INV_CHOICES = ["send", "withoutNotifying", "withoutInviting"];
 
@@ -9561,8 +9602,23 @@
 
   // The Invitation section's state, in words, from the stored state. Pure.
   // kind: "sent", "none", "notSent" or "notNotified"; button: its label.
-  function invSectionState(st) {
+  // cancelled: the session's status is Cancelled. Its kinds: "cancelled"
+  // (the cancellation went out: when and by whom, kept in the sent fields),
+  // "cancelNotSent" (the event still stands), or null (nothing to say: the
+  // session never had an invitation).
+  function invSectionState(st, cancelled) {
     st = st || {};
+    if (cancelled) {
+      if (st.hasEvent) {
+        return { kind: "cancelNotSent", button: null,
+          line: (st.note ? "The cancellation was not sent: " + _invSentence(st.note)
+            : "The cancellation was not sent.") + " Open the session and press Save session to try again." };
+      }
+      if (st.status || !st.sentAt) return null;
+      return { kind: "cancelled", button: null,
+        line: "Cancelled " + invWhen(st.sentAt) + (st.sentBy ? " by " + st.sentBy : "") +
+          ". The invitees were sent a cancellation." };
+    }
     if (st.status === "Not sent") {
       return { kind: "notSent", button: "Send again",
         line: st.note ? "The invitation was not sent: " + st.note : "The invitation was not sent." };
@@ -9611,6 +9667,26 @@
     if (cal.action === "notNotified" && lead) return { text: "Session saved without notifying the invitees." + tail, error: !!tail };
     return { text: (pre + (words || "")).trim() + tail, error: !!tail };
   }
+  // The outcome in short words for the pressed button (UI-18; Doug's ruling
+  // 12-17-26): "Invitation sent", "Update sent", "Saved, not sent" (saved
+  // without inviting or without notifying), "Cancellation sent". null for a
+  // failure, or where the answer carries no invitation. choice: the button
+  // the member pressed in the pop-up ("send", "withoutNotifying",
+  // "withoutInviting"), if any. Pure.
+  function invButtonWords(cal, choice) {
+    if (!cal || !cal.invitation || cal.sandbox || cal.stateError) return null;
+    if (cal.ok === false && !cal.disabled) return null;
+    var words = {
+      sent: "Invitation sent",
+      updated: "Update sent",
+      notNotified: "Saved, not sent",
+      notInvited: "Saved, not sent",
+      cancelled: "Cancellation sent",
+    }[cal.action];
+    if (words) return words;
+    if (choice === "withoutInviting" || choice === "withoutNotifying") return "Saved, not sent";
+    return null;
+  }
   function _invSentence(t) { t = String(t || "").trim(); return t ? t.charAt(0).toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : ""; }
 
   // A person's answer as a coloured word (UI-6, UI-20).
@@ -9622,7 +9698,7 @@
   function invEditorReset() {
     inv.cancelInEditor = null;
     inv.on = false; inv.token += 1; inv.baseline = ""; inv.draftMessage = null; inv.outside = [];
-    inv.asking = false;
+    inv.asking = false; inv.ready = null; inv.waiting = false;
     $("invOthers").hidden = true; $("invMessageBox").hidden = true;
     $("outsideAttendees").innerHTML = ""; $("invMessage").value = "";
   }
@@ -9659,31 +9735,68 @@
 
   // Opening the editor: ask the server whether this session has invitations,
   // and for the message box's text. Off (404, or enabled false): nothing.
-  async function invEditorStart() {
+  // A saved session's others invited are on the session already, so they are
+  // drawn at once, before the server answers: a save can never leave them
+  // out (fault 3 of the live check, 12-17-26). A save pressed before the
+  // answer waits for it (invWaitForStart).
+  function invEditorStart() {
     invEditorReset();
     var token = inv.token;
     var saved = currentSession && currentSession.id;
     if (saved && !currentSession.invitationsEnabled) return;
     if (!currentDetail) return;
-    var p;
-    try {
-      p = await invPreviewRequest(saved ? currentSession.id : null, !saved);
-    } catch (e) {
-      if (e.status !== 404) console.warn("session invitations: preview failed", e);
-      return;
+    if (saved) {
+      inv.outside = ((currentSession && currentSession.attendeeDetails) || [])
+        .filter(function (d) { return d.kind === "outside"; })
+        .map(function (d) {
+          return { id: d.id, name: d.name, email: d.email, chapterMember: !!d.chapterMember,
+            inviteAt: d.chapterMember ? (d.chapterEmail || "") : d.email };
+        });
+      $("invOthers").hidden = false;
+      invRenderOthers();
     }
-    if (token !== inv.token || !p || !p.enabled) return;
-    inv.on = true;
-    inv.baseline = p.message || p.standardMessage || "";
-    $("invMessage").value = inv.draftMessage != null ? inv.draftMessage : inv.baseline;
-    inv.outside = ((currentSession && currentSession.attendeeDetails) || [])
-      .filter(function (d) { return d.kind === "outside"; })
-      .map(function (d) {
-        return { id: d.id, name: d.name, email: d.email, chapterMember: !!d.chapterMember,
-          inviteAt: d.chapterMember ? (d.chapterEmail || "") : d.email };
-      });
-    $("invOthers").hidden = false; $("invMessageBox").hidden = false;
-    invRenderOthers();
+    var ready = (async function () {
+      var p;
+      try {
+        p = await invPreviewRequest(saved ? currentSession.id : null, !saved);
+      } catch (e) {
+        if (e.status !== 404) console.warn("session invitations: preview failed", e);
+        return;
+      }
+      if (token !== inv.token || !p || !p.enabled) return;
+      inv.on = true;
+      inv.baseline = p.message || p.standardMessage || "";
+      $("invMessage").value = inv.draftMessage != null ? inv.draftMessage : inv.baseline;
+      $("invOthers").hidden = false; $("invMessageBox").hidden = false;
+      invRenderOthers();
+    })();
+    inv.ready = ready;
+    ready.then(function () { if (inv.ready === ready) inv.ready = null; });
+    return ready;
+  }
+
+  // A save pressed while the editor's start is still on its way waits for
+  // it, with the spinner on Save and a line in the pop-up's foot saying why
+  // (UI-1, UI-8): until then the page does not know whether the save asks
+  // Send invitation or Send update. Answers true when the save may go on
+  // now, false when a save is already waiting (the press is told so).
+  async function invWaitForStart() {
+    if (!inv.ready) return true;
+    function say(t) {
+      if (uiEditorDlg) uiEditorDlg.say(t);
+      else { var n = $("editorNotice"); n.textContent = t; n.className = "sx__notice"; if (t) show(n); else hide(n); }
+    }
+    if (inv.waiting) { say("Still loading. The save goes ahead as soon as the session has loaded."); return false; }
+    inv.waiting = true;
+    var token = inv.token, wait = inv.ready;
+    say("The session is still loading. The save goes ahead as soon as it has loaded.");
+    var btn = (uiEditorDlg && uiEditorDlg.el.querySelector(".cbm-dlg__btn--main")) || $("saveSessionBtn");
+    var done = window.CBMBusy && CBMBusy.start ? CBMBusy.start(btn) : null;
+    try { await wait; } finally { if (done) done(); }
+    if (token !== inv.token) return false;   // the editor closed meanwhile
+    inv.waiting = false;
+    say("");
+    return true;
   }
 
   // "Others invited": the session's outside invitees, each with a tick, one
@@ -9990,7 +10103,12 @@
   }
 
   function invOpenInviteOther() {
-    if (!inv.on || !currentDetail) return;
+    if (!currentDetail) return;
+    if (!inv.on) {   // UI-8: the press says why it cannot act
+      notice("editorNotice", inv.ready ? "The invitation is still loading. Try again in a moment."
+        : "The invitation could not be loaded, so nobody can be added now. Close the session and open it again.", "error");
+      return;
+    }
     var root = document.createElement("div"); root.className = "sx__inv-pop sx__inv-other-pop";
     var row = document.createElement("div"); row.className = "sx__inv-row";
     var first = invField("First name", "text", true), last = invField("Last name", "text", true),
@@ -10162,15 +10280,18 @@
   function invSection(s) {
     if (!s.invitationsEnabled) return null;
     var st = s.invitation || {};
+    var cancelled = statusClass(s.status) === "cancelled";
     var scheduledFuture = isFutureSession(s);
-    if (!st.status && !st.hasEvent && !scheduledFuture) return null;
-    var state = invSectionState(st);
+    if (!cancelled && !st.status && !st.hasEvent && !scheduledFuture) return null;
+    var state = invSectionState(st, cancelled);
+    if (!state) return null;
     var zone = vZone("INVITATION");
     zone.classList.add("sx__inv-zone");
     var head = document.createElement("div"); head.className = "sx__inv-head";
     var line = document.createElement("p"); line.className = "sx__inv-state is-" + state.kind;
     line.textContent = state.line + (state.kind === "sent" ? "." : "");
     head.appendChild(line);
+    if (cancelled) { zone.appendChild(head); return zone; }   // nothing more to read from Google
     if (state.button) {
       var b = document.createElement("button"); b.type = "button"; b.className = "cbm-button cbm-button--secondary sx__inv-act";
       b.textContent = state.button;
@@ -10288,7 +10409,8 @@
     var words = invOutcomeWords(out && out.calendar, "");
     if (words && words.error && message != null) return words.text;
     await loadSessionView();
-    if (words) notice("viewNotice", words.text, words.error ? "error" : "success");
+    if (words) notice("viewNotice", words.text, words.error ? "error" : "success",
+      invButtonWords(out && out.calendar, "send") || undefined);
     return true;
   }
 
@@ -10431,6 +10553,12 @@
     });
     if (missing.length) { notice("editorNotice", "Please complete: " + missing.join(", "), "error"); return; }
     var isNew = !(currentSession && currentSession.id);
+    // Session invitations (#140): a save pressed while the editor is still
+    // asking the server about its invitation waits for the answer.
+    if (calendarDecision === undefined && inv.ready) {
+      if (await invWaitForStart()) saveSession(calendarDecision, followUpDecision);
+      return;
+    }
     // Session invitations (#140): the server says what the save would send,
     // and the Send invitation or Send update pop-up asks first. Re-enters
     // with the member's choice. Off: inv.on is false and nothing changes.
@@ -10585,7 +10713,8 @@
       } else {
         msg = "Session saved.";
       }
-      notice("detailNotice", msg + engExtra + reviewExtra + warnExtra, style);
+      notice("detailNotice", msg + engExtra + reviewExtra + warnExtra, style,
+        invButtonWords(cal, calendarDecision) || undefined);   // #140: the outcome on the button
       return true;
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }

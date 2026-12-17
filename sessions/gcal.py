@@ -1134,9 +1134,14 @@ async def _reconcile(ctx: _Ctx) -> dict[str, Any]:
         except Exception as exc:  # noqa: BLE001
             log.warning("calendar event %s (session %s) not cancelled: %s", event_id, sid, exc)
             return await _failed(ctx, exc, stage="cancel")
+        # The cancellation went out: when and by whom are kept in the
+        # sent fields, so the Invitation section can say "Cancelled … by …"
+        # (#140, the repair round; who sent the invitation before is in the
+        # session's History).
         clear: dict[str, Any] = {
             CAL_FIELD: None, ORGANIZER_FIELD: None,
             INV_STATUS_FIELD: None, INV_NOTE_FIELD: None,
+            INV_SENT_AT_FIELD: _now_stamp(), INV_SENT_BY_FIELD: await _sender(ctx),
         }
         if "meet.google.com" in (session.get("videoMeetingLink") or ""):
             clear["videoMeetingLink"] = None

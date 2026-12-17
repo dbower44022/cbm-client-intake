@@ -41,7 +41,9 @@ invitations switched off: the old "Create a calendar invite?" dialog and the
 old editor (``?invitations=on`` returns). ``?sends=fail`` makes every send
 fail as Google does when it is busy (``?sends=ok`` returns). Each choice is
 kept in a cookie. ``/reset`` puts the sample sessions and people back. ``--plain``
-starts it with the UI standards switches off.
+starts it with the UI standards switches off; ``--slow 2`` makes the
+invitation preview answer after two seconds, so a save pressed while the
+editor is still loading can be tried.
 """
 from __future__ import annotations
 
@@ -303,8 +305,12 @@ def apply_choice(s: dict[str, Any], choice: Optional[str], message: Optional[str
     if s["status"] == "Cancelled":
         if not event:
             return {"ok": True, "skipped": True}
+        # The cancellation went out: when and by whom are kept (repair round).
         s.update({"googleCalendarEventId": None, "calendarOrganizerId": None, "invitationStatus": None,
-                  "invitationNote": None})
+                  "invitationNote": None, "invitationSentAt": _stamp(datetime.now(timezone.utc)),
+                  "invitationSentBy": "Joe Mentor"})
+        if "meet.google.com" in (s.get("videoMeetingLink") or ""):
+            s["videoMeetingLink"] = ""
         return {"ok": True, "cancelled": True, "action": "cancelled"}
     if s["status"] != "Scheduled":
         return {"ok": True, "skipped": True}
@@ -350,6 +356,11 @@ def apply_choice(s: dict[str, Any], choice: Optional[str], message: Optional[str
     return {"ok": True, "eventId": s["googleCalendarEventId"], "updated": True, "notified": not quiet, "action": action}
 
 
+#: ``--slow``: the preview answers after this many seconds, as the live
+#: system's does after about one, so a save pressed before it can be tried.
+SLOW = {"seconds": 0.0}
+
+
 def build(plain: bool = False):
     import grid_sessions_preview as grids
     from starlette.applications import Starlette
@@ -378,6 +389,14 @@ def build(plain: bool = False):
     async def config(request):
         out = await from_inner(request, f"/{slug_of(request)}/api/session")
         out["gcalEnabled"] = True
+        return JSONResponse(out)
+
+    async def fields(request):
+        # The session's statuses, so a session can be cancelled here too.
+        out = await from_inner(request, f"/{slug_of(request)}/api/fields")
+        opts = out.setdefault("options", {})
+        if not opts.get("status"):
+            opts["status"] = ["Scheduled", "Completed", "Cancelled", "No Show"]
         return JSONResponse(out)
 
     def session_rows(slug: str) -> list[dict[str, Any]]:
@@ -447,6 +466,10 @@ def build(plain: bool = False):
     async def preview_view(request):
         if not on(request):
             return JSONResponse({"detail": "Not found"}, 404)
+        if SLOW["seconds"]:
+            import asyncio
+
+            await asyncio.sleep(SLOW["seconds"])
         return JSONResponse(preview(slug_of(request), await request.json()))
 
     async def state_view(request):
@@ -555,6 +578,7 @@ def build(plain: bool = False):
     routes = Starlette(routes=[
         Route("/reset", reset),
         Route(api + "/session", config),
+        Route(api + "/fields", fields),
         Route(api + "/records/{rid}", record),
         Route(api + "/records/{rid}/sessions", session_create, methods=["POST"]),
         Route(api + "/records/{rid}/outside-invitees", outside_view, methods=["POST"]),
@@ -565,7 +589,7 @@ def build(plain: bool = False):
         Route(api + "/sessions/{sid}", session_put, methods=["PUT"]),
         Route(api + "/contactcompanies", companies),
     ])
-    mine = ("session", "records", "sessions", "contactcompanies")
+    mine = ("session", "records", "sessions", "contactcompanies", "fields")
 
     class Outer:
         async def __call__(self, scope, receive, send):
@@ -593,7 +617,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument("--plain", action="store_true", help="UI standards switches off")
+    parser.add_argument("--slow", type=float, default=0.0,
+                        help="seconds the invitation preview takes to answer (the live system takes about 1)")
     args = parser.parse_args()
+    SLOW["seconds"] = args.slow
     app = build(args.plain)
     import uvicorn
 
