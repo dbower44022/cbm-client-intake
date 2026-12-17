@@ -1,13 +1,13 @@
 # 144 — The tester's sign-in: the test credential file and the sign-in script
 
-Last Updated: 12-17-26 14:46 · Revision 0.2 — change log at the end.
+Last Updated: 12-17-26 14:48 · Revision 0.3 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (TR-Q1, reframed 12-17-26 14:46 after Doug proposed a test sign-in built into the application):** does the test credential live outside the application (a credential file and a sign-in script) or inside it (a test sign-in on the Association's system that takes a short-lived key in place of a password)?
-- **Decided:** nothing yet.
-- **Open:** TR-Q1; then which browser the tester works in (Playwright, separate Chrome profiles, or Doug's Chrome); where the credential lives and who writes it; the accounts the training guide does not name.
-- **Next question:** TR-Q1, awaiting Doug's answer.
+- **Question last asked (TR-Q2):** which browser the tester works in, now that the credential stays outside the application (TR1).
+- **Decided:** TR1, the credential lives outside the application.
+- **Open:** TR-Q2; where the credential file lives, its format and who writes it; the accounts the training guide does not name.
+- **Next question:** TR-Q2, awaiting Doug's answer.
 
 ## The problem, in Doug's words (12-17-26)
 
@@ -23,7 +23,9 @@ Last Updated: 12-17-26 14:46 · Revision 0.2 — change log at the end.
 6. The Claude in Chrome extension offers tools to list, select and switch connected browsers. Whether two Chrome profiles on one computer can each be connected and switched between is **inferred from the tool names, not tried**.
 7. Training passwords are set by `scripts/sandbox/training_logins.py --set-passwords` at the keyboard and kept in Doug's password vault. **Verified** by the kickoff session (read its header).
 8. The application cannot act as a member without that member's CRM token, and the only way it gets one is EspoCRM's `App/user` with the member's user name and password. Every page then reads and writes as that token. **Verified:** read `assignments/auth.py` (`authenticate`, `_SESSION_FIELDS` holds `token`), 12-17-26. A sign-in that skips the password in the application must therefore still hold the password, or another way to obtain a CRM token, on the server. Whether EspoCRM lets an administrator mint a token for another user through its API is **inferred not available, not checked**.
-9. Existing credential files (`~/.config/cbm-bma/bma.env`) are read by scripts, never by a session (`coordination/README.md`, rule 4).
+9. Only one Chrome is connected to the Claude in Chrome extension today ("Browser 1", Linux, in use). **Verified:** `list_connected_browsers`, 12-17-26 14:48. The extension's own rule for its tools: when several browsers are connected, the session must ask the user which to use and must never pick one itself. **Verified:** read the tool's description, 12-17-26. A tester switching between several connected Chrome profiles would therefore need Doug's choice in each session.
+10. Playwright is not installed in this repository's environment nor in the system Python; only its browser builds are cached (from another project). **Verified:** import attempted, 12-17-26 14:48. Using it means adding it as a development dependency (`pyproject.toml`, `uv.lock`, the coordinator's files) or a separate tool environment.
+11. Existing credential files (`~/.config/cbm-bma/bma.env`) are read by scripts, never by a session (`coordination/README.md`, rule 4).
 
 ## Options
 
@@ -36,7 +38,7 @@ Two questions were folded together in the first asking: how the password reaches
 
 ## Rulings
 
-None yet.
+- **TR1 (12-17-26).** The test credential lives outside the application: a credential file and a sign-in script; the sign-in code is not changed. Doug chose Option 1 ("1") over a test sign-in inside the application, for the reason that a password bypass would ship to every system behind only a switch.
 
 ## Tasks for the coordinator
 
@@ -46,5 +48,6 @@ To be written when the design is finished.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-17-26 14:48 | Claude (Claude Code) | Ruling TR1; facts 9 and 10 (one connected Chrome and the extension's rule on choosing browsers; Playwright not installed); next question TR-Q2. |
 | 0.2 | 12-17-26 14:46 | Claude (Claude Code) | Doug's option of a test sign-in inside the application; TR-Q1 reframed as where the credential lives; fact 8, the CRM token needs the password. |
 | 0.1 | 12-17-26 14:41 | Claude (Claude Code) | First version: the problem, the facts verified so far, the first question. |
