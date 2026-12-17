@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-17-26 16:40 · Revision 1.35
+Last Updated: 12-17-26 17:39 · Revision 1.36
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -650,6 +650,7 @@ Watch for these when touching this package:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.36 | 12-17-26 17:39 | Claude (Claude Code) | The transcript choice for an outside chapter member (#140, task 6, v0.503.0). |
 | 1.35 | 12-17-26 16:40 | Claude (Claude Code) | A cancel records when and by whom (#140, v0.502.0). |
 | 1.34 | 12-17-26 15:30 | Claude (Claude Code) | Session invitations: the pop-ups are task 5 (#140, v0.501.0). |
 | 1.33 | 12-16-26 01:56 | Claude (Claude Code) | The chapter-address rule for a member who is not on the record is held behind `SESSION_INVITATIONS` pending Doug's ruling (#140, task 4). |

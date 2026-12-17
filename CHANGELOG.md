@@ -5,6 +5,26 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.503.0] — 2026-12-17
+
+**feat: choose whether a meeting is transcribed when an outside chapter
+member is invited** (`#140`, task 6; behind `SESSION_INVITATIONS`). When
+the Send invitation or Send update pop-up invites a chapter member who is
+not on the record, and the meeting would be transcribed, it names them and
+asks: Transcribe this meeting, or Do not transcribe this meeting. Nothing
+is ticked first; a send without a choice says what to choose. "Do not
+transcribe" turns Google's automatic transcription off for the meeting
+(Meet `spaces.patch`, `autoTranscriptionGeneration` OFF), as the meeting's
+organizer. A co-mentor or co-manager draws no warning. Off: every
+generated Meet is transcribed as today. It stops automatic transcription
+only; a participant may still start one by hand.
+
+**Checked:** the full suite. **Owed:** the live check at the Association
+(no transcript with "Do not transcribe"; the invitee opens it with
+"Transcribe"; OFF accepted on a meeting that already exists), which needs
+meeting transcripts working there (`#131`).
+
+
 ## [0.502.1] — 2026-12-17
 
 **fix: an engagement's Next session counts only scheduled sessions**

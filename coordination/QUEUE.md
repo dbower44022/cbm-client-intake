@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-17-26 00:35 · Revision 1.8 — change log at the end.
+Last Updated: 12-17-26 17:42 · Revision 2.0 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -8,12 +8,12 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 144-tester-role | Building | Coordinator | Plan `prds/144-tester-role-plan.md` 1.0 (TR1 to TR5), handed over 12-17-26. Task 1 (browser: Playwright tester, credential file, `set_credentials.py`) with a helper since 16:05. Then 2 (a scripted tester administrator, Doug's go for `--apply`) and 3 (a test member with a real mailbox, Tess Tester, three gos) side by side; then 4 (`tester.md`). |
+| 144-tester-role | Waiting on Doug | Doug | Tasks 1 to 3 released (to 0.502.1); Tester Admin made; Tess Tester registered (Candidate). Waiting: Doug approves Tess Tester (runbook https://claude.ai/artifact/WmLabqvG9ffi5et18mLA5Q). Then `scripts/tester/set_member_password.py` (dry run, then `--apply` on his go), `read_mailbox.py --check`, then task 4 (`tester.md`). |
 | 136-contact-details | Released, check owed | Coordinator | Tasks 1 to 8 and ruling CD13 released (to 0.492.0), both settings on at the Association only. Doug approved tasks 5, 7 and 8 and the planned end on the Association (12-17-26). Owed: the live checks listed in the item. Next: task 9, chapters: Boston, Finger Lakes and Cleveland's production, each step with his go, and the guides. |
-| 141-list-contact-fields | Waiting on Doug | Doug | Tasks 1 and 2 released dark (to 0.499.1). On the Association: the read-only database user and the port on the private address are applied (changes a and b). Next, each with his go: (c) link the two private networks; (d) join the application to the private network (a redeploy); he enters the connection settings from a runbook page; then the comparison report and task 3. |
-| 142-association-baseline | Building | Coordinator | All code released dark (to 0.499.0): the guard, the hold (tried live), the date shift, the clean-up evening's commands. Next: the coordinator writes out the run sheet's hand steps (revision 0.3, `prds/142-association-baseline/clean-night-run-sheet.md`); then Doug reads it and names the evening; then task 5 (the evening), 6 (arm), 7 (documents). |
-| 140-session-invitations | Building | Coordinator | Tasks 1 to 4 released; task 3's live tests run 12-17-26 and read by Doug (plan 1.1). Task 5, the pop-ups, approved by Doug on a local copy and released in 0.501.0; its check at the Association is next. Then tasks 6 and 7 (stop after 7). Owed: the chapter-address ruling. |
-| 139-filter-multi-select | Waiting on Doug | Doug | Tasks 1 to 6 released; `FILTER_SEVERAL` on at the Association since 12-17-26 15:18 (Doug's go). Waiting: his review there; then his go for Cleveland's production; then task 7, rule, alone. |
+| 141-list-contact-fields | Building | Coordinator | Tasks 1 and 2 released dark (to 0.499.1). On the Association, changes (a) to (d) applied (the private networks linked and the application joined, 12-17-26). Next: the coordinator writes the runbook for the five connection settings (Doug types the password); then the probe, the comparison report and task 3. |
+| 142-association-baseline | Building | Coordinator | All code released dark (to 0.499.0). The run sheet's hand steps are written (revision 0.4, branch `docs/142-hand-steps`, not merged). Next: a helper confirms the worker's start-up reconciliation and whether the worker restarts alone (started 12-17-26); then Doug reads the run sheet and names the evening; then task 5 (the evening), 6 (arm), 7 (documents). |
+| 140-session-invitations | Building | Coordinator | Tasks 1 to 5 and their repair round released (to 0.502.1) and checked at the Association. Task 6, the transcript choice, released in 0.503.0 (live check owed; it needs meeting transcripts working at the Association, #131). Next: task 7, the guides (stop after 7); then Cleveland's production, each step on Doug's go. Owed: Doug's review of a cancel recording who cancelled; the chapter-address ruling. |
+| 139-filter-multi-select | Building | Coordinator | Tasks 1 to 6 released; on at the Association and at Cleveland's production. Next: task 7, the UI-31 rule text, with Doug's reading. |
 | 138-trainers-guide | Waiting | Coordinator | Draft approved and released. Its live check, rehearsal and publishing are held until 142's task 7 revises the guide to the new baseline (told to Doug 12-16-26). |
 | 133-small-faults | Ready to build | Coordinator | The root `CLAUDE.md` cut is approved by Doug (12-17-26) and released in 0.500.0 (about 81,000 characters, still over the limit); the readiness card for Marketing Management; the greyed-out Close on the provisioning pop-up (released in 0.500.0); the Joe Mentor calendar-note check; rankings that name people on Chapter Analytics. The addresses without a final slash and Clear sort were repaired in 0.474.1. |
 | 129-grid-standard (the rest) | Building | Coordinator | The dashboard tables are released in 0.476.0 (ruling GS12). Marketing Management's three older Lists screens converted and released in 0.500.0. Then the clean-up of `grid.js`; Doug's rulings still open in the item. |
@@ -55,6 +55,8 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.0 | 12-17-26 17:42 | Claude (Claude Code) | Release 0.503.0: 140's task 6. |
+| 1.9 | 12-17-26 17:33 | Claude (Claude Code) | Brought up to the handover of 12-17-26 16:59: 144 waits on Doug's approval of Tess Tester; 141's changes (c) and (d) applied; 139 on at Cleveland's production; 140's task 6 and 142's fact checks started. |
 | 1.8 | 12-17-26 00:35 | Claude (Claude Code) | 141 waits on Doug for changes (c) and (d); 142's code is all released; 138 held until 142's task 7. |
 | 1.7 | 12-16-26 17:29 | Claude (Claude Code) | 141 and 142 handed over by Doug; task 1 of each started. |
 | 1.6 | 12-16-26 13:29 | Claude (Claude Code) | Topic 143-training-ui withdrawn by Doug; its line removed. |
