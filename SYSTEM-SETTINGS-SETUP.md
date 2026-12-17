@@ -1,6 +1,6 @@
 # System Settings (`/setup`) — activation and use
 
-Last Updated: 12-14-26 02:25 · Revision 1.12 — see change log at the end.
+Last Updated: 12-17-26 17:48 · Revision 1.13 — see change log at the end.
 
 The admin-only page that changes this deployment's runtime settings from the
 browser instead of editing a deployment overlay and running `doctl`. Plan and
@@ -195,6 +195,14 @@ Five settings, all read per request or per worker pass (no restart). Publishers'
 - **Features → Digest day** (`NEWS_DIGEST_WEEKDAY`, 0 Monday … 6 Sunday,
   default 0) and **Digest hour** (`NEWS_DIGEST_HOUR`, default 8), in the
   chapter's own time zone. Worker settings.
+
+### Session invitations — what a session's calendar invitation says
+
+Three settings, under *Features*, and with sub-tabs on in *Documents, calendar and meetings* under the heading *Calendar*. All are read per request: no restart. What the member sees, and the steps to switch it on: `GCAL-GOOGLE-SETUP.md`, section *Session invitations*; plan `prds/140-session-invitations-plan.md`.
+
+- **Session invitations** (`SESSION_INVITATIONS`, off): the member sees who will be invited and the message before anything is sent ("Send invitation" and "Send update"), may invite a person who is not a contact of the record (*Invite someone else*), and reads each invitee's answer in the saved session's *Invitation* section. Needs the seven invitation fields on the session record in the CRM (`csession-invitation-fields-crm-handoff.md`); until all seven exist it changes nothing. Needs **Google Calendar events** (`GCAL_EVENTS`) on as well: with that off the new parts of the session form show, but a save makes no calendar event and opens no pop-up. Off, the old "Create a calendar invite?" pop-up runs.
+- **Session invitation message** (`SESSION_INVITATION_MESSAGE`, empty): the chapter's standard *Message to invitees*, which becomes the calendar event's description. `{{member}}` is replaced by the organizer's name, `{{chapter}}` by the chapter's name and `{{member_email}}` by the organizer's chapter email address. The box takes one line, so type the two characters `\n` where a new line starts. A member may change the message for one session; the setting is only the starting text. Empty uses the built-in message: "{{member}} of {{chapter}} has scheduled this meeting with you." / "Use the meeting link in this invitation to join." / "To change the time, or to add someone to the meeting, reply to {{member}} at {{member_email}}.", one paragraph each.
+- **Google Calendar tries when Google is busy** (`GCAL_RETRY_ATTEMPTS`, 4): how many times one calendar request is made when Google answers that it is busy. The waits add up to at most about eight seconds for one save. 1 makes one try and no repeat. It applies whether Session invitations is on or off.
 
 ### Settings that need a restart
 
@@ -661,6 +669,7 @@ snapshot; Server Administration, `server-administration.md`):
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.13 | 12-17-26 17:48 | Claude (Claude Code) | § 4: Session invitations, its message and the calendar retry (`SESSION_INVITATIONS`, `SESSION_INVITATION_MESSAGE`, `GCAL_RETRY_ATTEMPTS`; #140). |
 | 1.12 | 12-14-26 02:25 | Claude (Claude Code) | § 4: the Settings tab's one toolbar, its five filters and the All areas sub-tab; the History tab's filters and count (the grid standard, 12-14-26). |
 | 1.11 | 12-03-26 01:45 | Claude (Claude Code) | § 8.9 Before you open the setup: what Google Workspace and DigitalOcean each need in hand (Doug, 12-03-26). |
 | 1.10 | 12-02-26 18:52 | Claude (Claude Code) | § 8: DigitalOcean is the eleventh integration (Server Administration plan phase 5a); its nightly test runs only where its read-only token is set. |

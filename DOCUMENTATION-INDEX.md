@@ -1,6 +1,6 @@
 # Documentation index
 
-Last Updated: 12-15-26 00:37 · Revision 0.1 — change log at the end.
+Last Updated: 12-17-26 17:48 · Revision 0.2 — change log at the end.
 
 Every guide and runbook in this repository and what it covers. The rules about documentation (where status lives, the docs-site sync check, the plan documents, the CRM build handoffs) stay in the root `CLAUDE.md`, section *Documentation*.
 
@@ -32,7 +32,7 @@ Every guide and runbook in this repository and what it covers. The rules about d
 | `analytics-guide.md` / `ANALYTICS-SETUP.md` | Analytics user guide / activation runbook |
 | `event-administration.md` / `EVENTS-SETUP.md` | Events staff guide / activation + 20-min test script |
 | `ambassador-program-overview.md` / `ambassador-program.md` / `ambassador-activity-crm-handoff.md` | Ambassador Program: how it works (leaders, board) / user guide (members, program team, administrators) / its CRM build. Demo course: `training/ambassador-course/` |
-| `GDRIVE-DOCS-SETUP.md`, `GCAL-GOOGLE-SETUP.md`, `GMAIL-INTEGRATION-GUIDE.md` | Google integration activation runbooks |
+| `GDRIVE-DOCS-SETUP.md`, `GCAL-GOOGLE-SETUP.md`, `GMAIL-INTEGRATION-GUIDE.md` | Google integration activation runbooks. `GCAL-GOOGLE-SETUP.md` also covers session invitations (`SESSION_INVITATIONS`, #140): switching them on, what a member sees when a session's invitation is sent or updated, the transcript choice, and what to tell members |
 | `prds/CBM_Client_Intake_Requirements_Specification.md` | What the client-intake process must do (the formal spec) |
 | `prds/CBM_Client_Intake_Technical_Design.md` | How it is built — deployment §6, open issues §7, EspoCRM mapping §3 |
 | `prds/v2/` | The V2 reliability platform specs (requirements, technical design, operations guide) |
@@ -45,4 +45,5 @@ Every guide and runbook in this repository and what it covers. The rules about d
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-17-26 17:48 | Claude (Claude Code) | `GCAL-GOOGLE-SETUP.md`'s description names its new section on session invitations (#140, task 7). |
 | 0.1 | 12-15-26 00:37 | Claude (Claude Code) | Moved verbatim from the root `CLAUDE.md` (open item 133, Doug's choice of option A, 12-15-26), which had passed its limit of 80,000 characters. |
