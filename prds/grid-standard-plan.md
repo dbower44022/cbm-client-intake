@@ -1,8 +1,8 @@
 # The grid standard — one toolbar, one filter panel — plan
 
-Last Updated: 12-15-26 13:48 · Revision 1.8 — see the change log at the end.
+Last Updated: 12-17-26 12:12 · Revision 1.9 — see the change log at the end.
 
-**Status: the pilot was accepted by Doug on a local copy (12-14-26: "the pilot is good") and released in v0.471.0. The releases after it, up to v0.474.0, convert the grids marked Done in § 6. A dashboard's ranked list and two-field table are converted on their branch (12-15-26, not yet released), and the home page's dashboard tables are plain lists (ruling GS12). What is left is Marketing Management's three old Lists screens, and the System Settings Integrations tables are left by decision.**
+**Status: the pilot was accepted by Doug on a local copy (12-14-26: "the pilot is good") and released in v0.471.0. The releases after it, up to v0.474.0, convert the grids marked Done in § 6. A dashboard's ranked list and two-field table are converted on their branch (12-15-26, not yet released), and the home page's dashboard tables are plain lists (ruling GS12). Marketing Management's three old Lists screens are converted on their branch (Doug, 12-17-26: convert them, not retire them; not yet released). The System Settings Integrations tables are left by decision, and the clean-up of `grid.js` is what remains.**
 
 This plan records Doug's rulings GS1 to GS11 of 12-14-26 and GS12 of 12-15-26 (GS6 is replaced by rulings FC1 to FC5 of 12-15-26, `prds/137-filter-consistency-plan.md`), the pilot built from them, the recipe for converting a grid, and the grids still to convert. The rule the member sees is `UI-STANDARDS.md` UI-31, with UI-5 and UI-38; where this plan and that file differ, that file governs.
 
@@ -238,7 +238,7 @@ Each was marked easy, medium or hard, with its main obstacle, from the two revie
 
 ### Marketing Management
 
-**Done in v0.473.0, every grid below but the three old Lists screens, which are left as they are and retire with the old screens** (prospect marketing ruling 139 records what the standard replaced).
+**Done in v0.473.0, every grid below but the three old Lists screens** (prospect marketing ruling 139 records what the standard replaced). **The three old Lists screens are Done on branch `feat/129-old-lists-grids`** (Doug, 12-17-26: convert them; they had been left to retire with the old screens).
 
 - Review (the lead research queue): hard. The server filters and pages; typed dates and a typed number; a mode switch (Judge, Find contacts) that changes the queue and its columns and stays where it is; typing in the row.
 - Campaigns: easy. Up to five single-choice lists whose choices come from the rows.
@@ -247,7 +247,7 @@ Each was marked easy, medium or hard, with its main obstacle, from the two revie
 - The list of lists: easy. Two looks today, by the switch; its preview switch belongs in the toolbar's actions (UI-37).
 - A list's members page: medium. The server filters and pages; Columns ▾ hides columns, which UI-37 withdrew; a rows-per-page choice.
 - Edit list, its members: medium. The server pages; its own tick column.
-- The old Lists screens (three): medium, or retire them with the old screens.
+- The old Lists screens (three), shown only while `CAMPAIGN_LIST_SCREENS` is off: **Done** (`campaigns/frontend/lists.js`). The list of lists: Type and Status, tested in the browser by the row's values; it opens on Active (GS5), and Show everything takes the place of the Show retired tick box. A list's Used by: no filter and no search, the count and Options ▾. A list's members: no filter; the server searches by name, sorts and counts, and further members load as the member scrolls in place of Previous and Next; Export is among the toolbar's actions. Decided while building: **Versions moved to a card of its own under Used by**, so nothing sits below that grid; **no filter was added to the members** (the newer members page has Reachable by and Brought in by; the old screen never had a filter); **Add people's search results stay as they are**: a picker inside a form, with its own tick boxes and Select all, not a grid of records.
 - Imports, import history, import templates: easy. Search only.
 - A campaign's Links, Responses, Touches: easy. Search only, or neither.
 - A campaign's Recipients: medium. The server filters and pages; its Status choices carry counts.
@@ -344,18 +344,19 @@ Each was marked easy, medium or hard, with its main obstacle, from the two revie
 
 Every step of the order is done (v0.473.0 and v0.474.0; the ranked list and the two-field table on their branch, 12-15-26). What is left:
 
-1. Marketing Management's three old Lists screens, unless they retire first.
+1. ~~Marketing Management's three old Lists screens~~: converted on their branch (12-17-26).
 
 The System Settings Integrations tables stay as they are, by decision.
 
-The clean-up below waits for those three screens; it was not run with the dashboard tables.
+The clean-up below no longer waits on any grid; it was not run with the three screens.
 
 When the last grid is converted: remove `filterChips`, `countText`, `multiFilter`, the `search` option, the status line and the `UI_GRIDS` test on the memory from `grid.js`; remove `campaigns/frontend/uilist.js`; and correct UI-31's Built paragraph.
 
 ## 7. What remains
 
 - A live check on the Association's system: the three pilot grids and the grids marked Done in § 6, as a real non-administrator, with `UI_GRIDS` on and off.
-- The conversions of § 6 that carry no mark: Marketing Management's three old Lists screens.
+- The release of the three old Lists screens' conversion, and their live check on the Association's system with `CAMPAIGN_LIST_SCREENS` off.
+- The clean-up of `grid.js` (§ 6, Suggested order).
 - The release of the dashboard tables' conversion and of ruling GS12, and their live check: the home page's two analytics panels, and a dashboard holding a ranked list and a two-field table.
 - Doug's answer on the count's wording for a ranked list and a two-field table (§ 6, Analytics).
 - The staff guides and courses that describe the old controls on a converted page, where the session that converted it did not already correct them.
@@ -364,6 +365,7 @@ When the last grid is converted: remove `filterChips`, `countText`, `multiFilter
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.9 | 12-17-26 12:12 | Claude (Claude Code) | Doug's ruling of 12-17-26: the three old Lists screens are converted, not retired. § 6 marks them Done on branch `feat/129-old-lists-grids`, with the decisions made while building; the status line, the suggested order and § 7 say what is left. The clean-up of `grid.js` was not run. |
 | 1.8 | 12-15-26 13:48 | Claude (Claude Code) | Rulings FC1 to FC5 (Doug, 12-15-26, `prds/137-filter-consistency-plan.md`, #137), after he passed them on the Association's system. § 2: GS6 is marked replaced, with what still stands of it and its first wording kept for the record. § 5.2, the recipe: a declaration says what a filter is, never how it looks; the kinds are `several`, `one`, `steps` and `typed`; `kind: "long"`, `wide`, `any` and `many` are gone from the examples and a guard test fails on them; how a filter gets "Not set". § 5.6 names the guard. |
 | 1.7 | 12-15-26 01:13 | Claude (Claude Code) | Ruling GS12 (Doug, 12-15-26 00:59): on the home page a dashboard panel's table is a plain list; elsewhere the ranked list and the two-field table are converted as the rows table was. § 6 Analytics marks both Done on their branch, with the decisions made while building; the suggested order and § 7 say what is left. The clean-up of `grid.js` was not run. |
 | 1.6 | 12-14-26 21:36 | Claude (Claude Code) | § 6 marks the grids converted in v0.474.0 as Done: Event Administration, Client, Partner and Funder Management with the Feedback tab, Training, Analytics, Central services and reporting, Server Administration, the Ambassador pages, and My clients through its panel's Options ▾. The decisions made while building are recorded; the suggested order and the status line say what is left. |

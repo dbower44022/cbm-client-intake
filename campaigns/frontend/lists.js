@@ -20,8 +20,8 @@
   if (!M) return;
   var API_BASE = "/campaigns/api";
   var state = { cat: null, lists: [], open: null, detail: null, editing: false,
-                recipe: { include: [], exclude: [] }, counts: {}, offset: 0, limit: 50, total: 0,
-                sort: "", dir: "asc", q: "", dirty: false, loaded: false,
+                recipe: { include: [], exclude: [] }, counts: {}, limit: 50, total: 0, all: 0,
+                members: [], cols: [], seq: 0, used: [], dirty: false, loaded: false,
                 find: { type: "lead", conditions: [] }, found: [], foundKeys: [], ticked: {} };
 
   function $(id) { return document.getElementById(id); }
@@ -83,27 +83,60 @@
     return l.members.toLocaleString();
   }
 
+  // --- the list of lists' toolbar and filters (the old screens, UI-31) ---------------
+  // Type and Status, tested in the browser by the row's own values; Status
+  // opens on Active (GS5), and Show everything brings the retired lists in,
+  // where Show retired once did. The grid sorts its own rows.
+  var listGrid = null;
+  var OLD_LIST_FILTERS = [
+    { key: "type", label: "Type", kind: "several", options: ["Dynamic", "Static"],
+      field: function (l) { return l.kind === "static" ? "Static" : "Dynamic"; } },
+    { key: "status", label: "Status", kind: "several", options: ["Active", "Retired"], start: ["Active"],
+      field: function (l) { return l.status === "retired" ? "Retired" : "Active"; } },
+  ];
+  // What the search reads: every column the grid shows.
+  function listText(l) {
+    return [l.name, l.status === "retired" ? "Retired" : "", l.needsRebuild ? "Check and save" : "",
+            l.kind === "static" ? "Static" : "Dynamic", membersText(l), l.lastUsed ? fmtDate(l.lastUsed) : "never"].join(" ");
+  }
+  function listGridOn() {
+    if (listGrid || !window.CBMGrid) return;
+    listGrid = CBMGrid.enhance($("ls_listGrid"), {
+      key: "lists.oldIndex", sort: [{ col: "name", dir: "asc" }],
+      toolbar: { host: $("ls_listBar"), noun: "list|lists", filters: OLD_LIST_FILTERS, text: listText,
+                 actions: $("ls_listActions"), address: false,
+                 empty: "No lists yet. Start with + New list.", onChange: function () { renderLists(); } }
+    });
+  }
+
   function renderLists() {
-    var showRetired = $("ls_showRetired").checked;
-    var rows = state.lists.filter(function (l) { return showRetired || l.status !== "retired"; });
+    var bar = listGrid && listGrid.bar;
+    var rows = state.lists.filter(function (l) { return !bar || bar.test(l); });
     var tb = $("ls_listRows");
     tb.textContent = "";
     rows.forEach(function (l) {
       var tr = el("tr");
       if (state.open === l.id) tr.className = "is-open";
       var name = el("td");
+      name.setAttribute("data-sort", (l.name || "").toLowerCase());
       name.appendChild(el("strong", null, l.name));
       if (l.status === "retired") { name.appendChild(document.createTextNode(" ")); name.appendChild(el("span", "cm__badge cm__badge--cancelled", "Retired")); }
       if (l.needsRebuild) { name.appendChild(document.createTextNode(" ")); name.appendChild(el("span", "cm__badge cm__badge--awaiting", "Check and save")); }
       tr.appendChild(name);
       tr.appendChild(el("td", null, l.kind === "static" ? "Static" : "Dynamic"));
-      tr.appendChild(el("td", null, membersText(l)));
-      tr.appendChild(el("td", null, l.lastUsed ? fmtDate(l.lastUsed) : "never"));
+      var count = el("td", null, membersText(l));
+      count.setAttribute("data-sort", l.members == null ? "" : String(l.members));
+      tr.appendChild(count);
+      var used = el("td", null, l.lastUsed ? fmtDate(l.lastUsed) : "never");
+      used.setAttribute("data-sort", l.lastUsed || "");
+      tr.appendChild(used);
       tr.addEventListener("click", function () { openList(l.id); });
       tb.appendChild(tr);
     });
-    text($("ls_listCount"), plural(rows.length, "list"));
-    $("ls_listsEmpty").hidden = rows.length > 0;
+    if (listGrid) {
+      listGrid.refresh();
+      listGrid.bar.drawn({ shown: rows.length, total: state.lists.length, tbody: tb });
+    }
   }
 
   function staticLists(exceptId) {
@@ -162,14 +195,16 @@
     if (!force && state.open !== id && !(await leaveUnsaved())) return;
     try {
       var res = await api("/lists/" + encodeURIComponent(id));
+      var another = state.open !== id;
       state.open = id;
       writeHash();
       state.detail = res;
       state.recipe = JSON.parse(JSON.stringify(res.list.recipe || { include: [], exclude: [] }));
       state.counts = {};
       state.editing = false;
-      state.offset = 0; state.q = ""; state.sort = ""; state.dir = "asc";
-      $("ls_memberSearch").value = "";
+      // Another list starts with an empty member search (UI-31); the sort is
+      // the member's own and stays.
+      if (another) clearMemberSearch();
       state.found = []; state.foundKeys = []; state.ticked = {};
       state.dirty = false;
       renderLists();
@@ -573,29 +608,41 @@
     } catch (e) { notice(e.message, "error"); }
   }
 
-  // --- used by -------------------------------------------------------------------------
+  // --- used by: its toolbar (UI-31) ----------------------------------------------------
+  // No filter and no search, the list being short: the count and Options ▾,
+  // through the page's plainGrid. The grid sorts its own rows.
 
   async function loadUsedBy() {
     var at = state.open;
     try {
       var res = await api(listPath("/used-by"));
       if (state.open !== at) return;
-      var tb = $("ls_usedRows");
-      tb.textContent = "";
-      (res.usedBy || []).forEach(function (u) {
-        var tr = el("tr"), td = el("td");
-        var a = el("a", "cm__link", u.name);
-        a.href = "/campaigns/record/" + encodeURIComponent(u.campaignId);
-        a.target = "cbm-rec-campaigns-" + u.campaignId;
-        td.appendChild(a); tr.appendChild(td);
-        tr.appendChild(el("td", null, u.kind || "—"));
-        tr.appendChild(el("td", null, u.status || "—"));
-        tr.appendChild(el("td", null, u.date ? fmtDate(u.date) : "—"));
-        tr.appendChild(el("td", null, u.reach == null ? "not built yet" : Number(u.reach).toLocaleString()));
-        tb.appendChild(tr);
-      });
-      $("ls_usedEmpty").hidden = (res.usedBy || []).length > 0;
+      state.used = res.usedBy || [];
+      drawUsedBy();
     } catch (e) { notice(e.message, "error"); }
+  }
+
+  function drawUsedBy() {
+    var tb = $("ls_usedRows");
+    tb.textContent = "";
+    state.used.forEach(function (u) {
+      var tr = el("tr"), td = el("td");
+      var a = el("a", "cm__link", u.name);
+      a.href = "/campaigns/record/" + encodeURIComponent(u.campaignId);
+      a.target = "cbm-rec-campaigns-" + u.campaignId;
+      td.appendChild(a); tr.appendChild(td);
+      tr.appendChild(el("td", null, u.kind || "—"));
+      tr.appendChild(el("td", null, u.status || "—"));
+      var date = el("td", null, u.date ? fmtDate(u.date) : "—");
+      date.setAttribute("data-sort", u.date || "");
+      tr.appendChild(date);
+      var reach = el("td", null, u.reach == null ? "not built yet" : Number(u.reach).toLocaleString());
+      reach.setAttribute("data-sort", u.reach == null ? "" : String(u.reach));
+      tr.appendChild(reach);
+      tb.appendChild(tr);
+    });
+    M.plainDrawn(M.plainGrid("ls_usedGrid", "lists.oldUsedBy", { host: "ls_usedBar", noun: "campaign|campaigns", search: false,
+      empty: "No campaign uses this list yet.", rows: drawUsedBy }), tb, state.used.length);
   }
 
   // --- a static list: Add people (by name or email, or by conditions) -----------------
@@ -725,84 +772,133 @@
     }, "Exclude");
   }
 
-  // --- members ------------------------------------------------------------------------
+  // --- members: their toolbar (UI-31) ----------------------------------------------------
+  // No filter: the count, the search (by name, on the server) and Options ▾,
+  // with Export among the page's actions. The server searches, sorts and
+  // counts; the grid loads 50 members, then further batches as the member
+  // scrolls (UI-22), never Previous and Next.
+  var memberGrid = null, memberScroll = null, memberQuiet = false;
+  var memberBar = { host: null, noun: "member|members", server: true, actions: null, address: false,
+                    search: { placeholder: "Search by name" }, empty: "Nobody is on this list.",
+                    onChange: function () { if (!memberQuiet) loadMembers(); } };
+  function memberGridOn() {
+    if (memberGrid || !window.CBMGrid) return;
+    memberBar.host = $("ls_memberBar");
+    memberBar.actions = $("ls_memberActions");
+    memberGrid = CBMGrid.enhance($("ls_memberGrid"), {
+      key: "lists.oldMembers", serverSort: true,
+      onSort: function () { loadMembers(); },
+      toolbar: memberBar
+    });
+    memberScroll = CBMGridBar.scrollLoad($("ls_memberGrid"), loadMoreMembers);
+  }
+  function clearMemberSearch() {
+    if (!memberGrid || !memberGrid.bar.view().search) return;
+    memberQuiet = true;
+    try { memberGrid.bar.clearSearch(); } finally { memberQuiet = false; }
+  }
 
-  async function reloadMembers() { state.offset = 0; await loadMembers(); loadCounts(); }
+  async function reloadMembers() { await loadMembers(); loadCounts(); }
+
+  function membersPath(offset) {
+    var sort = memberGrid ? memberGrid.sortParam() : "", q = memberGrid ? memberGrid.bar.view().search : "";
+    return listPath("/members") + "?offset=" + offset + "&limit=" + state.limit +
+      (q ? "&q=" + encodeURIComponent(q) : "") + (sort ? "&sort=" + encodeURIComponent(sort) : "");
+  }
 
   async function loadMembers() {
     if (!state.open) return;
-    var qs = "?offset=" + state.offset + "&limit=" + state.limit +
-             (state.q ? "&q=" + encodeURIComponent(state.q) : "") +
-             (state.sort ? "&sort=" + state.sort + "&dir=" + state.dir : "");
+    memberGridOn();
+    if (memberGrid) await memberGrid.bar.ready;
+    var at = state.open, seq = state.seq = state.seq + 1;
     try {
-      var res = await api(listPath("/members") + qs);
-      state.total = res.total;
+      var res = await api(membersPath(0));
+      if (state.open !== at || seq !== state.seq) return;
+      state.total = res.total; state.all = res.all == null ? res.total : res.all;
+      state.members = res.members || [];
       renderMembers(res);
+      if (memberScroll) memberScroll.reset();
     } catch (e) { notice(e.message, "error"); }
   }
 
-  function sortHead(label, key) {
-    var th = el("th", "ls__sortable", label);
-    if (state.sort === key) th.appendChild(el("span", "cm__sortind", state.dir === "asc" ? " ▲" : " ▼"));
-    th.addEventListener("click", function () {
-      if (state.sort === key) state.dir = state.dir === "asc" ? "desc" : "asc"; else { state.sort = key; state.dir = "asc"; }
-      state.offset = 0; loadMembers();
-    });
-    return th;
+  // Further members as the member nears the end of the list (UI-22).
+  async function loadMoreMembers() {
+    if (!state.open || !state.members.length || state.members.length >= state.total) return false;
+    var at = state.open, seq = state.seq;
+    try {
+      var res = await api(membersPath(state.members.length));
+      if (state.open !== at || seq !== state.seq) return false;   // searched or opened again meanwhile
+      var more = res.members || [], tb = $("ls_memberRows");
+      state.members = state.members.concat(more);
+      more.forEach(function (m) { tb.appendChild(memberRow(m)); });
+      membersDrawn();
+      return more.length > 0 && state.members.length < state.total;
+    } catch (e) { notice(e.message, "error"); return false; }
+  }
+
+  // The heading follows the list's kind; a column the server cannot sort
+  // says so (UI-5).
+  function memberHead(dynamic) {
+    var head = $("ls_memberHead");
+    head.textContent = "";
+    var tr = el("tr");
+    function th(label, col, sortable) {
+      var h = el("th", null, label);
+      if (col) h.setAttribute("data-col", col);
+      if (!sortable) { h.setAttribute("data-sortable", "false"); if (label) h.title = "The list cannot be sorted by this column."; }
+      tr.appendChild(h);
+    }
+    th("Type", "type", true);
+    th("Name", "name", true);
+    if (dynamic) th("Brought in by", "broughtInBy", true);
+    state.cols.forEach(function (c, i) { th(c, "value" + i, false); });
+    th("", "actions", false);
+    head.appendChild(tr);
+  }
+
+  function memberRow(m) {
+    var dynamic = isDynamic();
+    var r = el("tr");
+    r.appendChild(el("td", null, TYPE_ONE[m.type] || m.type));
+    r.appendChild(el("td", m.missing ? "ls__missing" : null, m.name));
+    if (dynamic) r.appendChild(el("td", "ls__by", m.broughtInBy || "—"));
+    state.cols.forEach(function (c) { var v = (m.values || {})[c]; r.appendChild(el("td", null, v == null || v === "" ? "—" : String(v))); });
+    var td = el("td");
+    var b = el("button", "cm__rowbtn", dynamic ? "Exclude" : "Remove"); b.type = "button";
+    b.addEventListener("click", function () { if (dynamic) excludePerson(m); else removePerson(m); });
+    td.appendChild(b); r.appendChild(td);
+    return r;
+  }
+
+  function membersDrawn() {
+    if (!memberGrid) return;
+    memberGrid.refresh();
+    memberGrid.bar.drawn({ shown: state.total, total: state.all, tbody: $("ls_memberRows") });
   }
 
   function renderMembers(res) {
     var dynamic = isDynamic();
     text($("ls_membersTitle"), dynamic ? "Members as of the last run" : "Members");
     $("ls_staleNote").hidden = !res.changedSinceRun;
-    var cols = [];
-    (res.members || []).forEach(function (m) { Object.keys(m.values || {}).forEach(function (k) { if (cols.indexOf(k) < 0) cols.push(k); }); });
-    var head = $("ls_memberHead");
-    head.textContent = "";
-    var tr = el("tr");
-    tr.appendChild(sortHead("Type", "type"));
-    tr.appendChild(sortHead("Name", "name"));
-    if (dynamic) tr.appendChild(sortHead("Brought in by", "broughtInBy"));
-    cols.forEach(function (c) { tr.appendChild(el("th", null, c)); });
-    tr.appendChild(el("th"));
-    head.appendChild(tr);
+    state.cols = [];
+    state.members.forEach(function (m) { Object.keys(m.values || {}).forEach(function (k) { if (state.cols.indexOf(k) < 0) state.cols.push(k); }); });
+    memberHead(dynamic);
+    // The empty list says why (UI-29); a search that finds nobody is the
+    // toolbar's own message.
+    memberBar.empty = res.neverRun ? "Not run yet. Save the list, then press Run now."
+      : dynamic ? "Nobody is on this list." : "Nobody yet. Use Add people.";
     var tb = $("ls_memberRows");
     tb.textContent = "";
-    (res.members || []).forEach(function (m) {
-      var r = el("tr");
-      r.appendChild(el("td", null, TYPE_ONE[m.type] || m.type));
-      r.appendChild(el("td", m.missing ? "ls__missing" : null, m.name));
-      if (dynamic) r.appendChild(el("td", "ls__by", m.broughtInBy || "—"));
-      cols.forEach(function (c) { var v = (m.values || {})[c]; r.appendChild(el("td", null, v == null || v === "" ? "—" : String(v))); });
-      var td = el("td");
-      var b = el("button", "cm__rowbtn", dynamic ? "Exclude" : "Remove"); b.type = "button";
-      b.addEventListener("click", function () { if (dynamic) excludePerson(m); else removePerson(m); });
-      td.appendChild(b); r.appendChild(td);
-      tb.appendChild(r);
-    });
-    var end = Math.min(state.offset + state.limit, res.total);
-    text($("ls_memberCount"), res.total ? (state.offset + 1) + "–" + end + " of " + res.total.toLocaleString() : "");
-    var empty = $("ls_membersEmpty");
-    if (!res.total) {
-      empty.textContent = state.q ? "No member's name contains \"" + state.q + "\"."
-        : res.neverRun ? "Not run yet — save the list, then press Run now."
-        : dynamic ? "Nobody is on this list." : "Nobody yet — use Add people.";
-      show(empty);
-    } else hide(empty);
-  }
-
-  var memberTimer = null;
-  function onMemberSearch() {
-    clearTimeout(memberTimer);
-    memberTimer = setTimeout(function () { state.q = $("ls_memberSearch").value.trim(); state.offset = 0; loadMembers(); }, 400);
+    state.members.forEach(function (m) { tb.appendChild(memberRow(m)); });
+    membersDrawn();
   }
 
   function exportMembers() {
     if (!state.open) return;
-    if (!state.total) { notice("Nobody is on this list to export.", "warn"); return; }
+    if (!state.all) { notice("Nobody is on this list to export.", "warn"); return; }
     var a = document.createElement("a"); a.href = API_BASE + listPath("/export"); a.rel = "noopener";
     document.body.appendChild(a); a.click(); a.remove();
-    notice("Exporting " + plural(state.total, "member") + " as a CSV file — your browser saves it.", "ok");
+    notice("Exporting " + plural(state.all, "member") + " as a CSV file — your browser saves it.", "ok");
   }
 
   // --- the tab ----------------------------------------------------------------------
@@ -821,6 +917,8 @@
       } catch (e) { notice(e.message, "error"); return; }
       state.loaded = true;
       show($("ls_listsView"));
+      listGridOn();
+      if (listGrid) await listGrid.bar.ready;
       await loadLists();
     }
     var want = params && params.list;
@@ -840,7 +938,6 @@
   });
 
   $("ls_newListBtn").addEventListener("click", newList);
-  $("ls_showRetired").addEventListener("change", renderLists);
   $("ls_saveBtn").addEventListener("click", save);
   $("ls_runBtn").addEventListener("click", runList);
   $("ls_copyBtn").addEventListener("click", copyList);
@@ -861,15 +958,6 @@
   $("ls_findBtn").addEventListener("click", findByConditions);
   $("ls_findAll").addEventListener("change", selectAll);
   $("ls_addTickedBtn").addEventListener("click", addTicked);
-  $("ls_memberSearch").addEventListener("input", onMemberSearch);
   $("ls_exportBtn").addEventListener("click", exportMembers);
-  $("ls_prevBtn").addEventListener("click", function () {
-    if (state.offset === 0) { notice("This is the first page.", "warn"); return; }
-    state.offset = Math.max(0, state.offset - state.limit); loadMembers();
-  });
-  $("ls_nextBtn").addEventListener("click", function () {
-    if (state.offset + state.limit >= state.total) { notice("This is the last page.", "warn"); return; }
-    state.offset += state.limit; loadMembers();
-  });
   window.addEventListener("beforeunload", function (e) { if (state.dirty) { e.preventDefault(); e.returnValue = ""; } });
 })();

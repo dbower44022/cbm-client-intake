@@ -793,6 +793,18 @@ CONVERTED = {
         "html": ("campaigns/frontend/list-members.html", '<div class="lm__barbox">', '<dialog class="lm__dialog"'),
         "js": ("campaigns/frontend/list-members.js", "// --- the members' toolbar and filters", "function recordLink(m) {"),
     },
+    "Old lists": {
+        "html": ("campaigns/frontend/index.html", '<section class="cm__panel ls__index">', '<section class="cm__panel ls__detail"'),
+        "js": ("campaigns/frontend/lists.js", "// --- the list of lists' toolbar and filters (the old screens", "function staticLists("),
+    },
+    "Old list used by": {
+        "html": ("campaigns/frontend/index.html", '<section class="cm__card" id="ls_usedCard"', '<section class="cm__card" id="ls_versionsCard"'),
+        "js": ("campaigns/frontend/lists.js", "// --- used by: its toolbar", "// --- a static list: Add people"),
+    },
+    "Old list members": {
+        "html": ("campaigns/frontend/index.html", '<section class="cm__card" id="ls_membersCard"', "<!-- ============================ CALLS"),
+        "js": ("campaigns/frontend/lists.js", "// --- members: their toolbar", "function exportMembers() {"),
+    },
     "Imports": {
         "html": ("campaigns/frontend/index.html", '<section class="cm__panel" id="importsPanel"', "<!-- ========================== RECORD PAGE"),
         "js": ("campaigns/frontend/app.js", "function drawImports() {", "function openImport() {"),
