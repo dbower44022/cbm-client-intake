@@ -489,6 +489,20 @@
         <p class="sx__muted">Which of this record's contacts attended (or are invited to) the session.</p>
         <div class="checkgrid" id="attendees"></div>
         <p class="sx__muted" id="noAttendeeOptions" hidden>No related contacts to choose from.</p>
+        <!-- Session invitations (#140): shown only where the server says the
+             session has them; hidden, the editor is as before. -->
+        <div class="sx__inv-others" id="invOthers" hidden>
+          <div class="sx__inv-otherhead">
+            <h4 class="sx__inv-h">Others invited</h4>
+            <button type="button" class="cbm-button cbm-button--secondary" id="inviteOtherBtn">Invite someone else</button>
+          </div>
+          <div class="sx__inv-otherlist" id="outsideAttendees"></div>
+        </div>
+        <div class="sx__inv-msgbox" id="invMessageBox" hidden>
+          <label class="sx__inv-h" for="invMessage">Message to invitees</label>
+          <textarea id="invMessage" rows="6"></textarea>
+          <p class="sx__inv-help">This is the text of the calendar invitation for this session. A change here is for this session only.</p>
+        </div>
       </div>
     </section>
 

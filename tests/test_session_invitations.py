@@ -1919,3 +1919,341 @@ def test_the_outside_invitee_endpoint_is_identical_for_partners_and_funders(
         return out, recorded
 
     assert story(PARTNER) == story(SPONSOR)
+
+
+# --- the pop-ups (#140, task 5): the page script ------------------------------
+# The page's own functions, taken out of sessions/frontend/app.js and run under
+# node, as the grid tests do; the rest is read from the source.
+
+import re  # noqa: E402
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+APP_JS = (ROOT / "sessions" / "frontend" / "app.js").read_text()
+PAGE = (ROOT / "sessions" / "frontend" / "index.html").read_text()
+BLOCK = APP_JS[APP_JS.index("// === Session invitations: the pop-ups (#140, task 5"):
+               APP_JS.index("  // --- attendees ---\n  // The record's CBM contacts")]
+PURE = ["pad2", "parseNaive", "invAskFor", "invSaveFields", "invWhen", "invDay", "invWhenRange",
+        "invPopupModel", "invSectionState", "invOutcomeWords", "_invSentence", "invMissing",
+        "invPersonLines", "invAnswerClass"]
+
+
+def _js_function(src: str, name: str) -> str:
+    start = src.index("function " + name + "(")
+    depth = 0
+    for j in range(src.index("{", start), len(src)):
+        if src[j] == "{":
+            depth += 1
+        elif src[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return src[start:j + 1]
+    raise AssertionError("unbalanced " + name)
+
+
+def _code(js: str) -> str:
+    """The script without its comments."""
+    js = re.sub(r"/\*.*?\*/", "", js, flags=re.S)
+    return "\n".join(line.split("//")[0] if "://" not in line else line for line in js.splitlines())
+
+
+@pytest.fixture(scope="module")
+def page_js(tmp_path_factory):
+    """``run(expr)``: the page's pure functions evaluated under node (in New
+    York's time), one JavaScript expression per call, its value as JSON."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("no node runtime")
+    folder = tmp_path_factory.mktemp("invjs")
+    choices = re.search(r"var INV_CHOICES = \[[^\]]*\];", APP_JS).group(0)
+    (folder / "fns.js").write_text(choices + "\n" + "\n".join(_js_function(APP_JS, n) for n in PURE))
+    (folder / "harness.js").write_text(
+        'const fs = require("fs"), vm = require("vm"); const s = {}; vm.createContext(s);\n'
+        'vm.runInContext(fs.readFileSync(process.argv[2], "utf8"), s);\n'
+        'const exprs = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));\n'
+        "console.log(JSON.stringify(exprs.map((e) => vm.runInContext(e, s))));\n")
+
+    def run(*exprs: str):
+        (folder / "exprs.json").write_text(json.dumps(list(exprs)))
+        out = subprocess.run([node, str(folder / "harness.js"), str(folder / "fns.js"), str(folder / "exprs.json")],
+                             capture_output=True, text=True, timeout=60,
+                             env={"TZ": "America/New_York", "PATH": "/usr/bin:/bin"})
+        assert out.returncode == 0, out.stderr
+        values = json.loads(out.stdout)
+        return values[0] if len(exprs) == 1 else values
+    return run
+
+
+PREVIEW = {
+    "enabled": True, "kind": "invitation", "status": None, "hasEvent": False,
+    "organizer": {"userId": "u1", "name": "Dana Mentor", "mailbox": "dana@chapter.org", "isYou": True},
+    "problem": None,
+    "invited": [{"id": "c1", "name": "Pat Owner", "email": "pat@x.com", "member": False},
+                {"id": "c9", "name": "Vera Lane", "email": "vera@chapter.org", "member": True}],
+    "notInvited": [{"id": "c4", "name": "Kim Park", "reason": "no email address", "code": "noEmail"}],
+    "title": "Kickoff", "dateStart": "2026-12-23 19:30:00", "dateEnd": "2026-12-23 20:30:00",
+    "meetingLink": None, "meetWillBeMade": True, "message": "Hello.\n\nJoin us.",
+    "changes": [], "changeItems": [],
+}
+
+
+def test_the_pop_up_opens_on_a_new_session_and_on_a_change_and_never_on_notes(page_js):
+    p = json.dumps(PREVIEW)
+    upd = json.dumps({**PREVIEW, "kind": "update", "hasEvent": True, "status": "Sent",
+                      "changes": ["Time: Wed, Dec 23, 3:00 PM, was Tue, Dec 22, 2:30 PM"]})
+    notes = json.dumps({**PREVIEW, "kind": "none", "hasEvent": True, "status": "Sent"})
+    behind = json.dumps({**PREVIEW, "kind": "update", "hasEvent": True, "status": "Not notified", "changes": []})
+    uninvited = json.dumps({**PREVIEW, "status": "Not invited"})
+    assert page_js(
+        f"invAskFor({p}, true)", f"invAskFor({p}, false)", f"invAskFor({upd}, false)",
+        f"invAskFor({notes}, false)", f"invAskFor({behind}, false)", f"invAskFor({uninvited}, false)",
+        f"invAskFor({uninvited}, true)", "invAskFor({enabled: false}, true)", "invAskFor(null, true)",
+    ) == ["invitation", "invitation", "update", None, None, None, "invitation", None, None]
+    # The page asks the server first, and only where invitations are on.
+    save = _js_function(APP_JS, "saveSession")
+    hook = save.index("if (calendarDecision === undefined && inv.on && config && config.gcalEnabled) {")
+    assert hook < save.index('show($("gcalModal"));')
+    assert "invBeforeSave(isNew);\n      return;" in save
+    before = _js_function(APP_JS, "invBeforeSave")
+    assert 'invPreviewRequest(isNew ? null : currentSession.id, true)' in before
+    assert 'if (!ask) { saveSession("asked"); return; }' in before
+
+
+def test_each_button_sends_the_matching_choice(page_js):
+    p = json.dumps(PREVIEW)
+    upd = json.dumps({**PREVIEW, "kind": "update", "changes": ["Added: Vera Lane"]})
+    first, second, section = page_js(
+        f"invPopupModel({p}, 'invitation', {{}}).buttons", f"invPopupModel({upd}, 'update', {{}}).buttons",
+        f"invPopupModel({upd}, 'update', {{section: true}}).buttons")
+    assert [(b["label"], b["choice"], bool(b.get("main"))) for b in first] == [
+        ("Send invitation", "send", True), ("Save without inviting", "withoutInviting", False)]
+    assert [(b["label"], b["choice"], bool(b.get("main"))) for b in second] == [
+        ("Send update", "send", True), ("Save without notifying", "withoutNotifying", False)]
+    # From the saved session's Invitation section there is nothing to save.
+    assert [b["label"] for b in section] == ["Send update"]
+    # What the save carries for each choice; nothing at all while switched off.
+    assert page_js(
+        "invSaveFields(true, 'send', 'Hello.', 'Hello.')",
+        "invSaveFields(true, 'withoutInviting', 'Hello.', 'Hello.')",
+        "invSaveFields(true, 'withoutNotifying', 'Changed.', 'Hello.')",
+        "invSaveFields(true, 'asked', 'Hello.', 'Hello.')",
+        "invSaveFields(true, 'asked', 'Changed.', 'Hello.')",
+        "invSaveFields(false, 'send', 'Changed.', 'Hello.')",
+    ) == [{"invitation": "send", "invitationMessage": "Hello."}, {"invitation": "withoutInviting"},
+          {"invitation": "withoutNotifying", "invitationMessage": "Changed."}, {},
+          {"invitationMessage": "Changed."}, {}]
+    for verb in ("PUT", "POST"):
+        assert APP_JS.count("}, invSaveFields(inv.on, calendarDecision, $(\"invMessage\").value, inv.baseline)))") == 2, verb
+    # The pressed button hands its choice and the pop-up's message to the save.
+    popup = _js_function(APP_JS, "invOpenPopup")
+    assert "await opts.choose(b.choice, drawn.message.value)" in popup
+    assert '$("invMessage").value = message;\n        return await saveSession(choice);' in BLOCK
+
+
+def test_cancel_saves_nothing_and_brings_the_editor_back():
+    code = _code(BLOCK)
+    in_editor = _js_function(BLOCK, "invHostInEditor")
+    # Cancel only closes: it calls neither the save nor a send.
+    assert "function cancel() { host.close(); }" in in_editor
+    assert 'c.addEventListener("click", cancel);' in in_editor
+    assert "panel.remove(); view.hidden = false;" in in_editor
+    own = _js_function(BLOCK, "invHostOwn")
+    assert 'c.addEventListener("click", function () { host.close(); });' in own
+    # Escape and the editor's own Cancel go through the same way back.
+    assert "if (inv.cancelInEditor) { inv.cancelInEditor(); return; }" in _js_function(APP_JS, "leaveEditor")
+    for name in ("invHostInEditor", "invHostOwn", "invHost"):
+        assert "saveSession" not in _js_function(code, name) and "/invitation/send" not in _js_function(code, name)
+
+
+def test_its_lists_are_one_person_per_line_with_the_address(page_js):
+    model = page_js(f"invPopupModel({json.dumps(PREVIEW)}, 'invitation', {{outside: ['c9']}})")
+    assert model["invited"] == [
+        {"name": "Pat Owner", "email": "pat@x.com", "mark": ""},
+        {"name": "Vera Lane", "email": "vera@chapter.org", "mark": "chapter member, not on this record"}]
+    assert model["notInvited"] == [{"name": "Kim Park", "reason": "no email address"}]
+    assert model["from"] == "The invitation comes from your calendar (dana@chapter.org)."
+    assert model["facts"] == [["Title", "Kickoff"], ["Date and time", "Wed, Dec 23, 2:30 PM to 3:30 PM"],
+                              ["Meeting link", "A Google Meet link will be made."]]
+    body = _js_function(BLOCK, "invPopupBody")
+    # One <li> per person, the address beside the name.
+    assert 'var ul = document.createElement("ul"); ul.className = "sx__inv-lines"' in body
+    assert "rows.forEach(function (r) {\n        var li = document.createElement(\"li\");" in body
+    assert 'a.className = "sx__inv-addr"; a.textContent = r.email;' in body
+    others = _js_function(BLOCK, "invRenderOthers")
+    assert 'addr.textContent = o.inviteAt || o.email || "no email address";' in others
+
+
+def test_an_update_promises_only_what_the_live_tests_saw(page_js):
+    """Task 3's live tests, 12-17-26: a change of time resets every reply; a
+    removed guest is sent a cancellation; changes go out from the organizer's
+    calendar. Nothing is promised about a mailbox outside Google."""
+    upd = {**PREVIEW, "kind": "update", "hasEvent": True, "status": "Sent",
+           "organizer": {"userId": "u2", "name": "Mia Membertest", "mailbox": "mia@chapter.org", "isYou": False},
+           "changes": ["Time: Wed, Dec 23, 3:00 PM, was Tue, Dec 22, 2:30 PM", "Removed: Kim Park"],
+           "changeItems": [{"what": "time"}, {"what": "removed", "id": "c4"}]}
+    model = page_js(f"invPopupModel({json.dumps(upd)}, 'update', {{}})")
+    assert model["title"] == "Send update"
+    assert model["changes"] == upd["changes"]
+    assert model["from"] == ("The update comes from Mia Membertest's calendar (mia@chapter.org). "
+                             "The event is on that calendar, so every change goes out from it.")
+    assert model["notes"] == ["A change of time sets every invitee's answer back to No answer yet.",
+                              "Google sends each person removed a cancellation."]
+    assert model["cost"] == ("Save without notifying sends no email. The invitees are not told of this "
+                             "change until you send an update.")
+    assert model["layout"] == "Google lays out the rest of the invitation around this message."
+    words = " ".join(re.findall(r'"([^"]*)"', _code(BLOCK))).lower()
+    for unseen in ("outlook", "icloud", "another calendar", "other calendar", "re-save", "edit and re-save"):
+        assert unseen not in words, unseen
+
+
+def test_no_button_is_ever_disabled_and_a_press_that_cannot_act_says_why(page_js):
+    code = _code(BLOCK)
+    # No button is ever greyed out (cal.disabled is the calendar answer's word).
+    assert not re.search(r"\.disabled\s*=|setAttribute\(\"disabled\"|\bdisabled\s*:", code)
+    assert code.count("disabled") == code.count("cal.disabled")
+    new_markup = PAGE[PAGE.index('<div class="sx__inv-others" id="invOthers" hidden>'):]
+    new_markup = new_markup[:new_markup.index("</section>")]
+    assert "disabled" not in new_markup
+    # A second press while the first is on its way says so.
+    assert 'if (btn.getAttribute("data-inv-busy")) { host.say("Still sending…"); return; }' in code
+    assert 'notice("viewNotice", "Still sending…", "warn")' in code
+    # Add to this session for someone who cannot be invited says why.
+    assert 'if (!c.canInvite) { h.say(c.message || "This person cannot be invited."); return; }' in code
+    # The section's Send invitation on a session that cannot have one says why.
+    assert '"This session starts in the past, so no invitation can be sent."' in code
+
+
+def test_the_section_shows_each_of_its_four_states(page_js):
+    sent, none, uninvited, failed, behind, old = page_js(
+        "invSectionState({status: 'Sent', sentAt: '2026-12-16 19:05:00', sentBy: 'Dana Mentor', hasEvent: true})",
+        "invSectionState({})",
+        "invSectionState({status: 'Not invited'})",
+        "invSectionState({status: 'Not sent', note: 'Google was busy and refused the request after several tries.'})",
+        "invSectionState({status: 'Not notified', sentAt: '2026-12-16 19:05:00', hasEvent: true})",
+        "invSectionState({hasEvent: true})",
+    )
+    assert sent == {"kind": "sent", "button": None, "line": "Invitation sent Wed, Dec 16, 2:05 PM by Dana Mentor"}
+    assert none == uninvited == {"kind": "none", "button": "Send invitation", "line": "No invitation was sent."}
+    assert failed == {"kind": "notSent", "button": "Send again", "line":
+                      "The invitation was not sent: Google was busy and refused the request after several tries."}
+    assert behind == {"kind": "notNotified", "button": "Send update", "line":
+                      "Saved without notifying on Wed, Dec 16: the invitees have not been told of the last change."}
+    assert old["kind"] == "sent" and old["line"] == "Invitation sent"
+    # The answers, as coloured words; a calendar that cannot be read says so.
+    assert page_js("['Accepted', 'Declined', 'Maybe', 'No answer yet', null].map(invAnswerClass)") == [
+        "is-yes", "is-no", "is-maybe", "is-none", "is-none"]
+    answers = _js_function(BLOCK, "invDrawAnswers")
+    assert '"The answers could not be read just now."' in answers
+    assert 'line.textContent = state.line + ", from " + (org.isYou ? "your calendar" : org.name + "\'s calendar") + ".";' in answers
+    assert "emailComposeLink(p.email)" in answers          # UI-14
+    # Only where invitations are present; the view adds it after the attendees.
+    section = _js_function(BLOCK, "invSection")
+    assert section.startswith("function invSection(s) {\n    if (!s.invitationsEnabled) return null;")
+    assert "var invZone = invSection(s);" in _js_function(APP_JS, "renderSessionView")
+
+
+def test_the_messages_after_a_save_use_the_sections_words(page_js):
+    cases = page_js(
+        "invOutcomeWords({ok: true, action: 'sent', invitation: {}}, 'Session saved.')",
+        "invOutcomeWords({ok: true, action: 'updated', invitation: {}}, 'Session saved.')",
+        "invOutcomeWords({ok: true, action: 'notNotified', invitation: {}}, 'Session saved.')",
+        "invOutcomeWords({ok: true, action: 'notInvited', invitation: {}}, 'Session saved.')",
+        "invOutcomeWords({ok: true, skipped: true, invitation: {}}, 'Session saved.')",
+        "invOutcomeWords({ok: false, failed: 'invite', passing: true, invitation: {},"
+        " reason: 'Google was busy and refused the request after several tries.'}, 'Session saved.')",
+        "invOutcomeWords({ok: true, action: 'sent', invitation: {}}, '')",
+        "invOutcomeWords({ok: true, meetLink: 'x'}, 'Session saved.')",
+    )
+    assert [c and c["text"] for c in cases] == [
+        "Session saved. The invitation was sent.",
+        "Session saved. The update was sent to the invitees.",
+        "Session saved without notifying the invitees.",
+        "Session saved. No invitation was sent.",
+        "Session saved.",
+        "Session saved, but the invitation was not sent. Google was busy and refused the request after "
+        "several tries. Wait a minute, then open the session and press Send again.",
+        "The invitation was sent.",
+        None,
+    ]
+    assert cases[5]["error"] is True
+    save = _js_function(APP_JS, "saveSession")
+    assert 'var invWords = invOutcomeWords(cal, "Session saved.");' in save
+    assert "if (invWords) {\n        msg = invWords.text;" in save
+
+
+def test_invite_someone_else_checks_its_three_fields_on_the_press(page_js):
+    assert page_js(
+        "invMissing({})", "invMissing({firstName: 'Pat'})", "invMissing({firstName: 'Pat', lastName: 'Lee'})",
+        "invMissing({firstName: 'Pat', lastName: 'Lee', emailAddress: 'pat'})",
+        "invMissing({firstName: ' Pat ', lastName: 'Lee', emailAddress: 'pat@x.com'})",
+    ) == ["Enter the first name, the last name and the email address.",
+          "Enter the last name and the email address.", "Enter the email address.",
+          '"pat" is not an email address. Check it and try again.', ""]
+    pop = _js_function(BLOCK, "invOpenInviteOther")
+    assert 'var missing = invMissing(values());\n          if (missing) { h.say(missing); return; }' in pop
+    for label in ('invField("First name", "text", true)', 'invField("Last name", "text", true)',
+                  'invField("Email address", "email", true)', 'invField("Phone", "tel", false)'):
+        assert label in pop
+    # The three steps: look up, then add a known person or make a new one.
+    for words in ('"Add to this session"', '"Create and add to this session"', '"Look up"',
+                  'send("find")', 'send("add")', 'send("create", extra)'):
+        assert words in pop
+    # The short form and the person found take turns; a flex box would beat
+    # the hidden attribute, so the stylesheet keeps hidden hidden.
+    css = (ROOT / "sessions" / "frontend" / "styles.css").read_text()
+    assert ".sx__inv-found[hidden], .sx__inv-short[hidden] { display: none; }" in css
+    # A company is never made silently: a name never picked asks first.
+    assert "qaddCompanyIntent(typed, company.list)" in pop
+    assert "is not a company we know. To create it as a new company, press" in pop
+
+
+def test_a_match_shows_the_name_the_company_and_whether_a_chapter_member(page_js):
+    outsider = {"id": "x1", "name": "Pat Lee", "companyName": "Lee Design Studio", "kind": "outside",
+                "former": False, "chapterMember": False, "inviteAt": "pat@vendor.example", "canInvite": True}
+    member = {**outsider, "name": "Dana Whitfield", "companyName": None, "chapterMember": True,
+              "inviteAt": "dana@chapter.org"}
+    refused = {**member, "canInvite": False, "inviteAt": None,
+               "message": "Omar Haddad is a chapter member with no chapter email address, so they cannot be invited."}
+    on_record = {**outsider, "kind": "contact"}
+    assert page_js(*[f"invPersonLines({json.dumps(c)})" for c in (outsider, member, refused, on_record)]) == [
+        ["Pat Lee, Lee Design Studio", "Not a chapter member. The invitation goes to pat@vendor.example."],
+        ["Dana Whitfield", "Chapter member, not on this record. The invitation goes to dana@chapter.org."],
+        ["Dana Whitfield", refused["message"]],
+        ["Pat Lee, Lee Design Studio",
+         "Already a contact of this record. Add to this session ticks them in the list."],
+    ]
+
+
+def test_switched_off_the_editor_and_its_dialog_are_todays():
+    # Today's dialog, word for word.
+    assert ('<h3 class="sx__confirm-title" id="gcalTitle">Create a calendar invite?</h3>' in PAGE
+            and '<button type="button" class="cbm-button" id="gcalCreate">Create &amp; send invite</button>' in PAGE
+            and 'id="gcalSkip">Save without invite</button>' in PAGE
+            and 'id="gcalCancel">Keep editing</button>' in PAGE)
+    save = _js_function(APP_JS, "saveSession")
+    assert ("if (isNew && calendarDecision === undefined && config && config.gcalEnabled\n"
+            "        && (editorFieldValue(\"status\") || \"Scheduled\") === \"Scheduled\"\n"
+            "        && editorFieldValue(\"dateStart\")\n"
+            "        && !startsInPast(editorFieldValue(\"dateStart\"))) {\n"
+            "      show($(\"gcalModal\"));") in save
+    # The new parts start hidden, and only an answer that says enabled shows them.
+    assert '<div class="sx__inv-others" id="invOthers" hidden>' in PAGE
+    assert '<div class="sx__inv-msgbox" id="invMessageBox" hidden>' in PAGE
+    start = _js_function(BLOCK, "invEditorStart")
+    assert "if (saved && !currentSession.invitationsEnabled) return;" in start
+    assert "if (token !== inv.token || !p || !p.enabled) return;\n    inv.on = true;" in start
+    assert start.index("inv.on = true;") < start.index('$("invOthers").hidden = false;')
+    reset = _js_function(BLOCK, "invEditorReset")
+    assert "inv.on = false;" in reset and '$("invOthers").hidden = true; $("invMessageBox").hidden = true;' in reset
+    # Off, every other hook is a no-op.
+    assert "if (inv.on) invRenderOthers();" in _js_function(APP_JS, "renderAttendees")
+    assert 'if (inv.on && $("invMessage").value !== inv.baseline) return true;' in _js_function(
+        APP_JS, "editorHasUnsavedChanges")
+
+
+def test_one_code_path_for_client_partner_and_funder_management():
+    code = _code(BLOCK)
+    for word in ("SLUG", "mentorsessions", "partnersessions", "sponsorsessions", "config.domain", "parentEntity"):
+        assert word not in code, word

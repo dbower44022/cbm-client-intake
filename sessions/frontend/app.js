@@ -233,6 +233,7 @@
     });
   });
   $("saveSessionBtn").addEventListener("click", function () { saveSession(); });
+  $("inviteOtherBtn").addEventListener("click", function () { invOpenInviteOther(); });
   // Read-only session view.
   $("viewBackBtn").addEventListener("click", function () { showDetail(); });
   // "← Back to Brightline Bakehouse — Mentoring" (UI-30: Back names where it returns).
@@ -8568,6 +8569,9 @@
     // === Attendee grid (Doug's 2026-07-12 ruling; §12.4 keeps the No Show
     // vocabulary — who was EXPECTED). One grid, all invitees.
     body.appendChild(renderViewAttendees(s, scls));
+    // === The Invitation section (#140): only where invitations are present.
+    var invZone = invSection(s);
+    if (invZone) body.appendChild(invZone);
 
     // === §12.3.1 Session notes (full-width reading block; no clamp) ===
     // The /sessions/{id} payload carries the raw CRM name ``sessionNotes``
@@ -8943,6 +8947,7 @@
     renderForm(currentSession);
     snapshotForm();
     renderAttendees();
+    invEditorStart();   // session invitations (#140): nothing while switched off
     // A stashed draft from an earlier visit (crash, tab close, session
     // expiry) is OFFERED back, never silently applied.
     var oldBar = document.getElementById("sessionDraftBar");
@@ -8988,9 +8993,11 @@
     var orig = ((currentSession && currentSession.attendees) || []).slice().sort().join(",");
     var now = chosenAttendees();
     var attendeesDirty = orig !== now.slice().sort().join(",");
-    if (!n && !attendeesDirty) { clearEditDraft(dk); return; }
+    var msgDirty = inv.on && $("invMessage").value !== inv.baseline;   // the message (#140)
+    if (!n && !attendeesDirty && !msgDirty) { clearEditDraft(dk); return; }
     var d = { fields: fields };
     if (attendeesDirty) d.attendees = now;
+    if (msgDirty) d.message = $("invMessage").value;
     saveEditDraft(dk, d);
   }
 
@@ -9007,10 +9014,11 @@
     });
     renderAttendees();
     if (draft.attendees) {
-      Array.prototype.forEach.call($("attendees").querySelectorAll(".sx__attendee"), function (cb) {
+      Array.prototype.forEach.call(document.querySelectorAll("#attendees .sx__attendee, #outsideAttendees .sx__attendee"), function (cb) {
         cb.checked = draft.attendees.indexOf(cb.value) >= 0;
       });
     }
+    if (typeof draft.message === "string") { inv.draftMessage = draft.message; $("invMessage").value = draft.message; }
   }
 
   function offerSessionDraft(dkey, draft) {
@@ -9430,6 +9438,860 @@
     return el;
   }
 
+  // === Session invitations: the pop-ups (#140, task 5; rulings SI2 to SI5) ===
+  // prds/140-session-invitations-plan.md, "What the member sees", items 1 to 6.
+  // Present only where the server says so: a saved session carries
+  // invitationsEnabled, and the preview of a new one answers enabled (404 while
+  // SESSION_INVITATIONS is off). Otherwise inv.on stays false, nothing below
+  // draws anything, and the editor and its "Create & send invite" dialog are
+  // exactly as before. One code path for Client, Partner and Funder
+  // Management: nothing here reads the domain. No button is ever disabled: a
+  // press that cannot act says why (UI-8).
+  var inv = {
+    on: false,          // this editor's session has invitations
+    token: 0,           // the editor open the answers belong to
+    baseline: "",       // the message box's text when the editor opened
+    draftMessage: null, // a restored draft's message, kept over the baseline
+    outside: [],        // others invited: [{id, name, email, inviteAt, chapterMember}]
+    asking: false,      // the preview before a save is on its way
+    cancelInEditor: null, // set while a pop-up stands in the editor's pop-up
+  };
+  var INV_CHOICES = ["send", "withoutNotifying", "withoutInviting"];
+
+  // Which pop-up a save opens, from the server's preview: "invitation",
+  // "update" or null (save at once, no choice sent). Pure.
+  //  - a session with no invitation, Scheduled and in the future: Send
+  //    invitation; a saved session the member saved without inviting is not
+  //    asked again (the Invitation section's Send invitation does that);
+  //  - a session with an invitation, when its time, title, invitees or
+  //    message changed: Send update. A notes-only save opens nothing.
+  function invAskFor(p, isNew) {
+    if (!p || !p.enabled) return null;
+    if (p.kind === "invitation") return (!isNew && p.status === "Not invited") ? null : "invitation";
+    if (p.kind === "update" && (p.changes || []).length) return "update";
+    return null;
+  }
+
+  // What the save sends for the member's choice: the choice ("send",
+  // "withoutNotifying", "withoutInviting") and the message. The message rides
+  // with a send (the pop-up showed it, so it is what goes out) and whenever
+  // the member changed it. Nothing at all with invitations off. Pure.
+  function invSaveFields(on, decision, message, baseline) {
+    if (!on) return {};
+    var out = {};
+    if (INV_CHOICES.indexOf(decision) >= 0) out.invitation = decision;
+    if (decision === "send" || message !== baseline) out.invitationMessage = message;
+    return out;
+  }
+
+  // "Wed, Dec 16, 2:00 PM" in the member's own time, from a CRM UTC stamp.
+  function invWhen(stamp) {
+    var d = parseNaive(stamp);
+    if (!d) return stamp ? String(stamp) : "";
+    return d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric",
+      hour: "numeric", minute: "2-digit" });
+  }
+  function invDay(stamp) {
+    var d = parseNaive(stamp);
+    if (!d) return stamp ? String(stamp) : "";
+    return d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  }
+  function invWhenRange(start, end) {
+    var a = invWhen(start);
+    var e = parseNaive(end);
+    if (!a || !e) return a || "No time set";
+    return a + " to " + e.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  }
+
+  // The pop-up's contents, as words, from the preview (Pure; the page draws
+  // it with invPopupBody). ask: "invitation" or "update". opts.section: opened
+  // from the saved session's Invitation section, where there is nothing to
+  // save, so the only actions are the send and Cancel. opts.outside: the ids
+  // of the session's others invited.
+  function invPopupModel(p, ask, opts) {
+    opts = opts || {};
+    var update = ask === "update";
+    var org = p.organizer || {};
+    var whose = org.isYou ? "your calendar" : (org.name || "another member") + "'s calendar";
+    var from = (update ? "The update comes from " : "The invitation comes from ") + whose +
+      (org.mailbox ? " (" + org.mailbox + ")" : "") + "." +
+      (update && !org.isYou ? " The event is on that calendar, so every change goes out from it." : "");
+    var outside = opts.outside || [];
+    var model = {
+      title: update ? "Send update" : "Send invitation",
+      changes: update ? ((p.changes || []).length ? p.changes.slice()
+        : ["The invitees have not been told of the last change."]) : [],
+      from: from,
+      problem: p.problem || "",
+      invited: (p.invited || []).map(function (r) {
+        return { name: r.name || r.email, email: r.email,
+          mark: r.member && outside.indexOf(r.id) >= 0 ? "chapter member, not on this record" : "" };
+      }),
+      notInvited: (p.notInvited || []).map(function (r) { return { name: r.name || "A contact", reason: r.reason }; }),
+      facts: [
+        ["Title", p.title || ""],
+        ["Date and time", invWhenRange(p.dateStart, p.dateEnd)],
+        ["Meeting link", p.meetingLink || (p.meetWillBeMade ? "A Google Meet link will be made." : "None")],
+      ],
+      message: p.message || "",
+      layout: "Google lays out the rest of the invitation around this message.",
+      notes: [],
+      buttons: update
+        ? [{ label: "Send update", choice: "send", main: true }, { label: "Save without notifying", choice: "withoutNotifying" }]
+        : [{ label: "Send invitation", choice: "send", main: true }, { label: "Save without inviting", choice: "withoutInviting" }],
+      cancel: "Cancel",
+    };
+    if (!model.invited.length) model.notes.push("Nobody ticked can be invited, so the invitation would go to nobody.");
+    var items = p.changeItems || [];
+    if (update && items.some(function (c) { return c.what === "time"; })) {
+      model.notes.push("A change of time sets every invitee's answer back to No answer yet.");
+    }
+    if (update && items.some(function (c) { return c.what === "removed"; })) {
+      model.notes.push("Google sends each person removed a cancellation.");
+    }
+    if (opts.section) {
+      model.buttons = model.buttons.slice(0, 1);
+    } else {
+      model.cost = update
+        ? "Save without notifying sends no email. The invitees are not told of this change until you send an update."
+        : "Save without inviting makes no calendar event. You can send the invitation later from the session's Invitation section.";
+    }
+    return model;
+  }
+
+  // The Invitation section's state, in words, from the stored state. Pure.
+  // kind: "sent", "none", "notSent" or "notNotified"; button: its label.
+  function invSectionState(st) {
+    st = st || {};
+    if (st.status === "Not sent") {
+      return { kind: "notSent", button: "Send again",
+        line: st.note ? "The invitation was not sent: " + st.note : "The invitation was not sent." };
+    }
+    if (st.status === "Not notified") {
+      return { kind: "notNotified", button: "Send update",
+        line: "Saved without notifying" + (st.sentAt ? " on " + invDay(st.sentAt) : "") +
+          ": the invitees have not been told of the last change." };
+    }
+    if (st.status === "Sent" || (st.hasEvent && st.status !== "Not invited")) {
+      var line = st.sentAt ? "Invitation sent " + invWhen(st.sentAt) : "Invitation sent";
+      if (st.sentBy) line += " by " + st.sentBy;
+      return { kind: "sent", button: null, line: line };
+    }
+    return { kind: "none", button: "Send invitation", line: "No invitation was sent." };
+  }
+
+  // What a save, or a send from the section, did to the invitation, in the
+  // section's words. lead: "Session saved." after a save, "" after a send.
+  // {text, error} or null where the answer carries no invitation. Pure.
+  function invOutcomeWords(cal, lead) {
+    if (!cal || !cal.invitation) return null;
+    var pre = lead ? lead + " " : "";
+    var tail = cal.stateError ? " " + cal.stateError : "";
+    if (cal.sandbox) return { text: pre + "No calendar event was made: " + (cal.note || "this is a test system") + "." };
+    if (cal.ok === false && !cal.disabled) {
+      if (cal.refused) return { text: (cal.error || "Nothing was sent.") + tail, error: true };
+      if (cal.organizerGone || cal.failed === "organizer") {
+        return { text: (lead ? "Session saved, but the invitation could not be changed. " : "") + _invSentence(cal.error) + tail, error: true };
+      }
+      var why = cal.reason || cal.error || "The reason was not given.";
+      var next = cal.passing ? " Wait a minute, then open the session and press Send again."
+        : " Open the session and press Send again.";
+      var what = cal.failed === "cancel" ? "the invitation was not cancelled. " :
+        cal.failed === "update" ? "the update was not sent. " : "the invitation was not sent. ";
+      return { text: (lead ? "Session saved, but " + what : what.charAt(0).toUpperCase() + what.slice(1)) +
+        why + (cal.failed === "cancel" ? "" : next) + tail, error: true };
+    }
+    var words = {
+      sent: "The invitation was sent.",
+      updated: "The update was sent to the invitees.",
+      notNotified: "The invitees were not notified.",
+      notInvited: "No invitation was sent.",
+      cancelled: "The invitation was cancelled, and the invitees were sent a cancellation.",
+    }[cal.action];
+    if (cal.action === "notNotified" && lead) return { text: "Session saved without notifying the invitees." + tail, error: !!tail };
+    return { text: (pre + (words || "")).trim() + tail, error: !!tail };
+  }
+  function _invSentence(t) { t = String(t || "").trim(); return t ? t.charAt(0).toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : ""; }
+
+  // A person's answer as a coloured word (UI-6, UI-20).
+  function invAnswerClass(answer) {
+    return { "Accepted": "is-yes", "Declined": "is-no", "Maybe": "is-maybe" }[answer] || "is-none";
+  }
+
+  // --- the editor's parts: Others invited, the message box ---
+  function invEditorReset() {
+    inv.cancelInEditor = null;
+    inv.on = false; inv.token += 1; inv.baseline = ""; inv.draftMessage = null; inv.outside = [];
+    inv.asking = false;
+    $("invOthers").hidden = true; $("invMessageBox").hidden = true;
+    $("outsideAttendees").innerHTML = ""; $("invMessage").value = "";
+  }
+
+  // The form's values as the preview reads them (as saveSession sends them).
+  function invFormChanges() {
+    var isNew = !(currentSession && currentSession.id);
+    var changes = {};
+    Array.prototype.forEach.call($("sessionForm").querySelectorAll("[data-field]"), function (el) {
+      var v = readField(el);
+      if (isNew || JSON.stringify(v) !== editorSnapshot[el.dataset.field]) changes[el.dataset.field] = v;
+    });
+    if ("dateStart" in changes || "duration" in changes) {
+      var ds = editorFieldValue("dateStart"), dur = editorFieldValue("duration");
+      if (ds && dur) changes.dateEnd = stampPlusSeconds(ds, dur);
+    }
+    delete changes.duration;
+    return changes;
+  }
+  function invTimeZone() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) { return ""; }
+  }
+  function invPreviewRequest(sessionId, form) {
+    var body = { timeZone: invTimeZone() };
+    if (sessionId) body.sessionId = sessionId; else body.parentId = currentDetail && currentDetail.id;
+    if (form) {
+      body.changes = invFormChanges();
+      body.attendees = chosenAttendees();
+      var msg = $("invMessage").value;
+      if (msg !== inv.baseline) body.invitationMessage = msg;
+    }
+    return api("/sessions/invitation/preview", { method: "POST", body: JSON.stringify(body) });
+  }
+
+  // Opening the editor: ask the server whether this session has invitations,
+  // and for the message box's text. Off (404, or enabled false): nothing.
+  async function invEditorStart() {
+    invEditorReset();
+    var token = inv.token;
+    var saved = currentSession && currentSession.id;
+    if (saved && !currentSession.invitationsEnabled) return;
+    if (!currentDetail) return;
+    var p;
+    try {
+      p = await invPreviewRequest(saved ? currentSession.id : null, !saved);
+    } catch (e) {
+      if (e.status !== 404) console.warn("session invitations: preview failed", e);
+      return;
+    }
+    if (token !== inv.token || !p || !p.enabled) return;
+    inv.on = true;
+    inv.baseline = p.message || p.standardMessage || "";
+    $("invMessage").value = inv.draftMessage != null ? inv.draftMessage : inv.baseline;
+    inv.outside = ((currentSession && currentSession.attendeeDetails) || [])
+      .filter(function (d) { return d.kind === "outside"; })
+      .map(function (d) {
+        return { id: d.id, name: d.name, email: d.email, chapterMember: !!d.chapterMember,
+          inviteAt: d.chapterMember ? (d.chapterEmail || "") : d.email };
+      });
+    $("invOthers").hidden = false; $("invMessageBox").hidden = false;
+    invRenderOthers();
+  }
+
+  // "Others invited": the session's outside invitees, each with a tick, one
+  // per line with the address an invitation uses (UI-16). The ticks already
+  // on the page are kept; a person just added is ticked.
+  function invRenderOthers(tickId) {
+    var box = $("outsideAttendees");
+    var was = {};
+    Array.prototype.forEach.call(box.querySelectorAll(".sx__attendee"), function (cb) { was[cb.value] = cb.checked; });
+    var chosen = (currentSession && currentSession.attendees) || [];
+    box.innerHTML = "";
+    if (!inv.outside.length) {
+      var none = document.createElement("p"); none.className = "sx__muted sx__inv-none";
+      none.textContent = "Nobody else is invited.";
+      box.appendChild(none);
+    }
+    inv.outside.forEach(function (o) {
+      var lab = document.createElement("label"); lab.className = "checkgrid__opt sx__inv-other";
+      var cb = document.createElement("input"); cb.type = "checkbox"; cb.value = o.id; cb.className = "sx__attendee";
+      cb.checked = o.id === tickId ? true : (o.id in was ? was[o.id] : chosen.indexOf(o.id) >= 0);
+      lab.appendChild(cb);
+      var who = document.createElement("span"); who.className = "sx__inv-who";
+      who.textContent = " " + (o.name || o.email || o.id);
+      lab.appendChild(who);
+      var addr = document.createElement("span"); addr.className = "sx__inv-addr";
+      addr.textContent = o.inviteAt || o.email || "no email address";
+      lab.appendChild(addr);
+      if (o.chapterMember) {
+        var mark = document.createElement("span"); mark.className = "sx__inv-mark";
+        mark.textContent = "chapter member, not on this record";
+        lab.appendChild(mark);
+      }
+      box.appendChild(lab);
+    });
+  }
+
+  // --- the pop-up's host: one pop-up at a time (UI-18) ---
+  // Inside the session editor's own pop-up (UI_SESSIONS), the editor steps
+  // aside and the pop-up takes its place, title and buttons; Cancel brings
+  // the editor back as it was. Elsewhere the shared pop-up, or the page's own.
+  // spec: {title, body, actions: [{label, main, run(host, button)}], cancel}.
+  // host: {say(text), close()}.
+  function invHost(spec) {
+    if (uiEditorDlg && !$("editorView").hidden) return invHostInEditor(spec);
+    if (window.CBMDialog) {
+      var h = window.CBMDialog.open({
+        title: spec.title, body: spec.body, size: "large", close: spec.cancel || "Cancel",
+        actions: spec.actions.map(function (a) {
+          return { label: a.label, main: !!a.main, keepOpen: true,
+            run: function (d, b) { return a.run(host, b); } };
+        }),
+      });
+      var host = { say: function (t) { h.say(t); }, close: function () { h.close(); } };
+      return host;
+    }
+    return invHostOwn(spec);
+  }
+
+  function invHostInEditor(spec) {
+    var dlg = uiEditorDlg.el, body = uiEditorDlg.body, view = $("editorView");
+    var titleEl = dlg.querySelector(".cbm-dlg__title");
+    var buttons = dlg.querySelector(".cbm-dlg__buttons");
+    var note = dlg.querySelector(".cbm-dlg__note");
+    var oldTitle = titleEl ? titleEl.textContent : "";
+    var oldButtons = Array.prototype.slice.call(buttons.childNodes);
+    var panel = document.createElement("div"); panel.className = "sx__inv-host";
+    panel.appendChild(spec.body);
+    view.hidden = true;
+    body.appendChild(panel); body.scrollTop = 0;
+    if (titleEl) titleEl.textContent = spec.title;
+    var host = {
+      say: function (t) { if (note) { note.textContent = t || ""; note.hidden = !t; } },
+      close: function () {
+        if (inv.cancelInEditor !== cancel) return;
+        inv.cancelInEditor = null;
+        // The editor's pop-up already closed (a save that went through):
+        // nothing to bring back.
+        if (!document.contains(dlg)) return;
+        panel.remove(); view.hidden = false;
+        if (titleEl) titleEl.textContent = oldTitle;
+        buttons.textContent = ""; oldButtons.forEach(function (n) { buttons.appendChild(n); });
+        host.say("");
+      },
+    };
+    function cancel() { host.close(); }
+    buttons.textContent = "";
+    spec.actions.forEach(function (a) {
+      var b = document.createElement("button"); b.type = "button";
+      b.className = "cbm-dlg__btn cbm-dlg__btn--" + (a.main ? "main" : "second");
+      b.textContent = a.label;
+      b.addEventListener("click", function () { a.run(host, b); });
+      buttons.appendChild(b);
+    });
+    var c = document.createElement("button"); c.type = "button";
+    c.className = "cbm-dlg__btn cbm-dlg__btn--close"; c.textContent = spec.cancel || "Cancel";
+    c.addEventListener("click", cancel);
+    buttons.appendChild(c);
+    inv.cancelInEditor = cancel;
+    host.say("");
+    var first = body.querySelector("input, textarea") || buttons.querySelector(".cbm-dlg__btn--main");
+    if (first) first.focus();
+    return host;
+  }
+
+  // The page's own pop-up shell, where the shared pop-up is not loaded.
+  function invHostOwn(spec) {
+    var overlay = document.createElement("div"); overlay.className = "sx__modal sx__inv-modal";
+    overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "invModalTitle");
+    var backdrop = document.createElement("div"); backdrop.className = "sx__modal-backdrop";
+    var card = document.createElement("div"); card.className = "sx__modal-card sx__confirm sx__inv-card";
+    var h = document.createElement("h3"); h.className = "sx__confirm-title"; h.id = "invModalTitle";
+    h.textContent = spec.title;
+    var scroll = document.createElement("div"); scroll.className = "sx__inv-scroll";
+    scroll.appendChild(spec.body);
+    var msg = document.createElement("p"); msg.className = "sx__decline-msg"; msg.setAttribute("role", "alert");
+    msg.setAttribute("data-cbm-inline", ""); msg.hidden = true;
+    var acts = document.createElement("div"); acts.className = "sx__confirm-actions";
+    var opener = document.activeElement;
+    var host = {
+      say: function (t) { msg.textContent = t || ""; msg.hidden = !t; },
+      close: function () {
+        overlay.remove(); document.removeEventListener("keydown", onKey, true);
+        if (opener && document.contains(opener) && opener.focus) opener.focus();
+      },
+    };
+    function onKey(e) { if (e.key === "Escape") { e.stopPropagation(); host.close(); } }
+    spec.actions.forEach(function (a) {
+      var b = document.createElement("button"); b.type = "button";
+      b.className = "cbm-button" + (a.main ? "" : " cbm-button--secondary"); b.textContent = a.label;
+      b.addEventListener("click", function () { a.run(host, b); });
+      acts.appendChild(b);
+    });
+    var c = document.createElement("button"); c.type = "button";
+    c.className = "cbm-button cbm-button--secondary"; c.textContent = spec.cancel || "Cancel";
+    c.addEventListener("click", function () { host.close(); });
+    acts.appendChild(c);
+    document.addEventListener("keydown", onKey, true);
+    card.appendChild(h); card.appendChild(scroll); card.appendChild(msg); card.appendChild(acts);
+    overlay.appendChild(backdrop); overlay.appendChild(card);
+    document.body.appendChild(overlay);
+    var first = card.querySelector("input, textarea") || acts.querySelector("button");
+    if (first) first.focus();
+    return host;
+  }
+
+  // A press that sends something: one at a time, with the spinner (UI-1).
+  // A second press while the first is on its way says so (UI-8).
+  async function invPress(host, btn, work) {
+    if (btn.getAttribute("data-inv-busy")) { host.say("Still sending…"); return; }
+    btn.setAttribute("data-inv-busy", "1");
+    var done = window.CBMBusy && CBMBusy.start ? CBMBusy.start(btn) : null;
+    try { await work(); }
+    finally { btn.removeAttribute("data-inv-busy"); if (done) done(); }
+  }
+
+  // --- the Send invitation / Send update pop-up (items 3 and 4) ---
+  function invPopupBody(model) {
+    var root = document.createElement("div"); root.className = "sx__inv-pop";
+    function section(label) {
+      var s = document.createElement("div"); s.className = "sx__inv-sec";
+      var l = document.createElement("div"); l.className = "sx__inv-label"; l.textContent = label;
+      s.appendChild(l); root.appendChild(s); return s;
+    }
+    function lines(parent, rows, cls) {
+      var ul = document.createElement("ul"); ul.className = "sx__inv-lines" + (cls ? " " + cls : "");
+      rows.forEach(function (r) {
+        var li = document.createElement("li");
+        if (typeof r === "string") li.textContent = r;
+        else r(li);
+        ul.appendChild(li);
+      });
+      parent.appendChild(ul); return ul;
+    }
+    if (model.problem) {
+      var pr = document.createElement("p"); pr.className = "sx__inv-problem"; pr.textContent = model.problem;
+      root.appendChild(pr);
+    }
+    if (model.changes.length) lines(section("What changed"), model.changes);
+    var from = document.createElement("p"); from.className = "sx__inv-from"; from.textContent = model.from;
+    root.appendChild(from);
+    var inv1 = section(model.invited.length === 1 ? "Invited: 1 person" : "Invited: " + model.invited.length + " people");
+    lines(inv1, model.invited.map(function (r) {
+      return function (li) {
+        var n = document.createElement("span"); n.className = "sx__inv-who"; n.textContent = r.name;
+        var a = document.createElement("span"); a.className = "sx__inv-addr"; a.textContent = r.email;
+        li.appendChild(n); li.appendChild(a);
+        if (r.mark) { var m = document.createElement("span"); m.className = "sx__inv-mark"; m.textContent = r.mark; li.appendChild(m); }
+      };
+    }));
+    if (model.notInvited.length) {
+      lines(section("Ticked but not invited"), model.notInvited.map(function (r) {
+        return function (li) {
+          var n = document.createElement("span"); n.className = "sx__inv-who"; n.textContent = r.name;
+          var a = document.createElement("span"); a.className = "sx__inv-why"; a.textContent = r.reason;
+          li.appendChild(n); li.appendChild(a);
+        };
+      }));
+    }
+    var facts = document.createElement("dl"); facts.className = "sx__inv-facts";
+    model.facts.forEach(function (f) {
+      var dt = document.createElement("dt"); dt.textContent = f[0];
+      var dd = document.createElement("dd"); dd.textContent = f[1];
+      facts.appendChild(dt); facts.appendChild(dd);
+    });
+    root.appendChild(facts);
+    var ms = section("Message to invitees");
+    var ta = document.createElement("textarea"); ta.className = "sx__inv-msg"; ta.rows = 7;
+    ta.value = model.message; ta.setAttribute("aria-label", "Message to invitees");
+    ms.appendChild(ta);
+    var lay = document.createElement("p"); lay.className = "sx__inv-help"; lay.textContent = model.layout;
+    ms.appendChild(lay);
+    if (model.notes.length) lines(root, model.notes, "sx__inv-notes");
+    if (model.cost) {
+      var cost = document.createElement("p"); cost.className = "sx__inv-help sx__inv-cost"; cost.textContent = model.cost;
+      root.appendChild(cost);
+    }
+    return { el: root, message: ta };
+  }
+
+  // Before a save: ask the server what the save would send, then open the
+  // pop-up, or save at once ("asked": no pop-up needed). Never two at once.
+  async function invBeforeSave(isNew) {
+    if (inv.asking) return;
+    inv.asking = true;
+    var btn = $("saveSessionBtn");
+    var done = window.CBMBusy && CBMBusy.start ? CBMBusy.start(btn) : null;
+    var p;
+    try {
+      p = await invPreviewRequest(isNew ? null : currentSession.id, true);
+    } catch (e) {
+      if (e.status === 401) { showLogin(); return; }
+      notice("editorNotice", "Nothing was saved. The invitation could not be prepared: " + e.message +
+        " Try again in a moment.", "error");
+      return;
+    } finally { inv.asking = false; if (done) done(); }
+    var ask = invAskFor(p, isNew);
+    if (!ask) { saveSession("asked"); return; }
+    invOpenPopup(p, ask, {
+      outside: inv.outside.map(function (o) { return o.id; }),
+      choose: async function (choice, message) {
+        $("invMessage").value = message;
+        return await saveSession(choice);
+      },
+    });
+  }
+
+  // The pop-up itself. opts.choose(choice, message) does the work and
+  // answers true when it is done (the pop-up then closes) or a sentence to
+  // show in the pop-up's foot.
+  function invOpenPopup(p, ask, opts) {
+    var model = invPopupModel(p, ask, opts);
+    var drawn = invPopupBody(model);
+    var host = invHost({
+      title: model.title, body: drawn.el, cancel: model.cancel,
+      actions: model.buttons.map(function (b) {
+        return { label: b.label, main: b.main, run: function (h, btn) {
+          return invPress(h, btn, async function () {
+            var out = await opts.choose(b.choice, drawn.message.value);
+            if (out === true) { h.close(); }
+            else if (typeof out === "string") h.say(out);
+            else h.close();
+          });
+        } };
+      }),
+    });
+    return host;
+  }
+
+  // --- Invite someone else (item 1; rulings SI2, SI4) ---
+  function invField(label, type, required, help) {
+    var wrap = document.createElement("label"); wrap.className = "sx__inv-field";
+    var l = document.createElement("span"); l.className = "sx__inv-flabel"; l.textContent = label;
+    if (required) { var r = document.createElement("span"); r.className = "sx__inv-req"; r.textContent = "Required"; l.appendChild(r); }
+    var input = document.createElement("input"); input.type = type || "text";
+    wrap.appendChild(l); wrap.appendChild(input);
+    if (help) { var hp = document.createElement("span"); hp.className = "sx__inv-help"; hp.textContent = help; wrap.appendChild(hp); }
+    return { el: wrap, input: input };
+  }
+
+  // The three required values, checked on the press: the sentence naming
+  // what is missing, or "" when all three are there. Pure.
+  function invMissing(values) {
+    var names = [["firstName", "the first name"], ["lastName", "the last name"], ["emailAddress", "the email address"]];
+    var gone = names.filter(function (n) { return !String(values[n[0]] || "").trim(); }).map(function (n) { return n[1]; });
+    if (!gone.length) {
+      return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(values.emailAddress).trim()) ? ""
+        : "\"" + String(values.emailAddress).trim() + "\" is not an email address. Check it and try again.";
+    }
+    var said = gone.length === 1 ? gone[0] : gone.slice(0, -1).join(", ") + " and " + gone[gone.length - 1];
+    return "Enter " + said + ".";
+  }
+
+  // The person found, in the pop-up's words: who they are, their company,
+  // whether they are a chapter member, and where the invitation goes. Pure.
+  function invPersonLines(c) {
+    var out = [c.name + (c.companyName ? ", " + c.companyName : "")];
+    if (c.kind === "member") out.push("One of this record's members. Add to this session ticks them in the list.");
+    else if (c.kind === "contact" && !c.former) out.push("Already a contact of this record. Add to this session ticks them in the list.");
+    else if (!c.canInvite) out.push(c.message || ("This person cannot be invited: " + (c.reason || "no reason was given") + "."));
+    else if (c.chapterMember) out.push("Chapter member, not on this record. The invitation goes to " + c.inviteAt + ".");
+    else out.push("Not a chapter member. The invitation goes to " + (c.inviteAt || c.email) + ".");
+    return out;
+  }
+
+  function invOpenInviteOther() {
+    if (!inv.on || !currentDetail) return;
+    var root = document.createElement("div"); root.className = "sx__inv-pop sx__inv-other-pop";
+    var row = document.createElement("div"); row.className = "sx__inv-row";
+    var first = invField("First name", "text", true), last = invField("Last name", "text", true),
+      email = invField("Email address", "email", true);
+    row.appendChild(first.el); row.appendChild(last.el); row.appendChild(email.el);
+    root.appendChild(row);
+    var found = document.createElement("div"); found.className = "sx__inv-found"; found.hidden = true;
+    root.appendChild(found);
+    // The short form (SI4): phone and company, both optional.
+    var shortForm = document.createElement("div"); shortForm.className = "sx__inv-short"; shortForm.hidden = true;
+    var intro = document.createElement("p"); intro.className = "sx__inv-help";
+    intro.textContent = "Nobody with this address is known yet. A new contact is made for this person; the phone and the company are optional.";
+    shortForm.appendChild(intro);
+    var srow = document.createElement("div"); srow.className = "sx__inv-row";
+    var phone = invField("Phone", "tel", false);
+    srow.appendChild(phone.el);
+    var compWrap = document.createElement("label"); compWrap.className = "sx__inv-field sx__inv-company";
+    var cl = document.createElement("span"); cl.className = "sx__inv-flabel"; cl.textContent = "Company";
+    compWrap.appendChild(cl);
+    var company = { choice: null, list: [], confirmed: "" };
+    var combo = makeCombobox({
+      placeholder: "Type to search companies…",
+      onSelect: function (id, o) { company.choice = id ? { id: id, name: o.name || o.label } : null; },
+    });
+    var searchTimer = null;
+    combo.input.addEventListener("input", function () {
+      company.choice = null;
+      clearTimeout(searchTimer);
+      var text = combo.input.value.trim();
+      if (text.length < 2) { company.list = []; combo.setOptions([]); return; }
+      searchTimer = setTimeout(function () {
+        api("/contactcompanies?q=" + encodeURIComponent(text)).then(function (r) {
+          company.list = (r && r.companies) || [];
+          combo.setOptions(company.list.map(function (a) { return { id: a.id, name: a.name, label: a.name }; }));
+          if (document.activeElement === combo.input) combo.input.dispatchEvent(new Event("focus"));
+        }, function () { /* the typed name still works */ });
+      }, 250);
+    });
+    compWrap.appendChild(combo.el);
+    srow.appendChild(compWrap);
+    shortForm.appendChild(srow);
+    root.appendChild(shortForm);
+
+    var state = { step: "ask", person: null };
+    function values() {
+      return { firstName: first.input.value.trim(), lastName: last.input.value.trim(),
+        emailAddress: email.input.value.trim().toLowerCase() };
+    }
+    var mainBtn = null;
+    function setStep(step) {
+      state.step = step;
+      found.hidden = step !== "found"; shortForm.hidden = step !== "new";
+      if (mainBtn) mainBtn.textContent = step === "found" ? "Add to this session"
+        : step === "new" ? "Create and add to this session" : "Look up";
+    }
+    // A changed address starts the look-up again.
+    [first.input, last.input, email.input].forEach(function (i) {
+      i.addEventListener("input", function () { if (state.step !== "ask" && i === email.input) { state.person = null; setStep("ask"); } });
+    });
+
+    function added(contact) {
+      var known = inv.outside.filter(function (o) { return o.id === contact.id; })[0];
+      if (!known) {
+        inv.outside.push({ id: contact.id, name: contact.name, email: contact.email,
+          inviteAt: contact.inviteAt || contact.email, chapterMember: !!contact.chapterMember });
+      }
+      invRenderOthers(contact.id);
+      stashSessionDraft();
+    }
+    function tickOnRecord(contact) {
+      var cb = Array.prototype.filter.call($("attendees").querySelectorAll(".sx__attendee"), function (x) {
+        return x.value === contact.id;
+      })[0];
+      if (cb) { cb.checked = true; return true; }
+      return false;
+    }
+    async function send(mode, extra) {
+      var body = Object.assign(values(), { mode: mode }, extra || {});
+      return api("/records/" + encodeURIComponent(currentDetail.id) + "/outside-invitees",
+        { method: "POST", body: JSON.stringify(body) });
+    }
+    function companyChoice(h) {
+      if (company.choice) return { accountId: company.choice.id };
+      var typed = combo.input.value.replace(/\s+/g, " ").trim();
+      if (!typed) return {};
+      var intent = qaddCompanyIntent(typed, company.list);
+      if (intent.kind === "exact") return { accountId: intent.company.id };
+      if (intent.several) {
+        h.say("More than one company is named \"" + typed + "\". Pick one from the list.");
+        return null;
+      }
+      if (company.confirmed === typed.toLowerCase()) return { newCompanyName: typed };
+      company.confirmed = typed.toLowerCase();
+      h.say("\"" + typed + "\" is not a company we know. To create it as a new company, press " +
+        "Create and add to this session again. To choose a known company, pick it from the list.");
+      return null;
+    }
+
+    var host = invHost({
+      title: "Invite someone else", body: root, cancel: "Cancel",
+      actions: [{ label: "Look up", main: true, run: function (h, btn) {
+        mainBtn = btn;
+        return invPress(h, btn, async function () {
+          var missing = invMissing(values());
+          if (missing) { h.say(missing); return; }
+          h.say("");
+          try {
+            if (state.step === "ask") {
+              var r = await send("find");
+              if (r.found && r.contact) {
+                state.person = r.contact;
+                found.innerHTML = "";
+                invPersonLines(r.contact).forEach(function (t, i) {
+                  var p = document.createElement("p"); p.className = i ? "sx__inv-help" : "sx__inv-who";
+                  p.textContent = t; found.appendChild(p);
+                });
+                setStep("found");
+              } else {
+                setStep("new");
+                phone.input.focus();
+              }
+              return;
+            }
+            if (state.step === "found") {
+              var c = state.person;
+              if (c.kind === "member" || (c.kind === "contact" && !c.former)) {
+                if (tickOnRecord(c)) { h.close(); return; }
+                h.say(c.name + " is on this record but not in the list of people to invite.");
+                return;
+              }
+              if (!c.canInvite) { h.say(c.message || "This person cannot be invited."); return; }
+              var a = await send("add");
+              if (a.added && a.contact) { added(a.contact); h.close(); return; }
+              h.say(a.message || "This person was not added.");
+              return;
+            }
+            var extra = companyChoice(h);
+            if (extra === null) return;
+            if (phone.input.value.trim()) extra.phoneNumber = phone.input.value.trim();
+            var made = await send("create", extra);
+            if (made.added && made.contact) {
+              added(made.contact);
+              h.close();
+              if (made.phoneDropped) notice("editorNotice", "The phone number did not look like a phone number, so it was not stored.", "warn");
+              return;
+            }
+            if (made.contact && made.contact.kind !== "outside") {
+              if (tickOnRecord(made.contact)) { h.close(); return; }
+            }
+            h.say(made.message || "This person was not added.");
+          } catch (e) {
+            if (e.status === 401) { showLogin(); return; }
+            h.say(e.message || "That did not work. Try again.");
+          }
+        });
+      } }],
+    });
+    // The main button is the host's; find it so its words can follow the step.
+    if (!mainBtn) {
+      var scope = (uiEditorDlg && uiEditorDlg.el) || document;
+      var btns = scope.querySelectorAll(".cbm-dlg__btn--main, .sx__inv-modal .cbm-button:not(.cbm-button--secondary)");
+      mainBtn = btns[btns.length - 1] || null;
+    }
+    first.input.focus();
+    return host;
+  }
+
+  // --- the Invitation section on a saved session (item 5) ---
+  function invSection(s) {
+    if (!s.invitationsEnabled) return null;
+    var st = s.invitation || {};
+    var scheduledFuture = isFutureSession(s);
+    if (!st.status && !st.hasEvent && !scheduledFuture) return null;
+    var state = invSectionState(st);
+    var zone = vZone("INVITATION");
+    zone.classList.add("sx__inv-zone");
+    var head = document.createElement("div"); head.className = "sx__inv-head";
+    var line = document.createElement("p"); line.className = "sx__inv-state is-" + state.kind;
+    line.textContent = state.line + (state.kind === "sent" ? "." : "");
+    head.appendChild(line);
+    if (state.button) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "cbm-button cbm-button--secondary sx__inv-act";
+      b.textContent = state.button;
+      b.addEventListener("click", function () { invSectionPress(s, state, b); });
+      head.appendChild(b);
+    }
+    zone.appendChild(head);
+    if (state.kind === "none") return zone;
+    var list = document.createElement("div"); list.className = "sx__inv-answers";
+    list.textContent = st.hasEvent ? "Reading the answers from Google…" : "";
+    zone.appendChild(list);
+    var sid = s.id;
+    var load = api("/sessions/" + encodeURIComponent(sid) + "/invitation").then(function (r) {
+      invDrawAnswers(list, line, state, r, !!st.hasEvent);
+    }, function () {
+      list.textContent = "The answers could not be read just now.";
+    });
+    if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(list, load);
+    return zone;
+  }
+
+  function invDrawAnswers(list, line, state, r, hasEvent) {
+    list.innerHTML = "";
+    if (!r || !r.enabled) return;
+    var org = r.organizer || {};
+    if (state.kind === "sent" && org.name) {
+      line.textContent = state.line + ", from " + (org.isYou ? "your calendar" : org.name + "'s calendar") + ".";
+    }
+    var ul = document.createElement("ul"); ul.className = "sx__inv-lines";
+    (r.invitees || []).forEach(function (p) {
+      var li = document.createElement("li");
+      var n = document.createElement("span"); n.className = "sx__inv-who"; n.textContent = p.name || p.email;
+      li.appendChild(n);
+      var a = document.createElement("span"); a.className = "sx__inv-addr"; a.appendChild(emailComposeLink(p.email));
+      li.appendChild(a);
+      if (r.repliesRead) {
+        var w = document.createElement("span");
+        var word = p.onEvent === false ? "Not on the invitation yet" : (p.answer || "No answer yet");
+        w.className = "sx__inv-answer " + (p.onEvent === false ? "is-none" : invAnswerClass(p.answer));
+        w.textContent = word;
+        li.appendChild(w);
+      }
+      ul.appendChild(li);
+    });
+    if ((r.invitees || []).length) list.appendChild(ul);
+    else { var none = document.createElement("p"); none.className = "sx__muted"; none.textContent = "Nobody is invited."; list.appendChild(none); }
+    if (hasEvent && !r.repliesRead) {
+      var q = document.createElement("p"); q.className = "sx__inv-help"; q.textContent = "The answers could not be read just now.";
+      list.appendChild(q);
+    }
+    if ((r.notInvited || []).length) {
+      var l2 = document.createElement("div"); l2.className = "sx__inv-label"; l2.textContent = "Ticked but not invited";
+      list.appendChild(l2);
+      var ul2 = document.createElement("ul"); ul2.className = "sx__inv-lines";
+      r.notInvited.forEach(function (p) {
+        var li = document.createElement("li");
+        var n = document.createElement("span"); n.className = "sx__inv-who"; n.textContent = p.name || "A contact";
+        var y = document.createElement("span"); y.className = "sx__inv-why"; y.textContent = p.reason;
+        li.appendChild(n); li.appendChild(y); ul2.appendChild(li);
+      });
+      list.appendChild(ul2);
+    }
+  }
+
+  // The section's buttons: Send invitation and Send update open the pop-up
+  // first (nothing goes out unseen); Send again sends at once, since the
+  // member saw the pop-up when the first attempt was made.
+  function invSectionPress(s, state, btn) {
+    if (btn.getAttribute("data-inv-busy")) { notice("viewNotice", "Still sending…", "warn"); return; }
+    btn.setAttribute("data-inv-busy", "1");
+    var done = window.CBMBusy && CBMBusy.start ? CBMBusy.start(btn) : null;
+    function finish() { btn.removeAttribute("data-inv-busy"); if (done) done(); }
+    if (state.kind === "notSent") {
+      invSendNow(s.id, null).then(function (out) {
+        finish();
+        if (typeof out === "string") notice("viewNotice", out, "error");
+      });
+      return;
+    }
+    api("/sessions/invitation/preview", { method: "POST",
+      body: JSON.stringify({ sessionId: s.id, timeZone: invTimeZone() }) }).then(function (p) {
+      finish();
+      var ask = state.kind === "notNotified" ? "update" : "invitation";
+      if (!p || !p.enabled) { notice("viewNotice", "Invitations are not available on this system.", "error"); return; }
+      if (ask === "invitation" && p.kind !== "invitation") {
+        notice("viewNotice", p.problem || (p.past ? "This session starts in the past, so no invitation can be sent."
+          : "Only a session whose status is Scheduled has an invitation, so nothing can be sent."), "error");
+        return;
+      }
+      if (p.problem) { notice("viewNotice", p.problem, "error"); return; }
+      invOpenPopup(p, ask, {
+        section: true,
+        outside: (s.outsideInvitees || []),
+        choose: function (choice, message) { return invSendNow(s.id, message); },
+      });
+    }, function (e) {
+      finish();
+      if (e.status === 401) { showLogin(); return; }
+      notice("viewNotice", "The invitation could not be prepared: " + e.message, "error");
+    });
+  }
+
+  // Send invitation / Send again / Send update from the section. Answers
+  // true when done, or the failure in words for the pop-up's foot.
+  async function invSendNow(sessionId, message) {
+    var out;
+    try {
+      out = await api("/sessions/" + encodeURIComponent(sessionId) + "/invitation/send", {
+        method: "POST", body: JSON.stringify(message == null ? {} : { invitationMessage: message }),
+      });
+    } catch (e) {
+      if (e.status === 401) { showLogin(); return true; }
+      return e.message || "That did not work. Try again.";
+    }
+    var words = invOutcomeWords(out && out.calendar, "");
+    if (words && words.error && message != null) return words.text;
+    await loadSessionView();
+    if (words) notice("viewNotice", words.text, words.error ? "error" : "success");
+    return true;
+  }
+
   // --- attendees ---
   // The record's CBM contacts (the server-resolved set: assigned manager +
   // co-mentors, each with a real Contact id) — attendee-picker options
@@ -9465,10 +10327,13 @@
     }
     contacts.forEach(function (c) { option(c, ""); });
     cbm.forEach(function (c) { option(c, "({{abbr}})"); });
+    if (inv.on) invRenderOthers();   // Others invited (#140)
   }
 
+  // The ticked attendees: the record's people, and the others invited (#140;
+  // that list is empty while session invitations are off).
   function chosenAttendees() {
-    return Array.prototype.map.call($("attendees").querySelectorAll(".sx__attendee:checked"), function (c) { return c.value; });
+    return Array.prototype.map.call(document.querySelectorAll("#attendees .sx__attendee:checked, #outsideAttendees .sx__attendee:checked"), function (c) { return c.value; });
   }
 
   // The editor form's CURRENT value for a field (changed or not).
@@ -9484,6 +10349,7 @@
       if (JSON.stringify(readField(el)) !== editorSnapshot[el.dataset.field]) dirty = true;
     });
     if (dirty) return true;
+    if (inv.on && $("invMessage").value !== inv.baseline) return true;   // the message (#140)
     var orig = ((currentSession && currentSession.attendees) || []).slice().sort().join(",");
     var now = chosenAttendees().slice().sort().join(",");
     return orig !== now;
@@ -9492,6 +10358,9 @@
   // Leaving the editor: if there are unsaved changes, offer to Save / Discard /
   // Keep editing (Save persists then returns; Discard drops them and returns).
   function leaveEditor() {
+    // A session invitations pop-up standing in the editor's pop-up (#140):
+    // Cancel and Escape bring the editor back.
+    if (inv.cancelInEditor) { inv.cancelInEditor(); return; }
     if (!currentDetail) return;
     if (!editorHasUnsavedChanges()) { openDetail(currentDetail.id); return; }
     if (uiEditorDlg) {   // one pop-up at a time: the question takes the session pop-up's foot (UI-18)
@@ -9562,6 +10431,13 @@
     });
     if (missing.length) { notice("editorNotice", "Please complete: " + missing.join(", "), "error"); return; }
     var isNew = !(currentSession && currentSession.id);
+    // Session invitations (#140): the server says what the save would send,
+    // and the Send invitation or Send update pop-up asks first. Re-enters
+    // with the member's choice. Off: inv.on is false and nothing changes.
+    if (calendarDecision === undefined && inv.on && config && config.gcalEnabled) {
+      invBeforeSave(isNew);
+      return;
+    }
     // A NEW Scheduled session with a start time would auto-create a Google
     // Calendar event and email invitations — ask first, so the user can save
     // without an invite and schedule the meeting manually. The chosen button
@@ -9618,20 +10494,20 @@
       var saved;
       if (currentSession && currentSession.id) {
         saved = await api("/sessions/" + encodeURIComponent(currentSession.id), {
-          method: "PUT", body: JSON.stringify({
+          method: "PUT", body: JSON.stringify(Object.assign({
             changes: changes, attendees: attendees,
             skipFollowUpInvite: followUpDecision === "skip",
-          })
+          }, invSaveFields(inv.on, calendarDecision, $("invMessage").value, inv.baseline)))
         });
       } else {
         saved = await api("/records/" + encodeURIComponent(currentDetail.id) + "/sessions", {
           method: "POST",
-          body: JSON.stringify({
+          body: JSON.stringify(Object.assign({
             changes: changes, attendees: attendees,
             skipCalendar: calendarDecision === "skip",
             skipFollowUpInvite: followUpDecision === "skip",
             submissionToken: editorCreateToken,
-          })
+          }, invSaveFields(inv.on, calendarDecision, $("invMessage").value, inv.baseline)))
         });
       }
       if (dkey) clearEditDraft(dkey);  // saved => the stashed draft is obsolete
@@ -9665,13 +10541,19 @@
       var warnExtra = "";
       if (saved && saved.warning) warnExtra += " " + saved.warning;
       var cal = saved && saved.calendar;
-      if (cal && cal.ok && cal.inviteError) warnExtra += " " + cal.inviteError;
+      // Session invitations (#140): the outcome in the Invitation section's words.
+      var invWords = invOutcomeWords(cal, "Session saved.");
+      if (cal && cal.ok && cal.inviteError && !invWords) warnExtra += " " + cal.inviteError;
       // The auto-created follow-up session (Completed save with a next date).
       var fu = saved && saved.followUp;
       if (fu && fu.created) {
         engExtra += " The next session was scheduled for " + fmtWhen(fu.dateStart) + ".";
         var fcal = fu.calendar;
-        if (fcal && fcal.ok === false && !fcal.disabled) {
+        var fuWords = invOutcomeWords(fcal, "");
+        if (fuWords) {
+          if (fuWords.error) warnExtra += " For the next session: " + fuWords.text;
+          else if (fuWords.text) engExtra += " For the next session: " + fuWords.text;
+        } else if (fcal && fcal.ok === false && !fcal.disabled) {
           warnExtra += " The next session's calendar invitation was not sent: " + (fcal.error || "the reason was not given") + ". Open that session and press Save session to send it.";
         } else if (fcal && fcal.ok && fcal.declined) {
           engExtra += " No calendar invite was sent for it.";
@@ -9684,7 +10566,10 @@
           (fu.error || "unknown error") + ") — add it with the Add Session button.";
       }
       var msg, style = warnExtra ? "error" : "success";
-      if (cal && cal.ok === false && !cal.disabled) {
+      if (invWords) {
+        msg = invWords.text;
+        if (invWords.error) style = "error";
+      } else if (cal && cal.ok === false && !cal.disabled) {
         msg = "Session saved, but the Google Calendar invitation failed: " + (cal.error || "unknown error");
         style = "error";
       } else if (cal && cal.ok && cal.meetLink) {
@@ -9701,6 +10586,7 @@
         msg = "Session saved.";
       }
       notice("detailNotice", msg + engExtra + reviewExtra + warnExtra, style);
+      return true;
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       // A bare "Request failed (NNN)" means the server (or the platform edge —
@@ -9715,6 +10601,7 @@
           + "which record and the time it happened.";
       }
       notice("editorNotice", m, "error");
+      return false;
     } finally { savingSession = false; $("saveSessionBtn").disabled = false; }
   }
 })();

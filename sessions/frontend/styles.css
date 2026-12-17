@@ -1218,3 +1218,70 @@ body.cbm-ui-sessions #detailTabs .sx__tab.ui-tab-more { display: none; }
    drawn by /shared/contact-details.js with its own stylesheet. */
 .sxd__cdetails { margin: 12px 0 0; }
 .sxd__cdetails-help { margin: 0 0 8px; }
+
+/* Session invitations (#140, task 5): Others invited and the message box in
+   the editor, the Send invitation / Send update and Invite someone else
+   pop-ups, and the Invitation section of a saved session. Lists put one
+   person per line with the address (UI-16); an answer is a coloured word,
+   never a filled box (UI-6, UI-20). */
+.sx__inv-others, .sx__inv-msgbox { margin-top: 14px; }
+/* A flex box would beat the hidden attribute: hidden stays hidden. */
+.sx__inv-others[hidden], .sx__inv-msgbox[hidden], .sx__inv-found[hidden], .sx__inv-short[hidden] { display: none; }
+.sx__inv-otherhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sx__inv-h { display: block; margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--cbm-navy, #173b60); }
+.sx__inv-otherlist { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.sx__inv-other { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.sx__inv-msgbox textarea, .sx__inv-msg {
+  width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; line-height: 1.5;
+  padding: 8px 10px; border: 1px solid var(--cbm-border, #c9d1db); border-radius: 6px; resize: vertical;
+}
+.sx__inv-help { margin: 4px 0 0; font-size: 13px; color: var(--cbm-marker-grey, #4b5563); }
+.sx__inv-none { margin: 2px 0; font-size: 13px; }
+.sx__inv-who { font-weight: 600; color: #111827; }
+.sx__inv-addr { color: var(--cbm-slate-700, #374151); overflow-wrap: anywhere; }
+.sx__inv-addr::before, .sx__inv-why::before, .sx__inv-mark::before, .sx__inv-answer::before { content: "· "; color: #9ca3af; }
+.sx__inv-why { color: var(--cbm-marker-amber, #7a4a00); }
+.sx__inv-mark { color: var(--cbm-marker-navy, #173b60); font-style: italic; }
+.sx__inv-pop { display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+.sx__inv-sec { display: flex; flex-direction: column; gap: 4px; }
+.sx__inv-label {
+  font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--cbm-marker-grey, #4b5563); margin-top: 4px;
+}
+.sx__inv-lines { list-style: none; margin: 0; padding: 0; }
+.sx__inv-lines li { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 5px 0; border-bottom: 1px solid #e3e8ef; }
+.sx__inv-lines li:last-child { border-bottom: 0; }
+.sx__inv-notes li { font-weight: 600; color: var(--cbm-marker-navy, #173b60); }
+.sx__inv-from { margin: 0; font-weight: 600; color: var(--cbm-marker-navy, #173b60); }
+.sx__inv-problem { margin: 0; font-weight: 600; color: var(--cbm-marker-red, #9b1c1c); }
+.sx__inv-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+.sx__inv-facts dt { font-size: 13px; color: var(--cbm-marker-grey, #4b5563); }
+.sx__inv-facts dd { margin: 0; font-weight: 600; color: #111827; overflow-wrap: anywhere; }
+.sx__inv-cost { font-style: italic; }
+.sx__inv-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.sx__inv-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 14rem; }
+.sx__inv-flabel { font-size: 13px; color: var(--cbm-marker-grey, #4b5563); }
+.sx__inv-req { margin-left: 6px; font-size: 12px; }
+.sx__inv-field input, .sx__inv-company .sx__msg-input {
+  font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--cbm-border, #c9d1db); border-radius: 6px;
+  width: 100%; box-sizing: border-box;
+}
+.sx__inv-found p { margin: 2px 0; }
+.sx__inv-short { display: flex; flex-direction: column; gap: 8px; }
+.sx__inv-card { width: calc(80 * var(--cbm-vw, 1vw)); max-width: none; max-height: calc(90 * var(--cbm-vh, 1vh)); display: flex; flex-direction: column; }
+.sx__inv-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; margin-bottom: 10px; }
+/* The Invitation section of a saved session. */
+.sx__inv-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sx__inv-state { margin: 0; font-weight: 600; color: #111827; flex: 1 1 20rem; min-width: 0; }
+.sx__inv-state.is-notSent { color: var(--cbm-marker-red, #9b1c1c); }
+.sx__inv-state.is-notNotified { color: var(--cbm-marker-amber, #7a4a00); }
+.sx__inv-answers { margin-top: 6px; min-height: 1.5em; }
+.sx__inv-answer { font-weight: 600; }
+.sx__inv-answer.is-yes { color: var(--cbm-marker-green, #1d6b34); }
+.sx__inv-answer.is-no { color: var(--cbm-marker-red, #9b1c1c); }
+.sx__inv-answer.is-maybe { color: var(--cbm-marker-amber, #7a4a00); }
+.sx__inv-answer.is-none { color: var(--cbm-marker-grey, #4b5563); font-style: italic; }
+@media (max-width: 700px) {
+  .sx__inv-card { width: 100%; }
+  .sx__inv-facts { grid-template-columns: 1fr; }
+}
