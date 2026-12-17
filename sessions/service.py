@@ -872,14 +872,27 @@ async def _note_attendees(client: SessionClient, s: dict[str, Any]) -> list[str]
     return [c.get("name") for c in await _attendees(client, s["id"]) if c.get("name")]
 
 
+def _is_scheduled_status(status: Any) -> bool:
+    """True for a session still to happen: the Session notes' rule
+    (``statusClass`` in ``sessions/frontend/app.js``: letters only, any case,
+    "scheduled" or "planned"). Cancelled, Completed and No Show never are."""
+    key = re.sub(r"[^a-z]", "", str(status or "").lower())
+    return key in ("scheduled", "planned")
+
+
 def _next_session(sessions: list[dict[str, Any]]) -> Optional[dict[str, Any]]:
-    """The soonest upcoming session (earliest start still in the future), derived
+    """The soonest upcoming session: the earliest start still in the future
+    among sessions whose status is Scheduled (#140 fault 6 — a Cancelled
+    session used to show as next while the Session notes said none was
+    upcoming; both now use one rule, :func:`_is_scheduled_status`). Derived
     from the actual session records so it's accurate for every domain. Compares
     the CRM's ``YYYY-MM-DD HH:MM:SS`` UTC stamps as strings (same format => sorts
     chronologically). Returns None when nothing is scheduled ahead."""
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     upcoming = [
-        s for s in sessions if (s.get("dateStart") or s.get("dateStartDate") or "") > now
+        s for s in sessions
+        if _is_scheduled_status(s.get("status"))
+        and (s.get("dateStart") or s.get("dateStartDate") or "") > now
     ]
     if not upcoming:
         return None

@@ -610,9 +610,9 @@ async def test_get_detail_next_session_is_soonest_upcoming():
         records={("CPartnerProfile", "P1"): {"name": "Acme"}},
         related={"sessions": [
             {"id": "past", "dateStart": "2020-01-01 09:00:00"},
-            {"id": "soon", "name": "Check-in", "sessionType": "Partner Session",
+            {"id": "soon", "name": "Check-in", "sessionType": "Partner Session", "status": "Scheduled",
              "dateStart": "2099-03-01 09:00:00", "videoMeetingLink": "https://meet.example/x"},
-            {"id": "later", "dateStart": "2099-09-01 09:00:00"},
+            {"id": "later", "status": "Scheduled", "dateStart": "2099-09-01 09:00:00"},
         ]},
     )
     d = await service.get_detail(PARTNER, fake, "P1")
@@ -3193,3 +3193,24 @@ def test_create_session_writes_action_log_rows(monkeypatch):
     assert logged["Session Recorded"]["app"] == "Client Management"
     assert logged["Engagement Activated"]["category"] == "Status Change"
     assert logged["Session Recorded"]["actorName"] == _USER["name"]
+
+
+def test_next_session_counts_only_scheduled_sessions():
+    # #140 fault 6: a Cancelled session was the Overview's "Next session"
+    # while the Session notes said no upcoming sessions. One rule now: the
+    # Session notes' — status Scheduled (or Planned), any case — and a start
+    # still ahead.
+    sessions = [
+        {"id": "cx", "name": "Called off", "status": "Cancelled", "dateStart": "2099-01-01 09:00:00"},
+        {"id": "ns", "name": "Missed", "status": "No Show", "dateStart": "2099-01-02 09:00:00"},
+        {"id": "dn", "name": "Done early", "status": "Completed", "dateStart": "2099-01-03 09:00:00"},
+        {"id": "sc", "name": "Real one", "status": "Scheduled", "dateStart": "2099-01-05 09:00:00"},
+        {"id": "old", "name": "Past", "status": "Scheduled", "dateStart": "2000-01-01 09:00:00"},
+    ]
+    nxt = service._next_session(sessions)
+    assert nxt is not None and nxt["id"] == "sc"
+    assert service._next_session([s for s in sessions if s["id"] != "sc"]) is None
+    assert service._next_session(
+        [{"id": "p", "status": "planned", "dateStart": "2099-02-01 09:00:00"}])["id"] == "p"
+    assert service._next_session(
+        [{"id": "b", "status": None, "dateStart": "2099-02-01 09:00:00"}]) is None
