@@ -5,6 +5,27 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.503.1] — 2026-12-17
+
+**fix: a session's arrows never grey out** (`#133`, Doug's ruling
+12-17-26). In Client, Partner and Funder Management the "‹" and "›"
+arrows on a session stay live; on the first session "‹" says "This is the
+first session.", on the last "›" says "This is the last session." They
+also stay live while a session loads; the latest press wins.
+
+**docs: the tester's rules approved** (`#144`): `coordination/tester.md`
+1.0, no longer a draft; `helper.md` 0.2 lets a brief name a coordination
+file. **docs: the clean night's run sheet** (`#142`), revision 0.5, and
+its hand steps.
+
+**Live change, 12-17-26** (Doug's go): "Tell staff about login faults"
+(`INTEGRITY_DIGEST`) on at the Association; Mentor Administration shows
+Login faults (11).
+
+**Checked:** the full suite. **Owed:** the arrows seen on screen at the
+Association.
+
+
 ## [0.503.0] — 2026-12-17
 
 **feat: choose whether a meeting is transcribed when an outside chapter
