@@ -2302,6 +2302,7 @@ async def create_session(
     invitation: Optional[str] = None,
     invitation_message: Optional[str] = None,
     actor_name: str = "",
+    meeting_transcribed: Optional[bool] = None,
 ) -> dict[str, Any]:
     """Create a ``CSession`` linked to ``parent_id`` and return it (with id).
 
@@ -2311,6 +2312,8 @@ async def create_session(
     ``INVITE_CHOICES``; None = the page sent none, which is the behaviour
     before the feature, with ``skip_calendar`` read as "without inviting"),
     the message for the invitees, and the member's name for the stored state.
+    ``meeting_transcribed`` is the member's transcript choice (ruling SI7;
+    None = none made), likewise only where invitations are present.
 
     ``skip_calendar=True`` = the user declined the automatic Google Calendar
     invite in the pre-save prompt (they'll schedule it manually), so the
@@ -2429,6 +2432,7 @@ async def create_session(
             extra = {
                 "invitation": INVITE_WITHOUT_INVITING if no_event else invitation,
                 "message": invitation_message, "actor_name": actor_name,
+                "transcribe": meeting_transcribed,
             }
         cal = await gcal.sync_session_calendar(
             settings, cfg, client, owner_user_id, session, changes,
@@ -2472,6 +2476,7 @@ async def update_session(
     invitation: Optional[str] = None,
     invitation_message: Optional[str] = None,
     actor_name: str = "",
+    meeting_transcribed: Optional[bool] = None,
 ) -> dict[str, Any]:
     """Update whitelisted fields on a session; sync attendees separately.
 
@@ -2486,7 +2491,9 @@ async def update_session(
     equal to the stored one, are not changes: such a save makes no calendar
     request. ``invitation`` is the member's choice (``INVITE_CHOICES``; None =
     the page sent none), ``invitation_message`` the message for the invitees
-    (None = not sent), ``actor_name`` the member's name for the stored state."""
+    (None = not sent), ``actor_name`` the member's name for the stored state,
+    ``meeting_transcribed`` the transcript choice (ruling SI7; None = none
+    made)."""
     invitation = check_invitation_choice(invitation)
     payload = _session_payload(changes)
     stripped_images = _strip_embedded_images(payload)
@@ -2568,7 +2575,7 @@ async def update_session(
                 attendees_changed=(set(session.get("attendees") or [])
                                    != set(inv_before.get("attendees") or [])),
                 is_new=False, invitation=invitation, message=invitation_message,
-                before=inv_before, actor_name=actor_name,
+                before=inv_before, actor_name=actor_name, transcribe=meeting_transcribed,
             )
         else:
             session["calendar"] = await gcal.sync_session_calendar(
@@ -2617,6 +2624,7 @@ async def send_invitation(
     settings: Any,
     message: Optional[str] = None,
     actor_name: str = "",
+    meeting_transcribed: Optional[bool] = None,
 ) -> dict[str, Any]:
     """Send a session's invitation now (#140): **Send invitation**, **Send
     again** and **Send update**. With no calendar event one is made and the
@@ -2638,6 +2646,7 @@ async def send_invitation(
         settings, cfg, client, user_id, session, {},
         attendees_changed=False, is_new=False, invitation=INVITE_SEND,
         message=message, before=dict(session), actor_name=actor_name, force=True,
+        transcribe=meeting_transcribed,
     )
     if cal.get("disabled") and not cal.get("error") and not cal.get("sandbox"):
         cal = dict(cal, error="Google Calendar events are switched off on this "

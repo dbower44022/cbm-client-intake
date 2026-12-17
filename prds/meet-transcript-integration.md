@@ -47,10 +47,18 @@ everything between the meeting happening and that field being filled.
   `conferenceRecords.transcripts.entries` returns structured entries
   (participant, text, language, start/end times). **Entries are retained only
   30 days after the conference** — the Doc in the organizer's Drive is
-  permanent ("Meet Recordings" folder; participants get no automatic access).
+  permanent ("Meet Recordings" folder). **Corrected 12-17-26 (#140, the
+  session invitations plan's fact 40):** Google attaches the transcript to
+  the calendar event, and "All invitees in the host's organization can open
+  the attachment" (support.google.com/meet/answer/12849897), so a chapter
+  member invited to a session can open its transcript in Google. Guests
+  outside the organization are not addressed by Google. The session form
+  warns when such a member is invited and lets the member choose not to
+  transcribe the meeting (ruling SI7).
 - **Auto-transcription is GA** (April 2025):
   `spaces.config.artifactConfig.transcriptionConfig.autoTranscriptionGeneration
-  = "ON"` via `spaces.patch` — only the **meeting organizer** (space owner) can
+  = "ON"` (or `"OFF"`, which the session invitations use for *Do not
+  transcribe this meeting*) via `spaces.patch` — only the **meeting organizer** (space owner) can
   set it, which matches our model (the calendar hook acts as the organizing
   manager).
 - **DWD works**: the Meet API explicitly supports service-account domain-wide

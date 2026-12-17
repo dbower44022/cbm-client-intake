@@ -9496,6 +9496,7 @@
     cancelInEditor: null, // set while a pop-up stands in the editor's pop-up
     ready: null,        // the editor's start, while it is on its way (a save waits for it)
     waiting: false,     // a save is waiting for the start
+    transcribe: null,   // the pop-up's transcript choice: true, false, or null (none asked)
   };
   var INV_CHOICES = ["send", "withoutNotifying", "withoutInviting"];
 
@@ -9516,12 +9517,15 @@
   // What the save sends for the member's choice: the choice ("send",
   // "withoutNotifying", "withoutInviting") and the message. The message rides
   // with a send (the pop-up showed it, so it is what goes out) and whenever
-  // the member changed it. Nothing at all with invitations off. Pure.
-  function invSaveFields(on, decision, message, baseline) {
+  // the member changed it. transcribe: the pop-up's transcript choice (#140,
+  // task 6; ruling SI7), true or false, sent only when the member made one.
+  // Nothing at all with invitations off. Pure.
+  function invSaveFields(on, decision, message, baseline, transcribe) {
     if (!on) return {};
     var out = {};
     if (INV_CHOICES.indexOf(decision) >= 0) out.invitation = decision;
     if (decision === "send" || message !== baseline) out.invitationMessage = message;
+    if (transcribe === true || transcribe === false) out.meetingTranscribed = transcribe;
     return out;
   }
 
@@ -9597,7 +9601,34 @@
         ? "Save without notifying sends no email. The invitees are not told of this change until you send an update."
         : "Save without inviting makes no calendar event. You can send the invitation later from the session's Invitation section.";
     }
+    model.transcript = invTranscriptModel(p.transcript);
     return model;
+  }
+
+  // The transcript warning and choice (#140, task 6; ruling SI7), or null.
+  // Shown only when an invited chapter member is not on this record and the
+  // meeting would be transcribed (the server's preview decides: warn). Google
+  // lets every invitee in the chapter open a meeting's transcript. A choice
+  // made before ("Yes") is ticked; otherwise nothing is, and the member must
+  // choose before sending. Pure.
+  function invTranscriptModel(t) {
+    if (!t || !t.warn || !(t.people || []).length) return null;
+    var names = t.people.map(function (r) { return r.name || r.email; });
+    var one = names.length === 1;
+    return {
+      label: "Transcript",
+      warning: one
+        ? names[0] + " is a chapter member who is not on this record. Google lets every invitee " +
+          "from the chapter open the meeting's transcript, so " + names[0] +
+          " will be able to open this meeting's transcript in Google."
+        : "These chapter members are not on this record. Google lets every invitee from the chapter " +
+          "open the meeting's transcript, so each of them will be able to open this meeting's transcript in Google.",
+      people: one ? [] : names,
+      choices: [{ label: "Transcribe this meeting", value: true },
+                { label: "Do not transcribe this meeting", value: false }],
+      selected: t.current === true ? true : null,
+      missing: "Choose Transcribe this meeting or Do not transcribe this meeting first.",
+    };
   }
 
   // The Invitation section's state, in words, from the stored state. Pure.
@@ -9643,6 +9674,12 @@
     if (!cal || !cal.invitation) return null;
     var pre = lead ? lead + " " : "";
     var tail = cal.stateError ? " " + cal.stateError : "";
+    var tr = cal.transcription;
+    if (tr && tr.ok === false && (tr.choice === true || tr.choice === false)) {
+      tail += tr.choice === false
+        ? " Google did not accept the change, so the meeting is still set to be transcribed. Open the session and save it again to try once more."
+        : " Google did not accept the change, so the meeting is still set not to be transcribed. Open the session and save it again to try once more.";
+    }
     if (cal.sandbox) return { text: pre + "No calendar event was made: " + (cal.note || "this is a test system") + "." };
     if (cal.ok === false && !cal.disabled) {
       if (cal.refused) return { text: (cal.error || "Nothing was sent.") + tail, error: true };
@@ -9698,7 +9735,7 @@
   function invEditorReset() {
     inv.cancelInEditor = null;
     inv.on = false; inv.token += 1; inv.baseline = ""; inv.draftMessage = null; inv.outside = [];
-    inv.asking = false; inv.ready = null; inv.waiting = false;
+    inv.asking = false; inv.ready = null; inv.waiting = false; inv.transcribe = null;
     $("invOthers").hidden = true; $("invMessageBox").hidden = true;
     $("outsideAttendees").innerHTML = ""; $("invMessage").value = "";
   }
@@ -10009,12 +10046,37 @@
     ms.appendChild(ta);
     var lay = document.createElement("p"); lay.className = "sx__inv-help"; lay.textContent = model.layout;
     ms.appendChild(lay);
+    var transcript = null;
+    if (model.transcript) {
+      var t = model.transcript;
+      var ts = section(t.label);
+      // Amber: must be acknowledged (UI-6). Styled here, from the tokens, so
+      // the sessions stylesheet is unchanged.
+      var w = document.createElement("p"); w.className = "sx__inv-from sx__inv-transcript"; w.textContent = t.warning;
+      w.style.color = "var(--cbm-marker-amber, #7a4a00)";
+      ts.appendChild(w);
+      if (t.people.length) lines(ts, t.people);
+      var group = "invTranscript" + Math.random().toString(36).slice(2, 8);
+      var radios = t.choices.map(function (c) {
+        var lab = document.createElement("label"); lab.className = "sx__inv-choice";
+        lab.style.display = "flex"; lab.style.alignItems = "center"; lab.style.gap = "8px";
+        var r = document.createElement("input"); r.type = "radio"; r.name = group;
+        r.checked = t.selected === c.value;
+        lab.appendChild(r); lab.appendChild(document.createTextNode(" " + c.label));
+        ts.appendChild(lab);
+        return { input: r, value: c.value };
+      });
+      transcript = function () {
+        for (var i = 0; i < radios.length; i++) if (radios[i].input.checked) return radios[i].value;
+        return null;
+      };
+    }
     if (model.notes.length) lines(root, model.notes, "sx__inv-notes");
     if (model.cost) {
       var cost = document.createElement("p"); cost.className = "sx__inv-help sx__inv-cost"; cost.textContent = model.cost;
       root.appendChild(cost);
     }
-    return { el: root, message: ta };
+    return { el: root, message: ta, transcript: transcript };
   }
 
   // Before a save: ask the server what the save would send, then open the
@@ -10037,7 +10099,8 @@
     if (!ask) { saveSession("asked"); return; }
     invOpenPopup(p, ask, {
       outside: inv.outside.map(function (o) { return o.id; }),
-      choose: async function (choice, message) {
+      choose: async function (choice, message, transcribe) {
+        inv.transcribe = (transcribe === true || transcribe === false) ? transcribe : null;
         $("invMessage").value = message;
         return await saveSession(choice);
       },
@@ -10055,7 +10118,14 @@
       actions: model.buttons.map(function (b) {
         return { label: b.label, main: b.main, run: function (h, btn) {
           return invPress(h, btn, async function () {
-            var out = await opts.choose(b.choice, drawn.message.value);
+            // UI-8: the button stays live; with no transcript choice made, the
+            // press says what to do. "Save without inviting" makes no meeting.
+            var transcribe = drawn.transcript ? drawn.transcript() : null;
+            if (drawn.transcript && transcribe === null && b.choice !== "withoutInviting") {
+              h.say(model.transcript.missing);
+              return;
+            }
+            var out = await opts.choose(b.choice, drawn.message.value, transcribe);
             if (out === true) { h.close(); }
             else if (typeof out === "string") h.say(out);
             else h.close();
@@ -10385,7 +10455,7 @@
       invOpenPopup(p, ask, {
         section: true,
         outside: (s.outsideInvitees || []),
-        choose: function (choice, message) { return invSendNow(s.id, message); },
+        choose: function (choice, message, transcribe) { return invSendNow(s.id, message, transcribe); },
       });
     }, function (e) {
       finish();
@@ -10396,11 +10466,13 @@
 
   // Send invitation / Send again / Send update from the section. Answers
   // true when done, or the failure in words for the pop-up's foot.
-  async function invSendNow(sessionId, message) {
+  async function invSendNow(sessionId, message, transcribe) {
     var out;
+    var body = message == null ? {} : { invitationMessage: message };
+    if (transcribe === true || transcribe === false) body.meetingTranscribed = transcribe;
     try {
       out = await api("/sessions/" + encodeURIComponent(sessionId) + "/invitation/send", {
-        method: "POST", body: JSON.stringify(message == null ? {} : { invitationMessage: message }),
+        method: "POST", body: JSON.stringify(body),
       });
     } catch (e) {
       if (e.status === 401) { showLogin(); return true; }
@@ -10625,7 +10697,7 @@
           method: "PUT", body: JSON.stringify(Object.assign({
             changes: changes, attendees: attendees,
             skipFollowUpInvite: followUpDecision === "skip",
-          }, invSaveFields(inv.on, calendarDecision, $("invMessage").value, inv.baseline)))
+          }, invSaveFields(inv.on, calendarDecision, $("invMessage").value, inv.baseline, inv.transcribe)))
         });
       } else {
         saved = await api("/records/" + encodeURIComponent(currentDetail.id) + "/sessions", {
@@ -10635,7 +10707,7 @@
             skipCalendar: calendarDecision === "skip",
             skipFollowUpInvite: followUpDecision === "skip",
             submissionToken: editorCreateToken,
-          }, invSaveFields(inv.on, calendarDecision, $("invMessage").value, inv.baseline)))
+          }, invSaveFields(inv.on, calendarDecision, $("invMessage").value, inv.baseline, inv.transcribe)))
         });
       }
       if (dkey) clearEditDraft(dkey);  // saved => the stashed draft is obsolete
