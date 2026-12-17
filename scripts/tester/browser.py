@@ -11,6 +11,9 @@ a local socket; run them from the repository folder:
     uv run python scripts/tester/browser.py fill "Subject" "A test note"
     uv run python scripts/tester/browser.py choose "Status" "Completed"
     uv run python scripts/tester/browser.py wait "Saved"
+    uv run python scripts/tester/browser.py press Escape
+    uv run python scripts/tester/browser.py scroll "Login faults" --to end
+    uv run python scripts/tester/browser.py attrs "Save"
     uv run python scripts/tester/browser.py text
     uv run python scripts/tester/browser.py shot home-page
     uv run python scripts/tester/browser.py as kitty.cat@bma.test
@@ -23,6 +26,23 @@ Association's applications. ``click`` and ``fill`` take ``--nth N`` when more
 than one thing on the page matches; ``shot`` takes ``--full`` for the whole
 page. Screenshots go to ``~/.cache/cbm-tester/shots/``.
 
+``press`` takes a Playwright key name (``Escape``, ``Enter``, ``Tab``,
+``Shift+Tab``, ``ArrowDown``) and presses it on whatever has the focus.
+``scroll`` takes a scrolling part of the page named as ``click`` names things
+(or the thing inside it: the nearest part that scrolls is used), or ``page``;
+``--by N`` scrolls N pixels (negative goes up), ``--to end`` or ``--to top``
+goes all the way, and neither scrolls one screenful. It reports the page's
+``scrollY`` and the part's ``scrollTop`` afterwards. ``attrs`` reports how a
+button, link or field is drawn and whether it can act: its tag, ``disabled``,
+``aria-disabled``, ``hidden``, and its computed opacity, cursor and
+pointer-events; never a value or what was typed in it. ``scroll`` and
+``attrs`` take ``--nth`` too.
+
+A click that opens a new tab moves the tester into that tab: the step's
+answer says ``newTab`` with its address and ``previousTab`` with the one it
+left, and every later step acts in the new tab. The previous tab stays open
+but is no longer reached; ``open`` the previous address to go back.
+
 Guards (the plan's "Guards"):
 
 - the password is read through ``credentials.py`` inside the background
@@ -30,6 +50,8 @@ Guards (the plan's "Guards"):
   prints, logs or returns it, and ``start`` and ``as`` report only the name
   the application shows for the account;
 - ``fill`` refuses any password box, and any value that is a stored password;
+  ``press`` refuses every key but Tab, Shift+Tab and Escape while a password
+  box has the focus, so no key is ever typed into one;
 - every address but the Association's applications and a local copy is
   refused, both as a command's argument and as a page's own navigation;
 - the signed-in state lives only in the background browser's memory and in
@@ -158,6 +180,7 @@ class Server:
         self.name_shown = ""
         self.dialogs: list[str] = []
         self.blocked: list[str] = []
+        self._opened: list[Any] = []     # tabs a page opened since the last step
         self._hidden: set[str] = set()   # passwords typed this run, kept out of every answer
 
     # -- helpers
@@ -184,6 +207,29 @@ class Server:
     def _dialog(self, dialog) -> None:
         self.dialogs.append(f"{dialog.type}: {dialog.message}")
         dialog.dismiss()
+
+    def _new_tab(self, page) -> None:
+        page.on("dialog", self._dialog)
+        self._opened.append(page)
+
+    def _follow_new_tab(self) -> dict[str, Any]:
+        """Move into the last tab a step opened; the answer names both tabs."""
+        opened = [pg for pg in self._opened if not pg.is_closed() and pg is not self.page]
+        self._opened = []
+        if not opened:
+            return {}
+        tab = opened[-1]
+        try:
+            tab.wait_for_load_state("load", timeout=15_000)
+        except Exception:
+            pass
+        if self.blocked and (tab.url in ("", "about:blank") or not _allowed(tab.url)):
+            tab.close()   # its address was refused: stay where the tester was
+            return {"newTab": "refused; still in this tab"}
+        previous = self.page.url
+        self.page = tab
+        self._settle()
+        return {"newTab": self.page.url, "previousTab": previous}
 
     def _settle(self) -> None:
         from playwright.sync_api import TimeoutError as PWTimeout
@@ -253,7 +299,9 @@ class Server:
         context.route("**/*", self._guard)
         page = context.new_page()
         page.on("dialog", self._dialog)
+        context.on("page", self._new_tab)   # a tab a page opens later (target=_blank)
         self._context, self.page = context, page
+        self._opened = []
         page.goto(self.base + "/", wait_until="load")
         user_box = page.locator("input[name=username]").first
         pass_box = page.locator("input[name=password]").first
@@ -299,10 +347,10 @@ class Server:
             out["status"] = resp.status
         return out
 
-    def click(self, text: str, nth: int | None) -> dict[str, Any]:
-        self._need_page()
+    def _target(self, text: str, nth: int | None):
+        """A button, link, tab, field or text, matched the way ``click`` matches."""
         p = self.page
-        target = self._one([
+        return self._one([
             p.get_by_role("button", name=text, exact=True),
             p.get_by_role("link", name=text, exact=True),
             p.get_by_role("tab", name=text, exact=True),
@@ -314,9 +362,120 @@ class Server:
             p.get_by_role("link", name=text),
             p.get_by_text(text),
         ], f'"{text}"', nth)
-        target.click()
+
+    def click(self, text: str, nth: int | None) -> dict[str, Any]:
+        self._need_page()
+        target = self._target(text, nth)
+        self._opened = []
+        new_tab = target.evaluate(
+            "e => { const a = e.closest('a[target], form[target]');"
+            " return !!a && !['', '_self', '_parent', '_top'].includes(a.target); }")
+        if new_tab:
+            try:
+                with self._context.expect_page(timeout=10_000):
+                    target.click()
+            except Exception:
+                pass   # no tab came; the answer simply has no newTab
+        else:
+            target.click()
         self._settle()
-        return {"clicked": text, **self._where()}
+        if not self._opened:
+            self.page.wait_for_timeout(250)   # a script's window.open gets its turn
+        moved = self._follow_new_tab()
+        return {"clicked": text, **moved, **self._where()}
+
+    # Keys allowed while a password box has the focus: none of them types.
+    SAFE_IN_PASSWORD_BOX = frozenset({"tab", "shift+tab", "escape"})
+
+    def press(self, key: str) -> dict[str, Any]:
+        self._need_page()
+        key = (key or "").strip()
+        if not key:
+            raise ToolError("Name a key, such as Escape, Enter or Tab.")
+        focused = self.page.evaluate(
+            "() => { const e = document.activeElement;"
+            " if (!e || e === document.body) return null;"
+            " return {tag: e.tagName.toLowerCase(), type: (e.type || ''), name: (e.name || ''),"
+            " id: (e.id || ''), autocomplete: (e.getAttribute('autocomplete') || '')}; }")
+        if focused and is_password_box(focused) and key.lower() not in self.SAFE_IN_PASSWORD_BOX:
+            raise ToolError("Refused: a password box has the focus; the tester presses only "
+                            "Tab, Shift+Tab or Escape there.")
+        self._opened = []
+        try:
+            self.page.keyboard.press(key)
+        except Exception as exc:
+            raise ToolError(f'Could not press "{key}": {str(exc).splitlines()[0]}') from None
+        self._settle()
+        moved = self._follow_new_tab()
+        after = self.page.evaluate(
+            "() => { const e = document.activeElement;"
+            " if (!e || e === document.body) return '';"
+            " const label = e.getAttribute('aria-label') || (e.labels && e.labels[0]"
+            "   && e.labels[0].innerText) || (['BUTTON','A'].includes(e.tagName) ? e.innerText : '')"
+            "   || e.id || '';"
+            " return e.tagName.toLowerCase() + (label ? ' \u201c' + label.trim().slice(0, 60)"
+            "   + '\u201d' : ''); }")
+        return {"pressed": key, "focus": after or "the page", **moved, **self._where()}
+
+    # The nearest element, from the one matched outward, that scrolls.
+    _SCROLLER_JS = (
+        "e => { let n = e; while (n && n !== document.body && n !== document.documentElement) {"
+        " const st = getComputedStyle(n);"
+        " if (/(auto|scroll|overlay)/.test(st.overflowY) && n.scrollHeight > n.clientHeight)"
+        "   return n; n = n.parentElement; } return null; }")
+
+    def scroll(self, target: str, by: float | None, to: str | None,
+               nth: int | None) -> dict[str, Any]:
+        self._need_page()
+        target = (target or "").strip()
+        if to is not None and to not in ("end", "top"):
+            raise ToolError("--to takes end or top.")
+        if by is not None and to is not None:
+            raise ToolError("Give --by or --to, not both.")
+        arg = {"by": by, "to": to}
+        if target.lower() in ("", "page"):
+            res = self.page.evaluate(
+                "a => { const s = document.scrollingElement || document.documentElement;"
+                " if (a.to === 'end') s.scrollTop = s.scrollHeight;"
+                " else if (a.to === 'top') s.scrollTop = 0;"
+                " else s.scrollTop += (a.by === null ? window.innerHeight : a.by);"
+                " return {scrollHeight: s.scrollHeight, clientHeight: window.innerHeight}; }", arg)
+            element = {"scrolled": "the page"}
+        else:
+            match = self._target(target, nth)
+            scroller = match.evaluate_handle(self._SCROLLER_JS)
+            if scroller.json_value() is None:
+                raise ToolError(f'Nothing that scrolls holds "{target}"; it and every part '
+                                f'around it are short enough to show whole. Try: scroll page')
+            res = scroller.evaluate(
+                "(n, a) => { if (a.to === 'end') n.scrollTop = n.scrollHeight;"
+                " else if (a.to === 'top') n.scrollTop = 0;"
+                " else n.scrollTop += (a.by === null ? n.clientHeight : a.by);"
+                " return {tag: n.tagName.toLowerCase(), id: n.id || '',"
+                " scrollTop: Math.round(n.scrollTop), scrollHeight: n.scrollHeight,"
+                " clientHeight: n.clientHeight}; }", arg)
+            element = {"scrolled": res.pop("tag") + (f"#{res['id']}" if res.get("id") else ""),
+                       "scrollTop": res.pop("scrollTop")}
+            res.pop("id", None)
+        self.page.wait_for_timeout(300)   # a list that loads more on scroll gets its turn
+        self._settle()
+        out = {**element, "pageScrollY": round(self.page.evaluate("() => window.scrollY")), **res}
+        if "scrollTop" in out:   # read again: a list may have grown or moved
+            out["atEnd"] = out["scrollTop"] + out["clientHeight"] >= out["scrollHeight"] - 1
+        return {**out, **self._where()}
+
+    def attrs(self, text: str, nth: int | None) -> dict[str, Any]:
+        """How a thing is drawn and whether it can act; never its value."""
+        self._need_page()
+        target = self._target(text, nth)
+        info = target.evaluate(
+            "e => { const st = getComputedStyle(e);"
+            " return {tag: e.tagName.toLowerCase(),"
+            " disabled: ('disabled' in e) ? !!e.disabled : null,"
+            " ariaDisabled: e.getAttribute('aria-disabled'),"
+            " hidden: !!e.hidden, opacity: st.opacity, cursor: st.cursor,"
+            " pointerEvents: st.pointerEvents}; }")
+        return {"attrs": text, **info, **self._where()}
 
     def _field(self, label: str, nth: int | None):
         p = self.page
@@ -407,6 +566,12 @@ class Server:
             return self.open(req.get("where", ""))
         if cmd == "click":
             return self.click(req.get("text", ""), nth)
+        if cmd == "press":
+            return self.press(req.get("key", ""))
+        if cmd == "scroll":
+            return self.scroll(req.get("target", ""), req.get("by"), req.get("to"), nth)
+        if cmd == "attrs":
+            return self.attrs(req.get("text", ""), nth)
         if cmd == "fill":
             return self.fill(req.get("label", ""), req.get("value", ""), nth)
         if cmd == "choose":
@@ -615,6 +780,17 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("open", help="open a page: a path such as /mentorsessions")
     p.add_argument("where")
     p = sub.add_parser("click", help="click a button, link, tab or text")
+    p.add_argument("text")
+    p.add_argument("--nth", type=int)
+    p = sub.add_parser("press", help="press a key (Escape, Enter, Tab…) on what has the focus")
+    p.add_argument("key")
+    p = sub.add_parser("scroll", help="scroll a part of the page, or the page, and report where")
+    p.add_argument("target", nargs="?", default="page")
+    how = p.add_mutually_exclusive_group()
+    how.add_argument("--by", type=float, help="pixels; negative scrolls up")
+    how.add_argument("--to", choices=("end", "top"))
+    p.add_argument("--nth", type=int)
+    p = sub.add_parser("attrs", help="tag, disabled, aria-disabled, hidden, opacity, cursor")
     p.add_argument("text")
     p.add_argument("--nth", type=int)
     p = sub.add_parser("fill", help="type into a field named by its label (never a password box)")
