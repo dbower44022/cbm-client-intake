@@ -8514,20 +8514,43 @@
     loadSessionView();
   }
 
-  function stepSessionView(delta) {
-    var i = currentViewIndex + delta;
-    if (i < 0 || i >= currentViewSessions.length) return;
-    currentViewIndex = i; loadSessionView();
+  // The two arrows are never disabled (UI-8, #133, Doug 12-17-26): at the
+  // end of the list a press says why it cannot move. Null means it can.
+  function viewStepWords(index, count, delta) {
+    var i = index + delta;
+    if (delta < 0 && i < 0) return "This is the first session.";
+    if (delta > 0 && i >= count) return "This is the last session.";
+    return null;
   }
 
+  function sayViewStep(words) {
+    if (window.CBMDialog) {
+      window.CBMDialog.message({ title: words.indexOf("first") >= 0 ? "No earlier session" : "No later session", text: words });
+      return;
+    }
+    notice("viewNotice", words, "warn");
+  }
+
+  function stepSessionView(delta) {
+    var words = viewStepWords(currentViewIndex, currentViewSessions.length, delta);
+    if (words) { sayViewStep(words); return; }
+    currentViewIndex += delta; loadSessionView();
+  }
+
+  // The arrows stay live while a session loads: a later press wins, and a
+  // slower earlier answer is dropped rather than drawn over it.
+  var viewLoadSeq = 0;
   async function loadSessionView() {
     var row = currentViewSessions[currentViewIndex];
+    var seq = ++viewLoadSeq;
     hide($("viewNotice"));
-    $("viewPrevBtn").disabled = true; $("viewNextBtn").disabled = true;
+    $("viewPos").textContent = currentViewSessions.length ? (currentViewIndex + 1) + " of " + currentViewSessions.length : "";
     try {
       var s = await api("/sessions/" + encodeURIComponent(row.id));
+      if (seq !== viewLoadSeq) return;
       renderSessionView(s);
     } catch (e) {
+      if (seq !== viewLoadSeq) return;
       if (e.status === 401) { showLogin(); return; }
       notice("viewNotice", e.message, "error");
     }
@@ -8544,10 +8567,8 @@
   function renderSessionView(s) {
     var scls = statusClass(s.status);
     var future = isFutureSession(s);
-    // §12.1 nav row (unchanged) — just position + button state.
+    // §12.1 nav row — the position only; the arrows are never disabled (#133).
     $("viewPos").textContent = currentViewSessions.length ? (currentViewIndex + 1) + " of " + currentViewSessions.length : "";
-    $("viewPrevBtn").disabled = currentViewIndex <= 0;
-    $("viewNextBtn").disabled = currentViewIndex < 0 || currentViewIndex >= currentViewSessions.length - 1;
 
     var body = $("viewBody"); body.innerHTML = "";
 
