@@ -2145,7 +2145,7 @@ def test_the_section_shows_each_of_its_four_states(page_js):
     assert page_js("['Accepted', 'Declined', 'Maybe', 'No answer yet', null].map(invAnswerClass)") == [
         "is-yes", "is-no", "is-maybe", "is-none", "is-none"]
     answers = _js_function(BLOCK, "invDrawAnswers")
-    assert '"The answers could not be read just now."' in answers
+    assert '"The answers could not be read. Open the session again in a minute."' in answers
     assert 'line.textContent = state.line + ", from " + (org.isYou ? "your calendar" : org.name + "\'s calendar") + ".";' in answers
     assert "emailComposeLink(p.email)" in answers          # UI-14
     # Only where invitations are present; the view adds it after the attendees.

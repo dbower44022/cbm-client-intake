@@ -10186,7 +10186,7 @@
     var load = api("/sessions/" + encodeURIComponent(sid) + "/invitation").then(function (r) {
       invDrawAnswers(list, line, state, r, !!st.hasEvent);
     }, function () {
-      list.textContent = "The answers could not be read just now.";
+      list.textContent = "The answers could not be read. Open the session again in a minute.";
     });
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(list, load);
     return zone;
@@ -10218,7 +10218,7 @@
     if ((r.invitees || []).length) list.appendChild(ul);
     else { var none = document.createElement("p"); none.className = "sx__muted"; none.textContent = "Nobody is invited."; list.appendChild(none); }
     if (hasEvent && !r.repliesRead) {
-      var q = document.createElement("p"); q.className = "sx__inv-help"; q.textContent = "The answers could not be read just now.";
+      var q = document.createElement("p"); q.className = "sx__inv-help"; q.textContent = "The answers could not be read. Open the session again in a minute.";
       list.appendChild(q);
     }
     if ((r.notInvited || []).length) {
