@@ -337,9 +337,12 @@
       }));
     });
     panel._hostMenu = {
-      grid: function (g, n) {
+      // `noun` ("mentor|mentors") names what is counted: a ranked list's
+      // count names what it ranks (#129 (d)); unknown, "records".
+      grid: function (g, n, noun) {
         grid = g;
-        count.textContent = n === 1 ? "1 record" : Number(n).toLocaleString() + " records";
+        var w = String(noun || "record|records").split("|");
+        count.textContent = n === 1 ? "1 " + w[0] : Number(n).toLocaleString() + " " + (w[1] || w[0] + "s");
         count.hidden = false;
       },
     };

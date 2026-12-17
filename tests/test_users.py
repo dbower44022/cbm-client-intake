@@ -672,3 +672,23 @@ async def test_a_type_with_several_assigned_users_is_asked_by_them_only():
 
     check = await service.delete_check(Strict(), "u1", actor_id="u3")
     assert check["allowed"], check["reasons"]
+
+
+def test_the_accounts_list_has_the_directories_full_height_layout():
+    """Doug's ruling 129 (a), 12-17-26: "give User Administration the
+    Directories' full-height layout". While the list shows, the page is the
+    window's height and the rows scroll inside their own box, so the header,
+    the toolbar and the headings stay in sight (UI-22); the heights are
+    written with --cbm-vh (UI-2). A user's page keeps the page's scroll."""
+    css = (ROOT / "users" / "frontend" / "styles.css").read_text()
+    for text in ("body:has(> .ua > #listView:not([hidden])) { display: flex; flex-direction: column; height: calc(100 * var(--cbm-vh, 1vh)); margin: 0; }",
+                 "body:has(> .ua > #listView:not([hidden])) > .ua { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;",
+                 ".ua > #listView:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;",
+                 "#listView > .ua__gridwrap { flex: 1 1 auto; min-height: 0; overflow: auto;",
+                 "#listView .ua__grid thead th { position: sticky; top: 0;"):
+        assert text in css, text
+    page = (ROOT / "users" / "frontend" / "index.html").read_text()
+    # The list's toolbar, then the scrolling box holding the table, inside the list view.
+    view = page[page.index('<section id="listView"'):page.index('<section id="userView"')]
+    assert view.index('id="listBar"') < view.index('class="ua__gridwrap"') < view.index('id="grid"')
+    assert '<main class="cbm-container ua">' in page

@@ -64,3 +64,19 @@
 .cbm-footer { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--cbm-border);
   text-align: center; color: var(--cbm-text); font-size: 0.85rem; }
 .cbm-footer p { margin: 0; }
+
+/* The templates list fills the window and no more (UI-22; Doug's ruling
+   129 (a), 12-17-26: "give the email templates the Directories' full-height
+   layout"). The same layout as the Workspace Directories
+   (directory/frontend/styles.css, body.dir-list): while the list shows, the
+   page is the window's height, the header, the toolbar and the column
+   headings stay in place, and the rows scroll inside their own box, where
+   further templates load (UI-22). A template's page keeps the page's own
+   scroll. */
+body:has(> .te > #listView:not([hidden])) { display: flex; flex-direction: column; height: calc(100 * var(--cbm-vh, 1vh)); margin: 0; }
+body:has(> .te > #listView:not([hidden])) > .te { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding-bottom: .5rem; }
+.te > #listView:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+#listView > * { flex: none; }
+#listView > .te__gridwrap { flex: 1 1 auto; min-height: 0; overflow: auto; }
+#listView .te__grid thead th { position: sticky; top: 0; z-index: 3; background: var(--cbm-panel, #ffffff); box-shadow: inset 0 -1px 0 var(--cbm-c-blue-100-e3e8ef, #e3e8ef); }
+body:has(> .te > #listView:not([hidden])) .cbm-footer { margin-top: .5rem; padding-top: .5rem; }

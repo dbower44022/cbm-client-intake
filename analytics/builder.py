@@ -219,6 +219,49 @@ async def _second_link(espo, via_entity: str, link: str,
     return out
 
 
+# What a ranked list counts, named by the record type it ranks: "8 mentors"
+# (Doug's ruling 129 (d), 12-17-26). A record type not listed here leaves the
+# count saying "records".
+RANKED_NOUNS = {
+    "CMentorProfile": "mentor|mentors",
+    "CPartnerProfile": "partner|partners",
+    "CSponsorProfile": "funder|funders",
+    "CClientProfile": "client|clients",
+    "CEngagement": "engagement|engagements",
+    "CSession": "session|sessions",
+    "CEvent": "event|events",
+    "Account": "company|companies",
+    "Contact": "contact|contacts",
+    "User": "user|users",
+}
+
+
+async def ranked_noun(row: Optional[dict[str, Any]], espo) -> Optional[str]:
+    """The noun a ranking's count names, as ``"mentor|mentors"``: the record
+    type its last link reaches (RK3), read from the CRM's metadata. None for
+    a metric that is not a ranking, a record type ``RANKED_NOUNS`` does not
+    name, or a link the CRM does not describe; the page then says "records".
+    Reads the link's whole definition and indexes it, never a scalar key
+    (root ``CLAUDE.md``, the scalar metadata gotcha). Never raises."""
+    agg = (((row or {}).get("definition") or {}).get("aggregation")) or {}
+    if agg.get("kind") != "rank":
+        return None
+    by = agg.get("by") or []
+    if isinstance(by, str):
+        by = [by]
+    if not by or len(by) > 2 or not all(isinstance(b, str) and b for b in by):
+        return None
+    source = row.get("entity") if len(by) == 1 else agg.get("via_entity")
+    if not source or espo is None or not hasattr(espo, "metadata"):
+        return None
+    try:
+        link = await espo.metadata(f"entityDefs.{source}.links.{by[-1]}")
+    except Exception:  # noqa: BLE001 — a count's noun never fails a page
+        return None
+    foreign = link.get("entity") if isinstance(link, dict) else None
+    return RANKED_NOUNS.get(foreign or "")
+
+
 ENGAGEMENT = "CEngagement"
 MENTOR_LINK = "mentorProfile"       # CEngagement's lead mentor
 COMENTOR_LINK = "additionalMentors"  # CEngagement's co-mentors (a relationship)

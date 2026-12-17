@@ -393,3 +393,22 @@ def test_a_success_shows_on_the_pressed_button_and_moves_nothing():
     assert '$("count").textContent = "Deleted' not in js
     # Not a success: a save with nothing changed is a message, so a pop-up.
     assert 'notice("Nothing to save", "Nothing has changed since the last save.")' in js
+
+
+def test_the_templates_list_has_the_directories_full_height_layout():
+    """Doug's ruling 129 (a), 12-17-26: "give the email templates the
+    Directories' full-height layout". While the list shows, the page is the
+    window's height and the rows scroll inside their own box, so the header,
+    the toolbar and the headings stay in sight (UI-22); the heights are
+    written with --cbm-vh (UI-2). A template's page keeps the page's scroll."""
+    css = (ROOT / "frontend" / "shared" / "template-editor.css").read_text()
+    for text in ("body:has(> .te > #listView:not([hidden])) { display: flex; flex-direction: column; height: calc(100 * var(--cbm-vh, 1vh)); margin: 0; }",
+                 "body:has(> .te > #listView:not([hidden])) > .te { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;",
+                 ".te > #listView:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }",
+                 "#listView > .te__gridwrap { flex: 1 1 auto; min-height: 0; overflow: auto; }",
+                 "#listView .te__grid thead th { position: sticky; top: 0;"):
+        assert text in css, text
+    page = (ROOT / "frontend" / "shared" / "template-editor.html").read_text()
+    view = page[page.index('<section id="listView"'):page.index('<section id="editView"')]
+    assert view.index('id="tplBar"') < view.index('class="te__gridwrap"') < view.index('id="grid"')
+    assert '<main class="cbm-container te">' in page

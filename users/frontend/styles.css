@@ -97,3 +97,18 @@
 .cbm-footer { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--cbm-border);
   text-align: center; color: var(--cbm-text); font-size: 0.85rem; }
 .cbm-footer p { margin: 0; }
+
+/* The accounts list fills the window and no more (UI-22; Doug's ruling 129 (a),
+   12-17-26: "give User Administration the Directories' full-height layout").
+   The same layout as the Workspace Directories (directory/frontend/styles.css,
+   body.dir-list): while the list shows, the page is the window's height, the
+   header, the toolbar and the column headings stay in place, and the rows
+   scroll inside their own box, where further accounts load (UI-22). A user's
+   page and the edit form keep the page's own scroll. */
+body:has(> .ua > #listView:not([hidden])) { display: flex; flex-direction: column; height: calc(100 * var(--cbm-vh, 1vh)); margin: 0; }
+body:has(> .ua > #listView:not([hidden])) > .ua { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding-bottom: .5rem; }
+.ua > #listView:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: .6rem; }
+#listView > * { flex: none; }
+#listView > .ua__gridwrap { flex: 1 1 auto; min-height: 0; overflow: auto; border: 1px solid #D7DCE2; border-radius: 6px; background: #fff; }
+#listView .ua__grid thead th { position: sticky; top: 0; z-index: 3; background: #F3F7FB; }
+body:has(> .ua > #listView:not([hidden])) .cbm-footer { margin-top: .5rem; padding-top: .5rem; }

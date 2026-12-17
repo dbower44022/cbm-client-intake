@@ -75,17 +75,23 @@
    * table is a plain list (Doug's ruling GS12, 12-15-26): it is not made a
    * grid at all, so its headings do not sort, its columns do not resize and
    * nothing sits below it. Loading gridbar.js on the home page would turn
-   * its dashboard tables into grids: that ruling says not to. */
-  function tableGrid(table, key, panel, count) {
+   * its dashboard tables into grids: that ruling says not to.
+   *
+   * `noun` ("mentor|mentors") names what the count counts: a ranked list
+   * names what it ranks, "8 mentors" (Doug's ruling 129 (d), 12-17-26), from
+   * the panel's `noun`, which the server gives a ranking whose record type
+   * it knows. Unknown, the count says "records". */
+  function tableGrid(table, key, panel, count, noun) {
+    noun = noun || "record|records";
     if (!window.CBMGrid || !window.CBMGridBar) return;
     var hostMenu = panel && panel._hostMenu;
     try {
       if (hostMenu) {
-        hostMenu.grid(window.CBMGrid.enhance(table, { key: key, toolbar: { hosted: true } }), count);
+        hostMenu.grid(window.CBMGrid.enhance(table, { key: key, toolbar: { hosted: true } }), count, noun);
         return;
       }
       var grid = window.CBMGrid.enhance(table, { key: key,
-        toolbar: { noun: "record|records", search: false, address: false } });
+        toolbar: { noun: noun, search: false, address: false } });
       if (grid && grid.bar) grid.bar.drawn({ shown: count, total: count });
     } catch (_) { /* the plain table stays */ }
   }
@@ -295,7 +301,7 @@
     });
     table.appendChild(tbody);
     host.appendChild(table);
-    tableGrid(table, "analytics.rank." + ((panel && panel.key) || "preview"), panel, items.length);
+    tableGrid(table, "analytics.rank." + ((panel && panel.key) || "preview"), panel, items.length, panel && panel.noun);
   }
 
   // --- funnel (AU8): narrowing bars, the conversion between steps ----------
