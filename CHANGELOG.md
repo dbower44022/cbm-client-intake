@@ -5,6 +5,21 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.502.1] — 2026-12-17
+
+**fix: an engagement's Next session counts only scheduled sessions**
+(`#140`, an older fault found in the live check). The Overview named a
+cancelled session as the next one while Session notes said nothing was
+upcoming; both now use the same rule.
+
+**feat: the tester's browser can press a key, scroll and read a button's
+state** (`#144`): `press`, `scroll` and `attrs`, and a click that opens a
+new tab moves into it. Tools on Doug's computer only.
+
+**Checked:** the full suite. **Owed:** the tester's Escape, scroll and
+disabled-button checks of 0.502.0 at the Association.
+
+
 ## [0.502.0] — 2026-12-17
 
 **fix: session invitation pop-ups, the repairs from the live check**
