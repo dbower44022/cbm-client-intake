@@ -377,6 +377,31 @@ def test_login_faults_have_an_acknowledged_filter():
     assert MA_HTML.index('id="faultsBar"') < MA_HTML.index('id="faultsActions"') < MA_HTML.index('id="faultsTable"')
 
 
+def test_login_faults_open_on_the_unacknowledged_faults():
+    """Doug's ruling 129 (c), 12-17-26: "Open Login faults on unacknowledged
+    faults". The list opens narrowed (GS5), declared to the shared toolbar
+    with a starting value: Clear returns there, the label shows while the
+    acknowledged faults are hidden, and Show everything shows them too."""
+    from tests.test_grid_toolbar import _pure
+    start = MA.index('filters: [{ key: "acknowledged"')
+    decl = MA[start + len("filters: "):MA.index("}],\n        text:", start) + 2]
+    assert 'start: "no"' in decl
+    out = _pure("const filters = " + decl + """;
+      const m = B.model(filters, new Date(2026, 11, 17));
+      const rows = [{ id: 1, acknowledged: null }, { id: 2, acknowledged: { by: "Jane", note: "Known" } }];
+      const shown = () => rows.filter(r => m.passes(r)).map(r => r.id);
+      const opened = [m.values().acknowledged, m.atStart(), m.hasStart(), m.names(), shown()];
+      m.set("acknowledged", "yes"); const yes = shown();
+      m.clear(); const cleared = [m.values().acknowledged, shown()];
+      m.showEverything(); const all = [m.names(), shown()];
+      console.log(JSON.stringify({ opened, yes, cleared, all }));
+    """)
+    assert out["opened"] == ["no", True, True, ["Acknowledged"], [1]]
+    assert out["yes"] == [2]
+    assert out["cleared"] == ["no", [1]]
+    assert out["all"] == [[], [1, 2]]
+
+
 def test_documents_keep_include_archived_as_an_item_of_options():
     for text in ('host: head, noun: "document|documents", search: false, actions: pick',
                  '{ label: "Include archived", ticked: mdocArchived,',

@@ -672,3 +672,29 @@ async def test_a_type_with_several_assigned_users_is_asked_by_them_only():
 
     check = await service.delete_check(Strict(), "u1", actor_id="u3")
     assert check["allowed"], check["reasons"]
+
+
+@pytest.mark.parametrize("page,view,bar", [("index.html", "listView", "listBar"),
+                                             ("contact-links.html", "mainView", "linksBar")])
+def test_the_lists_have_the_directories_full_height_layout(page, view, bar):
+    """Doug's rulings 129 (a), 12-17-26: "give User Administration the
+    Directories' full-height layout", and "Logins and their Contacts too".
+    While the list shows, the page is the window's height and the rows
+    scroll inside their own box, so the header, the toolbar and the headings
+    stay in sight (UI-22); the heights are written with --cbm-vh (UI-2). A
+    user's page and the edit form keep the page's own scroll."""
+    css = (ROOT / "users" / "frontend" / "styles.css").read_text()
+    for text in (f"body:has(> .ua > #{view}:not([hidden]))",
+                 "{ display: flex; flex-direction: column; height: calc(100 * var(--cbm-vh, 1vh)); margin: 0; }",
+                 f"body:has(> .ua > #{view}:not([hidden])) > .ua",
+                 "{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding-bottom: .5rem; }",
+                 f".ua > #{view}:not([hidden])",
+                 f"#{view} > .ua__gridwrap", "min-height: 0; overflow: auto;",
+                 f"#{view} .ua__grid thead th", "{ position: sticky; top: 0;"):
+        assert text in css, text
+    html = (ROOT / "users" / "frontend" / page).read_text()
+    # The list's toolbar, then the scrolling box holding the table, inside the list view.
+    body = html[html.index(f'<section id="{view}"'):]
+    body = body[:body.index("</section>")]
+    assert body.index(f'id="{bar}"') < body.index('class="ua__gridwrap"') < body.index('id="grid"')
+    assert '<main class="cbm-container ua">' in html

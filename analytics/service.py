@@ -378,6 +378,13 @@ async def render_page(
             "config": panel.config,
             "result": result,
         }
+        if panel.viz == "rank":
+            # What the ranked list counts, for its count: "8 mentors" (#129 (d)).
+            from .builder import ranked_noun
+
+            noun = await ranked_noun(spec.drill_row(), espo)
+            if noun:
+                out["noun"] = noun
         if narrowed is not None:
             # A ratio or a funnel names the filters its parts could not take.
             extra = ((result or {}).get("data") or {}).get("missedFilters") or []

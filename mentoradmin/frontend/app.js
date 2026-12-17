@@ -2152,6 +2152,9 @@
   }
   // The shared toolbar (UI-31). One filter, Acknowledged (Yes or No): the
   // list holds that state on every fault, so it is tested in the browser.
+  // The list opens on the faults no one has acknowledged (Doug's ruling
+  // 129 (c), 12-17-26; a grid may open narrowed, GS5): Clear returns there,
+  // and the panel's Show everything shows the acknowledged ones too.
   var faultRows = [];
   function ensureFaultsGrid() {
     if (faultsGrid || !window.CBMGrid) return;
@@ -2159,7 +2162,7 @@
       toolbar: {
         host: $("faultsBar"), noun: "fault|faults", actions: $("faultsActions"), empty: "No open login faults.",
         filters: [{ key: "acknowledged", label: "Acknowledged", kind: "one", why: "yes-no",
-                    options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }],
+                    options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }], start: "no",
                     test: function (f, value) { return !!f.acknowledged === (value === "yes"); } }],
         text: function (f) {
           return [f.conditionLabel, f.summary, (f.mentors || []).map(function (m) { return m.name; }).join(" "), f.login || "",

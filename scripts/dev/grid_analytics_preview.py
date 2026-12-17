@@ -158,9 +158,12 @@ MATRIX = {"format": "number", "columns": ["Active", "Assigned", "On-Hold", "Comp
 
 
 def _dashboard() -> dict:
-    def panel(key, title, width, shape, data, viz):
-        return {"key": key, "title": title, "width": width, "viz": viz,
-                "result": {"shape": shape, "data": data, "cached": False}}
+    def panel(key, title, width, shape, data, viz, noun=None):
+        out = {"key": key, "title": title, "width": width, "viz": viz,
+               "result": {"shape": shape, "data": data, "cached": False}}
+        if noun:
+            out["noun"] = noun   # what analytics.service gives a ranking (#129 (d))
+        return out
     return {
         "page": {"key": "chapter", "title": "Chapter Analytics", "subtitle": "How the chapter is doing"},
         "timeRange": {"key": "last12mo", "label": "Last 12 months", "presets": ["last30d", "last90d", "last12mo", "all"]},
@@ -174,9 +177,9 @@ def _dashboard() -> dict:
             panel("recent", "Recently active clients", 9, "rows", _table(40), "table"),
             panel("small", "Newest clients", 3, "rows", _table(4), "table"),
             panel("none", "Clients with no session yet", 4, "rows", {"columns": [], "rows": []}, "table"),
-            panel("top_mentors", "Top mentors by sessions", 4, "breakdown", RANKED, "rank"),
+            panel("top_mentors", "Top mentors by sessions", 4, "breakdown", RANKED, "rank", "mentor|mentors"),
             panel("by_industry", "Engagements by industry and status", 8, "matrix", MATRIX, "table"),
-            panel("top_narrow", "Top mentors (a narrow panel)", 3, "breakdown", RANKED, "rank"),
+            panel("top_narrow", "Top mentors (a narrow panel)", 3, "breakdown", RANKED, "rank", "mentor|mentors"),
         ],
     }
 

@@ -186,7 +186,7 @@ def test_every_dashboard_table_goes_through_one_piece():
     assert CHARTS.count("CBMGrid.enhance(") == 2, "only tableGrid makes a dashboard table a grid"
     assert TABLE_GRID.count("CBMGrid.enhance(") == 2
     for text in ('tableGrid(table, gridKey, panel, rows.length);',
-                 'tableGrid(table, "analytics.rank." + ((panel && panel.key) || "preview"), panel, items.length);',
+                 'tableGrid(table, "analytics.rank." + ((panel && panel.key) || "preview"), panel, items.length, panel && panel.noun);',
                  'tableGrid(table, "analytics.matrix." + ((panel && panel.key) || "preview"), panel, rows.length);',
                  'renderTable(host, data, ctx, "analytics.rows." + (panel.key || "preview"), panel);',
                  'renderBreakdown(host, data, viz, { earlier: cmp && cmp.items, drill: drill, panel: panel });',
@@ -205,8 +205,9 @@ def test_a_table_is_a_grid_only_where_the_toolbars_script_is_loaded():
     the standard: hosted by the panel's own menu, else under the toolbar."""
     for text in ("if (!window.CBMGrid || !window.CBMGridBar) return;",
                  "var hostMenu = panel && panel._hostMenu;",
-                 "hostMenu.grid(window.CBMGrid.enhance(table, { key: key, toolbar: { hosted: true } }), count);",
-                 'toolbar: { noun: "record|records", search: false, address: false } });',
+                 "hostMenu.grid(window.CBMGrid.enhance(table, { key: key, toolbar: { hosted: true } }), count, noun);",
+                 'noun = noun || "record|records";',
+                 'toolbar: { noun: noun, search: false, address: false } });',
                  "if (grid && grid.bar) grid.bar.drawn({ shown: count, total: count });"):
         assert text in TABLE_GRID, text
     grid = (ROOT / "frontend" / "shared" / "grid.js").read_text()
@@ -241,9 +242,11 @@ var PANELS = {
   matrix: { key: "by", viz: "table", result: { shape: "matrix", data: { columns: ["Active", "Closed"],
     rows: [{ label: "Retail", values: [2, 5], total: 7 }, { label: "Food", values: [9, 0], total: 9 }] } } },
 };
-function draw(kind, menu) {
+function draw(kind, menu, noun) {
   var host = new Node("div"), panel = JSON.parse(JSON.stringify(PANELS[kind]));
-  if (menu) panel._hostMenu = { grid: function (g, n) { HOSTED.push({ n: n, choices: g.choices().map(function (c) { return c.label; }) }); } };
+  if (noun) panel.noun = noun;
+  if (menu) panel._hostMenu = { grid: function (g, n, noun) { var h = { n: n, choices: g.choices().map(function (c) { return c.label; }) };
+    if (noun) h.noun = noun; HOSTED.push(h); } };
   window.CBMCharts.renderPanel(host, panel, {});
   var table = host.children.filter(function (c) { return c.tagName === "TABLE"; })[0];
   var body = table.children.filter(function (c) { return c.tagName === "TBODY"; })[0];
@@ -317,14 +320,15 @@ def test_a_panel_with_its_own_menu_hosts_each_kind_of_table():
     assert [c["toolbar"] for c in out["calls"]] == [{"hosted": True}] * 3
     assert [c["key"] for c in out["calls"]] == ["analytics.rows.waiting", "analytics.rank.top", "analytics.matrix.by"]
     assert out["drawn"] == []
-    assert out["hosted"] == [{"n": n, "choices": ["Clear sort", "Reset columns"]} for n in (3, 4, 2)]
+    assert out["hosted"] == [{"n": n, "choices": ["Clear sort", "Reset columns"], "noun": "record|records"} for n in (3, 4, 2)]
     menu = _drill("function panelMenu(", "// --- a record tab's filters")
     for text in ('var count = el("span", "and__panelcount"); count.hidden = true;',
                  'title.insertAdjacentElement("afterend", count)',
                  "return items.concat([{ line: true }], grid.choices().map(function (c) {",
                  'return { label: c.label, run: c.run, group: "Grid" };',
                  "panel._hostMenu = {",
-                 'count.textContent = n === 1 ? "1 record" : Number(n).toLocaleString() + " records";'):
+                 'var w = String(noun || "record|records").split("|");',
+                 'count.textContent = n === 1 ? "1 " + w[0] : Number(n).toLocaleString() + " " + (w[1] || w[0] + "s");'):
         assert text in menu, text
     # The menu is filled each time it opens, with the ruled line and the
     # Grid group a screen reader hears (UI-34).
@@ -340,6 +344,81 @@ def test_a_panel_with_its_own_menu_hosts_each_kind_of_table():
     for path, (first, second) in hosts.items():
         text = (ROOT / path).read_text()
         assert text.index(first) < text.index(second), path
+
+
+def test_a_ranked_lists_count_names_what_it_ranks():
+    """Doug's ruling 129 (d), 12-17-26: "Name what is counted ('8 mentors')".
+    A ranked list's count takes the panel's noun, which the server gives a
+    ranking whose record type it knows; the toolbar and the panel's own
+    menu say it alike. With no noun, and on every other kind of table, the
+    count says "records"."""
+    out = _charts("""
+      window.CBMGridBar = {};
+      draw("rank", false, "mentor|mentors"); draw("rank", false); draw("rows", false, "mentor|mentors");
+      draw("rank", true, "mentor|mentors"); draw("rank", true);
+      out = { calls: CALLS.map(function (c) { return c.toolbar; }), hosted: HOSTED };
+    """)
+    assert [c.get("noun") for c in out["calls"][:3]] == ["mentor|mentors", "record|records", "record|records"]
+    assert [h.get("noun") for h in out["hosted"]] == ["mentor|mentors", "record|records"]
+    # The panel's own menu writes the count from the noun.
+    from tests.test_grid_toolbar import _node
+    menu = _drill("function panelMenu(", "// --- a record tab's filters")
+    grid_fn = menu[menu.index("grid: function (g, n, noun) {"):menu.index("count.hidden = false;")]
+    said = _node("var count = {}, grid = null;\nvar f = function (g, n, noun) {" + grid_fn.split("{", 1)[1]
+                 + "return count.textContent; };\nconsole.log(JSON.stringify([f(null, 8, 'mentor|mentors'), f(null, 1, 'mentor|mentors'),"
+                 " f(null, 1200, 'company|companies'), f(null, 6)]));")
+    assert said == ["8 mentors", "1 mentor", "1,200 companies", "6 records"]
+
+
+def test_the_server_names_a_rankings_noun_from_the_record_type_it_ranks():
+    """analytics.builder.ranked_noun: the last link's record type, read from
+    the CRM's metadata as the link's whole definition (never a scalar key),
+    through one link or two; None for anything else, so the page says
+    "records". The page render puts it on a ranked list's panel."""
+    import asyncio
+
+    from analytics.builder import ranked_noun
+
+    class Espo:
+        def __init__(self):
+            self.asked = []
+
+        async def metadata(self, key):
+            self.asked.append(key)
+            return {"entityDefs.CEngagement.links.mentorProfile": {"type": "belongsTo", "entity": "CMentorProfile"},
+                    "entityDefs.CEngagement.links.account": {"type": "belongsTo", "entity": "Account"},
+                    "entityDefs.CSession.links.room": {"type": "belongsTo", "entity": "CRoom"}}.get(key)
+
+    def rank(entity, by, via=None):
+        agg = {"kind": "rank", "by": by}
+        if via:
+            agg["via_entity"] = via
+        return {"entity": entity, "definition": {"aggregation": agg}}
+
+    espo = Espo()
+    run = lambda row, e=espo: asyncio.run(ranked_noun(row, e))
+    assert run(rank("CEngagement", ["mentorProfile"])) == "mentor|mentors"
+    assert run(rank("CSession", ["engagement", "mentorProfile"], "CEngagement")) == "mentor|mentors"
+    assert run(rank("CEngagement", ["account"])) == "company|companies"
+    assert "entityDefs.CEngagement.links.mentorProfile" in espo.asked
+    assert all(not k.endswith(".entity") for k in espo.asked), "never a scalar metadata key"
+    # Unknown: a record type with no noun, a link the CRM does not describe,
+    # two links without the record type between, a metric that is no
+    # ranking, no metric row, and a CRM that fails.
+    assert run(rank("CSession", ["room"])) is None
+    assert run(rank("CEngagement", ["nothing"])) is None
+    assert run(rank("CSession", ["engagement", "mentorProfile"])) is None
+    assert run({"entity": "CEngagement", "definition": {"aggregation": {"kind": "group_by", "field": "x"}}}) is None
+    assert run(None) is None
+
+    class Broken:
+        async def metadata(self, key):
+            raise RuntimeError("down")
+
+    assert run(rank("CEngagement", ["mentorProfile"]), Broken()) is None
+    service = (ROOT / "analytics" / "service.py").read_text()
+    for text in ('if panel.viz == "rank":', "noun = await ranked_noun(spec.drill_row(), espo)", 'out["noun"] = noun'):
+        assert text in service, text
 
 
 def test_only_the_home_page_draws_dashboards_without_the_toolbars_script():
