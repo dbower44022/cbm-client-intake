@@ -278,8 +278,10 @@
   //   browser storage, so client data goes when the page does), each side
   //   cut to 8,000 characters, with a password, token, secret or key value
   //   masked.
-  // - The last 30 things the member did (clicks, pages opened, the
-  //   connection lost and back), the last 20 console errors and warnings,
+  // - The last 30 things the member did (clicks, pages opened, a line per
+  //   box typed in naming its label and never what was typed, never a
+  //   password box, the connection lost and back), the last 20 console
+  //   errors and warnings,
   //   and the field that last had the cursor: in this tab's storage, for a day.
   var BODY_MAX = 8000;
   var BODIES_MAX = 10;
@@ -475,6 +477,78 @@
     if (ownUi(t)) return;
     try { sessionStorage.setItem(FIELD_KEY, JSON.stringify({ t: Date.now(), page: location.pathname, field: nameOf(t).slice(0, 120) })); } catch (_) {}
   }, true);
+  // Typing (Doug's ruling 12-17-26, #122 b): one line per box typed in,
+  // named by its visible label ONLY. The typed value is never read here: no
+  // line below touches a box's value or its text. A password box, or a box
+  // whose name, autocomplete or label says it holds a secret, is never named
+  // at all. Only real typing counts: a box filled by a script (a pasted
+  // address spread over its boxes) sends untrusted events, which are left out.
+  var TYPED_TYPES = /^(text|email|search|tel|url|number|date|time|datetime-local|month|week)$/i;
+  var SECRET_LABEL = /pass(word|wd|code|phrase)|secret|token|api.?key|access.?key|private.?key/i;
+  function typingBox(t) {
+    if (!t || t.nodeType !== 1) return null;
+    if (t.tagName === "TEXTAREA") return t;
+    if (t.tagName === "INPUT") return TYPED_TYPES.test(String(t.type || "text")) ? t : null;
+    if (t.isContentEditable) {
+      while (t.parentNode && t.parentNode.isContentEditable) t = t.parentNode;
+      return t;
+    }
+    return null;
+  }
+  function secretBox(t) {
+    if (t.tagName === "INPUT" && String(t.type || "").toLowerCase() === "password") return true;
+    var ac = (t.getAttribute && t.getAttribute("autocomplete")) || "";
+    return /password|one-time-code/i.test(ac) || SECRET_KEY.test(t.name || "") || SECRET_KEY.test(t.id || "");
+  }
+  // A label's own words, leaving out any box inside it, so a box wrapped in
+  // its label never lends the label its contents.
+  function labelWords(el) {
+    var out = [];
+    (function walk(n) {
+      for (var c = n.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3) out.push(c.nodeValue);
+        else if (c.nodeType === 1 && !/^(INPUT|TEXTAREA|SELECT|OPTION|SCRIPT|STYLE)$/.test(c.tagName) && !c.isContentEditable) walk(c);
+      }
+    })(el);
+    return out.join(" ");
+  }
+  // The box's label as the member sees it: its accessible name, its label
+  // element, its tooltip or the hint inside it. Never its name or id, which
+  // the member never sees.
+  function boxLabel(t) {
+    var lab = t.getAttribute("aria-label") || "";
+    var ids = !lab && t.getAttribute("aria-labelledby");
+    if (ids && document.getElementById) {
+      lab = ids.split(/\s+/).map(function (id) {
+        var n = id && document.getElementById(id);
+        return n ? labelWords(n) : "";
+      }).join(" ");
+    }
+    if (!lab.trim() && t.id && document.querySelector) {
+      try {
+        var l = document.querySelector('label[for="' + (window.CSS && CSS.escape ? CSS.escape(t.id) : t.id) + '"]');
+        if (l) lab = labelWords(l);
+      } catch (_) {}
+    }
+    if (!lab.trim() && t.closest) {
+      var wrap = t.closest("label");
+      if (wrap) lab = labelWords(wrap);
+    }
+    if (!lab.trim()) lab = t.getAttribute("title") || t.getAttribute("placeholder") || "";
+    return String(lab).replace(/\s+/g, " ").trim().slice(0, 80);
+  }
+  var typedIn = null;
+  function noteTyping(e) {
+    if (!e || e.isTrusted === false) return;
+    var t = typingBox(e.target);
+    if (!t || t === typedIn || ownUi(t) || secretBox(t)) return;
+    typedIn = t;
+    var label = boxLabel(t);
+    if (SECRET_LABEL.test(label)) return;
+    noteAction("Typed in", label || "a box with no label");
+  }
+  document.addEventListener("focusin", function () { typedIn = null; }, true);
+  document.addEventListener("input", noteTyping, true);
   window.addEventListener("offline", function () { noteAction("The connection was lost"); });
   window.addEventListener("online", function () { noteAction("The connection came back"); });
   ["error", "warn"].forEach(function (level) {
