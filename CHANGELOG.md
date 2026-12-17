@@ -5,6 +5,48 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.499.0] — 2026-12-16
+
+**feat: a list's conditions as one database query, dark; and the last two
+training-script repairs** (`#141`, `#142`). No member sees a change on any
+system. No migration runs.
+
+**The compiler** (`#141`, task 2 of `prds/141-list-contact-fields-plan.md`,
+rulings LF2, LF7 to LF9). New `campaigns/list_fields.py`: the catalogue of
+fields built from the CRM's metadata with no curated list, for the five
+kinds of member and every record within three links, named by the CRM's
+own labels. New `campaigns/audience_sql.py`: a group's tree of "all of" and
+"any of" nodes becomes one SELECT; every value is a bound parameter, every
+name comes from the catalogue, a deleted record is never returned. New
+setting "Campaign list withheld fields" (`CAMPAIGN_LIST_WITHHELD_FIELDS`),
+empty by default. New read-only script `scripts/compare_list_engines.py`.
+Nothing calls the new modules; `CAMPAIGN_LIST_QUERY` is still read by
+nothing.
+
+**Proven** on a throwaway local EspoCRM 10.1.5 and MariaDB 11.4 with
+invented records: every worked-out table and column exists (615 fields,
+392 links), and 1,864 comparisons of the CRM's answer with the database's
+agree after two corrections. **Two deliberate differences from today's
+engine:** "is empty" on a number no longer counts 0, and a multiple-choice
+field is read from the record's own column. Multiple-choice conditions need
+MariaDB 10.6 or later. **Not verified:** any chapter's real records and
+saved lists; that is the comparison report, owed from the Association.
+
+**The training scripts** (`#142`, repairs R6 and R7, ruling AB6).
+`scripts/sandbox/training_logins.py` lists Analytics Admin Team for Mark
+Marketing and adds a listed team an existing training sign-in lacks; it
+never removes a team and never reads a sign-in outside its list for
+change. `scripts/sandbox/enrich_training_data.py` makes the four event
+presenters and three biography ticks as the CRM administrator, when run
+through `scripts/run_with_admin.py`; without that sign-in it says so,
+skips that part and exits 3. No role is changed. The run sheet is at
+revision 0.3.
+
+**Also in this release, as a document:** `prds/141-crm-database-access-plan.md`
+revision 0.3: the read-only database user was made on the Association's CRM
+server on 12-16-26 with Doug's go; nothing can reach it yet.
+
+
 ## [0.498.0] — 2026-12-16
 
 **fix: System Settings answers in plain words; the commands for the

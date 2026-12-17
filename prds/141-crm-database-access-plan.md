@@ -1,10 +1,12 @@
 # Read-only access to a chapter CRM's database — the live changes (#141, task 1)
 
-Last Updated: 12-16-26 17:42 · Revision 0.1 — change log at the end.
+Last Updated: 12-16-26 23:35 · Revision 0.3 — change log at the end.
 
 This file is the record of every change made to a chapter's systems so that the application can read the chapter CRM's own database. It belongs to task 1, `connection`, of `prds/141-list-contact-fields-plan.md` (rulings LF4, LF5 and LF6). The Association is first. Cleveland's production and Boston follow in task 6, by this same file.
 
-**Nothing in this file has been applied.** Task 1's helper wrote the code and this plan and read no live system. Every "to be read" below is a fact nobody has read yet.
+**Change (a) is applied on the Association (12-16-26 23:34, Doug's go "go" of 23:33):** the dry run showed 198 tables described, 169 read whole, 6 read with secret columns left out, 21 never read; the apply ran 175 statements and read back "kinds of privilege held: SELECT, USAGE"; `status` afterwards shows the user, "must connect encrypted: yes", the password file present, no override file and no firewall rule; the CRM answered straight after. Changes (b), (c) and (d) are not applied. The sentence that follows was true until then.
+
+**Nothing in this file has been applied.** Facts 1 to 6 were read on the Association's CRM server on 12-16-26 at 23:31 by the script's `status` part, with Doug's go ("yes", 23:30); it reported the user `cbm_reader`, its password file, the override file and any firewall rule as absent, and "Nothing was changed." Task 1's helper wrote the code and this plan and read no live system. Every "to be read" below is a fact nobody has read yet.
 
 ## The terms used here
 
@@ -32,14 +34,14 @@ ssh -i ~/.ssh/crm-bma root@104.131.180.52 python3 - status < scripts/crm_db_read
 
 | # | Fact | The Association | Cleveland's production | Boston |
 |---|---|---|---|---|
-| 1 | Is the database's port published anywhere today? (`status`, "Fact 1") | to be read | to be read | to be read |
-| 2 | Does the database already accept encrypted connections? (`status`, "Fact 2": `have_ssl` reads YES) | to be read | to be read | to be read |
-| 3 | The database's version. MariaDB makes its own certificate from version 11.4; an older one needs a certificate made first, which this plan does not cover. | to be read | 12.3.2 on 12-06-26 (`prds/espocrm-10-upgrade-plan.md`), to be read again | to be read |
-| 4 | The CRM server's private address (`status`, the addresses list) | to be read | to be read | to be read |
-| 5 | Does anything on the server start the CRM while naming `docker-compose.yml` alone? (`status`, last section; such a command would leave the port unpublished) | to be read | to be read | to be read |
-| 6 | Does a `docker-compose.override.yml` already exist beside the CRM's `docker-compose.yml`? (`status`) | to be read | to be read | to be read |
-| 7 | The address range of the private network the application will join (`doctl vpcs list`, in the account's doctl context) | to be read | to be read | to be read |
-| 8 | Does the cloud firewall filter traffic that arrives over the private network? Inferred from DigitalOcean's documentation, not checked: yes. If yes, change (b) needs step b3. | to be read | to be read | to be read |
+| 1 | Is the database's port published anywhere today? (`status`, "Fact 1") | Nowhere: Docker publishes it nowhere and the server listens for it nowhere (read 12-16-26 23:31) | to be read | to be read |
+| 2 | Does the database already accept encrypted connections? (`status`, "Fact 2": `have_ssl` reads YES) | Yes: `have_ssl` YES, TLS 1.2 and 1.3, `require_secure_transport` OFF (read 12-16-26 23:31) | to be read | to be read |
+| 3 | The database's version. MariaDB makes its own certificate from version 11.4; an older one needs a certificate made first, which this plan does not cover. | MariaDB 13.0.2, so it makes its own certificate and has `JSON_TABLE` (read 12-16-26 23:31) | 12.3.2 on 12-06-26 (`prds/espocrm-10-upgrade-plan.md`), to be read again | to be read |
+| 4 | The CRM server's private address (`status`, the addresses list) | `10.108.0.2` on `eth1`; `eth0` also carries `10.17.0.5`, which is DigitalOcean's own anchor address and not the private network (inferred from its being on the public interface) (read 12-16-26 23:31) | to be read | to be read |
+| 5 | Does anything on the server start the CRM while naming `docker-compose.yml` alone? (`status`, last section; such a command would leave the port unpublished) | One file names it: `/root/install.sh`. Inferred from its name, not read: the one-time installer, which nothing runs again (read 12-16-26 23:31) | to be read | to be read |
+| 6 | Does a `docker-compose.override.yml` already exist beside the CRM's `docker-compose.yml`? (`status`) | Absent (read 12-16-26 23:31) | to be read | to be read |
+| 7 | The address range of the private network the application will join (`doctl vpcs list`, in the account's doctl context) | The account has two private networks: `default-nyc1`, `10.116.0.0/20`, and `default-nyc3`, `10.108.0.0/20`. The CRM server is in the `nyc3` one at `10.108.0.2`. The application is in neither yet. The range to admit is `10.116.0.0/20` (read 12-16-26 23:35) | to be read | to be read |
+| 8 | Does the cloud firewall filter traffic that arrives over the private network? Inferred from DigitalOcean's documentation, not checked: yes. If yes, change (b) needs step b3. | Still inferred, not checked. The cloud firewall `crm-crm.businessmentorsassociation.org` admits only ports 22, 80 and 443 and ICMP today (read 12-16-26 23:35), so step b3 is planned | to be read | to be read |
 
 Facts 1 and 2 are the two the design plan names. Facts 3 to 8 were found necessary while the script was written.
 
@@ -169,3 +171,5 @@ Needed at the Association and Boston, whose CRM servers are in the datacenter `n
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
 | 0.1 | 12-16-26 17:42 | Claude (Claude Code) | First version, written with task 1's code. Nothing applied; every live fact marked "to be read". |
+| 0.2 | 12-16-26 23:32 | Claude (Claude Code) | Facts 1 to 6 read on the Association's CRM server by the `status` part (Doug's go, 12-16-26 23:30). |
+| 0.3 | 12-16-26 23:35 | Claude (Claude Code) | Change (a) applied on the Association and read back. Facts 7 and 8 read from the account. |
