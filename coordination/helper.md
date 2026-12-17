@@ -1,6 +1,6 @@
 # A helper
 
-Last Updated: 12-14-26 18:11 · Revision 0.1 — change log at the end.
+Last Updated: 12-17-26 17:58 · Revision 0.2 — change log at the end.
 
 You were started by the coordinator for one piece of work. Your brief names the topic, the task, and what to report. This page is the rest of what binds you.
 
@@ -8,7 +8,7 @@ You were started by the coordinator for one piece of work. Your brief names the 
 
 1. Work only in the worktree and on the branch your brief names, under `~/work`. Create it from `origin/main` unless the brief says otherwise. Never work in the Dropbox checkout.
 2. Touch only the files your brief allows. If the task cannot be done without another file, stop and say so in your report.
-3. Never edit the root `CLAUDE.md`, `CHANGELOG.md`, `pyproject.toml`, `uv.lock`, `OPEN-ITEMS.md`, or anything in `coordination/`. Never push. Commit on your branch with Conventional Commits messages that cite the topic's number.
+3. Never edit the root `CLAUDE.md`, `CHANGELOG.md`, `pyproject.toml`, `uv.lock`, `OPEN-ITEMS.md`, or anything in `coordination/` except a file the coordinator's brief names. Never push. Commit on your branch with Conventional Commits messages that cite the topic's number.
 4. Read `UI-STANDARDS.md` with the Read tool before changing any page, stylesheet or page script; a hook refuses the edit otherwise. Read the `CLAUDE.md` of each application folder you change.
 5. Run the targeted tests your brief names, never the full suite; the release runs it once.
 6. Never read or print a credential file. Never type a password. Change nothing on a live system unless your brief says Doug approved that exact change, and then make only that change.
@@ -32,4 +32,5 @@ Short, and in this order: what you did; the branch and its commits; the tests ru
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-17-26 17:58 | Claude (Claude Code) | Rule 3: a helper may edit a file in `coordination/` when the coordinator's brief names it (the conflict met in topic 144's task 4, 12-17-26). |
 | 0.1 | 12-14-26 18:11 | Claude (Claude Code) | First version. Draft for Doug's review. |
