@@ -5,6 +5,34 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.501.0] — 2026-12-17
+
+**feat: session invitation pop-ups** (`#140`, task 5; reviewed by Doug on a
+local copy 12-17-26). Behind `SESSION_INVITATIONS` (on at the Association
+only). In Client, Partner and Funder Management, saving a new future
+session opens **Send invitation**, and changing its time, title, guests or
+message opens **Send update**: who is invited, who is ticked but not and
+why, what changed, and the message, with Send, Save without inviting or
+notifying, and Cancel. A saved session shows an **Invitation** section with
+each guest's answer and Send invitation, Send again or Send update. The
+session form gains **Others invited**, **Invite someone else** (find or
+make a person outside the record) and **Message to invitees**. The
+pop-ups say only what the live tests of 12-17-26 saw: a change of time
+sets every answer back to No answer yet; a removed guest is sent a
+cancellation; every change goes out from the organizer's calendar. Switch
+off: today's dialog, unchanged.
+
+**Also:** the plan's live-test results (revision 1.1); `coordination/
+tester.md` 0.1, the tester's role, and topic 144's kickoff (drafts for
+Doug's review).
+
+**Checked:** the full suite; every pop-up and section state on a local copy
+in headless Chrome at 1600 and 600 pixels in all three applications.
+**Owed:** the check at the Association as a real mentor and a real partner
+manager; tasks 6 and 7; the chapter-address ruling; Funder Management's
+Assignment Permission `no` for an outside guest.
+
+
 ## [0.500.0] — 2026-12-17
 
 **feat: Marketing Management's three older Lists screens on the grid

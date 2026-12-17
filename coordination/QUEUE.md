@@ -11,8 +11,8 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 | 136-contact-details | Released, check owed | Coordinator | Tasks 1 to 8 and ruling CD13 released (to 0.492.0), both settings on at the Association only. Doug approved tasks 5, 7 and 8 and the planned end on the Association (12-17-26). Owed: the live checks listed in the item. Next: task 9, chapters: Boston, Finger Lakes and Cleveland's production, each step with his go, and the guides. |
 | 141-list-contact-fields | Waiting on Doug | Doug | Tasks 1 and 2 released dark (to 0.499.1). On the Association: the read-only database user and the port on the private address are applied (changes a and b). Next, each with his go: (c) link the two private networks; (d) join the application to the private network (a redeploy); he enters the connection settings from a runbook page; then the comparison report and task 3. |
 | 142-association-baseline | Building | Coordinator | All code released dark (to 0.499.0): the guard, the hold (tried live), the date shift, the clean-up evening's commands. Next: the coordinator writes out the run sheet's hand steps (revision 0.3, `prds/142-association-baseline/clean-night-run-sheet.md`); then Doug reads it and names the evening; then task 5 (the evening), 6 (arm), 7 (documents). |
-| 140-session-invitations | Building | Coordinator | Plan `prds/140-session-invitations-plan.md` (SI1 to SI9), seven tasks. Tasks 1 (retry) and 2 (fields, authoring) are with helpers since 12-16-26 00:57. Then 3 to 7 one after another. Stops: Doug's go before task 2 is applied to the Association; after task 3's live tests; after task 5; after task 7. |
-| 139-filter-multi-select | Waiting on Doug | Doug | Tasks 1 to 6 released (to 0.490.0) behind `FILTER_SEVERAL`, off everywhere. Waiting: his ruling on ticking every box (My Email's Show, Logins and their Contacts' Show, Following); then his go to switch the setting on at the Association and his review there; then his go for Cleveland's production; then task 7, rule, alone, with his reading of the new UI-31 text. |
+| 140-session-invitations | Building | Coordinator | Tasks 1 to 4 released; task 3's live tests run 12-17-26 and read by Doug (plan 1.1). Task 5, the pop-ups, approved by Doug on a local copy and released in 0.501.0; its check at the Association is next. Then tasks 6 and 7 (stop after 7). Owed: the chapter-address ruling. |
+| 139-filter-multi-select | Waiting on Doug | Doug | Tasks 1 to 6 released; `FILTER_SEVERAL` on at the Association since 12-17-26 15:18 (Doug's go). Waiting: his review there; then his go for Cleveland's production; then task 7, rule, alone. |
 | 138-trainers-guide | Waiting | Coordinator | Draft approved and released. Its live check, rehearsal and publishing are held until 142's task 7 revises the guide to the new baseline (told to Doug 12-16-26). |
 | 133-small-faults | Ready to build | Coordinator | The root `CLAUDE.md` cut is approved by Doug (12-17-26) and released in 0.500.0 (about 81,000 characters, still over the limit); the readiness card for Marketing Management; the greyed-out Close on the provisioning pop-up (released in 0.500.0); the Joe Mentor calendar-note check; rankings that name people on Chapter Analytics. The addresses without a final slash and Clear sort were repaired in 0.474.1. |
 | 129-grid-standard (the rest) | Building | Coordinator | The dashboard tables are released in 0.476.0 (ruling GS12). Marketing Management's three older Lists screens converted and released in 0.500.0. Then the clean-up of `grid.js`; Doug's rulings still open in the item. |
@@ -21,6 +21,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
+| 144-tester-role | Ready to design | Doug | `coordination/tester.md` 0.1 written (draft for Doug's review). The credential file and sign-in script need a design session: kickoff `coordination/kickoff/144-tester-role.md`. |
 
 ## Waiting on Doug
 
@@ -48,7 +49,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 | 126-ambassador-platforms | Released, check owed | Coordinator | Live check on the Association's system. |
 | 125-my-profile | Released, check owed | Coordinator | Live check as a member who does not mentor. |
 | 123-home-page | Released, check owed | Coordinator | Live check as a mentor; the guides. |
-| 121-defect-report-detail | Released, check owed | Coordinator | Doug's declaration for stop 2. |
+| 121-defect-report-detail | Released, check owed | Coordinator | Stop 2 passed (Doug, 12-17-26). Next: the switch at the other chapters, each with his go (they also need `UI_HEADER` and `UI_HELP`, #114). |
 
 ## Change log
 

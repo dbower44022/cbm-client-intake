@@ -1,6 +1,6 @@
 # Session invitations: creation and management — plan (#140)
 
-Last Updated: 12-16-26 00:02 · Revision 1.0 — change log at the end.
+Last Updated: 12-17-26 14:37 · Revision 1.1 — change log at the end.
 
 A session is a meeting a manager records in Client Management, Partner Management or Funder Management (a `CSession` record). The session's invitation is the Google Calendar event the application places on the manager's own Google Calendar, with the people invited to it.
 
@@ -194,6 +194,18 @@ The pop-ups follow `UI-STANDARDS.md`: every button always live (UI-8), actions i
 
 Google does not document these (facts 38 and 39): what the recipient's invitation email contains (subject, whether the message is in the body, the calendar file for a recipient outside Google, the reply buttons); whether a change of time resets replies; whether a removed invitee is sent a cancellation; whether an invitee outside the chapter's Google Workspace can open a transcript. The results are written into this plan's facts, and the pop-ups promise only what was seen.
 
+### Results of the live tests at the Association, 12-17-26 (task 3)
+
+Run 12-17-26 06:27 to 19:35 UTC by helpers in Doug's Chrome, as Mia Membertest (organizer; a real mailbox on the Association's mail domain), Joe Mentor, and Partner Manager, none an administrator, on the engagement Brightline Bakehouse and the partner Cuyahoga Small Business Alliance. Invitees: doug.bower@cbmentors.org and doug@dougbower.com, **both read in Gmail** (Doug, 12-17-26: no mailbox outside Google is available). Sequences A to D passed in both domains; the session fields store and read back as the mentor and partner manager roles.
+
+1. **The invitation email** (Doug's screenshots): subject "Invitation: <title> @ <day, date, time> (<zone>) (<recipient address>)"; from the organizer's name and mailbox; the member's message is in the body with its line break kept (two paragraphs); Yes, No and Maybe buttons; an `invite.ics` attachment; a Google Meet link and dial-in. **Not seen:** what a recipient outside Google receives. The pop-ups promise nothing about it.
+2. **A change of time resets replies:** an Accepted answer (from each address) read "No answer yet" after a second member moved the session.
+3. **A removed invitee is sent a cancellation** (Doug read it in doug@dougbower.com).
+4. **A second member's change and cancel go out as the organizer:** the organizer stayed Mia after Joe Mentor's and Partner Manager's changes; the emails came from Mia's calendar.
+5. **Cancel clears the stored organizer and invitation status** (`sessions/gcal.py`, the cancel branch) and keeps who last sent and when. Built so; for Doug at task 5.
+6. **Not run:** the stored note of a failed send (the outside-invitee path refuses a bad address before any send); transcript access for an outside invitee (task 6); what doug@dougbower.com saw after D1, a move without notifying.
+7. **Found while preparing:** every training sign-in has a `bma.test` address, from which no calendar event is made, so a test of invitations needs a member with a real mailbox (Mia Membertest was made a mentor and co-manager for it, Doug's go 12-17-26). The Sponsor Manager Role's Assignment Permission is `no`, so a funder manager's outside invitee would be refused (task 4's check); Partner Manager Role passes.
+
 ## Left out on purpose
 
 - A separate email to the invitees written in the application's composer (SI5). It can be added later.
@@ -297,3 +309,4 @@ SI1: done in the design session. SI2: tasks 4 and 5. SI3: task 4 (no access, one
 |---|---|---|---|
 | 0.1 | 12-15-26 13:41 | Claude (Claude Code) | First version: Doug's words, issue 1, the facts read from the code, ruling SI1. Design not started. |
 | 1.0 | 12-16-26 00:02 | Claude (Claude Code) | The finished plan: rulings SI1 to SI9, the options considered, the chosen design, what is left out, and seven tasks for the coordinator. "Where we stopped" removed. For Doug's review. |
+| 1.1 | 12-17-26 14:37 | Claude (Claude Code) | Results of task 3's live tests at the Association, 12-17-26. |

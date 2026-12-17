@@ -9,6 +9,7 @@ Work in this repository runs through three kinds of session, called roles. Every
 - **The coordinator** runs the queue, gives every topic its number, starts helpers, merges to `main` one release at a time, publishes and checks the live systems. There is one coordinator at a time. Its file: `coordination/coordinator.md`.
 - **A design session** discusses one topic with Doug and ends in a plan. It writes no application code, changes no live system and never pushes. Its file: `coordination/design-session.md`.
 - **A helper** is started by the coordinator to build, check or assemble one piece of work. Its file: `coordination/helper.md`.
+- **A tester** is started by the coordinator to check runbooks and run live checks on the test system, one test sitting a day (topic 144, Doug's ruling 12-17-26; draft). Its file: `coordination/tester.md`.
 
 Every session's first instruction opens with a line of this shape: `Role: design session. Topic: 136-contact-details. Read coordination/design-session.md.` The exact lines Doug types are in the next section.
 
