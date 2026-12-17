@@ -41,10 +41,18 @@ WHAT EACH PART DOES
               around the server's own firewall (ufw), so the rule lives in
               Docker's own chain (DOCKER-USER). Run BEFORE ``port``.
 ``port``      Publishes the database's port on the server's PRIVATE address
-              only, through a ``docker-compose.override.yml`` beside the
-              CRM's ``docker-compose.yml``. Refuses a public address. The
-              database container is made again, so the CRM is without its
-              database for some seconds.
+              only, from the CRM's OWN ``docker-compose.yml``: four lines
+              between this script's two marker lines, under the database's
+              service, and nothing else in the file is touched. The file is
+              saved first (``docker-compose.yml.pre-cbm-db-port-<date>``),
+              and docker compose must read the changed file exactly as the
+              old except for that port. Not an override file: the CRM's
+              command script (``command.sh``) starts the CRM naming
+              ``docker-compose.yml`` alone, which ignores an override file,
+              so its next start would take the port away. Refuses a public
+              address. The database container is made again, so the CRM is
+              without its database for some seconds. ``undo-port`` takes the
+              block out and makes the container again.
 
 EVERY CHANGING PART IS A DRY RUN until ``--apply`` is given, and safe to run
 again. NO PASSWORD IS EVER PRINTED: the new user's password is made here,
@@ -62,9 +70,9 @@ import json
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -443,7 +451,8 @@ def private_address(value: str) -> str:
         address = ipaddress.ip_address(value)
     except ValueError:
         raise Stop(f"{value} is not an address.")
-    if address.version != 4 or not address.is_private or address.is_loopback:
+    if (address.version != 4 or not address.is_private or address.is_loopback
+            or address.is_unspecified or address.is_link_local):
         raise Stop(f"REFUSING: {value} is not a private address. The database's port is "
                    "never published on a public address.")
     held = server_addresses()
@@ -567,7 +576,23 @@ def cmd_undo_firewall(args: argparse.Namespace) -> None:
 
 # --------------------------------------------------------------------------
 # the port
+#
+# The port is published from the CRM's OWN docker-compose.yml, between this
+# script's two marker lines, and nowhere else. The CRM's command script
+# (command.sh) runs every start, restart, build and upgrade as
+# ``docker compose -f docker-compose.yml ...``, which reads that file alone
+# and ignores any override file; a port kept in an override file would be
+# taken away by the next such start (plan file, revision 0.4, "The finding").
 # --------------------------------------------------------------------------
+
+COMPOSE_NAME = "docker-compose.yml"
+BLOCK_BEGIN = f"# >>> cbm-crm-db-port: {MARK}. Undo: crm_db_reader.py undo-port --apply"
+BLOCK_END = "# <<< cbm-crm-db-port"
+BACKUP_PREFIX = f"{COMPOSE_NAME}.pre-cbm-db-port-"
+_HEADER = re.compile(r"^(?P<indent>[ ]+)(?P<name>[A-Za-z0-9_.-]+):[ ]*(#.*)?$")
+_SECRET_LINE = re.compile(r"^\s*-?\s*\"?[A-Za-z0-9_]*(PASSWORD|SECRET|TOKEN|KEY)[A-Za-z0-9_]*\"?\s*[:=]\s*(?P<value>.+?)\s*$",
+                          re.IGNORECASE)
+
 
 def compose_place() -> tuple[Path, str]:
     """(the folder of the CRM's docker-compose.yml, the database's service name)."""
@@ -577,9 +602,18 @@ def compose_place() -> tuple[Path, str]:
     folder, _, service = out.strip().partition("|")
     if code != 0 or not folder or not service or "<no value>" in out:
         raise Stop(f"Could not read where {DB_CONTAINER} was started from.")
-    if not _IDENT.match(service.replace("-", "_")):
+    if not _IDENT.match(service.replace("-", "_").replace(".", "_")):
         raise Stop(f"The database's service name is not one this script will write: {service!r}")
     return Path(folder), service
+
+
+def made_from() -> str:
+    """The compose files the database container was last made from, as Docker
+    recorded them on the container."""
+    code, out, _ = run(["docker", "inspect", "--format",
+                        '{{index .Config.Labels "com.docker.compose.project.config_files"}}', DB_CONTAINER])
+    out = out.strip()
+    return out if code == 0 and out and out != "<no value>" else "(not recorded)"
 
 
 def published() -> list[str]:
@@ -588,14 +622,157 @@ def published() -> list[str]:
     return [line.split("->", 1)[1].strip() for line in out.splitlines() if "->" in line] if code == 0 else []
 
 
-def override_text(service: str, address: str) -> str:
-    return (f"# {MARK}\n"
-            f"# Publishes the CRM database's port on the server's private address only.\n"
-            f"# Undo: python3 crm_db_reader.py undo-port --apply\n"
-            f"services:\n"
-            f"  {service}:\n"
-            f"    ports:\n"
-            f"      - \"{address}:{DB_PORT}:{DB_PORT}\"\n")
+def hide_compose_secrets(text: str) -> None:
+    """Every password in the CRM's compose file joins the list of words never
+    printed, so a message from docker compose cannot show one."""
+    for line in text.splitlines():
+        match = _SECRET_LINE.match(line)
+        if match:
+            value = match.group("value").strip().strip('"').strip("'")
+            if len(value) >= 4 and value not in _scrub:
+                _scrub.append(value)
+
+
+def block_lines(lines: list[str]) -> tuple[int, int] | None:
+    """(first, last) line index of this script's block, or None. Stop when the
+    markers are not one whole pair."""
+    begins = [i for i, line in enumerate(lines) if line.strip().startswith("# >>> cbm-crm-db-port")]
+    ends = [i for i, line in enumerate(lines) if line.strip() == BLOCK_END]
+    if not begins and not ends:
+        return None
+    if len(begins) != 1 or len(ends) != 1 or ends[0] < begins[0] or ends[0] - begins[0] > 4:
+        raise Stop(f"STOP: the CRM's {COMPOSE_NAME} holds this script's marker lines, but not as one "
+                   "whole block. Nothing was changed. Tell the coordinator.")
+    return begins[0], ends[0]
+
+
+def block_address(text: str) -> str | None:
+    """The address this script's block publishes the port on, or None."""
+    lines = text.splitlines()
+    span = block_lines(lines)
+    if span is None:
+        return None
+    for line in lines[span[0]:span[1] + 1]:
+        match = re.search(r'"([0-9.]+):%d:%d"' % (DB_PORT, DB_PORT), line)
+        if match:
+            return match.group(1)
+    raise Stop(f"STOP: this script's block in {COMPOSE_NAME} names no address. Nothing was changed.")
+
+
+def without_block(text: str) -> str:
+    lines = text.split("\n")
+    span = block_lines(lines)
+    if span is None:
+        return text
+    return "\n".join(lines[:span[0]] + lines[span[1] + 1:])
+
+
+def service_span(lines: list[str], service: str) -> tuple[int, int, str]:
+    """(the service's header line, the line after its last, its keys' indent)."""
+    tops = [i for i, line in enumerate(lines) if re.match(r"^services:\s*(#.*)?$", line)]
+    if len(tops) != 1:
+        raise Stop(f"STOP: the CRM's {COMPOSE_NAME} has no single 'services:' line. Nothing was changed.")
+    first = next((line for line in lines[tops[0] + 1:]
+                  if line.strip() and not line.lstrip().startswith("#")), "")
+    level = first[:len(first) - len(first.lstrip(" "))]
+    # A service is a key at the indent of the first one under 'services:', and
+    # before the next line at the left margin; the same name deeper down (a
+    # depends_on entry) is not it.
+    stop = next((i for i in range(tops[0] + 1, len(lines))
+                 if lines[i].strip() and not lines[i].startswith((" ", "#"))), len(lines))
+    headers = [i for i in range(tops[0] + 1, stop)
+               if level and (m := _HEADER.match(lines[i])) and m.group("indent") == level
+               and m.group("name") == service]
+    if len(headers) != 1:
+        raise Stop(f"STOP: the CRM's {COMPOSE_NAME} does not name the service {service} exactly once "
+                   "as this script expects. Nothing was changed.")
+    head = headers[0]
+    indent = len(lines[head]) - len(lines[head].lstrip(" "))
+    child = ""
+    end = len(lines)
+    for i in range(head + 1, len(lines)):
+        line = lines[i]
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        own = len(line) - len(line.lstrip(" "))
+        if own <= indent:
+            end = i
+            break
+        if not child:
+            child = line[:own]
+    if not child:
+        raise Stop(f"STOP: the service {service} in {COMPOSE_NAME} has no settings this script can read. "
+                   "Nothing was changed.")
+    return head, end, child
+
+
+def with_port(text: str, service: str, address: str) -> str:
+    """The CRM's compose text with this script's block, and nothing else,
+    publishing the database's port on ``address``. Pure."""
+    base = without_block(text)
+    lines = base.split("\n")
+    head, end, child = service_span(lines, service)
+    for line in lines[head + 1:end]:
+        if line.startswith(child) and re.match(r"^(ports|network_mode)\s*:", line[len(child):]):
+            raise Stop(f"STOP: the service {service} in {COMPOSE_NAME} already has "
+                       f"'{line.strip()}' that this script did not write. Nothing was changed.")
+    block = [f"{child}{BLOCK_BEGIN}",
+             f"{child}ports:",
+             f"{child}  - \"{address}:{DB_PORT}:{DB_PORT}\"",
+             f"{child}{BLOCK_END}"]
+    return "\n".join(lines[:head + 1] + block + lines[head + 1:])
+
+
+def compose_json(folder: Path, name: str) -> dict:
+    """docker compose's own reading of ``folder/name``. Never printed: it holds
+    the CRM's passwords."""
+    code, out, err = run(["docker", "compose", "-f", name, "config", "--format", "json"], cwd=folder)
+    if code != 0:
+        words = scrubbed((err.strip().splitlines() or ["no message"])[-1])[:300]
+        raise Stop(f"docker compose does not accept the file; nothing was changed: {words}")
+    try:
+        return json.loads(out)
+    except ValueError:
+        raise Stop("docker compose's reading of the file could not be read; nothing was changed.")
+
+
+def check_only_the_port_differs(folder: Path, old_text: str, new_text: str, service: str,
+                                address: str | None) -> None:
+    """docker compose reads the new text exactly as the old, except for the
+    database's ports, which are ``address`` alone (or none when None)."""
+    trial = folder / f".{COMPOSE_NAME}.cbm-trial-{os.getpid()}"
+    readings = []
+    try:
+        for text in (old_text, new_text):
+            handle = os.open(str(trial), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(handle, "w", encoding="utf-8") as f:
+                f.write(text)
+            readings.append(compose_json(folder, trial.name))
+    finally:
+        if trial.exists():
+            trial.unlink()
+    old, new = readings
+    new_ports = (new.get("services", {}).get(service) or {}).pop("ports", None)
+    (old.get("services", {}).get(service) or {}).pop("ports", None)
+    old.pop("name", None), new.pop("name", None)
+    if old != new:
+        raise Stop("STOP: docker compose reads the changed file differently from the CRM's own in more "
+                   "than the database's port. Nothing was changed. Tell the coordinator.")
+    want = None if address is None else [{"host_ip": address, "target": DB_PORT,
+                                          "published": str(DB_PORT), "protocol": "tcp"}]
+    got = None if not new_ports else [{k: p.get(k) for k in ("host_ip", "target", "published", "protocol")}
+                                      for p in new_ports]
+    if got != want:
+        raise Stop("STOP: docker compose does not read the database's port as intended. Nothing was "
+                   "changed. Tell the coordinator.")
+
+
+def write_compose(compose: Path, text: str) -> None:
+    """Replace the file whole, in one step, keeping its permissions."""
+    trial = compose.with_name(f".{COMPOSE_NAME}.cbm-new-{os.getpid()}")
+    trial.write_text(text, encoding="utf-8")
+    shutil.copymode(compose, trial)
+    os.replace(trial, compose)
 
 
 def wait_for_database(seconds: int = 90) -> bool:
@@ -610,79 +787,109 @@ def wait_for_database(seconds: int = 90) -> bool:
     return False
 
 
-def recreate(folder: Path, service: str) -> None:
-    code, _, err = run(["docker", "compose", "up", "-d", service], timeout=300, cwd=folder)
-    if code != 0:
-        raise Stop("docker compose could not start the database again: " + err.strip()[-400:])
+def recreate(folder: Path, service: str) -> tuple[bool, str]:
+    """Make the database container again, naming the CRM's own file alone, the
+    very way its command script starts it, so what is proven here is what
+    every later start does. ``--no-deps``: nothing but the database."""
+    code, _, err = run(["docker", "compose", "-f", COMPOSE_NAME, "up", "-d", "--no-deps", service],
+                       timeout=300, cwd=folder)
+    return code == 0, scrubbed((err.strip().splitlines() or [""])[-1])[:300]
 
 
-def cmd_port(args: argparse.Namespace) -> None:
-    address = private_address(args.private_address)
-    folder, service = compose_place()
+def _legacy_override(folder: Path) -> Path | None:
+    """An override file an earlier version of this script wrote, or None.
+    Stop when one exists that this script did not write."""
     override = folder / OVERRIDE_NAME
-    text = override_text(service, address)
-    say(f"The CRM's compose folder: {folder}; the database's service: {service}.")
-    say(f"Published today: {', '.join(published()) or 'nowhere'}.")
-    if override.exists():
-        existing = override.read_text(encoding="utf-8")
-        if MARK not in existing:
-            raise Stop(f"STOP: {override} exists and this script did not write it. Nothing was changed.")
-        if existing == text and f"{address}:{DB_PORT}" in published():
-            say("Already published on that address; nothing to do.")
-            return
-    if not firewall_rules() and not args.without_firewall:
+    if not override.exists():
+        return None
+    if MARK not in override.read_text(encoding="utf-8"):
+        raise Stop(f"STOP: {override} exists and this script did not write it. Nothing was changed.")
+    return override
+
+
+def _change_port(args: argparse.Namespace, address: str | None) -> None:
+    """Publish on ``address``, or (None) take this script's port away."""
+    folder, service = compose_place()
+    compose = folder / COMPOSE_NAME
+    if not compose.is_file():
+        raise Stop(f"STOP: {compose} is not there. Nothing was changed.")
+    text = compose.read_text(encoding="utf-8")
+    hide_compose_secrets(text)
+    legacy = _legacy_override(folder)
+    in_file = block_address(text)
+    now = published()
+    say(f"The CRM's compose file: {compose}; the database's service: {service}.")
+    say(f"Published today: {', '.join(now) or 'nowhere'}. "
+        f"This script's block in the file: {('the port on ' + in_file) if in_file else 'none'}.")
+    if legacy:
+        say(f"An override file this script once wrote is there ({legacy}); it is deleted too.")
+    if address is None and in_file is None and legacy is None:
+        say("This script has published nothing here, so there is nothing to undo. "
+            "A port published by anything else is left alone.")
+        return
+    new_text = with_port(text, service, address) if address else without_block(text)
+    want_now = [f"{address}:{DB_PORT}"] if address else []
+    if new_text == text and legacy is None and now == want_now:
+        say("Already so; nothing to do.")
+        return
+    if address and not firewall_rules() and not args.without_firewall:
         raise Stop("STOP: the firewall rule is not in force. Run the 'firewall' part first, "
                    "so the port is never open to the whole private network.")
-    # Prove the file is one docker compose accepts, before it is placed.
-    with tempfile.NamedTemporaryFile("w", suffix=".yml", delete=False, encoding="utf-8") as f:
-        f.write(text)
-        trial = f.name
-    try:
-        code, _, err = run(["docker", "compose", "-f", "docker-compose.yml", "-f", trial,
-                            "config", "-q"], cwd=folder)
-    finally:
-        os.unlink(trial)
-    if code != 0:
-        raise Stop("docker compose does not accept the new file; nothing was changed: "
-                   + err.strip()[-300:])
-    say(f"Would write {override}:")
-    for line in text.splitlines():
-        say(f"    {line}")
-    say(f"Then make the database container again (docker compose up -d {service}): "
-        "the CRM is without its database for some seconds.")
+    if new_text != text:
+        check_only_the_port_differs(folder, text, new_text, service, address)
+        say("docker compose reads the changed file exactly as the CRM's own, except the database's port.")
+        if in_file:
+            say(f"Lines taken from {compose}:")
+            lines = text.split("\n")
+            first, last = block_lines(lines)
+            for line in lines[first:last + 1]:
+                say(f"    {line}")
+        if address:
+            say(f"Lines added to {compose}, under the service {service}:")
+            lines = new_text.split("\n")
+            first, last = block_lines(lines)
+            for line in lines[first:last + 1]:
+                say(f"    {line}")
+        say(f"The file is saved first as {BACKUP_PREFIX}<date and time>.")
+    say(f"Then the database container is made again (docker compose -f {COMPOSE_NAME} up -d --no-deps "
+        f"{service}): the CRM is without its database for some seconds.")
     if not args.apply:
         say("DRY RUN: nothing was changed. Run again with --apply.")
         return
-    override.write_text(text, encoding="utf-8")
-    recreate(folder, service)
+
+    backup = folder / f"{BACKUP_PREFIX}{time.strftime('%Y%m%d-%H%M%S')}"
+    if new_text != text:
+        shutil.copy2(compose, backup)
+        write_compose(compose, new_text)
+        say(f"Saved the CRM's file as {backup}, then changed it.")
+    if legacy:
+        legacy.unlink()
+    ok, words = recreate(folder, service)
+    if not ok:
+        if new_text != text:
+            write_compose(compose, text)
+            recreate(folder, service)
+        raise Stop("STOP: docker compose could not make the database container again; the CRM's own "
+                   f"file is back as it was. Tell the coordinator: {words}")
     if not wait_for_database():
-        raise Stop("STOP: the database did not answer within 90 seconds. Undo with: "
-                   "python3 crm_db_reader.py undo-port --apply")
+        raise Stop("STOP: the database did not answer within 90 seconds. Tell the coordinator.")
     now = published()
     say(f"Published now: {', '.join(now) or 'nowhere'}.")
-    if now != [f"{address}:{DB_PORT}"]:
-        raise Stop("STOP: the port is not published as intended. Tell the coordinator exactly the line above.")
-    say("Done. The database answers, and its port is on the private address only.")
+    if now != want_now:
+        raise Stop("STOP: the port is not as intended. Tell the coordinator exactly the line above.")
+    if address:
+        say("Done. The database answers, and its port is on the private address only, "
+            "from the CRM's own file, so every start of the CRM keeps it.")
+    else:
+        say("Done. The database answers, and its port is published nowhere.")
+
+
+def cmd_port(args: argparse.Namespace) -> None:
+    _change_port(args, private_address(args.private_address))
 
 
 def cmd_undo_port(args: argparse.Namespace) -> None:
-    folder, service = compose_place()
-    override = folder / OVERRIDE_NAME
-    say(f"Published today: {', '.join(published()) or 'nowhere'}.")
-    if not override.exists():
-        say(f"{override} does not exist; nothing to undo.")
-        return
-    if MARK not in override.read_text(encoding="utf-8"):
-        raise Stop(f"STOP: {override} was not written by this script. Nothing was changed.")
-    if not args.apply:
-        say(f"DRY RUN: would delete {override} and make the database container again "
-            "(the CRM is without its database for some seconds). Run again with --apply.")
-        return
-    override.unlink()
-    recreate(folder, service)
-    if not wait_for_database():
-        raise Stop("STOP: the database did not answer within 90 seconds. Tell the coordinator.")
-    say(f"Done. Published now: {', '.join(published()) or 'nowhere'}.")
+    _change_port(args, None)
 
 
 # --------------------------------------------------------------------------
@@ -720,27 +927,67 @@ def cmd_status(_args: argparse.Namespace) -> None:
         say(f"   it reads {len(whole)} whole tables and {len(partial)} tables by column; "
             f"must connect encrypted: {'yes' if ssl and ssl[0] and ssl[0][0] else 'NO'}")
     say(f"   password file {PASSWORD_FILE}: {'present' if PASSWORD_FILE.exists() else 'absent'}")
-    try:
-        folder, _service = compose_place()
-        override = folder / OVERRIDE_NAME
-        mine = override.exists() and MARK in override.read_text(encoding="utf-8")
-        say(f"   {override}: " + ("written by this script" if mine else
-                                  "EXISTS, not written by this script" if override.exists() else "absent"))
-    except Stop as exc:
-        say(f"   compose folder: {exc}")
     rules = firewall_rules()
     say(f"   firewall rules: {len(rules)}")
     for line in rules:
         say(f"      {line.strip()}")
 
-    say("== Does anything on this server start the CRM while naming docker-compose.yml alone?")
-    say("   (such a command would leave the override file out and unpublish the port)")
+    say("== The port: what publishes it, and whether every start of the CRM keeps it")
+    now = published()
+    say(f"   Docker publishes it at: {', '.join(now) or 'nowhere'}")
+    in_file, override_state, folder = None, "absent", Path("/var/www/espocrm")
+    try:
+        folder, _service = compose_place()
+        compose = folder / COMPOSE_NAME
+        text = compose.read_text(encoding="utf-8") if compose.is_file() else ""
+        in_file = block_address(text) if text else None
+        say(f"   {compose}: " + (f"holds this script's block, the port on {in_file}" if in_file
+                                  else "holds no block of this script's" if text else "NOT FOUND"))
+        override = folder / OVERRIDE_NAME
+        if override.exists():
+            override_state = "mine" if MARK in override.read_text(encoding="utf-8") else "foreign"
+        say(f"   {override}: " + {"absent": "absent", "mine": "written by an earlier version of this script",
+                                  "foreign": "EXISTS, not written by this script"}[override_state])
+        say(f"   the database container was last made from: {made_from()}")
+        backups = sorted(p.name for p in folder.glob(f"{BACKUP_PREFIX}*"))
+        say(f"   this script's saved copies of the file: {', '.join(backups) or 'none'}")
+    except Stop as exc:
+        say(f"   compose folder: {exc}")
+    for line in port_verdict(now, in_file, override_state):
+        say(f"   {line}")
+
+    say("== What on this server starts the CRM naming the compose file (-f or --file)?")
+    say("   (such a command reads docker-compose.yml alone and ignores any override file;")
+    say("   it keeps the port only when the port is in docker-compose.yml itself)")
     code, out, _ = run(["sh", "-c",
                         "grep -rIl -E 'compose.*(-f|--file)[ =]' /etc/cron* /var/spool/cron "
-                        "/usr/local/bin /usr/local/sbin /root/*.sh /opt 2>/dev/null | head -20"])
+                        "/usr/local/bin /usr/local/sbin /root/*.sh /opt "
+                        "/var/www/espocrm/*.sh \"$1\"/*.sh 2>/dev/null | sort -u | head -20",
+                        "sh", str(folder)])
     for line in out.splitlines() or ["   none found"]:
         say(f"   {line.strip()}")
     say("Nothing was changed.")
+
+
+def port_verdict(now: list[str], in_file: str | None, override_state: str) -> list[str]:
+    """What ``status`` concludes about the port, in words. Pure."""
+    want = [f"{in_file}:{DB_PORT}"] if in_file else []
+    if override_state == "foreign":
+        return ["WARNING: an override file this script did not write is beside the CRM's file. "
+                "Anything it publishes is taken away by the next start through command.sh."]
+    if in_file and now == want:
+        return ["The port is published from the CRM's own file. Every start, restart, rebuild and "
+                "upgrade through command.sh keeps it."]
+    if in_file and not now:
+        return ["The CRM's file holds the port, but the database container has not been made again "
+                "since. Run the 'port' part with --apply again."]
+    if in_file:
+        return [f"WARNING: the CRM's file says {want[0]}, but Docker publishes {', '.join(now)}. "
+                "Tell the coordinator."]
+    if now:
+        return [f"WARNING: the port is published at {', '.join(now)} by something other than the CRM's "
+                "own file. The next start through command.sh takes it away."]
+    return ["The port is published nowhere."]
 
 
 # --------------------------------------------------------------------------
