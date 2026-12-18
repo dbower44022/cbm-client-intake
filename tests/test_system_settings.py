@@ -988,3 +988,38 @@ def test_the_two_reset_help_texts_say_what_is_true():
     assert "checked before it is stored" not in wipe
     assert "does not arm the reset" in wipe and "Switching it off here stops the reset." in wipe
     assert spec_for("sandbox_nightly_reset").label == "Nightly sandbox wipe"   # not renamed
+
+
+def test_readiness_finds_a_crm_link_that_has_no_field_of_its_name(monkeypatch):
+    """#133: Marketing Management's card read blocked on
+    ``CEngagement.referringPartners``, a many-to-many link with no field of
+    that name; the snapshot now counts links as well as fields."""
+    import asyncio
+
+    from setup import readiness
+
+    entity_defs = {
+        "CEngagement": {"fields": {"name": {}}, "links": {"referringPartners": {}}},
+    }
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def metadata(self, key):
+            if key == "scopes":
+                return {name: {} for name in ("CEngagement",)}
+            return entity_defs.get(key.split(".", 1)[1])
+
+    monkeypatch.setattr(readiness, "EspoClient", FakeClient)
+
+    class S:
+        espo_dry_run = False
+        espo_api_key = "k"
+        espo_base_url = "https://crm.example.com"
+        request_timeout_seconds = 5
+
+    crm = asyncio.run(readiness._crm_snapshot(S()))
+    campaigns = next(f for f in readiness.FEATURES if f.key == "campaigns")
+    rows = {r["label"]: r for r in readiness._crm_rows(campaigns, crm)}
+    assert rows["CEngagement.referringPartners"]["ok"] is True
