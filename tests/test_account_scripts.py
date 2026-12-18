@@ -301,3 +301,226 @@ def test_common_arguments_and_credential_file_for(tmp_path):
     assert c.credential_file_for(args, ch) == c.default_credential_file(ch)
     args = parser.parse_args(["--values", "v", "--env-file", str(tmp_path / "x.env"), "--apply"])
     assert args.apply and c.credential_file_for(args, ch) == tmp_path / "x.env"
+
+
+# --- task 2: make_config_admin (crm.config) ------------------------------------------
+
+from scripts.accounts import make_config_admin as mca  # noqa: E402
+
+INSTALL_PW = "Fake-Install-pw-9Zx"
+
+
+class LiveFakeCRM(FakeCRM):
+    """A fake CRM whose sign-ins check each user's password, and whose create
+    adds a user that can then sign in."""
+
+    def __init__(self, users=None, passwords=None, *, fail_create=False):
+        super().__init__(users)
+        self.passwords = dict(passwords or {})
+        self.fail_create = fail_create
+        self.signed_in: list[str] = []
+        self._me = None
+
+    def signer(self):
+        async def sign_in(base, user, password):
+            assert isinstance(password, c.Secret)
+            if self.passwords.get(user) != password.reveal():
+                raise c.Refused("The CRM refused the administrator's sign-in "
+                                "(Service account credentials were rejected.).")
+            self.signed_in.append(user)
+            self._me = user
+            return self
+        return sign_in
+
+    async def app_user(self):
+        return {"user": {"userName": self._me, "type": "admin"}}
+
+    async def create(self, entity, payload):
+        self.writes.append(("create", entity, {k: v for k, v in payload.items()
+                                               if not k.startswith("password")}))
+        if self.fail_create:
+            raise RuntimeError(f"bad request near {payload['password']}")
+        uid = f"u{len(self.users) + 1}"
+        self.users[uid] = {"id": uid, **{k: v for k, v in payload.items()
+                                         if not k.startswith("password")}}
+        self.passwords[payload["userName"]] = payload["password"]
+        return {"id": uid}
+
+
+def _cfg_env(tmp_path, user, pw, extra=""):
+    path = tmp_path / "demo.env"
+    path.write_text(f"# demo chapter\nESPO_ADMIN_BASE={BASE}\nOTHER=keep me\n"
+                    f"ESPO_ADMIN_USER={user}\nESPO_ADMIN_PASS={pw}\n{extra}",
+                    encoding="utf-8")
+    os.chmod(path, 0o600)
+    return path
+
+
+def _run_cfg(tmp_path, env, crm, apply=False):
+    out = io.StringIO()
+    args = mca.argparse.Namespace(values=str(_values(tmp_path)), env_file=str(env),
+                                  apply=apply)
+    code = asyncio.run(mca.run(args, out=out, sign_in=crm.signer()))
+    return code, out.getvalue()
+
+
+CONFIG = {"id": "cfg", "userName": "crm.config", "type": "admin", "isActive": True,
+          "emailAddress": None, "cLinkedContactId": None}
+
+
+def test_config_admin_new_chapter_dry_run_writes_nothing(tmp_path):
+    env = _cfg_env(tmp_path, "admin", ADMIN_PW)
+    before = env.read_text()
+    crm = LiveFakeCRM(passwords={"admin": ADMIN_PW})
+    code, text = _run_cfg(tmp_path, env, crm)
+    assert code == c.EXIT_WORK
+    assert crm.writes == [] and env.read_text() == before
+    assert "would    create User crm.config" in text
+    assert "admin moved to ESPO_INSTALL_ADMIN_USER" in text
+    assert ADMIN_PW not in text
+
+
+def test_config_admin_new_chapter_apply_moves_the_installer_and_reruns_clean(tmp_path):
+    env = _cfg_env(tmp_path, "admin", ADMIN_PW)
+    crm = LiveFakeCRM(passwords={"admin": ADMIN_PW})
+    code, text = _run_cfg(tmp_path, env, crm, apply=True)
+    assert code == c.EXIT_OK, text
+    held = c.read_credential_file(env)
+    assert held["ESPO_INSTALL_ADMIN_USER"] == "admin"
+    assert held["ESPO_INSTALL_ADMIN_PASS"] == ADMIN_PW
+    assert held["ESPO_ADMIN_USER"] == "crm.config"
+    minted = held["ESPO_ADMIN_PASS"]
+    assert minted != ADMIN_PW and len(minted) == 32
+    assert crm.passwords["crm.config"] == minted
+    lines = env.read_text().splitlines()
+    assert lines[:3] == ["# demo chapter", f"ESPO_ADMIN_BASE={BASE}", "OTHER=keep me"]
+    assert lines[3:5] == ["ESPO_ADMIN_USER=crm.config", f"ESPO_ADMIN_PASS={minted}"]
+    assert stat.S_IMODE(env.stat().st_mode) == 0o600
+    made = crm.writes[0][2]
+    assert made["userName"] == "crm.config" and made["type"] == "admin" and made["isActive"]
+    assert "emailAddress" not in made and "teamsIds" not in made
+    assert minted not in text and ADMIN_PW not in text
+    # A rerun signs in as crm.config and changes nothing.
+    crm.writes.clear()
+    before = env.read_text()
+    code, text = _run_cfg(tmp_path, env, crm, apply=True)
+    assert code == c.EXIT_OK and crm.writes == [] and env.read_text() == before
+    assert "ok       User crm.config" in text
+    assert minted not in text
+
+
+def test_config_admin_at_the_association_reports_present_and_changes_nothing(tmp_path):
+    env = _cfg_env(tmp_path, "crm.config", ADMIN_PW)
+    before = env.read_text()
+    crm = LiveFakeCRM([CONFIG], {"crm.config": ADMIN_PW})
+    for apply in (False, True):
+        code, text = _run_cfg(tmp_path, env, crm, apply=apply)
+        assert code == c.EXIT_OK, text
+        assert "ok       User crm.config" in text
+        assert ("Done: 0 change(s)" if apply else "Dry run: nothing to do.") in text
+    assert crm.writes == [] and env.read_text() == before
+    assert crm.signed_in == ["crm.config", "crm.config"]
+
+
+@pytest.mark.parametrize("change,needle", [
+    ({"type": "regular"}, "type is 'regular'"),
+    ({"isActive": False}, "isActive is False"),
+    ({"emailAddress": "x@example.org"}, "emailAddress is 'x@example.org'"),
+])
+def test_config_admin_that_differs_is_reported_never_altered(tmp_path, change, needle):
+    env = _cfg_env(tmp_path, "crm.config", ADMIN_PW)
+    before = env.read_text()
+    crm = LiveFakeCRM([dict(CONFIG, **change)], {"crm.config": ADMIN_PW})
+    code, text = _run_cfg(tmp_path, env, crm, apply=True)
+    assert code == c.EXIT_WORK
+    assert needle in text and "left as it is" in text
+    assert crm.writes == [] and env.read_text() == before
+
+
+def test_config_admin_existing_on_a_new_chapter_is_reported_never_altered(tmp_path):
+    env = _cfg_env(tmp_path, "admin", ADMIN_PW)
+    before = env.read_text()
+    crm = LiveFakeCRM([CONFIG], {"admin": ADMIN_PW})
+    code, text = _run_cfg(tmp_path, env, crm, apply=True)
+    assert code == c.EXIT_WORK and "holds no password for it" in text
+    assert crm.writes == [] and env.read_text() == before
+
+
+def test_config_admin_after_a_restore_is_remade_with_the_installer(tmp_path):
+    extra = f"ESPO_INSTALL_ADMIN_USER=admin\nESPO_INSTALL_ADMIN_PASS={INSTALL_PW}\n"
+    env = _cfg_env(tmp_path, "crm.config", ADMIN_PW, extra)
+    crm = LiveFakeCRM(passwords={"admin": INSTALL_PW})   # the restore removed crm.config
+    code, text = _run_cfg(tmp_path, env, crm)
+    assert code == c.EXIT_WORK and crm.writes == []
+    assert "ESPO_ADMIN_PASS replaced" in text
+    code, text = _run_cfg(tmp_path, env, crm, apply=True)
+    assert code == c.EXIT_OK, text
+    held = c.read_credential_file(env)
+    assert held["ESPO_ADMIN_USER"] == "crm.config"
+    assert held["ESPO_ADMIN_PASS"] not in (ADMIN_PW, INSTALL_PW)
+    assert held["ESPO_INSTALL_ADMIN_PASS"] == INSTALL_PW
+    assert crm.passwords["crm.config"] == held["ESPO_ADMIN_PASS"]
+    for secret in (ADMIN_PW, INSTALL_PW, held["ESPO_ADMIN_PASS"]):
+        assert secret not in text
+
+
+def test_config_admin_after_a_restore_without_installer_keys_is_refused(tmp_path):
+    env = _cfg_env(tmp_path, "crm.config", ADMIN_PW)
+    before = env.read_text()
+    crm = LiveFakeCRM(passwords={"admin": INSTALL_PW})
+    with pytest.raises(c.Refused, match="ESPO_INSTALL_ADMIN_USER") as exc:
+        _run_cfg(tmp_path, env, crm, apply=True)
+    assert ADMIN_PW not in str(exc.value)
+    assert crm.writes == [] and env.read_text() == before
+
+
+def test_config_admin_failed_create_hides_the_password_and_heals_on_rerun(tmp_path):
+    env = _cfg_env(tmp_path, "admin", ADMIN_PW)
+    crm = LiveFakeCRM(passwords={"admin": ADMIN_PW}, fail_create=True)
+    code, text = _run_cfg(tmp_path, env, crm, apply=True)
+    assert code == c.EXIT_REFUSED and "FAILED" in text
+    minted = c.read_credential_file(env)["ESPO_ADMIN_PASS"]
+    assert minted not in text
+    crm.fail_create = False
+    code, text = _run_cfg(tmp_path, env, crm, apply=True)
+    assert code == c.EXIT_OK, text
+    held = c.read_credential_file(env)
+    assert crm.passwords["crm.config"] == held["ESPO_ADMIN_PASS"]
+    assert held["ESPO_INSTALL_ADMIN_PASS"] == ADMIN_PW
+
+
+@pytest.mark.parametrize("env_base", ["https://crm-test.clevelandbusinessmentors.org",
+                                      "https://crm.other-chapter.org"])
+def test_config_admin_refuses_a_wrong_crm_before_any_sign_in(tmp_path, env_base):
+    env = _cfg_env(tmp_path, "admin", ADMIN_PW)
+    env.write_text(env.read_text().replace(BASE, env_base))
+    crm = LiveFakeCRM(passwords={"admin": ADMIN_PW})
+    with pytest.raises(c.Refused):
+        _run_cfg(tmp_path, env, crm, apply=True)
+    assert crm.signed_in == [] and crm.writes == []
+
+
+def test_config_admin_refuses_an_ambiguous_file(tmp_path):
+    env = _cfg_env(tmp_path, "admin", ADMIN_PW,
+                   f"ESPO_INSTALL_ADMIN_USER=admin2\nESPO_INSTALL_ADMIN_PASS={INSTALL_PW}\n")
+    crm = LiveFakeCRM(passwords={"admin": ADMIN_PW})
+    with pytest.raises(c.Refused):
+        _run_cfg(tmp_path, env, crm, apply=True)
+    assert crm.signed_in == [] and crm.writes == []
+
+
+def test_config_admin_main_prints_no_password(tmp_path, capsys, caplog, monkeypatch):
+    caplog.set_level(logging.DEBUG)
+    env = _cfg_env(tmp_path, "admin", ADMIN_PW)
+    crm = LiveFakeCRM(passwords={"admin": ADMIN_PW})
+    real_run = mca.run
+
+    async def run(args, *, out, sign_in=None):
+        return await real_run(args, out=out, sign_in=crm.signer())
+    monkeypatch.setattr(mca, "run", run)
+    code = mca.main(["--values", str(_values(tmp_path)), "--env-file", str(env), "--apply"])
+    assert code == c.EXIT_OK
+    minted = c.read_credential_file(env)["ESPO_ADMIN_PASS"]
+    captured = capsys.readouterr()
+    for secret in (ADMIN_PW, minted):
+        assert secret not in captured.out + captured.err and secret not in caplog.text

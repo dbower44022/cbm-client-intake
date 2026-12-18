@@ -1,6 +1,6 @@
 # The training sandbox — nightly reset runbook
 
-Last Updated: 12-06-26 10:55 · Revision 1.7 — change log at the end.
+Last Updated: 12-18-26 18:30 · Revision 1.8 — change log at the end.
 
 crm-test does three jobs now: it is the **pre-production review gate**, the
 **training sandbox**, and the **release-test environment**. This document is
@@ -379,6 +379,22 @@ record data, not configuration: on 12-06-26 the restore removed `crm.config`
 `traininghelp` (whose key System Settings holds). Before a restore, list the
 sign-ins made since the capture and plan to remake them.
 
+**`crm.config` is remade by script, never by hand** (#130, task 2;
+`scripts/accounts/make_config_admin.py`). After a restore, its sign-in fails;
+the script then signs in as the CRM installer's administrator, which `bma.env`
+must hold under `ESPO_INSTALL_ADMIN_USER` and `ESPO_INSTALL_ADMIN_PASS`, makes
+`crm.config` again with a new password and writes that password over
+`ESPO_ADMIN_PASS`. The password is never printed. Dry run first; `--apply`
+needs Doug's go:
+
+```bash
+uv run python scripts/accounts/make_config_admin.py --values prds/chapter-network/chapters/bma-values.yaml
+```
+
+A dry run that reports `ok       User crm.config` and "nothing to do" means
+nothing needs remaking. Without the two installer keys in `bma.env`, the
+script stops and says so; nothing is changed.
+
 ## Containment — assume somebody saves
 
 Doug's ruling 2026-08-21: nobody is supposed to save anything during training,
@@ -440,6 +456,7 @@ than by default.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.8 | 12-18-26 18:30 | Claude (Claude Code, helper 130 task 2) | A restore that removes `crm.config`: remake it with `scripts/accounts/make_config_admin.py`, never by hand; the installer's administrator keys it needs (#130). |
 | 1.7 | 12-06-26 10:55 | Claude (Claude Code) | The Association's baseline re-captured 12-06-26 after a restore and the remake of its setup work; a restore removes sign-ins made after the capture. |
 | 1.6 | 11-17-26 02:05 | Claude (Claude Code) | The Association's addresses and sign-ins moved to `bma.test` (ruling 79); the mentor directory seeder; the re-capture owed, and the two scripts to rerun after any restore until then. |
 | 1.5 | 11-12-26 11:16 | Claude (Claude Code) | The Association's baseline captured; its restore on demand. |
