@@ -5,6 +5,23 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.503.5] — 2026-12-18
+
+**fix: rankings that name people** (`#133`). A ranking names people. Any
+Analytics panel built on the Rank measure is now shown only to the
+Analytics team and CRM administrators, on Chapter Analytics, My Analytics
+and every record's Analytics tab. The server decides, in
+`analytics/named.py`: anyone else gets no ranking panel and no names, and
+the drill-down and the download of a ranking are refused for them too.
+Doug's ruling 12-18-26: "133: only the Analytics team and administrators
+see named rankings." There is no switch.
+
+**Checked:** 13 new tests, 5 of which fail without the fix; the full
+suite; the root `CLAUDE.md` character count.
+**Owed:** the live check on the Association, as an Analytics team member,
+as an administrator and as Joe Mentor; and Doug's question whether a
+breakdown grouped by a name field falls under the same rule.
+
 ## [0.503.4] — 2026-12-18
 
 **refactor: unused grid styles removed** (`#129`). `grid.css` loses the
