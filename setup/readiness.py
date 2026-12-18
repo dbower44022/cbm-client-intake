@@ -246,9 +246,13 @@ async def _crm_snapshot(settings: Settings) -> Optional[dict[str, Any]]:
     present = {e for e in wanted_entities if isinstance(scopes, dict) and e in scopes}
 
     async def _fields(entity: str) -> tuple[str, set[str]]:
+        # A many-to-many link (``CEngagement.referringPartners``) may have no
+        # field of the same name, so a declared name is found among the links
+        # as well as the fields (#133: Marketing Management read as blocked).
         try:
-            defs = await client.metadata(f"entityDefs.{entity}")
-            return entity, set((defs or {}).get("fields", {}))
+            defs = await client.metadata(f"entityDefs.{entity}") or {}
+            names = set(defs.get("fields") or {}) | set(defs.get("links") or {})
+            return entity, names
         except Exception as exc:  # noqa: BLE001
             log.debug("readiness: %s fields probe failed: %s", entity, exc)
             return entity, set()
