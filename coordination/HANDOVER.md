@@ -1,6 +1,6 @@
 # Coordinator handover
 
-Last Updated: 12-18-26 00:09 · Revision 6.0 — change log at the end.
+Last Updated: 12-18-26 00:22 · Revision 6.1 — change log at the end.
 
 What is in flight this hour, for a new coordinator. The queue is `coordination/QUEUE.md`; the rules are `coordination/coordinator.md`. To start a new coordinator, open a Claude Code session in `~/Dropbox/Projects/cbm-client-intake` and type: `Role: coordinator. Read coordination/coordinator.md and carry on.` (`coordination/README.md`, "For Doug: what to type", case 1).
 
@@ -11,7 +11,7 @@ What is in flight this hour, for a new coordinator. The queue is `coordination/Q
 **Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 4.3. Waiting on Doug there: 131 (login-fault email recipients, who else is on the Analytics team, the integration keys; not blocking); 124 (a discussion on where the lost figures are shown); 132 (he opens its design session himself; kickoff `coordination/kickoff/132-release-notes.md`).
 
 **Topic by topic (detail in `OPEN-ITEMS.md` by number)**
-- **142 clean baseline:** the clean night ran 12-17-26 22:12 to 12-18-26 00:02. New baseline captured `2026-12-18_045435` (UTC); the old one is kept at `/var/lib/cbm-sandbox/golden-12-08-26` on 104.131.180.52. **Next, in the morning: step (m), the proof** — run sheet `prds/142-association-baseline/clean-night-run-sheet.md` 0.5, section 6, step (m); runbook page "142 — the clean night: hand steps" https://claude.ai/artifact/E2k4oyvRpwgCajEX6hwwvB, revision 0.3, sections 7 to 11 are Doug's. A reset cannot be undone for the day's changes: ask Doug's go. Then task 6 (arm the nightly reset), then task 7 (documents, with the run sheet's corrections: XX Practice is gone after the restore; Holly Check came back with the restore; Tester Admin and Tess Tester are counted, 20 users; the hourly receipt sweep remakes receipts from app rows; the k4 dry run lists a sample, not the unscored count; the worker's phase D gives access and fails 12 manager-team joins each run, #111). Step (k)'s worker restarts use `doctl apps restart … --components delivery-worker`.
+- **142 clean baseline:** the clean night ran 12-17-26 22:12 to 12-18-26 00:02. New baseline captured `2026-12-18_045435` (UTC); the old one is kept at `/var/lib/cbm-sandbox/golden-12-08-26` on 104.131.180.52. **Next, this morning: step (m), the proof, run by a tester helper from `coordination/kickoff/142-proof-tester-brief.md`** (rule 9: every hand step of sections 7 to 11 of the runbook page "142 — the clean night: hand steps", https://claude.ai/artifact/E2k4oyvRpwgCajEX6hwwvB, goes to the tester as Tester Admin). Doug's go in words is asked on Your list before the reset, since a reset cannot be undone for the day's changes; his own sections are as listed on Your list (none today). Then task 6 (arm the nightly reset), then task 7 (documents, with the run sheet's corrections: XX Practice is gone after the restore; Holly Check came back with the restore; Tester Admin and Tess Tester are counted, 20 users; the hourly receipt sweep remakes receipts from app rows; the k4 dry run lists a sample, not the unscored count; the worker's phase D gives access and fails 12 manager-team joins each run, #111). Step (k)'s worker restarts use `doctl apps restart … --components delivery-worker`.
 - **Google "Critical security alert"** to info@mentorsassociation.org, 12-17-26 22:22: a blocked sign-in to info@. Told to Doug on Your list; not looked into.
 - **140 invitations:** tasks 1 to 7 released (the guides in 0.503.2). Next: Cleveland (fields plan, then the switch, each with Doug's go). The live check of task 6 needs Meet transcripts at the Association (#131). Doug's review owed: a cancel records who cancelled.
 - **144 tester role and 118:** closed.
@@ -32,6 +32,7 @@ The handover holds state only; every rule is in `coordination/coordinator.md`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 6.1 | 12-18-26 00:22 | Claude (Claude Code, helper) | 142's Next: the proof runs this morning from `coordination/kickoff/142-proof-tester-brief.md`; Doug's go asked before the reset; his own sections as listed on Your list (rule 9). |
 | 6.0 | 12-18-26 00:09 | Claude (Claude Code, helper for the coordinator) | Rewritten after release 0.503.2 and topic 142's clean night: the proof (step m) is next, in the morning; 144 and 118 closed; Your list at revision 4.3. |
 | 5.1 | 12-17-26 23:32 | Claude (Claude Code) | The paragraph on how Doug wants to be spoken to is replaced by a pointer to coordinator.md, section Asking Doug: the handover holds state only. |
 | 5.0 | 12-17-26 16:59 | Claude (Claude Code) | Rewritten after releases 0.500.0 to 0.502.1: Your list page, the tester role (#144), the day's rulings. |
