@@ -1,38 +1,38 @@
 # Coordinator handover
 
-Last Updated: 12-17-26 23:32 · Revision 5.1 — change log at the end.
+Last Updated: 12-18-26 00:09 · Revision 6.0 — change log at the end.
 
 What is in flight this hour, for a new coordinator. The queue is `coordination/QUEUE.md`; the rules are `coordination/coordinator.md`. To start a new coordinator, open a Claude Code session in `~/Dropbox/Projects/cbm-client-intake` and type: `Role: coordinator. Read coordination/coordinator.md and carry on.` (`coordination/README.md`, "For Doug: what to type", case 1).
 
-## State at 12-17-26 16:59
+## State at 12-18-26 00:09
 
-**Live:** 0.502.1 on the Association's system and on Cleveland's production (`/healthz` read 12-17-26 16:56, backlog 0). Chapters on `release`: v0.461.0. **Nothing running. No local copy. No live change half done.** Next version: 0.502.2 (repair) / 0.503.0 (feature). Next open-item number: 145.
+**Live:** 0.503.2 on the Association's system and on Cleveland's production (`/healthz` read 12-18-26 00:08, backlog 0). Chapters on `release`: v0.461.0. **Nothing running. No local copy. No live change half done.** Next version: 0.503.3 (repair) / 0.504.0 (feature). Next open-item number: 145.
 
-**Doug's Your list page** (the one place requests go, `coordinator.md` 0.5 "Asking Doug"): https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 2.9. Another session (the process-review thread) also edits it: always read before editing; use `edit_version`; hide answered entries with `done:1`. Waiting on Doug there: approve Tess Tester (runbook https://claude.ai/artifact/WmLabqvG9ffi5et18mLA5Q); open the 132 release-notes design session (kickoff `coordination/kickoff/132-release-notes.md`); yes/no on switching the daily login-fault check on at the Association; yes/no on keeping the session arrows live.
-
-**Testers sign in without Doug** (#144, `scripts/tester/browser.py`; passwords in `~/.config/cbm-bma/tester-credentials.json`, never read by a session): the six training sign-ins and `tester.admin@bma.test` (Tester Admin, made 12-17-26 16:26). Test sittings run as helpers with the tester role (`coordination/tester.md`, 0.1 draft; task 4 rewrites it).
+**Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 4.3. Waiting on Doug there: 131 (login-fault email recipients, who else is on the Analytics team, the integration keys; not blocking); 124 (a discussion on where the lost figures are shown); 132 (he opens its design session himself; kickoff `coordination/kickoff/132-release-notes.md`).
 
 **Topic by topic (detail in `OPEN-ITEMS.md` by number)**
-- **140 invitations:** tasks 1 to 5 and the repair round released (to 0.502.1); checked live at the Association. Next: task 6 (transcript choice), then 7 (guides), then Cleveland (fields plan + switch, each with Doug's go). Doug's review owed: a cancel now records who cancelled (plan said keep the last sender). Funder Management's Assignment Permission `no` would refuse an outside guest. Test data: Mia Membertest is a Mentor, co-mentor on Brightline, co-manager on Cuyahoga.
-- **144 tester role:** tasks 1 to 3 released; Tess Tester registered (Candidate). Next: Doug approves her (runbook above); then `uv run python scripts/tester/set_member_password.py` (dry run, then `--apply`, with his go); then `read_mailbox.py --check` (the read-only calendar scope probably needs adding in Google Admin); then task 4, `tester.md`.
-- **139 filters:** on at the Association and Cleveland. Next: task 7, the UI-31 rule text, with Doug's reading.
-- **129 grids:** rulings a, c, d released and checked (Login faults' view not seen: the daily login-fault check is off at the Association, Doug asked). UI-31's Built paragraph owed; `grid.js` clean-up owed.
-- **122:** (a), (b) released; (c) done. (b) not read live (the report form shows only a count of steps).
-- **134:** Doug ruled "no licensed mailbox; reword step 7.1"; but step 7.2 needs the email's link: read how the survey is reached without it, then one question.
-- **130:** Doug ruled: script system and test accounts now; a design session for a non-mentor registration path. Kickoff not yet written; scripts not queued.
-- **141 lists by any field:** (c) peering and (d) the app on `default-nyc1` done 12-17-26. Next: the runbook for the five connection settings (Doug types the password), the probe, the comparison report, task 3.
-- **142 clean baseline:** hand steps written (branch `docs/142-hand-steps`, worktree `~/work/142-hand-steps`, not merged; run sheet 0.4). Before sending Doug the run sheet: `ASSIGNMENT_RECONCILE_SECONDS` is 86400 (read 12-17-26); check whether DigitalOcean can restart the worker alone; phase D on restart may add managers to teams. XX Practice already deleted.
+- **142 clean baseline:** the clean night ran 12-17-26 22:12 to 12-18-26 00:02. New baseline captured `2026-12-18_045435` (UTC); the old one is kept at `/var/lib/cbm-sandbox/golden-12-08-26` on 104.131.180.52. **Next, in the morning: step (m), the proof** — run sheet `prds/142-association-baseline/clean-night-run-sheet.md` 0.5, section 6, step (m); runbook page "142 — the clean night: hand steps" https://claude.ai/artifact/E2k4oyvRpwgCajEX6hwwvB, revision 0.3, sections 7 to 11 are Doug's. A reset cannot be undone for the day's changes: ask Doug's go. Then task 6 (arm the nightly reset), then task 7 (documents, with the run sheet's corrections: XX Practice is gone after the restore; Holly Check came back with the restore; Tester Admin and Tess Tester are counted, 20 users; the hourly receipt sweep remakes receipts from app rows; the k4 dry run lists a sample, not the unscored count; the worker's phase D gives access and fails 12 manager-team joins each run, #111). Step (k)'s worker restarts use `doctl apps restart … --components delivery-worker`.
+- **Google "Critical security alert"** to info@mentorsassociation.org, 12-17-26 22:22: a blocked sign-in to info@. Told to Doug on Your list; not looked into.
+- **140 invitations:** tasks 1 to 7 released (the guides in 0.503.2). Next: Cleveland (fields plan, then the switch, each with Doug's go). The live check of task 6 needs Meet transcripts at the Association (#131). Doug's review owed: a cancel records who cancelled.
+- **144 tester role and 118:** closed.
+- **133:** the session arrows released (0.503.1); the rest of 133 open.
+- **129 grids:** Login faults list on at the Association; its checks owed.
+- **141 lists by any field:** next, the runbook for the five connection settings (Doug types the password).
 - **136:** next task 9, the chapters, each with Doug's go.
-- **Seen, not looked into:** Cleveland's `/healthz` `releaseTag` v0.217.0 on a 0.501.0 build; `crmConfig` unstamped. The session Edit button took about 30 s to open the form once (tester, 0.502.1).
+- **139 filters:** next task 7, the UI-31 rule text.
+- **134 and 130:** as in `QUEUE.md`.
 
-**Worktrees left:** the seven `design/136`…`142` worktrees and `~/work/142-hand-steps`. Untracked on purpose: `scripts/export_client_contacts.py`.
+**Test accounts:** Tester Admin and Tess Tester remade on the night of 12-17-26; passwords in `~/.config/cbm-bma/tester-credentials.json` (never read by a session).
 
-How Doug wants to be spoken to: see coordination/coordinator.md, section Asking Doug. The handover holds state only, never rules.
+**Worktrees left:** the seven `design/136`…`142` worktrees under `~/work` (design branches). Untracked on purpose: `scripts/export_client_contacts.py`.
+
+The handover holds state only; every rule is in `coordination/coordinator.md`.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 6.0 | 12-18-26 00:09 | Claude (Claude Code, helper for the coordinator) | Rewritten after release 0.503.2 and topic 142's clean night: the proof (step m) is next, in the morning; 144 and 118 closed; Your list at revision 4.3. |
 | 5.1 | 12-17-26 23:32 | Claude (Claude Code) | The paragraph on how Doug wants to be spoken to is replaced by a pointer to coordinator.md, section Asking Doug: the handover holds state only. |
 | 5.0 | 12-17-26 16:59 | Claude (Claude Code) | Rewritten after releases 0.500.0 to 0.502.1: Your list page, the tester role (#144), the day's rulings. |
 | 4.0 | 12-17-26 00:35 | Claude (Claude Code) | Rewritten from scratch before a planned restart, after releases 0.496.0 to 0.499.1 and topic 141's live changes (a) and (b) on the Association. Topics 141 and 142 handed over and largely built; 143 opened and withdrawn. |
