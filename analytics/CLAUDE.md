@@ -1,6 +1,6 @@
 # analytics/ — the Analytics application
 
-Last Updated: 12-15-26 00:37 · Revision 1.7 — see the change log at the end.
+Last Updated: 12-18-26 01:15 · Revision 1.8 — see the change log at the end.
 
 Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; this file holds the package's own detail. User guide `analytics-guide.md`, runbook `ANALYTICS-SETUP.md`, design records `prds/analytics-app-plan.md`, `prds/ranking-metrics-plan.md` and `prds/analytics-upgrade-plan.md`.
 
@@ -19,6 +19,20 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 - `store.py` — the cache, the metric library, the pages, baselines, the agent's drafts and spend; `MemoryAnalyticsStore` mirrors it for tests.
 - `router.py` — every endpoint, the gates, the page editor's checks.
 - `dashboard.py`, `records.py`, `home.py`, `computed.py`, `campaigns.py`, `feedback.py`, `ambassador.py` — the built-in metrics and pages.
+
+## Dashboard locations (moved from the root `CLAUDE.md`, 12-18-26)
+
+- **A dashboard's `scope` IS its location**, one dashboard per record type,
+  enforced at save. **All seven record views host one** — Mentor / Engagement /
+  Partner / Funder / Contact / Company / Client, each with a starter dashboard.
+  Company got a real record page of its own
+  (`/directory/companies/record/{id}`, sharing `record.html` with View Contact
+  but without Communications); Client has no screen by ruling — its dashboard
+  renders as a second section on the **engagement** Analytics tab, keyed off
+  `clientProfileId` in the session-detail payload. **An eighth location, *My
+  home page*** (`analytics/home.py`), is the home page's My Analytics: its
+  record is the member's own mentor profile, resolved on the server. The
+  engine's own home page is the home page's Chapter Analytics.
 
 ## The home page's two panels (Doug's rulings R1 to R10, 12-13-26)
 
@@ -94,6 +108,7 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.8 | 12-18-26 01:15 | Claude (Claude Code, helper 133) | Section *Dashboard locations* moved word for word from the root `CLAUDE.md`, which keeps a one-line pointer. Doug's brief for topic 133 (12-18-26): the root file was 81,496 characters, over its 80,000 limit. |
 | 1.7 | 12-15-26 00:37 | Claude (Claude Code) | New section *The engine*: six paragraphs moved verbatim from the root `CLAUDE.md`, which had passed its limit of 80,000 characters (open item 133, Doug's choice of option A, 12-15-26). |
 | 1.6 | 12-14-26 21:53 | Claude (Claude Code) | A dashboard's table in a panel with its own menu is a hosted grid: one drop-down (GS10, #129). |
 | 1.5 | 12-14-26 18:52 | Claude (Claude Code) | The drill-down pop-up on the grid standard (#129). |

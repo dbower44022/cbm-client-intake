@@ -17,7 +17,7 @@ size or it costs every future session. The rule that keeps it small:
 - **Detail about one application belongs in that application's folder**, in
   its own `CLAUDE.md` (`assignments/`, `mentoradmin/`, `sessions/`, `setup/`,
   `campaigns/`, `events/`, `docs/`, `ops/`, `training/`, `users/`, `mysettings/`,
-  `central/`, `reporting/`, `comms/`, `portal/`, `mentorprofile/`
+  `central/`, `reporting/`, `comms/`, `portal/`, `mentorprofile/`, `myemail/`
   so far). Claude Code
   loads it only when a session works in that folder, so a rule another package
   depends on stays here, with a pointer. Keep this file under 80,000
@@ -232,8 +232,7 @@ not on crm-test. Its application left the release train that day
   watching. Getting this wrong is a common cause of "the feature is on but
   nothing happens."
 - **The chapter apps (Boston, Lakeside) track the `release` branch with
-  `deploy_on_push: true`** (read from their live specs 10-24-26; the
-  Association's tracks `main` since 11-14-26). Updating
+  `deploy_on_push: true`** (the Association's tracks `main`). Updating
   a chapter is `./scripts/cut_release.sh` on a clean `main`, then
   `git push origin <tag> release` — and **that one push deploys every
   chapter at once**, Boston's production included. The train is Sunday
@@ -421,11 +420,6 @@ enforces their ACL and records them as modifier. The dev app (no
   requests re-check when the session stamp is older than
   `MEMBERSHIP_REFRESH_SECONDS` (default 900) — so a team granted after sign-in
   works without a re-login, and a dead token clears the session.
-- The home page opens each application in a **stable named browser tab**, so
-  re-clicking reuses the tab. Also there: a Documentation link
-  (`DOCS_SITE_URL` → docs.clevelandbusinessmentors.org) and the birthday
-  overlay; the older home page (`HOME_V2` off) keeps its tiles, attention
-  badges and one analytics panel.
 - "Forgot your password?" proxies EspoCRM's own unauthenticated
   `User/passwordChangeRequest` — the CRM matches, throttles and emails its
   standard recovery link; the app never sees or sets a password.
@@ -503,10 +497,6 @@ hand*). Rules other packages rely on:
 
 - **`EDITABLE_FIELDS` is both the layout and the update whitelist**, and Save
   sends only changed fields.
-- **Provisioning runs in two stages keyed on `mentorStatus`** (Doug's ruling
-  2026-08-17): `Accepted-Provisional` creates the Google Workspace account and
-  then advances the record to `Provisional`; `Approved` / `Active` creates the
-  EspoCRM login and never writes the status.
 - **EspoCRM makes User creation admin-only**, so the login half runs as the
   dedicated admin service account (`ESPO_PROVISION_*`, via
   `core/admin_client.py`); staff stay non-admin.
@@ -572,8 +562,7 @@ rely on:
 ### Submission Admin — `/ops`
 
 Marketing Admin Team. A multi-admin review-and-respond workspace over the
-durable store. **Detail: `ops/CLAUDE.md`** (the queue has no strip of
-counts, ruling GS8). Rules other packages rely on:
+durable store. **Detail: `ops/CLAUDE.md`**. Rules other packages rely on:
 **only ONE info@ poller may run** — setting `OPS_MAILBOX` on both
 environments double-captures; sends go as `OPS_MAILBOX`; machine words like
 `pending`/`needs_attention` never render.
@@ -634,27 +623,19 @@ again here; a password is never logged, stored or echoed.
 Browsable grids over Companies, Contacts, Mentors and Partners, gated by
 `WORKSPACE_ALLOWED_TEAMS`. **Grid columns are read LIVE from the CRM's own
 list layout** (`{entity}/layout/list`) so they match the CRM and auto-sync
-([[espo-layout-api-readable]]). The detail pop-up still takes its arrangement
-from `/layout/detail`; **`UI-STANDARDS.md` UI-25 (12-09-26) rules that it be
-replaced by a designed View screen** — built for Company and Contact, owed for the rest (#114). The Mentors grid lists members too.
+([[espo-layout-api-readable]]). **A record's View screen is designed, not taken from the CRM's layout** (UI-25; `directory/CLAUDE.md`). The Mentors grid lists members too.
 **The four grids are on the grid standard** (UI-31; detail `directory/CLAUDE.md`): the filters are declared at run time from the CRM's fields, the list scrolls and never pages, and **the server applies only a filter the grid declares** (`service._where`) — a name sent by hand never reaches the CRM. **A staff-only field (`directory.service.STAFF_ONLY_FIELDS`) is never a column, a filter or a search field.**
 
 - **Contacts and Mentors each have a record page** (a Contact's
   Communications shows only the signed-in user's own conversations,
   filtered on the server; a mentor's page is read-only, and editing lives
   in My Profile): detail `directory/CLAUDE.md`. Guide: `mentor-directory.md`.
-- Availability is computed under the **org-wide API key** (a peer mentor can't
-  read another's engagements as themselves; it's a non-sensitive aggregate).
 - Composite `address` fields must be composed from sub-fields — reading them as
   one attribute returns empty.
 
 ### My Email — `/myemail`
 
-One inbox across every record the manager handles — scope is the
-`CMentorProfile` reverse links (owned + co-mentored, all three domains),
-deliberately NOT ACL-wide. Rows carry record chips, unread state, and
-awaiting-reply / delivery-failed chips. The thread modal's reply path is "Open
-in record — reply there"; full compose lives on the record page.
+One inbox across every record the manager handles. **Detail: `myemail/CLAUDE.md`.**
 
 ### Analytics — `/analytics`
 
@@ -675,19 +656,9 @@ tab, the home page) are a separate matter, with their own rules.
   decision: no charting library).
 - **Every builder measure over Sessions leaves out Ambassador Contacts**
   (v0.393.0), not only rankings.
-- The engine's own detail (result shapes, caching, authoring, built-ins,
-  rankings, the Manage view's action rules) is in `analytics/CLAUDE.md`.
 - **A dashboard's `scope` IS its location**, one dashboard per record type,
-  enforced at save. **All seven record views host one** — Mentor / Engagement /
-  Partner / Funder / Contact / Company / Client, each with a starter dashboard.
-  Company got a real record page of its own
-  (`/directory/companies/record/{id}`, sharing `record.html` with View Contact
-  but without Communications); Client has no screen by ruling — its dashboard
-  renders as a second section on the **engagement** Analytics tab, keyed off
-  `clientProfileId` in the session-detail payload. **An eighth location, *My
-  home page*** (`analytics/home.py`), is the home page's My Analytics: its
-  record is the member's own mentor profile, resolved on the server. The
-  engine's own home page is the home page's Chapter Analytics.
+  enforced at save; the seven record views and *My home page*: detail
+  `analytics/CLAUDE.md` § *Dashboard locations*.
 
 ### System Settings — `/setup`
 
@@ -720,9 +691,7 @@ packages rely on:
 Marketing Admin Team (`CAMPAIGNS_ALLOWED_TEAMS`), behind `CAMPAIGNS_ENABLED`
 (read per request). The arc is `prds/prospect-marketing/` — its `README.md`
 first; `rulings.md` is binding and append-only. **One session on that arc at a
-time.** **Detail: `campaigns/CLAUDE.md`.** **The redesign (rulings 79–133,
-build plan § 7e) is built through M11** (v0.279.0–v0.303.4) **and live
-on production since 11-03-26**; nothing is in build. Read the rulings and the plan
+time.** **Detail: `campaigns/CLAUDE.md`.** Read the rulings and the plan
 before changing any Marketing Management screen; `OPEN-ITEMS.md` #57. Rules other packages rely on,
 chiefly the public form orchestrators in `forms/`:
 
@@ -751,9 +720,7 @@ chiefly the public form orchestrators in `forms/`:
 ### Events & Webinars — `/events` and the public pages `/webinars/`
 
 Event Administration plus the public workshops-and-webinars programme this app
-serves at `/webinars/`. Live on both deployments; **the marketing site still
-runs its Apps Script until a redirect to `/webinars/` is added** (the WordPress
-plugin was struck 2026-09-11; removing the redirect is the rollback). Staff
+serves at `/webinars/`. Staff
 guide `event-administration.md`; activation `EVENTS-SETUP.md`. **Detail:
 `events/CLAUDE.md`.** Rules other packages rely on:
 
@@ -779,7 +746,6 @@ guide `event-administration.md`; activation `EVENTS-SETUP.md`. **Detail:
 The free evaluation a mentor offers a new client (`prds/business-evaluation-plan.md`,
 rulings settled), dark behind `BUSINESS_EVALUATION`. **Detail: `evaluation/CLAUDE.md`.**
 The mentor side is Client Management's Evaluations tab (`DomainConfig.evaluations_tab`).
-The link is a random token, never a CRM id; the draft report never reaches the client.
 **Its survey page, links and retry are the shared survey engine, `surveys/`**
 (ruling BE23, `surveys/CLAUDE.md`): `/survey/{token}`, any survey purpose, no
 purpose-specific code; `/evaluation/{token}` redirects there.
@@ -822,8 +788,6 @@ partner, funder or client, and referrals are credited (decisions AM1 to AM7,
   engagement, and the partner and funder deliveries reuse a referred
   starting profile (`ambassador/referrals.py`; feature-detected,
   best-effort).
-- **A report's social media platforms and Zipcode** (`ambassador/platforms.py`,
-  rulings AP1 to AP8) are feature-detected from the CRM, with no setting.
 - **The shared sign-in box** is `frontend/shared/signin.js`; the portal
   signs in through it too (v0.361.0), keeping the field ids and names
   `username` and `password` so saved passwords match.
@@ -870,25 +834,14 @@ action that ends it; a grant needs a real Google account.
 
 ### Calendar, meetings and transcripts
 
-- **Google Calendar** (`GCAL_EVENTS`, web component; live on both envs): saving
-  a **Scheduled** session reconciles an event on the manager's own calendar.
-  Scheduled + no event → create (with a Meet conference only when
-  `videoMeetingLink` is blank); a change → patch; Cancelled → cancel;
-  Completed/No Show → skipped. **Past-dated starts never create a NEW event**
-  (>5 min in the past), though an existing event still patches. Best-effort
-  throughout — the save response carries `calendar:{ok,…}`.
+- **Google Calendar for sessions** (`GCAL_EVENTS`) and **transcripts**
+  (`sessions/transcripts.py`): detail `sessions/CLAUDE.md` § *Calendar and
+  transcripts*. Both are best-effort.
 - **CBM members are invited at their `cbmEmail` ONLY** — never their Contact's
-  personal address. This eliminated a duplicate-event bug where a mentor was
-  invited to their own meeting ([[cbm-members-cbm-email-only]]).
+  personal address ([[cbm-members-cbm-email-only]]).
 - **Mentor-supplied Zoom**: a profile preference uses the mentor's Zoom Personal
   Meeting room instead of a generated Meet. Session meetings never use a CBM
   Zoom account ([[zoom-user-supplied-only]]).
-- **Transcripts** ride an **ordered source list** in `sessions/transcripts.py` —
-  Fathom first, Meet-native fallback. Fathom correlates on normalized
-  `meeting_url` within a ±36h window, preferring invitee overlap for reused
-  personal rooms. Action items route to `nextSteps` when empty, else into
-  `sessionAiSummary`; human content is never overwritten. Fathom API contract
-  quirks: [[fathom-api-contract]].
 
 ### Assignment stamps and CRM access
 
@@ -1191,10 +1144,8 @@ Two arcs are directories of their own, each worked separately; start at its
 
 - **`prds/chapter-network/`** — the chapter network: settled rulings, a phase
   file for each of phases 0–6, a decision log and its own task list.
-- **`prds/prospect-marketing/`** — prospect marketing and Marketing Management (was Campaign Management)
-  (consolidated 10-14-26 after three sessions in one day left three documents
-  that disagreed). `rulings.md` is the binding record, append only;
-  `build-plan.md` is the one plan. **One session on that arc at a time.**
+- **`prds/prospect-marketing/`** — prospect marketing and Marketing Management:
+  `rulings.md` is binding, `build-plan.md` the one plan (*Marketing Management* above).
 
 `prompts/` holds the kickoff prompts, design mockups and review documents those
 arcs were built from (`reliability-review-2026-07-17.md` at the repository root
@@ -1210,8 +1161,7 @@ project has actually been bitten by.
 named `<entity>-…-crm-handoff.md` (older ones `-entity.md` / `-field.md`), and
 written in Entity Manager vocabulary ([[crm-specs-use-entity-manager-terms]]).
 `ls *handoff*.md` lists them. Whether each is applied on crm-test, production
-and Boston is tracked in `OPEN-ITEMS.md`, never here — the list that used to
-sit here carried statuses weeks out of date. `GRANT-CRM-FIX-RUNBOOK.md` is the
+and Boston is tracked in `OPEN-ITEMS.md`, never here. `GRANT-CRM-FIX-RUNBOOK.md` is the
 ordered do-this-next list for the grant build on crm-test.
 
 ## Conventions
