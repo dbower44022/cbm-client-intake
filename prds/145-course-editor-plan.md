@@ -1,11 +1,11 @@
 # 145 — A tool for creating and editing training courses
 
-Last Updated: 12-18-26 18:46 · Revision 0.5 — change log at the end.
+Last Updated: 12-18-26 18:47 · Revision 0.6 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-18-26):** when a release changes a screen, which revision of a course each chapter shows — one latest revision everywhere, or the newest revision the chapter's release supports.
-- **Decided:** CE1, a trainer team edits on a screen, one copy for every chapter; CE2, the central system holds the courses and chapters fetch them; CE3, a form for each step; CE4, minor revisions publish directly, significant ones need a second person. Decided by the session and announced: stable hidden step keys; the Trainer and Course approver roles (below).
+- **Question last asked (12-18-26):** what happens to the course folders in the repository after the copy-in, and what a system with no central connection (a local copy, dev, a chapter not enrolled) shows.
+- **Decided:** CE1, a trainer team edits on a screen, one copy for every chapter; CE2, the central system holds the courses and chapters fetch them; CE3, a form for each step; CE4, minor revisions publish directly, significant ones need a second person; CE5, one revision everywhere, the latest, written to match the training system. Decided by the session and announced: stable hidden step keys; the Trainer and Course approver roles (below).
 - **Open:** what the editor edits (3); keeping the writing standard (4); drafts, review, publishing and who approves a significant revision (5).
 - **Next question:** the answer to the question above.
 
@@ -29,6 +29,8 @@ Each verified by reading the file named, 12-18-26, unless marked inferred.
 - A trainee's tick is saved under the step's number (`3.2`) and a checkpoint answer under `cp-<section number>` (`render.step_key`, `checkpoint_key`). A minor revision keeps ticks; a significant one clears them. So a minor revision that inserts or moves a step today moves every later tick onto the wrong step. Verified: `courses/render.py`; `training-courses.md` line 61.
 - Revision rule: a whole-number change (1.2 to 2.0) is significant and asks everyone to retake; a change after the point is minor; below 1.0 is a draft that records completion and never reminds. The writer decides which and says why in the change log. Verified: `training-courses.md` lines 16 and 171; `training/CLAUDE.md` line 175.
 - Course exercises run on the **training system**, the Association's today, which tracks `main`; each system's *Training system address* setting names it (`{{training_url}}`). One course, User Administration's, runs on the trainee's own chapter instead (`{{app_url}}`). Chapters run the weekly `release`. Verified: `training-courses.md` lines 18 and 178; `courses/render.py` docstring; root `CLAUDE.md` § Deployment.
+- A chapter reaches the central system only when `CENTRAL_REPORTING` is on and it is enrolled at `CENTRAL_SERVICES_URL`; the worker checks in every minute. The Association's test application is its own test central system. Verified: `reporting/CLAUDE.md`, `central/CLAUDE.md`, `DEPLOYMENT.md` § The production central system.
+- Two test courses, `reminder-test` and `onboarding-test`, are used by the test suite (`tests/test_courses.py`, `tests/test_courses_onboarding.py`) and must be hidden everywhere but the training system. Verified: those tests; `training-courses.md` line 179.
 - Today a new or changed course needs a developer session, a commit and a release, which puts it on every system, the chapters included. Verified by the coordinator (kickoff).
 
 ## Options
@@ -43,6 +45,8 @@ Each verified by reading the file named, 12-18-26, unless marked inferred.
 
 - **CE4 — minor revisions publish directly; significant ones need a second person.** Every change starts as a draft seen only by trainers. The trainer publishes a minor revision alone; a significant revision, and a new course reaching 1.0, waits for a second person's approval. The editor warns when steps are added or removed under a minor revision. Doug, 12-18-26: "3". Rejected: the trainer publishes everything alone (option 1); every change reviewed (option 2).
 
+- **CE5 — one revision everywhere, the latest.** Trainers write each course to match the training system, and every chapter shows the newest published revision. The editor marks a course that runs on the trainee's own chapter (`{{app_url}}`), so its trainer publishes after the release that changes its screens. Doug, 12-18-26: "1". Rejected: each revision names the lowest release it needs (option 2).
+
 ### Decided by the session (one viable option; announced to Doug)
 
 - **Each step and checkpoint carries a stable hidden key** that does not change when the step is renumbered or retitled, and a trainee's tick and answer are saved under it. Reason: CE3 renumbers on a move, and today's number-keyed ticks would then land on the wrong step after a minor revision. Courses copied in from the repository take their current numbers as their keys, so progress already saved still matches.
@@ -52,7 +56,8 @@ Each verified by reading the file named, 12-18-26, unless marked inferred.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.5 | 12-18-26 18:46 | Claude (design session) | CE4; the two central roles; training system facts. |
+| 0.6 | 12-18-26 18:47 | Claude (design session) | CE5; central connection and test-course facts. |
+| 0.5 | 12-18-26 18:43 | Claude (design session) | CE4; the two central roles; training system facts. |
 | 0.4 | 12-18-26 18:40 | Claude (design session) | CE3; stable step keys; progress-key and revision facts. |
 | 0.3 | 12-18-26 18:39 | Claude (design session) | CE2; the reader's fixed shape; times corrected to the machine clock. |
 | 0.2 | 12-18-26 18:38 | Claude (design session) | CE1; central system facts. |
