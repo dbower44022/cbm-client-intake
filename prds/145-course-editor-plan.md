@@ -1,15 +1,8 @@
 # 145 — A tool for creating and editing training courses
 
-Last Updated: 12-18-26 18:53 · Revision 0.9 — change log at the end.
+Last Updated: 12-18-26 18:53 · Revision 1.0 — change log at the end.
 
-**Status:** draft for Doug's review. Every ruling is made; the design and the tasks below await his approval.
-
-## Where we stopped
-
-- **Question last asked (12-18-26):** Doug's review of the whole plan, chiefly the section *Decided by the session* and the *Tasks for the coordinator*.
-- **Decided:** CE1 to CE8, and the decisions the session made and announced.
-- **Open:** nothing but Doug's review.
-- **Next step:** on approval, remove this section, set the status line to approved, commit, and tell Doug "145 is ready".
+**Status:** approved by Doug, 12-18-26: "approve as written".
 
 ## The problem, in Doug's words
 
@@ -61,7 +54,7 @@ Each question, the options put to Doug, and the one he chose. The benefit and we
 
 ### Decided by the session (one viable option, or detail that follows from a ruling)
 
-Announced to Doug in the conversation or in this plan's review; each stands unless he reopens it.
+Announced to Doug in the conversation and in this plan's review; approved with the plan.
 
 - **D1 — each step and checkpoint carries a stable hidden key.** A trainee's tick, checkpoint answer and help question are saved under it, and it does not change when the step is renumbered or retitled. Courses copied in from the repository take their current numbers as their keys (`3.2`, `cp-3`), so progress already saved still matches. A new step's key is made by the editor and never reused. In the Markdown the key rides on the step's heading as a trailing marker the reader strips from the title, written only where the key differs from the number. Reason: CE3 renumbers on a move.
 - **D2 — two new central roles beside CS14's**: *Trainer* (creates courses, edits drafts, publishes minor revisions, asks for approval) and *Course approver* (approves or returns a significant revision, a first 1.0, a change to the onboarding choice, and a retirement). Both are granted on the central People page by a central Administrator, as CS14's roles are, and recorded in the central history. The approver must be someone other than the draft's author; holding Administrator alone does not approve.
@@ -180,6 +173,7 @@ Announced to Doug in the conversation or in this plan's review; each stands unle
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-18-26 18:53 | Claude (design session) | Approved by Doug as written; "Where we stopped" removed. |
 | 0.9 | 12-18-26 18:53 | Claude (design session) | CE8; the session's decisions D1 to D12; the options, the chosen design, what is left out, and the tasks for the coordinator. Draft for Doug's review. |
 | 0.8 | 12-18-26 18:50 | Claude (design session) | CE7. |
 | 0.7 | 12-18-26 18:48 | Claude (design session) | CE6; help agent and renumbering facts. |
