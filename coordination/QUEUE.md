@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-17-26 18:03 · Revision 2.1 — change log at the end.
+Last Updated: 12-18-26 00:55 · Revision 2.2 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -9,14 +9,12 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
 | 144-tester-role | Closed | Coordinator | All four tasks done (to 0.503.1): the tester's browser, Tester Admin, Tess Tester with mail and calendar read, `tester.md` 1.0 approved by Doug. |
-| 136-contact-details | Released, check owed | Coordinator | Tasks 1 to 8 and ruling CD13 released (to 0.492.0), both settings on at the Association only. Doug approved tasks 5, 7 and 8 and the planned end on the Association (12-17-26). Owed: the live checks listed in the item. Next: task 9, chapters: Boston, Finger Lakes and Cleveland's production, each step with his go, and the guides. |
-| 141-list-contact-fields | Building | Coordinator | Tasks 1 and 2 released dark (to 0.499.1). On the Association, changes (a) to (d) applied (the private networks linked and the application joined, 12-17-26). Next: the coordinator writes the runbook for the five connection settings (Doug types the password); then the probe, the comparison report and task 3. |
-| 142-association-baseline | Waiting on Doug | Doug | Run sheet 0.5 released in 0.503.1 and read by Doug; he named 12-17-26 at 11:00, which 11:00 is asked. Before the evening: the tester checks the hand steps against the pages. No push to `main` from step (e) to the end of (k). Then task 5 (the evening), 6 (arm), 7 (documents). |
-| 140-session-invitations | Building | Coordinator | Tasks 1 to 5 and their repair round released (to 0.502.1) and checked at the Association. Task 6 released in 0.503.0 (live check owed; it needs meeting transcripts working at the Association, #131). Task 7, the guides, written and waiting on Doug's reading (the stop after 7); then Cleveland's production, each step on Doug's go. Owed: Doug's review of a cancel recording who cancelled; the chapter-address ruling. |
-| 139-filter-multi-select | Building | Coordinator | Tasks 1 to 6 released; on at the Association and at Cleveland's production. Next: task 7, the UI-31 rule text, with Doug's reading. |
-| 138-trainers-guide | Waiting | Coordinator | Draft approved and released. Its live check, rehearsal and publishing are held until 142's task 7 revises the guide to the new baseline (told to Doug 12-16-26). |
-| 133-small-faults | Ready to build | Coordinator | The root `CLAUDE.md` cut is approved by Doug (12-17-26) and released in 0.500.0 (about 81,000 characters, still over the limit); the readiness card for Marketing Management; the greyed-out Close on the provisioning pop-up (released in 0.500.0); the Joe Mentor calendar-note check; rankings that name people on Chapter Analytics. The addresses without a final slash and Clear sort were repaired in 0.474.1. |
-| 129-grid-standard (the rest) | Building | Coordinator | The dashboard tables are released in 0.476.0 (ruling GS12). Marketing Management's three older Lists screens converted and released in 0.500.0. Then the clean-up of `grid.js`; Doug's rulings still open in the item. |
+| 142-association-baseline | Building | Coordinator | The clean copy was saved 12-18-26 00:02 (baseline `2026-12-18_045435`, UTC). Next: the proof of the clean copy, run by the tester first in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`), after Doug's go in words for its reset. Then task 6, arm the nightly reset (coordinator, 12-18-26 afternoon), and task 7, the documents (helper, 12-19-26). |
+| 141-list-contact-fields | Building | Coordinator | Tasks 1 and 2 released dark (to 0.499.1); changes (a) to (d) applied on the Association. The runbook for the five connection settings is written (page "141 — the CRM database connection settings", https://claude.ai/artifact/Vj3AUbeGeg9cmiH5PDxcFy; tester brief `coordination/kickoff/141-connection-tester-brief.md`). Next: the tester's first part (three settings, the port read) in the tester sitting of 12-18-26 morning; then Doug enters the password, 12-18-26; then the probe, the comparison report and task 3 (from 12-19-26). |
+| 133-small-faults | Building | Coordinator | The readiness card for Marketing Management repaired on branch `fix/133-readiness-link` (commit d97b8114), released in the next release, 12-18-26, and then checked at `/setup`. The session arrows and the Joe Mentor calendar-note check in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`). Rankings that name people on Chapter Analytics: question to Doug on Your list. |
+| 129-grid-standard (the rest) | Building | Coordinator | Every grid converted but the Integrations tables. Now: helper 129-gridjs-cleanup tidying `grid.js` (started 12-18-26 00:55), released 12-18-26. The Login faults list and the other owed checks in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`). |
+| 130-no-hand-made-accounts | Ready to build | Coordinator | Doug ruled 12-18-26: script the system and test accounts now; a design session for a registration path for people who do not mentor. Next: the coordinator queues the scripts and writes that design session's kickoff, 12-18-26. |
+| 138-trainers-guide | Waiting | Coordinator | Draft approved and released. Its live check, rehearsal and publishing follow 142's task 7 (the guide revised to the new baseline), from 12-19-26. |
 
 ## Design
 
@@ -28,33 +26,34 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
 | 118-association-mailboxes | Closed | Coordinator | Proved 12-17-26 by Tess Tester's approval. Mia Membertest's mailbox is reset later, once 140 no longer sends from it. |
-| 131-association-readiness | Waiting on Doug | Doug | Counties, postal address, login-fault recipients, Analytics Admin Team members; the keys for transcripts, text messages, postcards and video; Meet transcripts; the hosting ticket. |
-| 132-release-notes | Waiting on Doug | Doug | How the two weeks' notes reach chapter leaders. |
-| 130-no-hand-made-accounts | Waiting on Doug | Doug | The deployment guide's stages that still create accounts by hand: scripts for them. |
+| 139-filter-multi-select | Waiting on Doug | Doug | Tasks 1 to 6 released; on at the Association and at Cleveland's production. Task 7, the UI-31 rule text, drafted (`~/work/139-ui31-rule/UI-STANDARDS.md` from line 616, revision 0.49) and waiting on Doug's reading; released 12-18-26 after his answer. |
+| 140-session-invitations | Waiting on Doug | Doug | Tasks 1 to 7 released (to 0.503.2; the guides read and released). Next: Cleveland's production, the fields plan and then the switch, each step on Doug's go. Owed: the live check of task 6 (needs Meet transcripts at the Association, #131); Doug's review of a cancel recording who cancelled; the chapter-address ruling. |
+| 136-contact-details | Waiting on Doug | Doug | Tasks 1 to 8 and CD13 released (to 0.492.0), approved by Doug on the Association 12-17-26. The owed live checks in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`). Next: task 9, the chapters (Boston, Finger Lakes, Cleveland's production), each step with his go, and the guides. |
+| 131-association-readiness | Waiting on Doug | Doug | Counties (Cuyahoga, Lake, Portage, Medina) and the postal address (345 N. Main St, Chagrin Falls, Ohio 44022) set at System Settings 12-18-26. Still open: login-fault recipients, Analytics Admin Team members, the keys for transcripts, text messages, postcards and video; Meet transcripts; the hosting ticket. |
+| 132-release-notes | Waiting on Doug | Doug | How the two weeks' notes reach chapter leaders: Doug opens its design session (`coordination/kickoff/132-release-notes.md`). |
 | 124-analytics-access | Waiting on Doug | Doug | Where the figures two teams lost are to be shown. |
-| 122-test-sitting-faults | Waiting on Doug | Doug | The decisions listed in the item. |
+| 121-defect-report-detail | Waiting on Doug | Doug | Stop 2 passed (Doug, 12-17-26). Next: the switch at the other chapters, each with his go (they also need `UI_HEADER` and `UI_HELP`, #114). |
 
 ## Released, check owed
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 137-filter-consistency | Released, check owed | Coordinator | All three tasks released (to 0.485.0); the setting is gone. Owed: the live check on the Association and on Cleveland's production; the chapters at the next cut of `release`. |
-| 129-grid-standard (second wave, 0.474.0, and its repairs, 0.474.1) | Released, check owed | Coordinator | Live check of 0.474.1's repairs on the Association's system; the check as real non-administrators; Doug's review of the helpers' judgement calls. |
-| 129-grid-standard (dashboard tables, 0.476.0) | Released, check owed | Coordinator | Live check on the Association's system: the home page's two analytics panels, an Analytics dashboard, a record's Analytics tab. |
-| 135-live-check-faults | Released, check owed | Coordinator | (2) closed in 0.474.0; (1), (3), (4), (5) still owed. |
-| 134-feedback-send | Released, check owed | Coordinator | Live check as Joe Mentor (needs Doug's sign-in); the course's sending mailbox. |
-| 129-grid-standard (first wave, Marketing) | Released, check owed | Coordinator | Live check as a mentor, as Mark Marketing and as Client Administration staff (need Doug's sign-ins). |
-| 128-decline-an-assignment | Released, check owed | Coordinator | Live check on the Association's system as a mentor. |
-| 127-field-additions | Released, check owed | Coordinator | Live check on the Association's system. |
-| 126-ambassador-platforms | Released, check owed | Coordinator | Live check on the Association's system. |
-| 125-my-profile | Released, check owed | Coordinator | Live check as a member who does not mentor. |
-| 123-home-page | Released, check owed | Coordinator | Live check as a mentor; the guides. |
-| 121-defect-report-detail | Released, check owed | Coordinator | Stop 2 passed (Doug, 12-17-26). Next: the switch at the other chapters, each with his go (they also need `UI_HEADER` and `UI_HELP`, #114). |
+| 122-test-sitting-faults | Released, check owed | Coordinator | (a) and (b) released; (c) done. Owed: the live check of (a) and (b), in the tester sitting of 12-19-26. |
+| 137-filter-consistency | Released, check owed | Coordinator | All three tasks released (to 0.485.0). The live check on the Association in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`); Cleveland's production when Doug names it; the chapters at the next cut of `release`. |
+| 129-grid-standard (second wave, dashboard tables, first wave) | Released, check owed | Coordinator | The live checks as real non-administrators, in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`). Doug's review of the helpers' judgement calls (on Your list later). |
+| 135-live-check-faults | Released, check owed | Coordinator | (1), (3), (4), (5) in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`). |
+| 134-feedback-send | Released, check owed | Coordinator | The pop-up and Send as Joe Mentor in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`); the full send needs a mentor with a real mailbox and a client. The course's step 7.1 reword, read in the code by a helper, 12-19-26. |
+| 128-decline-an-assignment | Released, check owed | Coordinator | Live check as a mentor and as Client Administration, in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`). |
+| 127-field-additions | Released, check owed | Coordinator | Live check, in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`). |
+| 126-ambassador-platforms | Released, check owed | Coordinator | Live check, in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`). |
+| 125-my-profile | Released, check owed | Coordinator | Live check as a mentor, a sign-in with no member record and (if one exists) a member typed Member, in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`). |
+| 123-home-page | Released, check owed | Coordinator | Live check as an administrator, a mentor and a marketing member, in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`); then Doug reads the guides. |
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.2 | 12-18-26 00:55 | Claude (Claude Code, helper) | Brought up to 12-18-26: 130 ready to build (Doug's ruling); 122 released, check owed; 139 and 140 wait on Doug; 142's proof and every Testing topic in the tester sitting of 12-18-26 morning; 133's readiness fix on a branch; 139's rule text drafted; 141's runbook written, its first part in the sitting; 129's `grid.js` clean-up with a helper; 131's counties and address set; a date on every Next step not waiting on Doug (rule 10). |
 | 2.1 | 12-17-26 18:03 | Claude (Claude Code) | Release 0.503.1: 144 and 118 closed; 142 waits on Doug for the evening's time; 140's guides wait on his reading. |
 | 2.0 | 12-17-26 17:42 | Claude (Claude Code) | Release 0.503.0: 140's task 6. |
 | 1.9 | 12-17-26 17:33 | Claude (Claude Code) | Brought up to the handover of 12-17-26 16:59: 144 waits on Doug's approval of Tess Tester; 141's changes (c) and (d) applied; 139 on at Cleveland's production; 140's task 6 and 142's fact checks started. |

@@ -5,6 +5,29 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.503.3] — 2026-12-18
+
+**fix: the Marketing Management readiness card counts links** (`#133`).
+At System Settings the card counted only a record type's fields, so the
+link `CEngagement.referringPartners` read as missing although the CRM has
+it. It now counts links too (`setup/readiness.py`).
+
+**refactor: the grid script's clean-up** (`#129`). `grid.js` loses
+`filterChips`, `countText`, `multiFilter` and a search box nothing drew,
+about 150 lines, left without a caller by the grid conversion. No change a
+member sees.
+
+**docs: the coordinator's rules.** `coordination/coordinator.md` 0.10 to
+0.13 adds rule 9 (hand steps go to the tester first), rule 8 (f) (Needs
+you holds only what Doug can act on now), rule 8 (g) (a status line for
+every open topic) and rule 10 (the coordinator keeps work moving); the
+tester briefs for the proof of the clean copy (`#142`) and the next
+tester sitting are added.
+
+**Checked:** the full suite. **Owed:** the readiness card read at the
+Association's System Settings by the tester.
+
+
 ## [0.503.2] — 2026-12-18
 
 **docs: guides for session invitations** (`#140`, task 7, approved by
