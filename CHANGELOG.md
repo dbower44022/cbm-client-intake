@@ -5,6 +5,31 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.503.4] — 2026-12-18
+
+**refactor: unused grid styles removed** (`#129`). `grid.css` loses the
+rules left without an element after the grid script's clean-up. Nothing
+visible changes for a member.
+
+**docs: the filter rule** (`#139`, task 7, wording approved by Doug
+12-18-26). `UI-STANDARDS.md` 0.49, UI-31: a filter that chooses from a
+list takes several values.
+
+**docs: the root CLAUDE.md cut** (`#133`, approved by Doug 12-18-26). The
+root `CLAUDE.md` is under its 80,000-character limit; application detail
+moved to the folder `CLAUDE.md` files (`myemail/`, `portal/`,
+`sessions/` and others). The two-stage provisioning rule stays in the
+root file.
+
+**docs: coordination.** The process fixes A to F (`coordination/`), the
+handover 7.0, and the member-registration kickoff and the account
+scripts' task list (`#130`).
+
+**Checked:** the full suite; the root `CLAUDE.md` character count.
+**Owed:** the grid pages looked at once by the tester, since the styles
+removed are read from the code, not from a screen.
+
+
 ## [0.503.3] — 2026-12-18
 
 **fix: the Marketing Management readiness card counts links** (`#133`).
