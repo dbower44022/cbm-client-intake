@@ -1,6 +1,6 @@
 # 142 clean night — the hand steps
 
-Last Updated: 12-17-26 22:20 · Revision 0.2 — change log at the end.
+Last Updated: 12-17-26 23:24 · Revision 0.3 — change log at the end.
 
 This page holds only the steps of the clean night that are done by hand in a browser: e6, (h), the screen parts of i1, i6 and i7, k1 to k4, m3, m4, m7 and m15, in the evening's order. Every command typed in a terminal or in the application's console is on the run sheet, `~/Dropbox/Projects/cbm-client-intake/prds/142-association-baseline/clean-night-run-sheet.md`, revision 0.4, under the same step letters. Topic 142-association-baseline.
 
@@ -286,16 +286,25 @@ https://cloud.digitalocean.com/apps
 - **If not:** stop and tell me exactly what the page shows.
 - **What it does:** opens the Association's application in DigitalOcean.
 
-### 3.4 Open the console of the component web (run sheet i1)
+### 3.4 Open the tab Console
 
 - **Where:** the app **bma-intake** in DigitalOcean.
-- **Action:** click the tab **Console**, and choose the component **web** in its component picker.
+- **Action:** click the tab **Console**.
+
+- **You should see:** the Console page of the app, with a picker for the component. The picker was not checked live, because the tester's browser does not reach DigitalOcean.
+- **If not:** stop and tell me exactly what you see.
+- **What it does:** opens the page from which a command line inside the application is started.
+
+### 3.5 Choose the component web
+
+- **Where:** the tab **Console** of the app **bma-intake** in DigitalOcean.
+- **Action:** in the component picker, choose **web**. Do not choose **delivery-worker**.
 
 - **You should see:** a command line inside the application, with a prompt. The component `web` exists (read from the app's specification, 12-17-26); the picker itself was not checked live, because the tester's browser does not reach DigitalOcean.
 - **If not:** stop and tell me exactly what you see.
 - **What it does:** opens a command line inside the Association's application. Type run sheet steps i2 to i5 there now, then go on to the next step.
 
-### 3.5 Open the applications
+### 3.6 Open the applications
 
 - **Where:** Chrome, an ordinary window, a new tab.
 - **Action:** paste the address below into the address bar and press Enter.
@@ -308,7 +317,7 @@ https://apps.businessmentorsassociation.org/
 - **If not:** if the home page shows another name, open the menu under that name, choose **Sign Out** (checked live), and do this step again. Anything else: stop and tell me exactly what the page shows.
 - **What it does:** opens the Business Mentors Association's applications.
 
-### 3.6 Sign in as the administrator
+### 3.7 Sign in as the administrator
 
 - **Where:** the sign-in box at `https://apps.businessmentorsassociation.org/`. If the home page already shows the administrator's name, tick this step and go on.
 - **Action:** paste the user name below into Username. Type the password from the line beginning `ESPO_ADMIN_PASS=` or `ADMIN_PASS=` in `~/.config/cbm-bma/bma.env` into Password. Press the sign-in button.
@@ -323,7 +332,7 @@ crm.config
 - **If not:** stop and tell me the exact words of any message.
 - **What it does:** signs in with an administrator sign-in, which System Settings needs.
 
-### 3.7 Open System Settings
+### 3.8 Open System Settings
 
 - **Where:** the same tab.
 - **Action:** paste the address below into the address bar and press Enter.
@@ -336,7 +345,7 @@ https://apps.businessmentorsassociation.org/setup/
 - **If not:** stop and tell me exactly what the page shows.
 - **What it does:** opens System Settings.
 
-### 3.8 Open the tab Operations
+### 3.9 Open the tab Operations
 
 - **Where:** System Settings.
 - **Action:** click the tab **Operations**.
@@ -345,7 +354,7 @@ https://apps.businessmentorsassociation.org/setup/
 - **If not:** stop and tell me exactly what the page shows.
 - **What it does:** opens the jobs an administrator can run by hand.
 
-### 3.9 Dry run of the demo campaign links (run sheet i6)
+### 3.10 Dry run of the demo campaign links (run sheet i6)
 
 - **Where:** System Settings, the tab **Operations**, the job **Sandbox demo campaign links**.
 - **Action:** click that job's **Dry run**.
@@ -354,7 +363,7 @@ https://apps.businessmentorsassociation.org/setup/
 - **If not:** if the report says it is refused, stop and tell me exactly what it says.
 - **What it does:** says what the job would put back. It changes nothing.
 
-### 3.10 Apply the demo campaign links (run sheet i7)
+### 3.11 Apply the demo campaign links (run sheet i7)
 
 - **Where:** the same job, **Sandbox demo campaign links**, on the tab **Operations**.
 - **Action:** paste the reason below into the job's box "Reason (required to apply)", then click **Apply the plan**.
@@ -908,10 +917,10 @@ https://apps.businessmentorsassociation.org/info-request/
 - **If not:** stop and tell me exactly what the page shows.
 - **What it does:** opens the public form, signed in as nobody.
 
-### 9.2 Fill in and send the form
+### 9.2 Fill in First Name
 
 - **Where:** the form "Request Information", in the private window.
-- **Action:** paste each value below into its box, leave Phone, the text-message box, Company / Business Name and "How did you hear" empty, then click **Send Request**.
+- **Action:** paste the value below into the box First Name.
 
 First Name:
 
@@ -919,11 +928,29 @@ First Name:
 Proof
 ```
 
+- **You should see:** the box First Name shows the value.
+- **If not:** stop and tell me exactly what the box shows.
+- **What it does:** fills one box of the form. Nothing is sent yet.
+
+### 9.3 Fill in Last Name
+
+- **Where:** the form "Request Information", in the private window.
+- **Action:** paste the value below into the box Last Name.
+
 Last Name:
 
 ```
 Clean Night
 ```
+
+- **You should see:** the box Last Name shows the value.
+- **If not:** stop and tell me exactly what the box shows.
+- **What it does:** fills one box of the form. Nothing is sent yet.
+
+### 9.4 Fill in Email
+
+- **Where:** the form "Request Information", in the private window.
+- **Action:** paste the value below into the box Email.
 
 Email:
 
@@ -931,11 +958,29 @@ Email:
 clean-night-proof-142@example.com
 ```
 
+- **You should see:** the box Email shows the value.
+- **If not:** stop and tell me exactly what the box shows.
+- **What it does:** fills one box of the form. Nothing is sent yet.
+
+### 9.5 Fill in What would you like to know?
+
+- **Where:** the form "Request Information", in the private window.
+- **Action:** paste the value below into the box "What would you like to know?".
+
 What would you like to know?:
 
 ```
 A test of the clean night's proof. Please ignore.
 ```
+
+- **You should see:** the box "What would you like to know?" shows the value.
+- **If not:** stop and tell me exactly what the box shows.
+- **What it does:** fills one box of the form. Nothing is sent yet.
+
+### 9.6 Send the form
+
+- **Where:** the form "Request Information", in the private window. The boxes Phone, the text-message box, Company / Business Name and "How did you hear" stay empty.
+- **Action:** click **Send Request**.
 
 - **You should see:** "Thank you." and "Your request has been received." (not checked live: it needs the press).
 - **If not:** stop and tell me the exact words of any message on the page.
@@ -943,7 +988,7 @@ A test of the clean night's proof. Please ignore.
 
 **Changes:** the applications' own database and the CRM: a contact, a lead and an information request for "Proof Clean Night". **Undo:** the resets of run sheet steps m6, m8 and m12 remove them.
 
-### 9.3 Open the applications
+### 9.7 Open the applications
 
 - **Where:** Chrome, an ordinary window, a new tab.
 - **Action:** paste the address below into the address bar and press Enter.
@@ -956,7 +1001,7 @@ https://apps.businessmentorsassociation.org/
 - **If not:** if the home page shows another name, open the menu under that name, choose **Sign Out** (checked live), and do this step again. Anything else: stop and tell me exactly what the page shows.
 - **What it does:** opens the Business Mentors Association's applications.
 
-### 9.4 Sign in as the administrator
+### 9.8 Sign in as the administrator
 
 - **Where:** the sign-in box at `https://apps.businessmentorsassociation.org/`. If the home page already shows the administrator's name, tick this step and go on.
 - **Action:** paste the user name below into Username. Type the password from the line beginning `ESPO_ADMIN_PASS=` or `ADMIN_PASS=` in `~/.config/cbm-bma/bma.env` into Password. Press the sign-in button.
@@ -971,7 +1016,7 @@ crm.config
 - **If not:** stop and tell me the exact words of any message.
 - **What it does:** signs in with an administrator sign-in, which opens Submission Admin.
 
-### 9.5 Open Submission Admin
+### 9.9 Open Submission Admin
 
 - **Where:** the same tab.
 - **Action:** paste the address below into the address bar and press Enter.
@@ -984,7 +1029,7 @@ https://apps.businessmentorsassociation.org/ops/
 - **If not:** stop and tell me exactly what the page shows.
 - **What it does:** opens Submission Admin.
 
-### 9.6 Search for the submission
+### 9.10 Search for the submission
 
 - **Where:** Submission Admin, the search box in the queue's toolbar.
 - **Action:** paste the text below into the search box.
@@ -1272,5 +1317,6 @@ Cuyahoga Small Business Alliance
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-17-26 23:24 | Claude (Claude Code, helper) | One action per step (rule 2): step 3.4 split into 3.4 (open the tab Console) and 3.5 (choose the component web); step 9.2 split into 9.2 to 9.5, one for each box of the form, and 9.6 (send the form). Later steps of sections 3 and 9 renumbered (3.6 to 3.11, 9.7 to 9.10); no other line named them. |
 | 0.2 | 12-17-26 22:20 | Claude (Claude Code, tester) | Checked on screen at the Association, read-only, 12-17-26 22:11 to 22:15, as `tester.admin@bma.test`. Corrected: Doug's row and User name; the account page's heading; Edit pop-up "Edit Doug Bower"; the five actions under Other actions (warning against "Stop the password and email a link"); the password-link pop-up's text; the email's subject (from code); Tony Tiger's Status notes sit in the group "Mentoring now" of the Edit pop-up and are not shown on the profile, and the button is "Save changes", not "Save teams"; the events list's When column has no year and the list is filtered by Show; a partner opens in a new tab from the Partner column only, and its Sessions tab held 7 meetings today, so the step names the meeting to note; Submission Admin shows the submitter's email, so the search is by email. DigitalOcean screens and every report after a press remain not checked live. |
 | 0.1 | 12-17-26 00:43 | Claude (Claude Code, helper) | First version, from the run sheet's revision 0.4: steps e6, (h), the screen parts of i1, i6 and i7, k1 to k4, m3, m4, m7 and m15, in eleven sections, each opening with its own sign-in. One action per step. Written from the code; each control that could not be read from it is marked "not verified". |
