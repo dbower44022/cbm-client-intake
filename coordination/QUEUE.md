@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-18-26 19:20 · Revision 2.5 — change log at the end.
+Last Updated: 12-18-26 18:53 · Revision 2.6 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -50,10 +50,17 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 | 125-my-profile | Released, check owed | Coordinator | Live check as a mentor, a sign-in with no member record and (if one exists) a member typed Member, in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`). |
 | 123-home-page | Released, check owed | Coordinator | Live check as an administrator, a mentor and a marketing member, in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`); then Doug reads the guides. |
 
+## Next ideas
+
+Ranked; the top idea starts when a topic closes (PI7).
+
+1. Generate Your list from QUEUE.md (PI9): QUEUE.md gains the fields the page shows (status, waiting on, next step, expected date, Doug's questions with their answer choices), and a script builds the page at every change; HANDOVER.md points to the queue for status.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.6 | 12-18-26 18:53 | Claude (Claude Code, helper 000-rulings-pi6-pi9) | New section "Next ideas" (PI7, Doug: "c"), with the idea "Generate Your list from QUEUE.md" at the top (PI9, Doug: "b"). |
 | 2.5 | 12-18-26 19:20 | Claude (Claude Code, coordinator) | Merged: new topic 145-course-editor, ready to design (written as 2.4 on main at 19:10); 133 released, check owed. |
 | 2.4 | 12-18-26 18:45 | Claude (Claude Code, helper) | Release 0.503.5: 133's line says named rankings are released; the live check is owed in the next tester sitting. |
 | 2.3 | 12-18-26 18:40 | Claude (Claude Code, coordinator) | Release 0.503.4 and Doug's answers of 12-18-26: 133's cut released and named rankings being built; 129's style cleanup released; 130's key names chosen, task 2 next; 139's rule text released; 124 ready to design. The sitting moved to 12-18-26 evening. |
