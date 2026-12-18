@@ -1,30 +1,72 @@
 # Coordinator handover
 
-Last Updated: 12-18-26 00:22 · Revision 6.1 — change log at the end.
+Last Updated: 12-18-26 01:18 · Revision 7.0 — change log at the end.
 
-What is in flight this hour, for a new coordinator. The queue is `coordination/QUEUE.md`; the rules are `coordination/coordinator.md`. To start a new coordinator, open a Claude Code session in `~/Dropbox/Projects/cbm-client-intake` and type: `Role: coordinator. Read coordination/coordinator.md and carry on.` (`coordination/README.md`, "For Doug: what to type", case 1).
+What is in flight, for a new coordinator. State only: the queue is `coordination/QUEUE.md`; the rules are `coordination/coordinator.md`. To start a new coordinator, open a terminal on Doug's desktop computer (host name doug-System-Product-Name), type `cd ~/Dropbox/Projects/cbm-client-intake`, then `claude`, and paste: `Role: coordinator. Read coordination/coordinator.md and carry on.`
 
-## State at 12-18-26 00:09
+## State at 12-18-26 01:18
 
-**Live:** 0.503.2 on the Association's system and on Cleveland's production (`/healthz` read 12-18-26 00:08, backlog 0). Chapters on `release`: v0.461.0. **Nothing running. No local copy. No live change half done.** Next version: 0.503.3 (repair) / 0.504.0 (feature). Next open-item number: 145.
+**Live:** 0.503.3 on the Association's system and on Cleveland's production. Chapters on `release`: v0.461.0. **Nothing running. No local copy.** Every entry under "Live changes" is safe to leave. Next version: 0.503.4 (repair) / 0.504.0 (feature). Next open-item number: 145.
 
-**Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 4.3. Waiting on Doug there: 131 (login-fault email recipients, who else is on the Analytics team, the integration keys; not blocking); 124 (a discussion on where the lost figures are shown); 132 (he opens its design session himself; kickoff `coordination/kickoff/132-release-notes.md`).
+**Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 5.6. It carries a "Restart the coordinator now" item (the session ran over seven hours).
+
+**Unpushed commits on the Dropbox checkout's `main`** (`git log --oneline origin/main..main`, read 12-18-26 01:17, plus this handover):
+- `ebcca6c4` docs(coordination): process fixes A to F
+- docs(coordination): handover 7.0 (this file)
+
+Push them with the next release. Untracked in the checkout: `coordination/kickoff/130-member-registration.md` and `prds/130-no-hand-made-accounts-scripts.md` (commit them with the next release, or name them to Doug, per release step 8); `scripts/export_client_contacts.py` (untracked on purpose).
+
+**Branches waiting for the next release** (each built and tested, not merged; each has its worktree under `~/work`):
+- `fix/129-gridcss-cleanup` (`06172ae7`): unused grid styles removed.
+- `docs/133-claude-md-cut` (`a462f0cc`): the root `CLAUDE.md` cut to 78,111 characters (`~/work/133-claude-md-cut/CLAUDE.md`). **Needs Doug's approval before release** (Your list entry `133cut`). The next release fails release step 4 (the size limit) without it.
+- `feat/130-account-scripts-common` (`fc9795e2`) and `feat/130-account-scripts-test-users` (`211f0df5`): topic 130 tasks 1 and 4. Release with task 5, or on their own.
+- `docs/139-ui31-rule` (`28eb37dd`): the UI-31 rule text. Waits on Doug's reading (Your list entry `139read`).
+
+**Tomorrow, 12-18-26 09:00: the tester sitting**, from `coordination/kickoff/tester-sitting-12-18-26.md` (36 tester checks, 3 of Doug's). It starts with 142's proof (`coordination/kickoff/142-proof-tester-brief.md`), only after Doug's go for its reset, then 141's first part (`coordination/kickoff/141-connection-tester-brief.md`; runbook "141 — the CRM database connection settings", https://claude.ai/artifact/Vj3AUbeGeg9cmiH5PDxcFy).
+
+**Waiting on Doug (all on Your list):**
+- 142: the go for the proof's reset.
+- 133: who sees named rankings; approve the `CLAUDE.md` cut.
+- 139: read the new rule wording.
+- 141: did he save the database password in System Settings.
+- 130: the names the configuration administrator's password is kept under; the administrator names; opening the 130 design session (`coordination/kickoff/130-member-registration.md`).
+- 131: the remaining values.
+- 132 and 124: the two discussions.
+- His own Google security alert (doug.bower@, 22:47): was it his device. The info@ alert of 12-17-26 22:22 is also on Your list.
 
 **Topic by topic (detail in `OPEN-ITEMS.md` by number)**
-- **142 clean baseline:** the clean night ran 12-17-26 22:12 to 12-18-26 00:02. New baseline captured `2026-12-18_045435` (UTC); the old one is kept at `/var/lib/cbm-sandbox/golden-12-08-26` on 104.131.180.52. **Next, this morning: step (m), the proof, run by a tester helper from `coordination/kickoff/142-proof-tester-brief.md`** (rule 9: every hand step of sections 7 to 11 of the runbook page "142 — the clean night: hand steps", https://claude.ai/artifact/E2k4oyvRpwgCajEX6hwwvB, goes to the tester as Tester Admin). Doug's go in words is asked on Your list before the reset, since a reset cannot be undone for the day's changes; his own sections are as listed on Your list (none today). Then task 6 (arm the nightly reset), then task 7 (documents, with the run sheet's corrections: XX Practice is gone after the restore; Holly Check came back with the restore; Tester Admin and Tess Tester are counted, 20 users; the hourly receipt sweep remakes receipts from app rows; the k4 dry run lists a sample, not the unscored count; the worker's phase D gives access and fails 12 manager-team joins each run, #111). Step (k)'s worker restarts use `doctl apps restart … --components delivery-worker`.
-- **Google "Critical security alert"** to info@mentorsassociation.org, 12-17-26 22:22: a blocked sign-in to info@. Told to Doug on Your list; not looked into.
-- **140 invitations:** tasks 1 to 7 released (the guides in 0.503.2). Next: Cleveland (fields plan, then the switch, each with Doug's go). The live check of task 6 needs Meet transcripts at the Association (#131). Doug's review owed: a cancel records who cancelled.
-- **144 tester role and 118:** closed.
-- **133:** the session arrows released (0.503.1); the rest of 133 open.
-- **129 grids:** Login faults list on at the Association; its checks owed.
-- **141 lists by any field:** next, the runbook for the five connection settings (Doug types the password).
-- **136:** next task 9, the chapters, each with Doug's go.
-- **139 filters:** next task 7, the UI-31 rule text.
-- **134 and 130:** as in `QUEUE.md`.
+- **142 clean baseline:** the new clean copy `2026-12-18_045435` (UTC) is saved; the old one is kept. Next: the proof (step m) at the sitting, then task 6 (switch on the nightly reset), then task 7 (the documents).
+- **140 invitations:** tasks 1 to 7 released. Next: Cleveland (fields plan, then the switch, each with Doug's go).
+- **129, 133:** release 0.503.3 carried their repairs; 129's grid-style cleanup and 133's `CLAUDE.md` cut are on branches.
+- **141:** waits on the sitting and the password.
+- **144, 118:** closed.
 
-**Test accounts:** Tester Admin and Tess Tester remade on the night of 12-17-26; passwords in `~/.config/cbm-bma/tester-credentials.json` (never read by a session).
+**Test accounts:** Tester Admin and Tess Tester; passwords in `~/.config/cbm-bma/tester-credentials.json` (never read by a session).
 
-**Worktrees left:** the seven `design/136`…`142` worktrees under `~/work` (design branches). Untracked on purpose: `scripts/export_client_contacts.py`.
+**Other worktrees:** the design worktrees `design/132` and `design/136` to `design/142` under `~/work`.
+
+## Live changes
+
+One entry per change to a live system that is not finished or not safe to leave. A new coordinator's first reply lists every entry marked "no" before anything else (`coordinator.md`, "Starting as a new coordinator").
+
+**142 · The Association's clean test data: the clean night**
+- **System:** the Association's CRM server, 104.131.180.52.
+- **What changed:** the CRM was put back to its saved copy of 12-08-26, the test records were removed, the deleted rows were erased for good, and a new clean copy was saved over the old one. The script that resets the CRM was replaced by the released one.
+- **When:** 12-17-26 22:12 to 12-18-26 00:02; the new copy is `2026-12-18_045435` (UTC).
+- **Doug's go:** "142: yes, delete the two receipts and save the clean copy now."
+- **Saved copies and undo:** the old clean copy is kept at `/var/lib/cbm-sandbox/golden-12-08-26`; the old reset script at `/usr/local/sbin/reset_crm_sandbox.py.before-142`. No undo command written yet: the run sheet (`prds/142-association-baseline/clean-night-run-sheet.md`, steps b4 and l7) says it in words only — "copy the four files of `/var/lib/cbm-sandbox/golden-12-08-26` back into `/var/lib/cbm-sandbox/golden`" and "copy `/usr/local/sbin/reset_crm_sandbox.py.before-142` back over it". Neither brings back the records removed; the restore and the erasing cannot be undone.
+- **What could silently undo it:** a restore of the server from a backup taken before 12-18-26 (whether one exists is not checked). A reset with `--apply` now goes to the new copy, which is intended. A redeploy of the application does not touch the CRM.
+- **Next:** the proof that the new copy resets correctly (step m), by the tester at the 12-18-26 morning sitting, each reset with Doug's go; then switching on the nightly reset (task 6).
+- **Safe to leave as it is: yes.** Nothing resets the CRM on its own while the nightly reset is off, and the old copy is kept. The new copy is unproven until step (m).
+
+**141 · Marketing lists by any field: the CRM database connection**
+- **System:** the Association's CRM server (104.131.180.52), its DigitalOcean account (context `bma`) and its application `bma-intake`.
+- **What changed:** (a) a database user, `cbm_reader`, that can only read; (b) the database's port opened on the server's private address only, with firewall rules admitting only the private network; (c) the account's two private networks linked; (d) the application joined to the private network `default-nyc1`. The five connection settings are partly entered: the tester sets the address, name and user at the 12-18-26 09:00 sitting; Doug enters the password (not known whether he has saved it yet).
+- **When and Doug's go:** (a) 12-16-26 23:34, "go" (23:33); (b) 12-16-26 23:58 to 12-17-26 00:33, "go" (23:57); (c) 12-17-26 11:58 and (d) 12-17-26 12:00, recorded only as "with Doug's go", his words not written down.
+- **Saved copies and undo** (`prds/141-crm-database-access-plan.md`, revision 0.5): (a) `undo-user --apply`; (b) `undo-firewall --apply`, `undo-port --apply` (the CRM's file was saved as `/var/www/espocrm/docker-compose.yml.pre-cbm-db-port-20261217-053315`) and `doctl compute firewall remove-rules <firewall id> --inbound-rules "protocol:tcp,ports:3306,address:10.116.0.0/20"`, the id being that of the cloud firewall `crm-crm.businessmentorsassociation.org`, not recorded; (c) `doctl vpcs peerings delete bf6e1567-a225-4794-9e25-077cd5683ab0`; (d) no undo command written yet (the plan says: the specification without the private network, a second redeploy; no copy of the old specification is recorded).
+- **What could silently undo it:** for (b), the CRM command script's `restore` of an older backup, or copying back a `docker-compose.yml.pre-…` saved before 12-17-26 00:33, takes the port away (never wider). For (d), a `doctl apps update` from a specification without the `vpc` key, such as the stale local overlay. A push to `main` keeps the specification.
+- **Next:** the tester enters three settings (12-18-26 09:00 sitting); Doug enters the password, if he has not already saved it (asked on Your list); the tester checks the connection; then the comparison report and task 3.
+- **Safe to leave as it is: yes.** Doug's own checks, 12-18-26 about 01:10: the port does not answer on the public address (`nc` timed out); `cbm_reader` is refused a write ("CREATE command denied to user 'cbm_reader'"). Nothing connects until the password is set; the list feature's switch stays off.
 
 The handover holds state only; every rule is in `coordination/coordinator.md`.
 
@@ -32,6 +74,8 @@ The handover holds state only; every rule is in `coordination/coordinator.md`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 7.0 | 12-18-26 01:18 | Claude (Claude Code, helper for the coordinator) | Rewritten for a fresh coordinator after the planned restart: release 0.503.3 live; unpushed commits and the five waiting branches listed; the 09:00 tester sitting; everything waiting on Doug. Live changes kept, both safe to leave; 141's entry gains Doug's own checks of 12-18-26. |
+| 6.2 | 12-18-26 01:12 | Claude (Claude Code, helper 000-process-fixes) | New section "Live changes" (fix A, approved by Doug 12-18-26): entries for 142's clean night and 141's connection changes, both safe to leave; the State line no longer says no live change is unfinished. Doug, 12-18-26: "Every time I look at this process I find a problem." |
 | 6.1 | 12-18-26 00:22 | Claude (Claude Code, helper) | 142's Next: the proof runs this morning from `coordination/kickoff/142-proof-tester-brief.md`; Doug's go asked before the reset; his own sections as listed on Your list (rule 9). |
 | 6.0 | 12-18-26 00:09 | Claude (Claude Code, helper for the coordinator) | Rewritten after release 0.503.2 and topic 142's clean night: the proof (step m) is next, in the morning; 144 and 118 closed; Your list at revision 4.3. |
 | 5.1 | 12-17-26 23:32 | Claude (Claude Code) | The paragraph on how Doug wants to be spoken to is replaced by a pointer to coordinator.md, section Asking Doug: the handover holds state only. |
