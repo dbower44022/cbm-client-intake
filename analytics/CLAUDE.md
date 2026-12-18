@@ -1,6 +1,6 @@
 # analytics/ — the Analytics application
 
-Last Updated: 12-18-26 01:15 · Revision 1.8 — see the change log at the end.
+Last Updated: 12-18-26 18:27 · Revision 1.9 — see the change log at the end.
 
 Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; this file holds the package's own detail. User guide `analytics-guide.md`, runbook `ANALYTICS-SETUP.md`, design records `prds/analytics-app-plan.md`, `prds/ranking-metrics-plan.md` and `prds/analytics-upgrade-plan.md`.
 
@@ -43,6 +43,7 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 - **`MetricContext.shared` is one dict per page render.** Metrics that need the same rows read them once through it (the member's sessions; the chapter's sessions for the range). It is not a cache: it ends with the render.
 - **Chapter Analytics is the system page flagged `portal_dashboard`.** On the new home page (`HOME_V2`) `GET /analytics/api/portal` answers every signed-in member; with `HOME_V2` off the old rule stands. This opens nothing else: every other endpoint keeps `_require_user`. A member who cannot open the application gets no `rows` panel unless its Visible to names their team (`router._home_panels`), because a list is read with the organisation-wide key. The page's own team gate still narrows it.
 - **The chapter's three figures** (`chapter_clients_served`, `chapter_sessions_held`, `chapter_hours_mentored`, in `dashboard.py`) use `portal.chapter`'s rules. `portal/chapter.py` and `GET /api/portal/home/chapter` remain as the fallback where Analytics is off.
+- **A ranking names people: only the Analytics team (`ANALYTICS_VIEW_ALLOWED_TEAMS` or `ANALYTICS_ADMIN_ALLOWED_TEAMS`) and CRM administrators receive one**, wherever it is drawn: Chapter Analytics, My Analytics, a record's Analytics tab, a download, a drill-down (Doug's ruling 12-18-26, #133). The one rule is `named.py`, applied in `service.render_page` and `router._drill_context`; for anyone else the panel is left out of the answer, never hidden in the browser, and its Visible to cannot widen it. A ranking is any metric whose builder definition is the `rank` measure.
 - **No panel on the starter home page names a record to everyone**: a `rows` panel there carries a Visible to team (a test fails otherwise). Panel visibility holds team names, not settings, so the starter uses the default name of `ASSIGN_ALLOWED_TEAMS`.
 - **An API answer fills the organisation token itself** (`core.branding.render_text`): a form's title may hold `{{org}}`, which only a served page fills.
 
@@ -108,6 +109,7 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.9 | 12-18-26 18:27 | Claude (Claude Code) | A ranking names people: only the Analytics team and CRM administrators receive one, wherever drawn (`named.py`, Doug's ruling 12-18-26, #133). |
 | 1.8 | 12-18-26 01:15 | Claude (Claude Code, helper 133) | Section *Dashboard locations* moved word for word from the root `CLAUDE.md`, which keeps a one-line pointer. Doug's brief for topic 133 (12-18-26): the root file was 81,496 characters, over its 80,000 limit. |
 | 1.7 | 12-15-26 00:37 | Claude (Claude Code) | New section *The engine*: six paragraphs moved verbatim from the root `CLAUDE.md`, which had passed its limit of 80,000 characters (open item 133, Doug's choice of option A, 12-15-26). |
 | 1.6 | 12-14-26 21:53 | Claude (Claude Code) | A dashboard's table in a panel with its own menu is a hosted grid: one drop-down (GS10, #129). |
