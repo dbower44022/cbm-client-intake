@@ -1,13 +1,13 @@
 # Plan 132 — how chapter leaders learn what changed (release notes)
 
-Last Updated: 12-18-26 01:08 · Revision 0.5 — change log at the end.
+Last Updated: 12-18-26 01:09 · Revision 0.6 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** RN-Q5 — who writes and approves each week's notes, and when they are published.
-- **Decided:** RN1 — nobody is sent the notes; they are published in Help under Release notes. RN2 — every signed-in member reads the executive notes; the technical notes are for one team and CRM administrators. RN3 — that team is the System Management Team. RN4 — the notes are kept on the central services system and each chapter's Help reads them from there.
-- **Still open:** who writes and approves, and when (RN-Q5); how Release notes relates to Help's existing What's new; what happens to the two drafted weeks; what a chapter not connected to central services shows.
-- **Next question:** RN-Q5, waiting for Doug's answer.
+- **Question last asked:** RN-Q6 — what happens to Help's existing What's new section.
+- **Decided:** RN1 — nobody is sent the notes; they are published in Help under Release notes. RN2 — every signed-in member reads the executive notes; the technical notes are for one team and CRM administrators. RN3 — that team is the System Management Team. RN4 — the notes are kept on the central services system and each chapter's Help reads them from there. RN5 — the coordinator drafts both notes on Monday; Doug reviews; the coordinator publishes each on Doug's yes.
+- **Still open:** What's new (RN-Q6); what happens to the two drafted weeks; what a chapter not connected to central services shows.
+- **Next question:** RN-Q6, waiting for Doug's answer.
 
 ## The problem, in Doug's words
 
@@ -21,6 +21,7 @@ Last Updated: 12-18-26 01:08 · Revision 0.5 — change log at the end.
 
 - Help is one pop-up opened from the shared header's menu or F1 (`frontend/shared/header.js`, UI-30), shown only where `UI_HEADER` is on. It holds the help assistant, *Guides and training*, *Tell us*, **What's new** and About. Verified: read the code 12-18-26.
 - What's new reads a static file shipped with the code, `frontend/shared/whats-new.json`, and shows its first eight items to every signed-in member. UI-30 defines it as "a plain-language list of recent changes members will notice". Verified: read the code and `UI-STANDARDS.md` 12-18-26.
+- `whats-new.json` holds three items, all dated "Dec 2026", all about the user interface standards; it has been changed once, by v0.428.0 (`fdcc326c`). Verified: read 12-18-26.
 - Because the file ships with the code, a chapter on the `release` branch shows the What's new of its own release, not Cleveland's. Inferred from how the file is served; not checked on a chapter.
 - A chapter's application already holds an authenticated connection to the central services system (`reporting/`, behind `CENTRAL_REPORTING`): it checks in every 300 seconds, every request carries its version, release tag and API version, and Help already asks `GET /reporting/api/state` each time it opens. Verified: `reporting/CLAUDE.md`, read 12-18-26. Cleveland, Boston and Finger Lakes are connected: stated by the 12-07-26 executive note, not re-read on the live systems.
 - A team gate already exists for system pages: `SYSTEM_MANAGEMENT_ALLOWED_TEAMS` (System Management Team), which opens the activity page and lets members see Server Administration. CRM administrators pass every team gate. Verified: root `CLAUDE.md`.
@@ -36,11 +37,13 @@ Last Updated: 12-18-26 01:08 · Revision 0.5 — change log at the end.
 - **RN2 (12-18-26).** Doug, answering RN-Q2: "C for executive release notes, and B for all members of the System Administration team." Every signed-in member reads the executive notes. The technical notes are read by the members of one team, and by CRM administrators, who pass every team gate. Which team is RN-Q3.
 - **RN3 (12-18-26).** Doug, answering RN-Q3: "System Management Team". The technical notes are gated on `SYSTEM_MANAGEMENT_ALLOWED_TEAMS`, the same gate as the activity page; CRM administrators pass. Production's older System Administration Team is not used.
 - **RN4 (12-18-26).** Doug, answering RN-Q4 (A in the repository, B on the central services system, C on the documentation site): "b". The notes are published once on the central services system; each chapter's application fetches them over its existing connection, so a note can be read everywhere as soon as it is published and corrected the same way. Accepted costs: new work on the central system and the chapter side; a chapter not connected to central services sees no notes.
+- **RN5 (12-18-26).** Doug, answering RN-Q5: "a". The coordinator drafts the executive and technical notes on Monday, after Sunday night's deployment; Doug reviews them; the coordinator publishes each note on Doug's yes. Nothing is published without it. Accepted cost: a week with no notes when Doug cannot review.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-18-26 01:09 | Claude (Claude Code) | RN5 recorded; RN-Q6 asked. |
 | 0.5 | 12-18-26 01:08 | Claude (Claude Code) | RN4 recorded; the central connection noted as a fact; RN-Q5 asked. |
 | 0.4 | 12-18-26 01:06 | Claude (Claude Code) | RN3 recorded; RN-Q4 asked. |
 | 0.3 | 12-18-26 00:53 | Claude (Claude Code) | RN2 recorded; the two similarly named teams noted; RN-Q3 asked. Revision 0.2's time corrected. |
