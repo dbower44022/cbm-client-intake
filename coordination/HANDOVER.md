@@ -1,6 +1,6 @@
 # Coordinator handover
 
-Last Updated: 12-17-26 16:59 · Revision 5.0 — change log at the end.
+Last Updated: 12-17-26 23:32 · Revision 5.1 — change log at the end.
 
 What is in flight this hour, for a new coordinator. The queue is `coordination/QUEUE.md`; the rules are `coordination/coordinator.md`. To start a new coordinator, open a Claude Code session in `~/Dropbox/Projects/cbm-client-intake` and type: `Role: coordinator. Read coordination/coordinator.md and carry on.` (`coordination/README.md`, "For Doug: what to type", case 1).
 
@@ -27,12 +27,13 @@ What is in flight this hour, for a new coordinator. The queue is `coordination/Q
 
 **Worktrees left:** the seven `design/136`…`142` worktrees and `~/work/142-hand-steps`. Untracked on purpose: `scripts/export_client_contacts.py`.
 
-**How Doug wants to be spoken to (12-17-26):** every request in plain words (what this is about; what you are asked, bold first; what waits on your answer); no plan or code label alone; steps only in a runbook, the list entry pointing at it with the note pre-filled; answers come as a pasted "Answers from Your list" prompt, each acted on in turn, one live change at a time.
+How Doug wants to be spoken to: see coordination/coordinator.md, section Asking Doug. The handover holds state only, never rules.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 5.1 | 12-17-26 23:32 | Claude (Claude Code) | The paragraph on how Doug wants to be spoken to is replaced by a pointer to coordinator.md, section Asking Doug: the handover holds state only. |
 | 5.0 | 12-17-26 16:59 | Claude (Claude Code) | Rewritten after releases 0.500.0 to 0.502.1: Your list page, the tester role (#144), the day's rulings. |
 | 4.0 | 12-17-26 00:35 | Claude (Claude Code) | Rewritten from scratch before a planned restart, after releases 0.496.0 to 0.499.1 and topic 141's live changes (a) and (b) on the Association. Topics 141 and 142 handed over and largely built; 143 opened and withdrawn. |
 | 3.2 | 12-16-26 02:13 | Claude (Claude Code) | Release 0.495.0: topic 139's ruling FM5; topics 141 and 142 opened. |

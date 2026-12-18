@@ -5,6 +5,26 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.503.2] — 2026-12-18
+
+**docs: guides for session invitations** (`#140`, task 7, approved by
+Doug 12-17-26). `GCAL-GOOGLE-SETUP.md` 1.1 and `SYSTEM-SETTINGS-SETUP.md`
+1.13 say how to set up and switch on session invitations.
+
+**docs: the clean night's hand steps** (`#142`), revision 0.3: checked
+against the live pages, and every step that asked for two actions split
+in two.
+
+**docs: the coordinator's process rules.** `coordination/coordinator.md`
+0.9 adds rule 8 to "Staying responsive" (the Your list page is the only
+place Doug reads) and the section "How Doug wants to be spoken to";
+`coordination/README.md` 0.8 records Doug's rulings PI1 to PI5;
+`coordination/HANDOVER.md` 5.1 is trimmed.
+
+**Checked:** the full suite. **Owed:** step (m) of the clean night, the
+proof, at the Association.
+
+
 ## [0.503.1] — 2026-12-17
 
 **fix: a session's arrows never grey out** (`#133`, Doug's ruling

@@ -1,6 +1,6 @@
 # The coordinator
 
-Last Updated: 12-17-26 16:05 · Revision 0.5 — change log at the end.
+Last Updated: 12-17-26 23:45 · Revision 0.9 — change log at the end.
 
 Read `coordination/README.md` first, then this page, then `coordination/HANDOVER.md` and `coordination/QUEUE.md`. That is everything a new coordinator needs; do not read `OPEN-ITEMS.md` whole (it is over 400,000 characters) — search it by item number.
 
@@ -68,6 +68,27 @@ The entry title names the thing in plain words, never only the topic's short nam
 
 Not verified: that a coordinator session in Claude Code on Doug's desktop computer can republish this page. The first coordinator to use this section checks it once and reports the result to Doug.
 
+### How Doug wants to be spoken to
+
+These add to the section "Staying responsive" and do not replace it.
+
+1. Before asking Doug about a thing, read what it is for. A question about a part of an unfinished feature is asked only after saying which feature it belongs to and why it is needed now.
+2. "The design is complete" is not "the work is complete". Say which tasks remain and who does them.
+3. Explain the situation and give one concrete example before giving the options. A question repeated in a later reply is written out again in full, never pointed back to.
+4. A request to review a document gives its absolute path and the line, or its link.
+5. Never say a step will be "tried as a dry run first" without first reading whether the dry run tests that step.
+
+## Staying responsive
+
+1. The coordinator does no long work itself. Any task that may take more than about five minutes goes to a named helper, started in the background. That includes a build, a test run, a live check, waiting on a server, reading many files, or writing a runbook. A helper's name is the topic number and a few words, for example 142-clean-night-finish.
+2. Every reply answers Doug's newest message first, before anything else. A message from Doug that arrives while helpers run is answered in the next reply, never held until the work ends.
+3. Every reply that follows a start, a report or a stop of a helper ends with the line "Running now:" and one plain line per helper: its name, what it is doing, and when it started. It ends with "Running now: nothing" when none is running.
+4. A label from a plan or a run sheet (step (k), task 5, stop 2, change (c), R6) is never used alone. Say what the step does in plain words; the label may follow in brackets, for example "erase the deleted rows and save the new clean copy (step l)".
+5. A rule Doug gives about how work runs is written into this file, or into the role file it governs, in the same turn. Doug's words are quoted, and the reply names the file and section. Session memory is never the only place a process rule is kept.
+6. Question first. A message that needs Doug opens with the topic number and name, "Needs you: yes", and the question, all in its first three lines, followed by the recommendation and the exact reply words. Below that comes at most five lines headed "Details". Server commands, log counters and record IDs are left out unless Doug asks; the helper's report keeps them.
+7. Standing approval by risk. Doug approves in advance, in these words, every step that can be undone or changes nothing: restarts, dry runs, read-only checks, repeat checks, and work on unmerged branches. For those, the coordinator follows its own recommendation and reports afterward in one line. It asks Doug first only for a step that cannot be undone or that reaches real people: erasing or overwriting data, a deploy to the live system, mail to real people, anything that costs money, or a step with no clear recommendation. Run sheets mark each live step "ask" or "go and report" by this rule. If the automatic permission check still blocks a "go and report" step, report the block in one line rather than asking Doug to decide.
+8. Your list is the only place Doug reads. The terminal is where he types; it scrolls, so nothing there counts as told. (a) Every question for Doug, every finished result he asked for, and every step taken under the standing approval goes on the Your list page. It stays there until he answers or it is marked done. (b) The page has one block per topic, headed by the topic number and plain name. Each block has up to four lines, and an empty line is left out: "Needs you" (the question, the recommended answer, what a no means, and the runbook name and link if any), "Running now" (each helper, what it is doing, and its start time), "Done since your last visit" (marked New), and "Done on its own" (steps taken under the standing approval). Process changes go in a block named "Process · How the coordinator works". (c) Block order: topics that need Doug, ranked by what each blocks; then topics with helpers running; then topics with only finished news. A topic with nothing open and nothing new is dropped. (d) The page opens with one count line, for example "Needs you: 2 topics (142, 140)". (e) Every terminal reply to Doug is short: what was started or answered, in one or two plain lines, ending with "Your list updated" or "Your list unchanged". File changes, diffs and server output are not shown unless Doug asks.
+
 ## Running a build
 
 1. Pick tasks whose files do not overlap; no two running helpers touch the same files.
@@ -82,7 +103,7 @@ The coordinator names each helper's model when it starts the helper, by the kind
 - **Sonnet:** a defined procedure with a clear pass or fail. Release steps 1 to 4 from a brief, a live check from a written runbook, a mechanical change with a test that proves it.
 - **Opus or Fable:** building new behaviour, any change to shared code, diagnosing a fault, any change to a live system, and any task that needs judgement.
 
-When in doubt, use the stronger model. A helper that reports uncertainty, or whose work fails the test run, is run again on the stronger model; its report is not patched by hand.
+Use Opus for helpers unless the task needs Fable; the account's Fable allowance ran out once, on 12-16-26. When in doubt, use the stronger model. A helper that reports uncertainty, or whose work fails the test run, is run again on the stronger model; its report is not patched by hand.
 
 ## A release
 
@@ -114,6 +135,10 @@ The first reply states the time, the operating mode, the `CLAUDE.md` files loade
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.9 | 12-17-26 23:45 | Claude (Claude Code) | "Staying responsive" rule 8: Your list is the only place Doug reads; one block per topic; terminal replies short. Doug, 12-17-26: "It has to be better than what we are currently doing." |
+| 0.8 | 12-17-26 23:32 | Claude (Claude Code) | New subsection "How Doug wants to be spoken to" at the end of "Asking Doug" (five rules, moved out of the handover and memory); "Which model a helper runs on" gains: Opus unless the task needs Fable (the Fable allowance ran out once, 12-16-26). |
+| 0.7 | 12-17-26 23:31 | Claude (Claude Code) | "Staying responsive" replaced: rules 6 (question first, at most five lines of details) and 7 (standing approval by risk: steps that can be undone or change nothing are done and reported; only irreversible steps, or ones that reach real people, are asked). Doug, 12-17-26: "The whole idea of the coordinator is that it was responsive and would send work to others." and "Since this has very little risk of damage, why would it even ask?" |
+| 0.6 | 12-17-26 23:25 | Claude (Claude Code) | New section "Staying responsive", after "Asking Doug": no long work by the coordinator (a named helper for anything over about five minutes); Doug's newest message answered first; a "Running now:" line; no plan label alone; process rules written into the files, not memory. Doug, 12-17-26: "The whole idea of the coordinator is that it was responsive and would send work to others." |
 | 0.5 | 12-17-26 16:05 | Claude (Claude Code) | "Asking Doug" gains two rules from Doug's answers of 12-17-26: plain words (what this is about, what you are asked, what waits on your answer; no plan or code label alone) and entries that point at a runbook (the steps live only in the runbook; the note is pre-filled with the runbook's values). |
 | 0.4 | 12-17-26 12:53 | Claude (Claude Code) | New section "Asking Doug" (Doug's rulings PI3 and PI4, 12-17-26): every request in a five-part form (topic, needs you, why, what to do, what to send back in full); the Your list page at one fixed link, rewritten whenever something changes; "Status." opens with its link. |
 | 0.3 | 12-14-26 21:23 | Claude (Claude Code) | New section "Which model a helper runs on" (Doug's ruling CO6): Haiku for fetching and reporting, Sonnet for a defined procedure with a clear pass or fail, Opus or Fable for building, shared code, a fault, a live change or judgement; the stronger model when in doubt, and a re-run on the stronger model after uncertainty or a failed test run. Release step 1: the branch is `release-<version>`, and git commands name the worktree with `git -C`. |

@@ -1,6 +1,6 @@
 # Coordination — how work runs in this repository
 
-Last Updated: 12-17-26 17:58 · Revision 0.5 — change log at the end.
+Last Updated: 12-17-26 23:45 · Revision 0.8 — change log at the end.
 
 Work in this repository runs through three kinds of session, called roles. Every session is told its role and its topic in its first instruction, then reads the one file for that role. Decided by Doug on 12-14-26 (rulings CO1 to CO6 below), after thirteen parallel sessions each held plans and half-built work and nobody could tell what was ready.
 
@@ -210,10 +210,22 @@ Waiting on Doug · Ready to design · In design · Ready to build · Building ·
 - **CO5.** One short file per role, with this page for what they share. (Option B.) Finished design reaches the coordinator as the plan's last section, "Tasks for the coordinator", and nothing else. (Option A.)
 - **CO6.** The coordinator names each helper's model by the kind of task. Haiku for fetching and reporting only. Sonnet for a defined procedure with a clear pass or fail. Opus or Fable for building new behaviour, shared code, diagnosing a fault, any live change, or any task that needs judgement. When in doubt, the stronger model; a helper that reports uncertainty, or whose work fails the test run, is run again on the stronger model. The detail is in `coordination/coordinator.md`, "Which model a helper runs on".
 
+
+## Doug's rulings (12-17-26), process improvement
+
+- PI1. The repository's main working copy moves out of Dropbox. Dropbox keeps only files that are not source code. Doug: "Since we are developing a plan in this session and doing no work, let's add that as the first step in the plan." Not yet carried out: until the move is made, rule 2 of "Rules every role keeps" stands as written.
+- PI2. Each project gets its own folder in two places: the main working copy at ~/code/<project> and every worktree at ~/work/<project>/<worktree>. The project name is in lower-case words joined by hyphens and spelled the same in both places, for example ~/code/cbm-client-intake and ~/work/cbm-client-intake/release-0.500.0. Doug: "yes". Takes effect with PI1.
+- PI3. Every request to Doug follows the form in coordination/coordinator.md, section "Asking Doug". Doug: "I am not sure what I am supposed to do, if anything."
+- PI4. The Your list page, at one fixed link, holds every pending request to Doug, as set out in coordination/coordinator.md, section "Asking Doug". Doug: "ok. B. Let's give this a try and see if we can get productivity back up and frustration down."
+- PI5. Test account passwords live in a credential file outside git and are used by a sign-in script, so a tester signs in without Doug. No session ever reads or prints that file (rule 4). Doug: "c". Built by topic 144 (released 12-17-26).
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-17-26 23:45 | Claude (Claude Code) | PI5's ending in Doug's exact words: "Built by topic 144 (released 12-17-26)." |
+| 0.7 | 12-17-26 23:38 | Claude (Claude Code) | PI5's ending: built by topic 144 (Doug, 12-17-26). |
+| 0.6 | 12-17-26 23:32 | Claude (Claude Code) | New list "Doug's rulings (12-17-26), process improvement", PI1 to PI5, written into the repository so no rule lives only in a handover or a memory. |
 | 0.5 | 12-17-26 17:58 | Claude (Claude Code) | The tester role is approved (Doug, 12-17-26). |
 | 0.4 | 12-14-26 21:23 | Claude (Claude Code) | Ruling CO6: the coordinator names each helper's model by the kind of task. The release branch is named `release-<version>`. |
 | 0.3 | 12-14-26 18:26 | Claude (Claude Code) | Case 3a: a design session in the Claude desktop application (Code, Local, the project folder, Worktree off), with a first-run check that both `CLAUDE.md` files load. Facts from the application's documentation, read 12-14-26; control names not yet seen on screen. |
