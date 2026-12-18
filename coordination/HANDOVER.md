@@ -1,12 +1,12 @@
 # Coordinator handover
 
-Last Updated: 12-18-26 00:22 · Revision 6.1 — change log at the end.
+Last Updated: 12-18-26 01:12 · Revision 6.2 — change log at the end.
 
 What is in flight this hour, for a new coordinator. The queue is `coordination/QUEUE.md`; the rules are `coordination/coordinator.md`. To start a new coordinator, open a Claude Code session in `~/Dropbox/Projects/cbm-client-intake` and type: `Role: coordinator. Read coordination/coordinator.md and carry on.` (`coordination/README.md`, "For Doug: what to type", case 1).
 
 ## State at 12-18-26 00:09
 
-**Live:** 0.503.2 on the Association's system and on Cleveland's production (`/healthz` read 12-18-26 00:08, backlog 0). Chapters on `release`: v0.461.0. **Nothing running. No local copy. No live change half done.** Next version: 0.503.3 (repair) / 0.504.0 (feature). Next open-item number: 145.
+**Live:** 0.503.2 on the Association's system and on Cleveland's production (`/healthz` read 12-18-26 00:08, backlog 0). Chapters on `release`: v0.461.0. **Nothing running. No local copy.** Live changes not finished: see "Live changes" below. Next version: 0.503.3 (repair) / 0.504.0 (feature). Next open-item number: 145.
 
 **Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 4.3. Waiting on Doug there: 131 (login-fault email recipients, who else is on the Analytics team, the integration keys; not blocking); 124 (a discussion on where the lost figures are shown); 132 (he opens its design session himself; kickoff `coordination/kickoff/132-release-notes.md`).
 
@@ -26,12 +26,36 @@ What is in flight this hour, for a new coordinator. The queue is `coordination/Q
 
 **Worktrees left:** the seven `design/136`…`142` worktrees under `~/work` (design branches). Untracked on purpose: `scripts/export_client_contacts.py`.
 
+## Live changes
+
+One entry per change to a live system that is not finished or not safe to leave. A new coordinator's first reply lists every entry marked "no" before anything else (`coordinator.md`, "Starting as a new coordinator").
+
+**142 · The Association's clean test data: the clean night**
+- **System:** the Association's CRM server, 104.131.180.52.
+- **What changed:** the CRM was put back to its saved copy of 12-08-26, the test records were removed, the deleted rows were erased for good, and a new clean copy was saved over the old one. The script that resets the CRM was replaced by the released one.
+- **When:** 12-17-26 22:12 to 12-18-26 00:02; the new copy is `2026-12-18_045435` (UTC).
+- **Doug's go:** "142: yes, delete the two receipts and save the clean copy now."
+- **Saved copies and undo:** the old clean copy is kept at `/var/lib/cbm-sandbox/golden-12-08-26`; the old reset script at `/usr/local/sbin/reset_crm_sandbox.py.before-142`. No undo command written yet: the run sheet (`prds/142-association-baseline/clean-night-run-sheet.md`, steps b4 and l7) says it in words only — "copy the four files of `/var/lib/cbm-sandbox/golden-12-08-26` back into `/var/lib/cbm-sandbox/golden`" and "copy `/usr/local/sbin/reset_crm_sandbox.py.before-142` back over it". Neither brings back the records removed; the restore and the erasing cannot be undone.
+- **What could silently undo it:** a restore of the server from a backup taken before 12-18-26 (whether one exists is not checked). A reset with `--apply` now goes to the new copy, which is intended. A redeploy of the application does not touch the CRM.
+- **Next:** the proof that the new copy resets correctly (step m), by the tester at the 12-18-26 morning sitting, each reset with Doug's go; then switching on the nightly reset (task 6).
+- **Safe to leave as it is: yes.** Nothing resets the CRM on its own while the nightly reset is off, and the old copy is kept. The new copy is unproven until step (m).
+
+**141 · Marketing lists by any field: the CRM database connection**
+- **System:** the Association's CRM server (104.131.180.52), its DigitalOcean account (context `bma`) and its application `bma-intake`.
+- **What changed:** (a) a database user, `cbm_reader`, that can only read; (b) the database's port opened on the server's private address only, with firewall rules admitting only the private network; (c) the account's two private networks linked; (d) the application joined to the private network `default-nyc1`. The five connection settings are partly entered: the tester sets the address, name and user at the 12-18-26 09:00 sitting; Doug enters the password (not known whether he has saved it yet).
+- **When and Doug's go:** (a) 12-16-26 23:34, "go" (23:33); (b) 12-16-26 23:58 to 12-17-26 00:33, "go" (23:57); (c) 12-17-26 11:58 and (d) 12-17-26 12:00, recorded only as "with Doug's go", his words not written down.
+- **Saved copies and undo** (`prds/141-crm-database-access-plan.md`, revision 0.5): (a) `undo-user --apply`; (b) `undo-firewall --apply`, `undo-port --apply` (the CRM's file was saved as `/var/www/espocrm/docker-compose.yml.pre-cbm-db-port-20261217-053315`) and `doctl compute firewall remove-rules <firewall id> --inbound-rules "protocol:tcp,ports:3306,address:10.116.0.0/20"`, the id being that of the cloud firewall `crm-crm.businessmentorsassociation.org`, not recorded; (c) `doctl vpcs peerings delete bf6e1567-a225-4794-9e25-077cd5683ab0`; (d) no undo command written yet (the plan says: the specification without the private network, a second redeploy; no copy of the old specification is recorded).
+- **What could silently undo it:** for (b), the CRM command script's `restore` of an older backup, or copying back a `docker-compose.yml.pre-…` saved before 12-17-26 00:33, takes the port away (never wider). For (d), a `doctl apps update` from a specification without the `vpc` key, such as the stale local overlay. A push to `main` keeps the specification.
+- **Next:** the tester enters three settings (12-18-26 morning); Doug enters the password; the tester checks the connection and the refused write; then the comparison report and task 3.
+- **Safe to leave as it is: yes.** The port did not answer on the public address (checked 12-17-26); nothing connects until the password is set; the list feature's switch stays off.
+
 The handover holds state only; every rule is in `coordination/coordinator.md`.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 6.2 | 12-18-26 01:12 | Claude (Claude Code, helper 000-process-fixes) | New section "Live changes" (fix A, approved by Doug 12-18-26): entries for 142's clean night and 141's connection changes, both safe to leave; the State line no longer says no live change is unfinished. Doug, 12-18-26: "Every time I look at this process I find a problem." |
 | 6.1 | 12-18-26 00:22 | Claude (Claude Code, helper) | 142's Next: the proof runs this morning from `coordination/kickoff/142-proof-tester-brief.md`; Doug's go asked before the reset; his own sections as listed on Your list (rule 9). |
 | 6.0 | 12-18-26 00:09 | Claude (Claude Code, helper for the coordinator) | Rewritten after release 0.503.2 and topic 142's clean night: the proof (step m) is next, in the morning; 144 and 118 closed; Your list at revision 4.3. |
 | 5.1 | 12-17-26 23:32 | Claude (Claude Code) | The paragraph on how Doug wants to be spoken to is replaced by a pointer to coordinator.md, section Asking Doug: the handover holds state only. |
