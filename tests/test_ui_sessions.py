@@ -153,8 +153,10 @@ def test_the_shared_grid_offers_list_pieces():
     prog = ("require(" + json.dumps(str(ROOT / "frontend" / "shared" / "grid.js")) + ");"
             "const G=globalThis.CBMGrid; console.log(JSON.stringify([G.queryWords('  Lakewood  RÉTAIL '),"
             "G.plural(1,'partner|partners'), G.plural(8,'partner|partners'),"
-            "typeof G.filterChips, typeof G.multiFilter, typeof G.highlightRow]));")
+            "typeof G.filterChips, typeof G.multiFilter, typeof G.countText, typeof G.highlightRow]));")
     out = subprocess.run([node, "-e", prog], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
+    # filterChips, multiFilter and countText left grid.js with the last grid
+    # converted to the shared toolbar (#129, prds/grid-standard-plan.md § 6).
     assert json.loads(out.stdout) == [["lakewood", "retail"], "1 partner", "8 partners",
-                                      "function", "function", "function"]
+                                      "undefined", "undefined", "undefined", "function"]

@@ -63,10 +63,13 @@ def test_filters_have_no_chips():
     # UI-31 revision 0.34 (round B3, 12-12-26): no filter chips; each active
     # filter's control is marked in place; one Clear filters button; the
     # count says "filtered".
+    # The page-drawn pieces (filterChips, countText, multiFilter) left grid.js
+    # once every grid was on the shared toolbar, which draws Clear and the
+    # count itself (#129, prds/grid-standard-plan.md § 6).
     grid = (ROOT / "frontend" / "shared" / "grid.js").read_text()
-    assert "cbm-grid__chip\"" not in grid and "cbm-grid__clearfilters" in grid
-    assert 'it.el.classList.add("cbm-filter--on")' in grid and '", filtered"' in grid
-    assert "Nothing is filtered" in grid
+    assert "cbm-grid__chip\"" not in grid
+    for gone in ("function filterChips(", "function countText(", "function multiFilter(", "cbm-grid__multi"):
+        assert gone not in grid, gone
     # The pages that drew their own count line here have all left: Event
     # Administration and Client, Partner and Funder Management are on the
     # one shared toolbar (tests/test_grid_events.py, tests/test_grid_sessions.py).
