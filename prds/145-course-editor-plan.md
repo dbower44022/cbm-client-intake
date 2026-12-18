@@ -1,11 +1,11 @@
 # 145 — A tool for creating and editing training courses
 
-Last Updated: 12-18-26 18:52 · Revision 0.7 — change log at the end.
+Last Updated: 12-18-26 18:50 · Revision 0.8 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-18-26):** how the editor keeps a course to the writing standard — save-time checks only, a Claude review on request, or a Claude review required before publishing.
-- **Decided:** CE1, a trainer team edits on a screen, one copy for every chapter; CE2, the central system holds the courses and chapters fetch them; CE3, a form for each step; CE4, minor revisions publish directly, significant ones need a second person; CE5, one revision everywhere, the latest, written to match the training system; CE6, the repository receives a copy of what is published at each release. Decided by the session and announced: stable hidden step keys; the Trainer and Course approver roles (below).
+- **Question last asked (12-18-26):** whether a step may carry a picture (a screenshot), which today's reader does not allow.
+- **Decided:** CE1, a trainer team edits on a screen, one copy for every chapter; CE2, the central system holds the courses and chapters fetch them; CE3, a form for each step; CE4, minor revisions publish directly, significant ones need a second person; CE5, one revision everywhere, the latest, written to match the training system; CE6, the repository receives a copy of what is published at each release; CE7, save-time checks plus a Claude review on request. Decided by the session and announced: stable hidden step keys; the Trainer and Course approver roles (below).
 - **Open:** what the editor edits (3); keeping the writing standard (4); drafts, review, publishing and who approves a significant revision (5).
 - **Next question:** the answer to the question above.
 
@@ -51,6 +51,8 @@ Each verified by reading the file named, 12-18-26, unless marked inferred.
 
 - **CE6 — the repository receives a copy of what is published.** At each release the coordinator runs a script that writes the central system's published courses into `training/`. A system with no central connection shows that copy; a connected system shows the central copy. Git keeps one history entry per release. Doug, 12-18-26: "3". Rejected: delete the folders after the copy-in (option 1); keep them as a frozen starting set (option 2).
 
+- **CE7 — save-time checks, plus a Claude review on request.** The editor's checks at save are mechanical: every line filled, one entry per copy box, tokens spelled as the reader knows them, every team named opens one of the course's applications. A "Review this draft" button sends the draft, the writing standard and the course's guides to Claude, whose notes appear beside each step for the trainer to accept or ignore. The central system holds its own Claude key and monthly budget. The approver of a significant revision sees whether the latest draft was reviewed. Doug, 12-18-26: "2". Rejected: checks only (option 1); a required review before every publish (option 3).
+
 ### Decided by the session (one viable option; announced to Doug)
 
 - **Each step and checkpoint carries a stable hidden key** that does not change when the step is renumbered or retitled, and a trainee's tick and answer are saved under it. Reason: CE3 renumbers on a move, and today's number-keyed ticks would then land on the wrong step after a minor revision. Courses copied in from the repository take their current numbers as their keys, so progress already saved still matches.
@@ -60,7 +62,8 @@ Each verified by reading the file named, 12-18-26, unless marked inferred.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.7 | 12-18-26 18:52 | Claude (design session) | CE6; help agent and renumbering facts. |
+| 0.8 | 12-18-26 18:50 | Claude (design session) | CE7. |
+| 0.7 | 12-18-26 18:48 | Claude (design session) | CE6; help agent and renumbering facts. |
 | 0.6 | 12-18-26 18:48 | Claude (design session) | CE5; central connection and test-course facts. |
 | 0.5 | 12-18-26 18:43 | Claude (design session) | CE4; the two central roles; training system facts. |
 | 0.4 | 12-18-26 18:40 | Claude (design session) | CE3; stable step keys; progress-key and revision facts. |
