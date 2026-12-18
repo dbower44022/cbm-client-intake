@@ -497,6 +497,10 @@ hand*). Rules other packages rely on:
 
 - **`EDITABLE_FIELDS` is both the layout and the update whitelist**, and Save
   sends only changed fields.
+- **Provisioning runs in two stages keyed on `mentorStatus`** (Doug's ruling
+  2026-08-17): `Accepted-Provisional` creates the Google Workspace account and
+  then advances the record to `Provisional`; `Approved` / `Active` creates the
+  EspoCRM login and never writes the status.
 - **EspoCRM makes User creation admin-only**, so the login half runs as the
   dedicated admin service account (`ESPO_PROVISION_*`, via
   `core/admin_client.py`); staff stay non-admin.
