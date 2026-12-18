@@ -1,13 +1,13 @@
 # Plan 132 — how chapter leaders learn what changed (release notes)
 
-Last Updated: 12-18-26 00:53 · Revision 0.3 — change log at the end.
+Last Updated: 12-18-26 01:10 · Revision 0.4 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** RN-Q3 — which team "System Administration team" means: the System Management Team (ruling Q5.5) or production's older System Administration Team.
-- **Decided:** RN1 — nobody is sent the notes; they are published in Help under Release notes. RN2 — every signed-in member reads the executive notes; the technical notes are for one team (named in RN-Q3) and CRM administrators.
-- **Still open:** the team (RN-Q3); how Release notes relates to Help's existing What's new; whether a chapter sees notes only up to its own release; who writes and approves each week's note and when it is published; what happens to the two drafted weeks.
-- **Next question:** RN-Q3, waiting for Doug's answer.
+- **Question last asked:** RN-Q4 — where the published notes are kept, which decides when a chapter can read a week's note.
+- **Decided:** RN1 — nobody is sent the notes; they are published in Help under Release notes. RN2 — every signed-in member reads the executive notes; the technical notes are for one team and CRM administrators. RN3 — that team is the System Management Team.
+- **Still open:** where the notes are kept (RN-Q4); how Release notes relates to Help's existing What's new; who writes and approves each week's note and when it is published; what happens to the two drafted weeks.
+- **Next question:** RN-Q4, waiting for Doug's answer.
 
 ## The problem, in Doug's words
 
@@ -33,11 +33,13 @@ Last Updated: 12-18-26 00:53 · Revision 0.3 — change log at the end.
 
 - **RN1 (12-18-26).** Doug: "Nobody is sent the release notes. They should be published in the help application under release notes so that any of the administrators can review them at any time." No email, no Chapter News item, no notice through central services: the notes are a section of Help, read when the reader chooses.
 - **RN2 (12-18-26).** Doug, answering RN-Q2: "C for executive release notes, and B for all members of the System Administration team." Every signed-in member reads the executive notes. The technical notes are read by the members of one team, and by CRM administrators, who pass every team gate. Which team is RN-Q3.
+- **RN3 (12-18-26).** Doug, answering RN-Q3: "System Management Team". The technical notes are gated on `SYSTEM_MANAGEMENT_ALLOWED_TEAMS`, the same gate as the activity page; CRM administrators pass. Production's older System Administration Team is not used.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-18-26 01:10 | Claude (Claude Code) | RN3 recorded; RN-Q4 asked. |
 | 0.3 | 12-18-26 00:53 | Claude (Claude Code) | RN2 recorded; the two similarly named teams noted; RN-Q3 asked. Revision 0.2's time corrected. |
 | 0.2 | 12-18-26 00:49 | Claude (Claude Code) | RN1 recorded; facts on Help and What's new; RN-Q2 asked. |
 | 0.1 | 12-18-26 00:47 | Claude (Claude Code) | Skeleton: the problem, the first facts, where we stopped. |
