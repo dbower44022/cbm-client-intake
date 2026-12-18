@@ -1,13 +1,13 @@
 # Plan 132 — how chapter leaders learn what changed (release notes)
 
-Last Updated: 12-18-26 00:55 · Revision 0.2 — change log at the end.
+Last Updated: 12-18-26 00:53 · Revision 0.3 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** RN-Q2 — which administrators see Release notes in Help.
-- **Decided:** RN1 — nobody is sent the notes; they are published in Help under Release notes.
-- **Still open:** who sees them (RN-Q2); how Release notes relates to Help's existing What's new; whether a chapter sees notes only up to its own release; who writes and approves each week's note and when it is published; what happens to the two drafted weeks.
-- **Next question:** RN-Q2, waiting for Doug's answer.
+- **Question last asked:** RN-Q3 — which team "System Administration team" means: the System Management Team (ruling Q5.5) or production's older System Administration Team.
+- **Decided:** RN1 — nobody is sent the notes; they are published in Help under Release notes. RN2 — every signed-in member reads the executive notes; the technical notes are for one team (named in RN-Q3) and CRM administrators.
+- **Still open:** the team (RN-Q3); how Release notes relates to Help's existing What's new; whether a chapter sees notes only up to its own release; who writes and approves each week's note and when it is published; what happens to the two drafted weeks.
+- **Next question:** RN-Q3, waiting for Doug's answer.
 
 ## The problem, in Doug's words
 
@@ -23,6 +23,7 @@ Last Updated: 12-18-26 00:55 · Revision 0.2 — change log at the end.
 - What's new reads a static file shipped with the code, `frontend/shared/whats-new.json`, and shows its first eight items to every signed-in member. UI-30 defines it as "a plain-language list of recent changes members will notice". Verified: read the code and `UI-STANDARDS.md` 12-18-26.
 - Because the file ships with the code, a chapter on the `release` branch shows the What's new of its own release, not Cleveland's. Inferred from how the file is served; not checked on a chapter.
 - A team gate already exists for system pages: `SYSTEM_MANAGEMENT_ALLOWED_TEAMS` (System Management Team), which opens the activity page and lets members see Server Administration. CRM administrators pass every team gate. Verified: root `CLAUDE.md`.
+- Two teams carry similar names. The **System Management Team** was created for the application's system pages by Doug's ruling Q5.5 (11-06-26), on crm-test, Cleveland's production (12-02-26), Boston (12-02-26) and the Association (11-09-26). Cleveland's production CRM also holds an older **System Administration Team** (2 members, an internal event audience), which Q5.5 deliberately did not reuse. Verified: `system-management-team-crm-handoff.md`, `prds/mentor-login-integrity-plan.md` Q5.5, `OPEN-ITEMS.md` #76 and #82, read 12-18-26. Whether Boston, Finger Lakes or the Association hold a System Administration Team: not checked.
 
 ## Options
 
@@ -31,10 +32,12 @@ Last Updated: 12-18-26 00:55 · Revision 0.2 — change log at the end.
 ## Rulings
 
 - **RN1 (12-18-26).** Doug: "Nobody is sent the release notes. They should be published in the help application under release notes so that any of the administrators can review them at any time." No email, no Chapter News item, no notice through central services: the notes are a section of Help, read when the reader chooses.
+- **RN2 (12-18-26).** Doug, answering RN-Q2: "C for executive release notes, and B for all members of the System Administration team." Every signed-in member reads the executive notes. The technical notes are read by the members of one team, and by CRM administrators, who pass every team gate. Which team is RN-Q3.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.2 | 12-18-26 00:55 | Claude (Claude Code) | RN1 recorded; facts on Help and What's new; RN-Q2 asked. |
+| 0.3 | 12-18-26 00:53 | Claude (Claude Code) | RN2 recorded; the two similarly named teams noted; RN-Q3 asked. Revision 0.2's time corrected. |
+| 0.2 | 12-18-26 00:49 | Claude (Claude Code) | RN1 recorded; facts on Help and What's new; RN-Q2 asked. |
 | 0.1 | 12-18-26 00:47 | Claude (Claude Code) | Skeleton: the problem, the first facts, where we stopped. |
