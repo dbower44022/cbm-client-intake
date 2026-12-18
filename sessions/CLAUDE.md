@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-17-26 17:48 · Revision 1.37
+Last Updated: 12-18-26 01:15 · Revision 1.38
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -646,10 +646,29 @@ Watch for these when touching this package:
   under More ▾ (v0.438.1, by width). The record list's filters are no longer
   part of this switch: every grid is on the shared toolbar (above).
 
+## Calendar and transcripts (moved from the root `CLAUDE.md`, 12-18-26)
+
+The invitation rules under `SESSION_INVITATIONS` are above; these two bullets are the base behaviour.
+
+- **Google Calendar** (`GCAL_EVENTS`, web component; live on both envs): saving
+  a **Scheduled** session reconciles an event on the manager's own calendar.
+  Scheduled + no event → create (with a Meet conference only when
+  `videoMeetingLink` is blank); a change → patch; Cancelled → cancel;
+  Completed/No Show → skipped. **Past-dated starts never create a NEW event**
+  (>5 min in the past), though an existing event still patches. Best-effort
+  throughout — the save response carries `calendar:{ok,…}`.
+- **Transcripts** ride an **ordered source list** in `sessions/transcripts.py` —
+  Fathom first, Meet-native fallback. Fathom correlates on normalized
+  `meeting_url` within a ±36h window, preferring invitee overlap for reused
+  personal rooms. Action items route to `nextSteps` when empty, else into
+  `sessionAiSummary`; human content is never overwritten. Fathom API contract
+  quirks: [[fathom-api-contract]].
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.38 | 12-18-26 01:15 | Claude (Claude Code, helper 133) | Section *Calendar and transcripts* moved word for word from the root `CLAUDE.md` (Google Calendar and transcripts bullets); the root keeps a pointer and the `cbmEmail` and Zoom rules. Doug's brief for topic 133 (12-18-26): the root file was 81,496 characters, over its 80,000 limit. |
 | 1.37 | 12-17-26 17:48 | Claude (Claude Code) | Session invitations, final (#140, task 7): the pop-ups' entry no longer reads as work to come; it points to the guides (`GCAL-GOOGLE-SETUP.md`, `SYSTEM-SETTINGS-SETUP.md`), which change with any change to the words, and names the two promises the guides make. |
 | 1.36 | 12-17-26 17:39 | Claude (Claude Code) | The transcript choice for an outside chapter member (#140, task 6, v0.503.0). |
 | 1.35 | 12-17-26 16:40 | Claude (Claude Code) | A cancel records when and by whom (#140, v0.502.0). |
