@@ -1,6 +1,6 @@
 # The tester sitting of 12-19-26
 
-Last Updated: 12-18-26 23:28 · Revision 0.1 — change log at the end.
+Last Updated: 12-18-26 23:42 · Revision 0.2 — change log at the end.
 
 One tester sitting, on 12-19-26, under `coordination/coordinator.md`, "Staying responsive" rules 9 and 10: every live check owed to the tester, in one sitting. It covers the first morning of the Association's nightly reset (topic 142), the two live checks owed by release 0.503.7 (topics 133 and 142), and the checks still owed from the sitting of 12-18-26 (topics 115, 122, 123, 125, 129, 133, 135, 136, 141). Every check runs on the Business Mentors Association's system, https://apps.businessmentorsassociation.org/, in the tester's own browser (`coordination/tester.md`). Sources: `coordination/sittings/2026-12-18-report.md`, `coordination/sittings/2026-12-18-verdicts.md` (its section "Checks for the next sitting"), `coordination/QUEUE.md` 2.9, `coordination/HANDOVER.md` 8.0, `CHANGELOG.md` 0.503.6 and 0.503.7, and `OPEN-ITEMS.md` #115, #122, #133, #136, #141 and #142.
 
@@ -64,8 +64,8 @@ If either log shows the reset did not run, the coordinator still starts the sitt
 `uv run python scripts/tester/browser.py as tester.admin@bma.test`
 
 9. **T129-6b · 129, the switch back (setting, rule 7).** On `/setup`, set `CAMPAIGN_LIST_SCREENS` back exactly as found at check 5 (its value; or "Reset to deployment value" if check 5 found the deployment value), with the reason `#129: set back after the check`. Report the message and the value it now reads.
-10. **T123-1b · 123, the narrower widths (only if the browser can change its width).** `scripts/tester/browser.py` opens a fixed window 1440 pixels wide and has no command to change it (checked 12-18-26: its commands are start, as, open, click, press, scroll, attrs, fill, choose, wait, text, shot, status and stop). The tester needs a command such as `uv run python scripts/tester/browser.py width 900`, which sets the window's width in pixels (Playwright's `set_viewport_size`). It does not exist yet; building it is the coordinator's to arrange. If it exists: the home page at 900 pixels shows one row of applications, with the overflow under **More ▾**; at 600 pixels one **Applications ▾** stands in place of the row (below 720 pixels). Never two rows. Do the same as Joe Mentor (check 16) and Mark Marketing (check 8). Screenshot each. Read only. If not: "could not run: no width command".
-11. **T135-1b · 135 (1), saved column widths (only if the browser can drag).** The same tool has no drag command; the tester needs one such as `drag ‹column heading› ‹pixels›`. If it exists: `/users` and the Contacts directory (`/directory`): drag a column's edge wider, then reload. Expected: the rows still show, at the new width. If not: "could not run: no drag command".
+10. **T123-1b · 123, the narrower widths.** Run `uv run python scripts/tester/browser.py width 900`, open the home page, screenshot; then `width 600`, the same. Expected: at 900 pixels one row of applications, with the overflow under **More ▾**; at 600 pixels one **Applications ▾** stands in place of the row (below 720 pixels). Never two rows. Do the same as Joe Mentor (check 16) and Mark Marketing (check 8). Read only. Then `width 1440` before check 11.
+11. **T135-1b · 135 (1), saved column widths.** At the default 1440 width (widths are saved per kind of screen, UI-37): on `/users` and on the Contacts directory (`/directory`), run `uv run python scripts/tester/browser.py drag "Resize the ‹heading› column" --by 120`, note `headingWidthAfter`, then `open` the same page again. Expected: the rows still show, and the column keeps the new width. Report both widths.
 
 ## As `kitty.cat@bma.test` (Kitty Cat)
 
@@ -135,4 +135,5 @@ Short, in this order: each check by its id (T141-2, S5, …): passed, failed, or
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-18-26 23:42 | Claude (Claude Code, coordinator) | Checks 10 and 11 use the browser's new `width` and `drag` commands (release 0.503.8). |
 | 0.1 | 12-18-26 23:28 | Claude (Claude Code, helper 000-tester-sitting-12-19) | First version: one sitting for 12-19-26 after the first nightly reset, 23 tester checks and the end step, a step 0 of log reads for the coordinator, ordered for eight changes of sign-in; go 1 for four training saves, go 2 for one defect report; two setting changes under the standing approval (rule 7, quoted); five items marked Doug's with the reason. |

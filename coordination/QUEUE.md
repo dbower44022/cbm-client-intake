@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-18-26 22:56 · Revision 2.9 — change log at the end.
+Last Updated: 12-18-26 23:43 · Revision 3.0 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -12,7 +12,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 | 144-tester-role | Closed | Coordinator | All four tasks done (to 0.503.1): the tester's browser, Tester Admin, Tess Tester with mail and calendar read, `tester.md` 1.0 approved by Doug. |
 | 142-association-baseline | Building | Coordinator | The proof passed in the tester sitting of 12-18-26 (step 14's one receipt inferred to be new mail). Next: task 6, arm the nightly reset; task 7, the documents (helper, 12-19-26); the run sheet's two corrections. The Operations Reason box is repaired in 0.503.7 (live check owed). |
 | 141-list-contact-fields | Building | Coordinator | Tasks 1 and 2 released dark (to 0.499.1); changes (a) to (d) applied on the Association. The runbook for the five connection settings is written (page "141 — the CRM database connection settings", https://claude.ai/artifact/Vj3AUbeGeg9cmiH5PDxcFy; tester brief `coordination/kickoff/141-connection-tester-brief.md`). Next: the tester's first part (three settings, the port read) in the tester sitting of 12-18-26 morning; then Doug enters the password, 12-18-26; then the probe, the comparison report and task 3 (from 12-19-26). |
-| 133-small-faults | Released, check owed | Coordinator | Session arrows passed 12-18-26. The date-and-time fault (a date without a time dropped silently) is repaired in 0.503.7; its live check is owed, and the draft autosave gap stays open. In the next sitting: the calendar note with a time chosen, the named rankings as Joe Mentor and Mark Marketing, and the readiness card at `/setup`. |
+| 133-small-faults | Released, check owed | Coordinator | 0.503.7 carried the date-without-time repair; 0.503.8 carries named breakdowns (a breakdown by a name or typed text field follows the ranking rule). Live checks in the tester sitting of 12-19-26: the calendar note with a time, the named rankings and breakdowns as Joe Mentor and Mark Marketing, the readiness card. The draft autosave gap stays open. |
 | 130-no-hand-made-accounts | Building | Coordinator | Tasks 1 and 4 built on branches. Task 2 (configuration administrator script): key names chosen by Doug 12-18-26; helper starts 12-18-26 evening. Task 3 waits on Doug's administrator list; task 5 after 2 to 4. Design session on a registration path: Doug opens it (`coordination/kickoff/130-member-registration.md`). |
 | 138-trainers-guide | Waiting | Coordinator | Draft approved and released. Its live check, rehearsal and publishing follow 142's task 7 (the guide revised to the new baseline), from 12-19-26. |
 
@@ -33,7 +33,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 | 132-release-notes | Waiting on Doug | Doug | How the two weeks' notes reach chapter leaders: Doug opens its design session (`coordination/kickoff/132-release-notes.md`). |
 | 124-analytics-access | Ready to design | Doug | Doug, 12-18-26: "yes, let's discuss where the lost figures are shown." Kickoff `coordination/kickoff/124-analytics-access.md`; Doug opens the design session. |
 | 121-defect-report-detail | Waiting on Doug | Doug | Stop 2 passed (Doug, 12-17-26). Next: the switch at the other chapters, each with his go (they also need `UI_HEADER` and `UI_HELP`, #114). |
-| 115-funder-session-access | Waiting on Doug | Doug | Code repairs in v0.503.6. The grant: Doug chooses the role's session access or only Sally Sponsor on the Mentor Team. |
+| 115-funder-session-access | Building | Coordinator | Granted on the Association 12-18-26 23:09. Doug, 23:30: "yes, write the script; bring me Cleveland's dry run." Script `scripts/grant_sponsor_session_access.py` released in 0.503.8. Next: its dry run in Cleveland's production web console (read only), 12-19-26; then the apply with Doug's go. |
 
 ## Released, check owed
 
@@ -43,7 +43,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 | 137-filter-consistency | Released, check owed | Coordinator | Passed on the Association in the tester sitting of 12-18-26. Owed, Doug's only: the screen reader pass (D137) and whether the tester looks at Cleveland's production. The chapters come with the chapter release (PI8). |
 | 129-grid-standard | Released, check owed | Coordinator | Every grid converted but the Integrations tables; the tester sitting of 12-18-26 passed every grid looked at. Owed: the three older Lists screens with `CAMPAIGN_LIST_SCREENS` off for the visit, in the next sitting; Doug's review of the helpers' judgement calls (D129). |
 | 135-live-check-faults | Released, check owed | Coordinator | (3) and (4) settled 12-18-26. Owed: (1) the saved column widths (a drag command for the tester's browser first) and (5) loading on scroll, on Settings history, in the next sitting. |
-| 134-feedback-send | Released, check owed | Coordinator | Pop-up and refusal passed 12-18-26. The full send needs Tess Tester with a client whose address receives mail: Doug's choice, then the next sitting. Step 7.1 reword: helper, 12-19-26. |
+| 134-feedback-send | Waiting on Doug | Doug | Pop-up and refusal passed 12-18-26. Step 7.1 reword: a mentor's send is recorded only once its email goes, so the drafted reword has Mentor Administration send the survey (branch `docs/134-step-7-1`, course 0.10); Doug chooses on Your list. The full send needs Tess Tester with a client whose address receives mail. |
 | 128-decline-an-assignment | Closed | Coordinator | Closed 12-18-26: live check passed on the Association. Production and the chapters come with the chapter release (PI8). |
 | 127-field-additions | Closed | Coordinator | Closed 12-18-26: live check passed on the Association. Production and the chapters come with the chapter release (PI8). |
 | 126-ambassador-platforms | Closed | Coordinator | Closed 12-18-26: live check passed on the Association. Production and the chapters come with the chapter release (PI8). |
@@ -60,6 +60,7 @@ Ranked; the top idea starts when a topic closes (PI7).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 3.0 | 12-18-26 23:43 | Claude (Claude Code, coordinator) | Release 0.503.8: 133 named breakdowns released; 115's script released, Cleveland's dry run next; 134 waits on Doug's choice for step 7.1. |
 | 2.9 | 12-18-26 22:56 | Claude (Claude Code, release helper 0.503.7) | Release 0.503.7: 133's date-without-time repair and 142's Operations Reason box repair released; their live checks are owed. |
 | 2.8 | 12-18-26 19:07 | Claude (Claude Code, release helper 0.503.6) | Release 0.503.6 and the verdicts of the tester sitting of 12-18-26: 126, 127 and 128 closed; Next step of 123, 125, 129, 133 to 137 and 142 rewritten; 129's two lines merged into one; 115 added to Waiting on Doug (code repairs released, the grant waits on Doug). |
 | 2.7 | 12-18-26 18:56 | Claude (Claude Code, coordinator) | 145 handed over by Doug ("145 is ready"): its design merged into main, the line moved to Ready to build. |
