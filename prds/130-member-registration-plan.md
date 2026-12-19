@@ -1,10 +1,10 @@
 # 130 — Member registration: a way in for members who do not mentor
 
-Last Updated: 12-19-26 10:20 · Revision 0.2 — change log at the end.
+Last Updated: 12-19-26 10:17 · Revision 0.2 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-19-26 10:20):** MR-Q2, whether the member form is public or opened only from an invitation link sent to a named person.
+- **Question last asked (12-19-26 10:17):** MR-Q2, whether the member form is public or opened only from an invitation link sent to a named person.
 - **Decided:** MR1, a separate form for every member who does not mentor.
 - **Open:** who may open the form; what the form asks and which terms; review; provisioning and teams; a change of type later; a new chapter's first people; cost; the rewrite of the deployment guide's stage 14.
 - **Next question:** MR-Q2, awaiting Doug's answer.
@@ -49,4 +49,4 @@ To be written.
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
 | 0.1 | 12-19-26 10:14 | Claude (Claude Code) | Skeleton, with the first question. |
-| 0.2 | 12-19-26 10:20 | Claude (Claude Code) | Ruling MR1; question MR-Q2 asked. |
+| 0.2 | 12-19-26 10:17 | Claude (Claude Code) | Ruling MR1; question MR-Q2 asked. |
