@@ -22,6 +22,7 @@ skip the message; the loop never dies on one bad email.
 from __future__ import annotations
 
 import logging
+import weakref
 from datetime import timedelta
 from typing import Any, Optional
 
@@ -295,16 +296,22 @@ async def ingest_message(
     return conv_id
 
 
-_lead_replied_known: dict[int, bool] = {}
+# Keyed by the client object itself, held weakly: an ``id()`` key outlived its
+# client, and a new client given the freed address inherited the old answer
+# (a test's CRM without the field was read as having it).
+_lead_replied_known: "weakref.WeakKeyDictionary[Any, bool]" = weakref.WeakKeyDictionary()
 
 
 async def _lead_replied_supported(espo: Any) -> bool:
     """Whether this CRM carries ``CProspect.replied`` (the redesign handoff).
     Feature-detected once per client (the metadata read is cached by the real
     client anyway); a client that cannot read metadata is trusted."""
-    key = id(espo)
-    if key in _lead_replied_known:
-        return _lead_replied_known[key]
+    try:
+        return _lead_replied_known[espo]
+    except KeyError:
+        pass
+    except TypeError:  # an unhashable or non-weakrefable client: no cache
+        pass
     reader = getattr(espo, "metadata", None)
     ok = True
     if reader is not None:
@@ -314,7 +321,10 @@ async def _lead_replied_supported(espo: Any) -> bool:
         except Exception as exc:  # noqa: BLE001 — unreadable is "not there"
             log.debug("lead replied field check failed: %s", exc)
             ok = False
-    _lead_replied_known[key] = ok
+    try:
+        _lead_replied_known[espo] = ok
+    except TypeError:
+        pass
     return ok
 
 
