@@ -73,3 +73,25 @@ def test_a_ticked_step_opens_to_be_read_again_without_unticking():
     assert "e.preventDefault();" in head and 'card.classList.toggle("tc-peek")' in head
     assert "checked" not in head   # opening never ticks or unticks
     assert "body.cbm-ui-courses .course .step.done.tc-peek .step-body { display: grid; }" in css
+
+
+def test_a_step_picture_enlarges_in_a_pop_up():
+    """#145, Doug 12-19-26: a click on a step's picture opens it large. The
+    picture is a button (Enter and Space open it), the pop-up is named by the
+    description, closes by Close or Escape only (UI-18), keeps the focus
+    inside and returns it to the picture, and a double click opens it once."""
+    js = (ROOT / "courses/frontend/assets/course.js").read_text(encoding="utf-8")
+    css = (ROOT / "courses/frontend/assets/styles.css").read_text(encoding="utf-8")
+    pics = js[js.index("function showPictures"):js.index("function start()")]
+    assert 'open.className = "step-picture-open"' in pics and 'document.createElement("button")' in pics
+    assert "Click the picture to enlarge it" in pics
+    assert "if (zoom) return;" in pics                       # a double click opens it once
+    assert 'setAttribute("aria-modal", "true")' in pics and 'aria-labelledby", "tcZoomTitle"' in pics
+    assert 'e.key === "Escape"' in pics and 'e.key === "Tab"' in pics
+    assert "opener.focus();" in pics and "close.focus();" in pics
+    assert 'close.textContent = "Close"' in pics
+    assert "back.addEventListener" not in pics               # a click outside never closes it
+    assert "cursor: zoom-in" in css and "object-fit: contain" in css
+    zoom_css = css[css.index(".tc-zoom {"):css.index("@media (max-width: 700px) {\n  .tc-zoom__card")]
+    assert "vh)" not in zoom_css.replace("var(--cbm-vh, 1vh)", "")   # UI-2: no bare vh
+    assert "vw)" not in zoom_css.replace("var(--cbm-vw, 1vw)", "")
