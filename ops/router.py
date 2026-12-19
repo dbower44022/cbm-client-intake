@@ -138,6 +138,10 @@ async def session(request: Request) -> dict:
         "opsMailboxName": settings.sender_display_name,
         # The Close-with-reason disposition pick-list (Doug's approved values).
         "closeReasons": list(CLOSE_REASONS),
+        # True => the queue's Feedback figures button (topic 124, AA4): the
+        # Feedback page drawn here (analytics/hosts.py, host "ops"), under
+        # HOSTED_FIGURES and only while feedback surveys are on.
+        "hostedFigures": bool(settings.hosted_figures and settings.feedback_surveys),
     }
 
 
