@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-19-26 01:37 · Revision 3.2 — change log at the end.
+Last Updated: 12-19-26 01:44 · Revision 3.3 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -11,7 +11,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 | 145-course-editor | Ready to build | Coordinator | Plan 1.0 approved by Doug 12-18-26 (`prds/145-course-editor-plan.md`, rulings CE1 to CE8, eight tasks). Task 1 (stable step keys) first. Start held while 15 topics wait on a test or on Doug (PI7): Doug asked 12-18-26. |
 | 132-release-notes | Building | Coordinator | Plan 1.0 handed over by Doug 12-18-26 ("132 is ready"; `prds/132-release-notes-plan.md`, rulings RN1 to RN7, five tasks). Task 4 (the notes routine, documents only) started 12-18-26 per RN7. Tasks 1 to 3 (code, behind `CENTRAL_RELEASE_NOTES` and `RELEASE_NOTES`) held while six or more topics wait on a test or on Doug (PI7), as 145. Task 5 (go-live) after Doug reads the notes in Help. |
 | 144-tester-role | Closed | Coordinator | All four tasks done (to 0.503.1): the tester's browser, Tester Admin, Tess Tester with mail and calendar read, `tester.md` 1.0 approved by Doug. |
-| 142-association-baseline | Building | Coordinator | The proof passed in the tester sitting of 12-18-26 (step 14's one receipt inferred to be new mail). Next: task 6, arm the nightly reset; task 7, the documents (helper, 12-19-26); the run sheet's two corrections. The Operations Reason box is repaired in 0.503.7 (live check owed). **Answered by Doug 12-19-26 01:37:** "Sitting 12-19: go for the four training saves (Mark Marketing for the Member check)." Covers the sitting of 12-19-26, checks 15, 17, 22 and 23. |
+| 142-association-baseline | Building | Coordinator | The proof passed in the tester sitting of 12-18-26 (step 14's one receipt inferred to be new mail). Next: task 6, arm the nightly reset; task 7, the documents (helper, 12-19-26); the run sheet's two corrections. The Operations Reason box is repaired in 0.503.7 (live check owed). **Answered by Doug 12-19-26 01:36 (answer 142.9):** "Sitting 12-19: go for the four training saves (Mark Marketing for the Member check)." Covers the sitting of 12-19-26, checks 15, 17, 22 and 23. |
 | 141-list-contact-fields | Building | Coordinator | Tasks 1 and 2 released dark (to 0.499.1); changes (a) to (d) applied on the Association. The runbook for the five connection settings is written (page "141 — the CRM database connection settings", https://claude.ai/artifact/Vj3AUbeGeg9cmiH5PDxcFy; tester brief `coordination/kickoff/141-connection-tester-brief.md`). Next: the tester's first part (three settings, the port read) in the tester sitting of 12-18-26 morning; then Doug enters the password, 12-18-26; then the probe, the comparison report and task 3 (from 12-19-26). |
 | 133-small-faults | Released, check owed | Coordinator | 0.503.7 carried the date-without-time repair; 0.503.8 carries named breakdowns (a breakdown by a name or typed text field follows the ranking rule). Live checks in the tester sitting of 12-19-26: the calendar note with a time, the named rankings and breakdowns as Joe Mentor and Mark Marketing, the readiness card. The draft autosave gap stays open. |
 | 130-no-hand-made-accounts | Building | Coordinator | Tasks 1 and 4 built on branches. Task 2 (configuration administrator script): key names chosen by Doug 12-18-26; helper starts 12-18-26 evening. Task 3 waits on Doug's administrator list; task 5 after 2 to 4. Design session on a registration path: Doug opens it (`coordination/kickoff/130-member-registration.md`). |
@@ -56,10 +56,104 @@ Ranked; the top idea starts when a topic closes (PI7).
 
 1. Generate Your list from QUEUE.md (PI9): QUEUE.md gains the fields the page shows (status, waiting on, next step, expected date, Doug's questions with their answer choices), and a script builds the page at every change; HANDOVER.md points to the queue for status.
 
+## Answers
+
+One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Doug, *Answer receipts*). When a combined prompt arrives, every answer is written here first, before any is acted on. Back-filled 12-19-26 from 12-17-26 01:55, when Your list was first published, to 01:43 that night; times are Cleveland local time.
+
+| ID | Doug's choice (his words) | Arrived | What was done |
+|---|---|---|---|
+| 000.1 | Process: add this rule to coordination/coordinator.md, section Asking Doug, as revision 0.5 … (entries that point at a runbook) | 12-17-26 16:05 | Written into coordinator.md 0.5 (released in 0.502.0); followed since. |
+| 000.2 | Process: add this rule to coordination/coordinator.md, section Asking Doug … (plain words on this page) | 12-17-26 16:05 | Written into coordinator.md 0.5 (released in 0.502.0); followed since. |
+| 000.3 | Delete the three old git stashes. | 12-17-26 16:18 | Deleted (Your list 2.5). |
+| 115.1 | 115: give the Sponsor Manager Role the Partner Manager Role's session access, the Association first. | 12-18-26 22:52 | Done on the Association 23:10; checked as Sally Sponsor (Harrowgate Family Trust opens with its four sessions). |
+| 115.2 | 115: yes, write the script; bring me Cleveland's dry run. | 12-18-26 23:30 | Script released in 0.503.8; Cleveland's dry run 23:43 changed nothing. Next: the apply, asked as 115.3. |
+| 115.3 | 115: go for giving Cleveland's Sponsor Manager Role the Partner Manager Role's session access. | 12-19-26 01:41 | The apply at 01:44 was refused by Cleveland's CRM (HTTP 400, Bad field-level data. Should be object.); nothing was written (dry run 01:45 confirms). The script is being repaired, then a new dry run, then the same change under this go if the dry run shows the identical change. |
+| 121.1 | 121: stop 2 passed. | 12-17-26 15:27 | Recorded. Next: the switch at each other chapter, each with Doug's go. |
+| 122.1 | 122 (a): keep retrying, but skip the History row when the failure repeats word for word. | 12-17-26 16:05 | Released in 0.502.0; live check in the sitting of 12-19-26. |
+| 122.2 | 122 (b): add a line for each box typed in, by its label only. | 12-17-26 16:05 | Released in 0.502.0; live check in the sitting of 12-19-26. |
+| 122.3 | 122: delete XX Practice. | 12-17-26 16:05 | Deleted by Tester Admin 12-17-26 16:37. |
+| 122.4 | Sitting 12-19: go for one test defect report. | 12-19-26 01:41 | Carried out in the tester sitting of 12-19-26. |
+| 124.1 | 124: yes, let's discuss where the lost figures are shown. | 12-18-26 18:23 | Kickoff written; Doug opens the design session (124.2). |
+| 129.1 | 129: convert the three older Lists screens to the grid standard. | 12-17-26 12:02 | Released in 0.500.0. |
+| 129.2 | 129 (a): give User Administration and the email templates the Directories' full-height layout. | 12-17-26 16:05 | Released in 0.502.0. |
+| 129.3 | 129 (b): leave Period at Last year. | 12-17-26 16:05 | Left as it is. |
+| 129.4 | 129 (c): open Login faults on unacknowledged faults. | 12-17-26 16:05 | Released in 0.502.0. |
+| 129.5 | 129 (d): name what is counted (“8 mentors”). | 12-17-26 16:05 | Released in 0.502.0. |
+| 129.6 | 129: yes, Logins and their Contacts too. | 12-17-26 16:21 | Released in 0.502.0. |
+| 129.7 | Yes, switch on the daily login-fault check at the Association. | 12-17-26 17:58 | Switched on at the Association 12-17-26; Login faults shows 11 (0.503.1 notes). |
+| 130.1 | 130: script the system and test accounts (crm.config, administrators, the per-team test users) now; staff and managers come through the registration form, after a design session gives it a path for members who do not mentor. | 12-17-26 16:05 | Tasks 1 and 4 built on branches; the design session's kickoff written (130.4). |
+| 130.2 | 130: keep crm.config under the administrator names; the installer's admin moves to ESPO_INSTALL_ADMIN_USER / ESPO_INSTALL_ADMIN_PASS. | 12-18-26 18:23 | Task 2's script built to these names on a branch; its dry run at the Association found nothing to do. |
+| 130.3 | 130: the agreed administrators are in my note. | 12-19-26 01:41 | No note came through in the pasted prompt; asked again as 130.5. |
+| 131.1 | 131: the values I have are in my note. (Counties served: Cuyahoga, Lake, Portage, Medina; Postal address: 345 N. Main St, Chagrin Falls, Ohio 44022; the other three lines blank) | 12-17-26 23:52 | Counties and postal address set at System Settings 12-18-26 00:03. The blank values asked again as 131.3. |
+| 131.2 | 131: the values I have are in my note. (the same note again) | 12-18-26 00:05 | Nothing more to set; the same values were already in. |
+| 132.1 | 132: yes, let's discuss how release notes reach chapter leaders. | 12-17-26 16:18 | Kickoff written; the design session line put on the page. |
+| 132.2 | Role: design session. Topic: 132-release-notes. … (the line pasted into the coordinator) | 12-17-26 23:52 | Coordinator explained the line goes into a new session; the page entry said so (Your list 4.1). |
+| 132.3 | Role: design session. Topic: 132-release-notes. … (pasted again) | 12-18-26 00:05 | The entry lost its answer button and says where to paste the line (Your list 4.2). Doug opened the session 12-18-26. |
+| 132.4 | 132 is ready | 12-18-26 23:39 | Plan merged into release-0.504.0; task 4 (the notes, the Monday routine) done; tasks 1 to 3 held by PI7. |
+| 132.5 | Tag: yes, remove the leftover release-name setting from Cleveland's production at a quiet hour. | 12-19-26 01:41 | Done after 140.16 and 115.3, one change at a time, at a quiet hour. |
+| 133.1 | 133: the CLAUDE.md cut is approved. | 12-17-26 12:01 | Released in 0.500.0. |
+| 133.2 | 133: approve the repair of the greyed-out Close on the provisioning pop-up. | 12-17-26 12:02 | Released in 0.500.0. |
+| 133.3 | Yes, keep both session arrows live and have them say why when there is nothing to move to. | 12-17-26 17:58 | Released in 0.503.1. |
+| 133.4 | 133: the CLAUDE.md cut is approved; release it. | 12-18-26 18:23 | Released in 0.503.4 (18:48). |
+| 133.5 | 133: only the Analytics team and administrators see named rankings. | 12-18-26 18:23 | Released in 0.503.5 (19:25); live check in the sitting of 12-19-26. |
+| 133.6 | 0.503.7: yes, release it. | 12-18-26 22:52 | Released 0.503.7 on both systems (23:07). |
+| 133.7 | 133: yes, breakdowns by a name field follow the same rule. | 12-18-26 22:52 | Built; released in 0.503.8 (closes the page item “Charts that list people by name, other than rankings”, old key 133group). |
+| 133.8 | 0.503.8: yes, release it. | 12-18-26 23:30 | Released 0.503.8 on both systems (23:41); live check in the sitting of 12-19-26. |
+| 134.1 | 134: no licensed mailbox; reword course step 7.1 so the trainee sees the send recorded but expects no email. | 12-17-26 16:05 | Read in the code: a mentor's send is recorded only once its email goes, so this cannot be built as asked. Asked again as 134.2. |
+| 134.2 | 134: yes, Mentor Administration sends the survey in step 7.1; release the reworded course. | 12-19-26 01:41 | The course revision 0.10 goes into the next release. |
+| 136.1 | 136 review: tasks 5, 7 and 8 and the planned end are approved. | 12-17-26 12:01 | Recorded; task 9 (the chapters) follows the chapter release (PI8). |
+| 139.1 | 139: switch FILTER_SEVERAL on at the Association | 12-17-26 15:13 | Switched on at the Association (Your list 1.5). |
+| 139.2 | 139: signed in as Admin | 12-17-26 15:15 | Used for the switch at the Association. |
+| 139.3 | 139: reviewed; switch FILTER_SEVERAL on at Cleveland's production. | 12-17-26 16:05 | Switched on at Cleveland's production (Your list 2.1). |
+| 139.4 | 139: signed in to Cleveland's live system as an administrator | 12-17-26 16:09 | Used for the switch at Cleveland's production. |
+| 139.5 | 139: the rule wording is right; release it. | 12-18-26 18:23 | Released in 0.503.4 (18:48). |
+| 140.1 | Go for 140: switch SESSION_INVITATIONS on at the Association's system for the live tests. | 12-17-26 11:58 | Switched on at the Association. |
+| 140.2 | For 140 live tests - [two screenshots] | 12-17-26 13:49 | Answered the mailbox entry (Your list 0.7). |
+| 140.3 | I do not have a outlook, or icloud account we can use.  So go with google addresses only. | 12-17-26 13:55 | Google addresses only (Your list 0.8). |
+| 140.4 | 140: signed in as Joe | 12-17-26 14:19 | Joe Mentor's part of the live tests passed (Your list 0.9). |
+| 140.5 | 140: signed in as Partner Manager. | 12-17-26 14:33 | Partner Manager's part passed (Your list 1.1). |
+| 140.6 | 140: doug@dougbower.com got a cancellation of Live check B at about 2:20 PM | 12-17-26 14:36 | The live tests finished (Your list 1.2). |
+| 140.7 | 140: results read; start task 5, the pop-ups | 12-17-26 14:38 | Task 5 built (Your list 1.6). |
+| 140.8 | 140: the pop-ups are right; release task 5 and run the check at the association | 12-17-26 15:24 | Released in 0.501.0; the check at the Association started. |
+| 140.9 | 140: signed in as Mia. | 12-17-26 15:45 | Mia's part of the pop-ups' check passed (Your list 1.8). |
+| 140.10 | 140: signed in as Joe. | 12-17-26 15:52 | Joe Mentor's part of the pop-ups' check done (Your list 1.9). |
+| 140.11 | signed in as partner manager | 12-17-26 15:59 | Partner Manager's part of the pop-ups' check run; its result is not on the page (coordinator to confirm). |
+| 140.12 | 140: put the outcome in short words on the button: “Invitation sent ✓”, “Update sent ✓”, “Saved, not sent ✓”, “Cancellation sent ✓”. | 12-17-26 16:05 | Released in 0.502.0. |
+| 140.13 | 140: keep the chapter-address rule only where the new invitations are switched on. | 12-17-26 16:18 | Recorded (Your list 2.5). |
+| 140.14 | 140: the guides are right; release them. | 12-17-26 23:52 | Released in 0.503.2 (12-18-26 00:08). |
+| 140.15 | 140: yes, run the fields plan's dry run in Cleveland's production console. | 12-18-26 22:52 | Dry run 23:11 changed nothing: seven fields to add. Next: the apply, asked as 140.16. |
+| 140.16 | 140: go for adding the seven fields to Cleveland's production CRM. | 12-19-26 01:41 | Being applied as its own change with the dry run's fingerprint, then read back (started 01:47). |
+| 141.1 | Go for 141 change (c): link the private networks default-nyc1 and default-nyc3. | 12-17-26 11:58 | Applied 12-17-26. |
+| 141.2 | Go for 141 change (d): join bma-intake to the private network. | 12-17-26 11:59 | Applied 12-17-26. |
+| 141.3 | 141: password saved in System Settings; the message is in my note. | 12-18-26 18:23 | The note did not come through; the message asked for once more. |
+| 141.4 | 141: the message is in my note. Note: Message shown after saving:  password saved | 12-18-26 18:29 | Recorded (Your list 6.0). Next: the tester's settings, then the probe. |
+| 142.1 | 142: run sheet read; the evening is in my note. Note: Date of the evening (12/17/2026): Start time: 11:00 | 12-17-26 17:58 | The clean night set for 12-17-26 at 11:00 PM. |
+| 142.2 | 11:00 tonight | 12-17-26 22:10 | The clean night started 22:12. |
+| 142.3 | 142: yes, delete the two receipts and save the clean copy now. | 12-17-26 23:52 | Done: the clean copy saved 12-18-26 00:02. |
+| 142.4 | 142: run the proof tomorrow. | 12-18-26 00:05 | The proof ran 12-18-26 18:20 to 18:35 and passed. |
+| 142.5 | 142: go for the proof's reset. | 12-18-26 18:23 | The reset ran; the proof passed. |
+| 142.6 | Sitting: go for the training saves. | 12-18-26 18:23 | Passed to the tester for the sitting of 12-18-26 evening. |
+| 142.7 | 142: go for both: the server's scheduled job and the worker settings. | 12-18-26 22:52 | Done: the CRM's nightly job installed 23:05; the worker settings on 23:07; first run 12-19-26 4:00 AM. |
+| 142.8 | 142: the Google alert for info@ of 12-17-26 22:22 was me or our testing. Close that Needs-you item now. | 12-18-26 23:32 | Closed 23:35. |
+| 142.9 | Sitting 12-19: go for the four training saves (Mark Marketing for the Member check). | 12-19-26 01:36 | Recorded in QUEUE.md under 142; the four saves are made in the sitting of 12-19-26 under rule 7 and reported. |
+| 144.1 | 144 is ready. | 12-17-26 16:02 | Design merged; tasks 1 to 3 released in 0.502.0. |
+| 144.2 | 144: Role: design session. Topic: 144-tester-role. … (the line pasted into the coordinator) | 12-17-26 16:05 | The design session was already open; nothing more. |
+| 144.3 | 144: all passwords stored successfully | 12-17-26 16:14 | The six training passwords stored; the tester's first sign-ins ran (Your list 2.3). |
+| 144.4 | 144: yes, submit Tess Tester's registration on the Association's system. | 12-17-26 16:18 | Submitted; it arrived (Your list 2.7). |
+| 144.5 | 144: yes, make Tester Admin on the Association's system. | 12-17-26 16:18 | Tester Admin made (Your list 2.5). |
+| 144.6 | 144-approve tess tester is completed with all actions passing | 12-17-26 17:44 | Recorded (Your list 3.1). |
+| 144.7 | 144: yes, replace Tess Tester's password by script | 12-17-26 17:46 | Replaced; a sign-in with it was accepted (Your list 3.2). |
+| 144.8 | runbook for 140 is completed | 12-17-26 17:54 | Inferred to be 144's calendar read permission (Your list 3.4 at 17:55): confirmed by script. |
+| 144.9 | 144: tester.md is right; release it and drop the word draft. | 12-17-26 17:58 | Released in 0.503.1 as tester.md 1.0. |
+| 145.1 | 145 is ready | 12-18-26 18:54 | Plan merged; Ready to build (QUEUE 2.7). |
+| 145.2 | 145: wait until fewer than six topics are waiting. | 12-18-26 22:52 | Held; starts when the count falls below six. |
+| 145.3 | Build 145 now!!! | 12-19-26 01:43 | Overrides 145.2. Tasks 1 (stable step keys) and 2 (pictures) started by a helper at 01:45; 145 is Building. |
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 3.3 | 12-19-26 01:44 | Claude (Claude Code, helper 000-answer-receipts) | New section "Answers": every answer by its fixed ID, back-filled from 12-17-26, with the six answers of 01:41 and "Build 145 now!!!" (01:43). Doug, 12-18-26: "There is no unique identifier on these items, so how can I check the status of an item?" |
 | 3.2 | 12-19-26 01:37 | Claude (Claude Code, coordinator) | 142: Doug's go for the four training saves of the 12-19-26 sitting recorded. |
 | 3.1 | 12-18-26 23:39 | Claude (Claude Code, coordinator) | 132 handed over by Doug ("132 is ready"): design merged into release-0.504.0, the line moved to Ready to build; task 4 started. |
 | 3.0 | 12-18-26 23:43 | Claude (Claude Code, coordinator) | Release 0.503.8: 133 named breakdowns released; 115's script released, Cleveland's dry run next; 134 waits on Doug's choice for step 7.1. |
