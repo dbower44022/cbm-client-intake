@@ -1,8 +1,8 @@
 """A group's conditions as one query on the CRM's own database (#141, task 2).
 
 Plan: ``prds/141-list-contact-fields-plan.md`` (rulings LF4, LF9; "The chosen
-design" sections 4 and 5). Nothing calls this module yet: the switch
-``CAMPAIGN_LIST_QUERY`` is read by nothing until task 3.
+design" sections 4 and 5). The list engine (``campaigns/audience.py``,
+task 3) calls it where the switch ``CAMPAIGN_LIST_QUERY`` is on.
 
 THE TREE (LF9)
 ==============

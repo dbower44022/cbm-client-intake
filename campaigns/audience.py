@@ -590,6 +590,12 @@ def recipe_is_nested(recipe: dict[str, Any]) -> bool:
     return any(is_nested(g) for _s, _i, g in groups(recipe))
 
 
+def too_deep_words() -> str:
+    from .audience_sql import MAX_DEPTH
+
+    return f"Conditions may be set inside one another at most {MAX_DEPTH} deep — take one level out."
+
+
 def too_deep(recipe: Any) -> bool:
     """Does a recipe AS SENT hold a tree deeper than the engine takes? The
     shape check would drop the deeper sets, which would change the list's

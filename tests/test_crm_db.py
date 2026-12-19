@@ -152,8 +152,8 @@ def test_the_settings_are_registered_placed_and_in_the_fixture():
     assert rows["crm_db_password"]["secret"] is True
 
 
-def test_the_switch_is_declared_and_used_by_nothing_yet():
-    """Task 1 declares CAMPAIGN_LIST_QUERY; tasks 2 to 5 build behind it."""
+def test_the_switch_is_read_only_by_the_list_engine():
+    """Task 1 declares CAMPAIGN_LIST_QUERY; the list engine (task 3) reads it."""
     hits = []
     for path in ROOT.rglob("*.py"):
         rel = path.relative_to(ROOT).as_posix()
@@ -162,7 +162,7 @@ def test_the_switch_is_declared_and_used_by_nothing_yet():
             continue
         if "campaign_list_query" in path.read_text(encoding="utf-8", errors="ignore"):
             hits.append(rel)
-    assert hits == []
+    assert hits == ["campaigns/audience.py"]
 
 
 async def test_with_a_setting_empty_nothing_connects(monkeypatch):

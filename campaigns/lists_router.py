@@ -277,9 +277,7 @@ def _validated(body: ListIn, settings: Optional[Settings] = None,
     if body.kind not in KINDS:
         raise HTTPException(status_code=400, detail="A list is static or dynamic.")
     if body.kind == KIND_DYNAMIC and audience.too_deep(body.recipe):
-        from .audience_sql import MAX_DEPTH
-        raise HTTPException(status_code=400, detail=(
-            f"Conditions may be set inside one another at most {MAX_DEPTH} deep — take one level out."))
+        raise HTTPException(status_code=400, detail=audience.too_deep_words())
     # A static list has no search (ruling 91): whatever was sent, it is empty.
     recipe = audience.normalise_recipe(body.recipe) if body.kind == KIND_DYNAMIC else audience.empty_recipe()
     if audience.has_builtin(recipe):

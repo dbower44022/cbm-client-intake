@@ -2,8 +2,8 @@
 its records, and where the CRM's database keeps each one (#141, task 2).
 
 Plan: ``prds/141-list-contact-fields-plan.md`` (rulings LF2, LF7, LF8; "The
-chosen design" sections 3 and 4). Nothing calls this module yet: the switch
-``CAMPAIGN_LIST_QUERY`` is read by nothing until task 3.
+chosen design" sections 3 and 4). The list engine (``campaigns/audience.py``,
+task 3) calls it where the switch ``CAMPAIGN_LIST_QUERY`` is on.
 
 WHAT IS OFFERED
 ===============

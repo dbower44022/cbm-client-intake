@@ -498,14 +498,13 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "Marketing Management. Each name is checked against the CRM when saved; a name the CRM "
             "lacks is refused. Read per request: no restart."),
     # --- The CRM's own database, read directly and read-only (#141) ---------
-    # One block: the switch (used by nothing until tasks 2 to 5) and the
+    # One block: the switch (read by the list engine, campaigns/audience.py) and the
     # connection core/crm_db.py makes. Each connection setting is tried when
     # saved (setup/verify.py); the password is in SECRET_KEYS above.
     _s("campaign_list_query", GROUP_FEATURES, "Campaign list query", kind="bool", component="both",
        help="Marketing lists built from any field, with conditions inside conditions and "
             "columns chosen for each list, read from the CRM's database. Needs the CRM "
-            "database settings and the Campaign list screens. Read per request: no restart. "
-            "Nothing uses this switch yet; it is here ahead of the work it will switch on."),
+            "database settings and the Campaign list screens. Read per request: no restart."),
     _s("crm_db_host", GROUP_CONNECTION, "CRM database address", component="both",
        help="The CRM server's private address, where its database listens. With the "
             "address, the name, the user or the password empty, nothing connects. When all "

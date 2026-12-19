@@ -1158,9 +1158,9 @@ class Settings(BaseSettings):
     crm_db_query_seconds: int = 10
     # Marketing lists by any field, with nested conditions and chosen columns,
     # read from the CRM's database (#141, "The chosen design" § 8). Read per
-    # request. DECLARED AT TASK 1 AND USED BY NOTHING YET: tasks 2 to 5 build
-    # behind it. It will act only where the connection above is set and the
-    # newer list screens are on.
+    # request. Read by campaigns/audience.direct_reads (task 3); tasks 4 and 5
+    # build the screens behind it. It acts only where the connection above is
+    # set and the newer list screens are on.
     campaign_list_query: bool = False
     sms_provider: Literal["dryrun", "twilio"] = "dryrun"
     sms_account_sid: str = ""
