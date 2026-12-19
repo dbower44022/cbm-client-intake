@@ -151,7 +151,12 @@ def course_text(course: Any, settings: Any) -> str:
 
 
 def step_text(course_md: str, step: str) -> str:
-    """The step's own section of the course text, heading included, or ""."""
+    """The step's own section of the course text, heading included, or "".
+    ``step`` is the step's key: its heading's ``{#key}`` marker when it has
+    one, else its number (``render.step_key``, prds/145-course-editor-plan.md
+    D1)."""
+    from .render import split_key, step_key
+
     lines = course_md.split("\n")
     out: list[str] = []
     on = False
@@ -159,7 +164,10 @@ def step_text(course_md: str, step: str) -> str:
         if line.startswith("### "):
             if on:
                 break
-            on = bool(re.match(rf"^###\s+{re.escape(step)}\s", line))
+            m = re.match(r"^(\d+\.\d+)\s+(.*)$", line[4:].strip())
+            num, name = (m.group(1), m.group(2)) if m else ("", line[4:].strip())
+            name, key = split_key(name)
+            on = step_key({"num": num, "title": name, "key": key}) == step
         elif line.startswith("## ") and on:
             break
         if on:

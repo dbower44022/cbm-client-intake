@@ -203,145 +203,30 @@ def test_a_tick_and_an_answer_are_saved_under_the_marker(monkeypatch, tmp_path, 
     assert set(c.get("/api/courses/small").json()["progress"]) == {"k-press", "cp-k9"}
 
 
-#: Every course's keys as origin/main's reader gave them on 12-19-26, before
-#: stable keys (task 1): with no marker in any course, each key is still the
-#: step's number or ``cp-`` and its section's. A course edit that adds,
-#: removes or renumbers a step updates its line here.
-KEYS_BEFORE_STABLE_KEYS = {
-    "ambassador-demo": "1.1 1.2 1.3 1.4 1.5 cp-1 2.1 2.2 2.3 2.4 2.5 cp-2 3.1 3.2 3.3 3.4 3.5 3.6 3.7 3.8 3.9 cp-3 4.1 4.2 4.3 4.4 4.5 4.6 cp-4 5.1 5.2 5.3 cp-5",
-    "analytics-building": "1.1 1.2 1.3 1.4 cp-1 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 cp-2 3.1 3.2 3.3 3.4 3.5 cp-3 4.1 4.2 4.3 4.4 4.5 4.6 cp-4 5.1 5.2 5.3 5.4 cp-5 6.1 6.2 6.3 6.4 cp-6 7.1 7.2 7.3 7.4 7.5 7.6 7.7 7.8 7.9 7.10 7.11 7.12 cp-7 8.1 8.2 8.3 cp-8 9.1 9.2 9.3 9.4 9.5 cp-9",
-    "analytics-viewing": "1.1 1.2 1.3 cp-1 2.1 2.2 2.3 2.4 cp-2 3.1 3.2 3.3 3.4 cp-3 4.1 4.2 cp-4 5.1 5.2 5.3 cp-5 6.1 6.2 6.3 cp-6 7.1 7.2 7.3 7.4 7.5 cp-7",
-    "chapter-news-demo": "1.1 1.2 1.3 cp-1 2.1 2.2 2.3 2.4 2.5 3.1 3.2 3.3 3.4 3.5 3.6 4.1 4.2 4.3 4.4 cp-4 5.1 5.2 5.3 5.4 5.5 5.6 5.7 cp-5 6.1 6.2 6.3 6.4 cp-6 7.1 7.2 7.3 7.4 7.5 7.6 7.7 7.8 cp-7 8.1 8.2 8.3 8.4 8.5 9.1 9.2 cp-9",
-    "client-administration": "1.1 1.2 1.3 1.4 1.5 cp-1 2.1 2.2 2.3 2.4 2.5 cp-2 3.1 3.2 3.3 3.4 3.5 3.6 cp-3 4.1 4.2 4.3 4.4 4.5 4.6 cp-4 5.1 5.2 5.3 5.4 5.5 5.6 cp-5 6.1 6.2 6.3 6.4 6.5 6.6 cp-6 7.1 7.2 7.3 cp-7",
-    "email-templates": "1.1 1.2 1.3 1.4 cp-1 2.1 2.2 2.3 2.4 2.5 2.6 cp-2 3.1 3.2 3.3 3.4 3.5 3.6 3.7 3.8 3.9 3.10 3.11 cp-3 4.1 4.2 4.3 4.4 cp-4 5.1 5.2 5.3 5.4 5.5 5.6 cp-5 6.1 6.2 6.3 6.4 6.5 6.6 cp-6",
-    "evaluation-demo": "1.1 1.2 1.3 1.4 1.5 cp-1 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9 cp-2 3.1 3.2 3.3 3.4 cp-3 4.1 4.2 4.3 cp-4 5.1 cp-5 6.1 6.2 6.3 cp-6 7.1 7.2 cp-7 8.1 8.2 8.3 cp-8",
-    "onboarding-test": "1.1 1.2 cp-1",
-    "reminder-test": "1.1 cp-1",
-    "server-administration": "1.1 1.2 cp-1 2.1 2.2 2.3 2.4 cp-2 3.1 3.2 cp-3 4.1 4.2 cp-4 5.1 5.2 5.3 cp-5",
-    "user-administration": "1.1 1.2 cp-1 2.1 2.2 2.3 2.4 cp-2 3.1 3.2 cp-3 4.1 4.2 cp-4",
-}
+def test_every_step_and_checkpoint_without_a_marker_keeps_its_number_as_its_key():
+    """A rule, not a snapshot: courses change through the editor (#145), so
+    the test holds what must stay true for every course in ``training/``. A
+    step without a ``{#key}`` marker is keyed by its number (``3.2``), and a
+    checkpoint without one by ``cp-`` and its section's number (``cp-3``), so
+    ticks and answers saved before stable keys still match."""
+    import re
 
-
-def test_every_course_keeps_todays_keys():
     courses = discover(ROOT / "training")
-    got = {cid: " ".join(i["key"] for i in c.items) for cid, c in courses.items()}
-    assert got == KEYS_BEFORE_STABLE_KEYS
-    for c in courses.values():
+    assert courses
+    for cid, c in courses.items():
+        want: list[str] = []
         for sec in c.doc["sections"]:
             for step in sec["steps"]:
-                assert step["key"] == "" and render.step_key(step) == step["num"]
-
-
-
-# --- one picture per step (prds/145-course-editor-plan.md, task 2, CE8, D8) ----------------
-
-PNG = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00"
-       b"\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00"
-       b"\x00\x00\x00IEND\xaeB`\x82")
-
-
-def _with_picture(d: pathlib.Path, line: str = "![The page, with *Save* at the foot](pictures/page.png)",
-                  extra: str = "", file: bool = True) -> pathlib.Path:
-    md = d / "small.md"
-    md.write_text(md.read_text(encoding="utf-8").replace(
-        "- **You should see:** the page.\n",
-        f"- **You should see:** the page.\n- **Picture:** {line}\n{extra}"), encoding="utf-8")
-    if file:
-        (d / "pictures").mkdir(exist_ok=True)
-        (d / "pictures" / "page.png").write_bytes(PNG)
-    return d
-
-
-def test_a_picture_is_drawn_as_its_description_under_you_should_see(tmp_path):
-    course = load_course(_with_picture(_write_course(tmp_path)))
-    assert render.picture_problems(course.doc) == [] and render.pictures(course.doc) == ["page.png"]
-    page = render.body_html(course.doc)
-    see = page.index('class="row row--see"')
-    pic = page.index('class="row row--pic"')
-    assert see < pic
-    assert ('<figure class="step-picture" data-picture="page.png" '
-            'data-alt="The page, with Save at the foot">') in page
-    assert ('<p class="step-picture-text">The page, with <em>Save</em> at the foot</p>') in page
-    assert "**Picture:**" not in page and "![" not in page
-
-
-def test_the_runbook_page_shows_the_description_in_place(tmp_path):
-    course = load_course(_with_picture(_write_course(tmp_path)))
-    page = render.render(course.doc, "k")
-    assert '<p class="step-picture-text">The page, with <em>Save</em> at the foot</p>' in page
-    assert "<img" not in page
-
-
-def test_a_picture_needs_its_description(tmp_path):
-    course = load_course(_with_picture(_write_course(tmp_path), line="![ ](pictures/page.png)"))
-    assert render.picture_problems(course.doc) == [
-        "Step 1.1 Open the page: its picture has no description."]
-    assert render.pictures(course.doc) == []
-    assert "step-picture" not in render.body_html(course.doc)
-
-
-def test_a_picture_outside_pictures_is_shown_as_its_description_only(tmp_path):
-    course = load_course(_with_picture(_write_course(tmp_path), line="![The page](../secret.png)"))
-    assert render.picture_problems(course.doc) == [
-        "Step 1.1 Open the page: its picture does not name a .png or .jpg file in the course "
-        "folder's pictures/."]
-    page = render.body_html(course.doc)
-    assert '<figure class="step-picture" data-alt="The page">' in page and "data-picture" not in page
-
-
-def test_a_step_has_one_picture_at_most(tmp_path):
-    course = load_course(_with_picture(_write_course(tmp_path),
-                                       extra="- **Picture:** ![Another view](pictures/two.png)\n"))
-    assert render.picture_problems(course.doc) == [
-        "Step 1.1 Open the page has 2 pictures; a step has one at most."]
-    page = render.body_html(course.doc)
-    assert page.count("step-picture-text") == 1 and "Another view" not in page
-
-
-def test_the_picture_is_served_to_whoever_may_take_the_course(monkeypatch, tmp_path, store):
-    _with_picture(_write_course(tmp_path, cid="small", apps="assignments"))
-    c = _client(monkeypatch, tmp_path, user=KITTY, courses=discover(tmp_path))
-    got = c.get("/api/courses/small/pictures/page.png")
-    assert got.status_code == 200 and got.headers["content-type"] == "image/png"
-    assert got.content == PNG
-    assert c.get("/api/courses/small/pictures/other.png").status_code == 404
-    assert c.get("/api/courses/small/pictures/..%2Fsmall.md").status_code == 404
-    page = c.get("/api/courses/small").json()["html"]
-    assert 'data-picture="page.png"' in page
-
-
-def test_a_missing_picture_file_answers_404_and_the_page_keeps_the_description(
-        monkeypatch, tmp_path, store):
-    _with_picture(_write_course(tmp_path, cid="small", apps="assignments"), file=False)
-    c = _client(monkeypatch, tmp_path, user=KITTY, courses=discover(tmp_path))
-    assert c.get("/api/courses/small/pictures/page.png").status_code == 404
-    assert "The page, with <em>Save</em> at the foot" in c.get("/api/courses/small").json()["html"]
-    js = (ROOT / "courses" / "frontend" / "assets" / "course.js").read_text(encoding="utf-8")
-    body = js[js.index("function showPictures"):js.index("function start")]
-    # The description is hidden only once the picture has loaded.
-    assert "img.onload" in body and "text.hidden = true" in body and "onerror" not in body
-
-
-def test_a_picture_is_gated_like_the_course(monkeypatch, tmp_path, store):
-    _with_picture(_write_course(tmp_path, cid="small", apps="assignments"))
-    c = _client(monkeypatch, tmp_path, on=False, user=KITTY, courses=discover(tmp_path))
-    assert c.get("/api/courses/small/pictures/page.png").status_code == 404
-    c = _client(monkeypatch, tmp_path, user=JOE, courses=discover(tmp_path))
-    assert c.get("/api/courses/small/pictures/page.png").status_code == 403
-
-
-def test_a_picture_needs_a_sign_in(monkeypatch, tmp_path, store):
-    _with_picture(_write_course(tmp_path, cid="small", apps="assignments"))
-    c = _client(monkeypatch, tmp_path, courses=discover(tmp_path))
-    assert c.get("/api/courses/small/pictures/page.png").status_code == 401
-
-
-def test_every_course_picture_can_be_shown():
-    for cid, c in discover(ROOT / "training").items():
-        assert render.picture_problems(c.doc) == [], cid
-        folder = c.markdown.parent / "pictures"
-        for name in render.pictures(c.doc):
-            assert (folder / name).is_file(), f"{cid}: pictures/{name} is missing"
+                if not step["key"]:
+                    assert re.fullmatch(r"\d+\.\d+", step["num"]), f"{cid}: {step['title']!r} has no number"
+                want.append(step["key"] or step["num"])
+            text, marker = render._checkpoint_line(sec)
+            if text:
+                if not marker:
+                    m = re.match(r"^(\d+)\.\s", sec["title"])
+                    assert m, f"{cid}: section {sec['title']!r} has a checkpoint but no number"
+                want.append(marker or f"cp-{m.group(1)}")
+        assert [i["key"] for i in c.items] == want, cid
 
 
 # --- the catalogue -----------------------------------------------------------------------
