@@ -43,7 +43,7 @@
     var now = new Date(), months = (now.getFullYear() - d.getFullYear()) * 12 + now.getMonth() - d.getMonth();
     if (now.getDate() < d.getDate()) months -= 1;
     if (months < 0) return "";
-    if (months < 1) return "this month";
+    if (months < 1) return "less than a month ago";  // not "this month": Nov 24 on Dec 19 (#133)
     if (months < 12) return months + (months === 1 ? " month ago" : " months ago");
     var y = Math.floor(months / 12);
     return y + (y === 1 ? " year ago" : " years ago");
