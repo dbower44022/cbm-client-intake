@@ -4768,6 +4768,7 @@
     var v = document.createElement("span"); v.className = "sx__fact-v";
     var t = f.type, val = f.value;
     if (t === "linkselect") { t = "varchar"; val = f.valueName; }  // show the name, not the id
+    if (t === "multiEnum" && Array.isArray(val)) val = val.filter(function (o) { return o != null && String(o).trim() !== ""; });  // #136: no blank chip
     if (val == null || val === "" || (Array.isArray(val) && !val.length)) { v.textContent = "—"; v.className += " sx__muted"; }
     else if (t === "multiEnum" && Array.isArray(val)) { val.forEach(function (o) { var c = document.createElement("span"); c.className = "sx__chip"; c.textContent = o; v.appendChild(c); }); }
     else if (t === "bool") { v.textContent = val ? "Yes" : "No"; }
@@ -9268,7 +9269,9 @@
       // from the CRM field definitions; a stored value that has drifted out of the
       // options still renders (selected) so it isn't silently lost by a save.
       el = document.createElement("div"); el.className = "sx__chipsel";
-      var sel = value || [];
+      // A blank stored value is no choice and never a chip (#136, sitting of
+      // 12-19-26: an empty, unnamed chip after Sponsor in Contact type).
+      var sel = (value || []).filter(function (v) { return v != null && String(v).trim() !== ""; });
       var copts = (f.options || fieldOptions[f.name] || []).filter(function (o) { return o !== ""; });
       sel.forEach(function (v) { if (copts.indexOf(v) < 0) copts.push(v); });
       copts.forEach(function (o) {

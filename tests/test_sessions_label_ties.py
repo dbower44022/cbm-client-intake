@@ -120,3 +120,27 @@ def test_every_field_builder_ties_its_label():
     for name in ("buildField", "detailsEditField"):
         assert "tieLabel(label, input, f.label)" in _function(_APP_JS, name), name
     assert "tieLabel(l, input, label)" in _function(_APP_JS, "labeled")
+
+
+# --- #136: an empty, unlabelled Contact type chip -----------------------------------------------
+
+def test_a_blank_stored_choice_is_never_a_chip():
+    """#136, sitting of 12-19-26: the Contact type field on a contact's Edit
+    pop-up showed an empty chip with no name after Sponsor. A stored blank
+    value was put back among the choices; it is no choice and is left out,
+    while a real stored value that left the CRM's list is still shown."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("no node runtime")
+    script = _DOM + "var fieldOptions = {};\n" + _function(_APP_JS, "makeInput") + """
+      var el = makeInput({ type: "multiEnum", name: "cContactType", options: ["Client", "Sponsor", ""] },
+                         ["Sponsor", "", " ", null, "Retired value"]);
+      console.log(JSON.stringify(el.children.map(function (c) { return [c.textContent, / on$/.test(c.className)]; })));
+    """
+    out = json.loads(subprocess.run([node, "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert out == [["Client", False], ["Sponsor", True], ["Retired value", True]]
+
+
+def test_the_read_view_draws_no_blank_chip():
+    body = _function(_APP_JS, "detailsReadField")
+    assert 'if (t === "multiEnum" && Array.isArray(val)) val = val.filter(' in body
