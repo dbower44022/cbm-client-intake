@@ -85,7 +85,7 @@ The **orchestrator module is the source-of-truth mapping** for each form.
 Cross-form behaviour worth knowing before changing an orchestrator:
 
 - **"Door" is retired (ruling 41).** Where a record came from is its
-  **Lead Source** (the three imports, the five public forms, event
+  **Lead Source** (the three imports, the six public forms, event
   registration, the info mailbox). The intake forms, the webinar page and
   the postcard landing page are **public forms**. A record from an outside
   source is a **lead**. The staff screens that create records are not an
