@@ -11,6 +11,13 @@ Members see: on a narrow screen a training course's step now shows in
 one column (a fault before); the feedback course's step 7.1 now has
 Mentor Administration send the survey.
 
+Also, from the sitting of 12-19-26: the defect report's "What is filled
+in on the page" counts searches ("1 search, as shown on the page")
+instead of "None"; the empty Contact type chip is gone from Partner
+and Funder Management; on a test system, Send invites with a training
+address shows a "Please check" pop-up naming why no calendar event was
+made.
+
 Everything else is behind switches that are off: the course editor on
 the central system (`CENTRAL_COURSES`; stable step keys, pictures, the
 store and roles, the editor and approval); chapters reading courses
@@ -33,6 +40,12 @@ central system.
 Owed: the live steps in `prds/145-course-editor-central-rollout.md`,
 each with Doug's go; Doug's look at a picture step (145.4) and at the
 editor.
+
+Checked, and owed to Doug's look: the session form's labels are tied to
+their boxes (screen readers); the tester's browser repairs (`click
+--role`, menus opened reliably; `coordination/tester.md` 1.2); the
+sitting of 12-19-26 and its report,
+`coordination/sittings/2026-12-19-report.md`.
 
 ## [0.503.9] — 2026-12-19
 
