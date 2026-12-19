@@ -461,6 +461,20 @@ async def test_save_reports_cannot_connect_in_words_and_does_not_block(monkeypat
     assert PASSWORD not in result.detail
 
 
+async def test_save_logs_the_probes_verdict_without_the_password(monkeypatch, caplog):
+    """A save's verdict is in the web log, whatever the page showed (#141)."""
+    caplog.set_level(logging.INFO, logger="cbm_intake.setup.verify")
+    _live(monkeypatch, **_FULL)
+    _answer(monkeypatch, crm_db.CANNOT_CONNECT,
+            f"Could not connect to the CRM's database at 10.0.0.5, port 3306 ({PASSWORD}).")
+    await verify.probe("crm_db_user", "cbm_reader")
+    lines = [r.getMessage() for r in caplog.records if "crm-db probe" in r.getMessage()]
+    assert len(lines) == 1
+    assert "setting=crm_db_user" in lines[0] and "host=10.0.0.5" in lines[0]
+    assert f"answer={crm_db.CANNOT_CONNECT}" in lines[0] and "Could not connect" in lines[0]
+    assert PASSWORD not in caplog.text
+
+
 async def test_save_checks_the_port_and_the_time_limit(monkeypatch):
     assert (await verify.probe("crm_db_port", "the usual")).blocks_save
     assert (await verify.probe("crm_db_port", "70000")).blocks_save
