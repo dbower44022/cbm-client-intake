@@ -326,6 +326,30 @@ OTHER_PAGE = """<!doctype html><html><head><title>Other</title></head><body>
 <h1>The other tab</h1></body></html>"""
 
 
+# A column with a resize handle that, like frontend/shared/grid.js, answers only
+# real pointer events and keeps its width over a reload.
+GRID_PAGE = """<!doctype html><html><head><title>Grid</title>
+<style>th { position: relative; width: 150px; } table { table-layout: fixed; }
+.h { position: absolute; top: 0; right: 0; width: 12px; height: 100%; cursor: col-resize; }</style>
+</head><body><p id="w"></p>
+<table><thead><tr><th id="name">Name<span class="h" role="separator"
+ aria-label="Resize the Name column"></span></th><th>Email</th></tr></thead>
+<tbody><tr><td>Joe</td><td>joe@example.com</td></tr></tbody></table>
+<script>
+var th = document.getElementById('name'), h = th.querySelector('.h');
+var kept = localStorage.getItem('nameWidth'); if (kept) th.style.width = kept + 'px';
+function say() { document.getElementById('w').textContent = 'Page width ' + innerWidth; }
+say(); addEventListener('resize', say);
+h.addEventListener('pointerdown', function (e) {
+  var x = e.clientX, w = th.getBoundingClientRect().width; h.setPointerCapture(e.pointerId);
+  function move(ev) { th.style.width = Math.round(w + ev.clientX - x) + 'px'; }
+  function up() { h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+    localStorage.setItem('nameWidth', Math.round(th.getBoundingClientRect().width)); }
+  h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+});
+</script></body></html>"""
+
+
 class _Stub(BaseHTTPRequestHandler):
     def log_message(self, *a):  # quiet
         pass
@@ -355,10 +379,11 @@ class _Stub(BaseHTTPRequestHandler):
             if not who:
                 return self._send(200, STUB_PAGE)
             return self._send(200, HOME_PAGE.replace("NAME", NAMES[who]))
-        if self.path in ("/tools", "/other"):
+        if self.path in ("/tools", "/other", "/grid"):
             if not self._who():
                 return self._send(200, STUB_PAGE)
-            return self._send(200, TOOLS_PAGE if self.path == "/tools" else OTHER_PAGE)
+            return self._send(200, {"/tools": TOOLS_PAGE, "/other": OTHER_PAGE,
+                                    "/grid": GRID_PAGE}[self.path])
         if self.path == "/api/portal/me":
             who = self._who()
             if not who:
@@ -577,6 +602,71 @@ def test_browser_press_scroll_attrs_and_new_tab(tmp_path, stub_site):
         assert "evil.example" in out and "refused" in field(out, "newTab"), out
         rc, out = run("text")
         assert "Tools" in out
+    finally:
+        _run(env, "stop")
+    for out in outputs:
+        _no_password_in(out)
+    assert not _files_hold_a_password(home)
+
+
+@pytest.mark.skipif(not _chromium_ready(), reason="Playwright's Chromium is not installed")
+def test_browser_width_and_drag(tmp_path, stub_site):
+    home = Path(os.path.realpath(tmp_path)) / "t"
+    cred = _write_fake(tmp_path / "c.json")
+    env = {**os.environ, creds.ENV_PATH: str(cred), browser.ENV_HOME: str(home)}
+    outputs: list[str] = []
+
+    def run(*args: str) -> tuple[int, str]:
+        rc, out = _run(env, *args)
+        outputs.append(out)
+        return rc, out
+
+    def field(out: str, key: str) -> str:
+        return next(line.split(": ", 1)[1] for line in out.splitlines()
+                    if line.startswith(key + ": "))
+
+    try:
+        rc, out = run("start", "--as", "joe.mentor@bma.test", "--base-url", stub_site)
+        assert rc == 0, out
+        rc, out = run("open", "/grid")
+        assert rc == 0 and "title: Grid" in out, out
+
+        # width: the page sees it, its own resize handler runs, the height stays
+        rc, out = run("width", "900")
+        assert rc == 0 and field(out, "innerWidth") == "900", out
+        assert field(out, "innerHeight") == "900"
+        rc, out = run("wait", "Page width 900", "--seconds", "5")
+        assert rc == 0, out
+        rc, out = run("width", "200")
+        assert rc == 1 and "320 to 3840" in out
+        rc, out = run("width", "600")
+        assert rc == 0 and field(out, "innerWidth") == "600", out
+        # and it lasts over a change of sign-in
+        rc, out = run("as", "kitty.cat@bma.test")
+        assert rc == 0, out
+        rc, out = run("open", "/grid")
+        assert rc == 0, out
+        rc, out = run("wait", "Page width 600", "--seconds", "5")
+        assert rc == 0, out
+        rc, out = run("width", "1440")
+        assert rc == 0, out
+
+        # drag: real pointer events on a column's edge; the width is kept over a reload
+        rc, out = run("drag", "Resize the Name column", "--by", "120")
+        assert rc == 0, out
+        before, after = int(field(out, "headingWidthBefore")), int(field(out, "headingWidthAfter"))
+        assert abs(after - (before + 120)) <= 2, out
+        rc, out = run("open", "/grid")
+        assert rc == 0, out
+        rc, out = run("drag", "Resize the Name column", "--by", "0", "--steps", "1")
+        assert rc == 0 and abs(int(field(out, "headingWidthBefore")) - after) <= 2, out
+        # one way only, and the same matching as click
+        rc, out = run("drag", "Resize the Name column", "--by", "5", "--to", "Email")
+        assert rc != 0 and "not allowed with" in out, out
+        rc, out = run("drag", "Nothing like this", "--by", "5")
+        assert rc == 1 and "Nothing visible" in out, out
+        rc, out = run("drag", "Resize the Name column", "--to", "Email")
+        assert rc == 0 and int(field(out, "headingWidthAfter")) > after, out
     finally:
         _run(env, "stop")
     for out in outputs:

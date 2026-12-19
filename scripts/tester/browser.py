@@ -14,6 +14,8 @@ a local socket; run them from the repository folder:
     uv run python scripts/tester/browser.py press Escape
     uv run python scripts/tester/browser.py scroll "Login faults" --to end
     uv run python scripts/tester/browser.py attrs "Save"
+    uv run python scripts/tester/browser.py width 900
+    uv run python scripts/tester/browser.py drag "Resize the Name column" --by 120
     uv run python scripts/tester/browser.py text
     uv run python scripts/tester/browser.py shot home-page
     uv run python scripts/tester/browser.py as kitty.cat@bma.test
@@ -37,6 +39,16 @@ button, link or field is drawn and whether it can act: its tag, ``disabled``,
 ``aria-disabled``, ``hidden``, and its computed opacity, cursor and
 pointer-events; never a value or what was typed in it. ``scroll`` and
 ``attrs`` take ``--nth`` too.
+
+``width`` sets the page's width in pixels (320 to 3840; the height stays at
+900) and reports the width the page then sees; it lasts until ``stop``, a
+change of sign-in included. ``drag`` presses the mouse on a thing named as
+``click`` names it (``--nth``), moves in ``--steps`` (10) small moves and lets
+go: ``--by N`` pixels to the right (negative goes left; ``--dy N`` down), or
+``--to <thing>`` onto another thing (``--to-nth``). A grid column's edge is
+named by its label, "Resize the <heading> column". The answer gives the points
+pressed and let go, and, when the thing is in a column heading, the heading's
+width before and after.
 
 A click that opens a new tab moves the tester into that tab: the step's
 answer says ``newTab`` with its address and ``previousTab`` with the one it
@@ -174,6 +186,7 @@ class Server:
         self.idle = idle_minutes * 60
         self._pw = sync_playwright().start()
         self._browser = self._pw.chromium.launch(headless=not headed)
+        self.viewport = {"width": 1440, "height": 900}   # ``width`` changes it
         self._context = None
         self.page = None
         self.signed_in_as = ""
@@ -295,7 +308,7 @@ class Server:
         self.page = None
         self.signed_in_as = self.name_shown = ""
 
-        context = self._browser.new_context(viewport={"width": 1440, "height": 900})
+        context = self._browser.new_context(viewport=dict(self.viewport))
         context.route("**/*", self._guard)
         page = context.new_page()
         page.on("dialog", self._dialog)
@@ -477,6 +490,70 @@ class Server:
             " pointerEvents: st.pointerEvents}; }")
         return {"attrs": text, **info, **self._where()}
 
+    MIN_WIDTH, MAX_WIDTH = 320, 3840
+
+    def width(self, pixels: Any) -> dict[str, Any]:
+        """The page's width in pixels; the height stays as it is."""
+        self._need_page()
+        try:
+            px = int(pixels)
+        except (TypeError, ValueError):
+            raise ToolError("Give the width in pixels, such as: width 900") from None
+        if not self.MIN_WIDTH <= px <= self.MAX_WIDTH:
+            raise ToolError(f"The width must be {self.MIN_WIDTH} to {self.MAX_WIDTH} pixels.")
+        self.viewport = {"width": px, "height": self.viewport["height"]}
+        self.page.set_viewport_size(dict(self.viewport))
+        self.page.wait_for_timeout(300)   # a page's own resize handler gets its turn
+        self._settle()
+        seen = self.page.evaluate("() => ({innerWidth: window.innerWidth,"
+                                  " innerHeight: window.innerHeight})")
+        return {"width": px, **seen, **self._where()}
+
+    # The width of the column heading that holds an element, or null.
+    _HEADING_WIDTH_JS = (
+        "e => { const th = e.closest('th'); if (!th) return null;"
+        " return Math.round(th.getBoundingClientRect().width); }")
+
+    def drag(self, text: str, nth: int | None, by: float | None, dy: float | None,
+             to: str | None, to_nth: int | None, steps: int | None) -> dict[str, Any]:
+        """A real mouse: pressed on one thing, moved in steps, let go elsewhere."""
+        self._need_page()
+        if (by is None and dy is None) == (to is None):
+            raise ToolError("Give --by (and or --dy) pixels, or --to <thing>; one of the two.")
+        steps = 10 if steps is None else int(steps)
+        if not 1 <= steps <= 200:
+            raise ToolError("--steps must be 1 to 200.")
+        source = self._target(text, nth)
+        source.scroll_into_view_if_needed()
+        box = source.bounding_box()
+        if not box:
+            raise ToolError(f'"{text}" has no place on the page to press.')
+        x0, y0 = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        if to is not None:
+            dest = self._target(to, to_nth).bounding_box()
+            if not dest:
+                raise ToolError(f'"{to}" has no place on the page to let go on.')
+            x1, y1 = dest["x"] + dest["width"] / 2, dest["y"] + dest["height"] / 2
+        else:
+            x1, y1 = x0 + (by or 0), y0 + (dy or 0)
+        before = source.evaluate(self._HEADING_WIDTH_JS)
+        mouse = self.page.mouse
+        mouse.move(x0, y0)
+        mouse.down()
+        mouse.move(x1, y1, steps=steps)
+        mouse.up()
+        self.page.wait_for_timeout(300)   # a save on let-go gets its turn
+        self._settle()
+        out: dict[str, Any] = {"dragged": text, "from": [round(x0), round(y0)],
+                               "to": [round(x1), round(y1)]}
+        if before is not None:
+            try:
+                after = source.evaluate(self._HEADING_WIDTH_JS)
+            except Exception:
+                after = None   # the page redrew the heading
+            out.update({"headingWidthBefore": before, "headingWidthAfter": after})
+        return {**out, **self._where()}
+
     def _field(self, label: str, nth: int | None):
         p = self.page
         return self._one([
@@ -572,6 +649,11 @@ class Server:
             return self.scroll(req.get("target", ""), req.get("by"), req.get("to"), nth)
         if cmd == "attrs":
             return self.attrs(req.get("text", ""), nth)
+        if cmd == "width":
+            return self.width(req.get("pixels"))
+        if cmd == "drag":
+            return self.drag(req.get("text", ""), nth, req.get("by"), req.get("dy"),
+                             req.get("to"), req.get("to_nth"), req.get("steps"))
         if cmd == "fill":
             return self.fill(req.get("label", ""), req.get("value", ""), nth)
         if cmd == "choose":
@@ -793,6 +875,17 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("attrs", help="tag, disabled, aria-disabled, hidden, opacity, cursor")
     p.add_argument("text")
     p.add_argument("--nth", type=int)
+    p = sub.add_parser("width", help="set the page's width in pixels (the height stays)")
+    p.add_argument("pixels", type=int)
+    p = sub.add_parser("drag", help="drag with the mouse from a thing, by pixels or onto a thing")
+    p.add_argument("text")
+    p.add_argument("--nth", type=int)
+    where = p.add_mutually_exclusive_group(required=True)
+    where.add_argument("--by", type=float, help="pixels to the right; negative goes left")
+    where.add_argument("--to", help="a thing to let go on, named as click names it")
+    p.add_argument("--dy", type=float, help="pixels down; negative goes up (with --by)")
+    p.add_argument("--to-nth", dest="to_nth", type=int)
+    p.add_argument("--steps", type=int, help="small moves between press and let go (10)")
     p = sub.add_parser("fill", help="type into a field named by its label (never a password box)")
     p.add_argument("label")
     p.add_argument("value")
