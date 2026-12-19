@@ -1,6 +1,6 @@
 # 145 — Courses on the central system: the rollout
 
-Last Updated: 12-19-26 02:11 · Revision 0.2 — change log at the end.
+Last Updated: 12-19-26 11:27 · Revision 0.3 — change log at the end.
 
 **Status:** draft. Nothing here has been run. Every step that changes a live system waits for Doug's go, given in words for that step.
 
@@ -25,6 +25,7 @@ The Association's test application (`bma-intake`, app id `1944c6a4-ac65-4982-bad
 2. **Import, dry run** (Doug's go needed, as it runs in the console). DigitalOcean, the Association's account, Apps, `bma-intake`, Console, component `web`:
    - `cd /app`
    - `.venv/bin/python scripts/import_courses_to_central.py`
+   - The script reads the switches as the running application does: the environment with the System Settings overrides over it. Its first line says which (`Settings: the environment with N System Settings override(s) over it, …`); a line saying the overrides *could not be read* means the switch turned on in step 1 is not seen, and `--apply` will refuse.
    - Expected: one line per folder in `training/`; every real course *would import*; `onboarding-test` and `reminder-test` *left out (a test course, kept in the repository only)*; the last line `11 course folders in training/: 9 would import, 2 left out. Dry run: nothing was written; add --apply to import.` (counts as of 12-19-26; compare with `training/` at the release).
 3. **Import** (Doug's go needed). Same console:
    - `.venv/bin/python scripts/import_courses_to_central.py --apply`
@@ -65,3 +66,4 @@ Runs only after step 1 (the Association's test central system holds the imported
 |---|---|---|---|
 | 0.1 | 12-19-26 02:00 | Claude (Claude Code, helper 145-course-editor task 3) | First version: task 3's live steps on the Association's test central system and on `bma-central` (switch on, import dry run, import), each with Doug's go. Built on Doug's "Build 145 now!!!" (12-19-26 01:43). |
 | 0.2 | 12-19-26 02:11 | Claude (Claude Code, helper 145-course-editor integration) | Step 3: task 4's chapter switch-on (`COURSES_FROM_CENTRAL`, the Association first, then each chapter one at a time, each with Doug's go) and task 7's prerequisite, a "Repository" chapter token for the write-back script. Built on Doug's "Build 145 now!!!". |
+| 0.3 | 12-19-26 11:27 | Claude (Claude Code, helper 145-import-overrides) | Step 1: the import script reads System Settings overrides over the environment, and its first line says which values it used. `--apply` had refused at the Association because the two switches were on only at System Settings and the script read the environment alone. |
