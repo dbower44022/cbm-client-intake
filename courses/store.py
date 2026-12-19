@@ -14,6 +14,12 @@
 - ``training_help``: each question asked of the help agent, its answer and
   its cost, by course, revision and step, never by person (TR11, TR12;
   phase 5). The month's spend is summed from it.
+- ``course_copy``, ``course_copy_picture``, ``course_copy_state``: the
+  central system's published courses as this chapter fetched them
+  (prds/145-course-editor-plan.md D9, task 4): each course's texts, each
+  picture once by digest, and one row saying which published set they are
+  and when the central system was last asked. ``CourseCopyStore``;
+  ``courses/sync.py`` holds the rules.
 
 Real people's records, so the sandbox reset keeps them
 (``core/sandbox_reset.KEEP_TABLES``). One store per process; it borrows the
@@ -26,8 +32,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from sqlalchemy import (Column, DateTime, Float, Index, Integer, String, Table, Text,
-                        UniqueConstraint, and_, delete, func, select)
+from sqlalchemy import (Boolean, Column, DateTime, Float, Index, Integer, LargeBinary, String,
+                        Table, Text, UniqueConstraint, and_, delete, func, select)
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from core.config import Settings
@@ -100,6 +106,50 @@ training_help = Table(
     Index("ix_training_help_course", "course_id", "asked_at"),
     Index("ix_training_help_asked", "asked_at"),
 )
+
+# --- the central system's published courses, as this chapter fetched them (task 4) -----------
+
+course_copy = Table(
+    "course_copy",
+    metadata,
+    Column("course_id", String(64), primary_key=True),
+    Column("folder", String(120), nullable=False),
+    Column("revision", String(16), nullable=False),
+    Column("revision_id", String(36), nullable=False, server_default=""),
+    Column("course_yaml", Text, nullable=False),
+    Column("markdown_name", String(120), nullable=False),
+    Column("markdown", Text, nullable=False),
+    # name -> digest, as JSON
+    Column("pictures", Text, nullable=False, server_default="{}"),
+    Column("fetched_at", DateTime(timezone=True), nullable=False),
+)
+
+course_copy_picture = Table(
+    "course_copy_picture",
+    metadata,
+    Column("digest", String(64), primary_key=True),
+    Column("content_type", String(32), nullable=False),
+    Column("size", Integer, nullable=False),
+    Column("data", LargeBinary, nullable=False),
+    Column("fetched_at", DateTime(timezone=True), nullable=False),
+)
+
+course_copy_state = Table(
+    "course_copy_state",
+    metadata,
+    Column("id", String(16), primary_key=True),          # always "central"
+    Column("version", String(64), nullable=False, server_default=""),
+    Column("count", Integer, nullable=False, server_default="0"),
+    # Whether the central system offers courses, as last asked: false after a
+    # 404 (courses off there) or an older API, so the repository copy is served.
+    Column("offered", Boolean, nullable=False, server_default="false"),
+    Column("fetched_at", DateTime(timezone=True)),
+    Column("checked_at", DateTime(timezone=True)),
+    Column("result", String(16), nullable=False, server_default=""),
+    Column("message", Text, nullable=False, server_default=""),
+)
+
+STATE_ID = "central"
 
 
 def _month_start(now: datetime) -> datetime:
@@ -332,6 +382,90 @@ class CourseStore:
         return [dict(r) for r in rows]
 
 
+def _copy(r: Any) -> dict[str, Any]:
+    d = dict(r)
+    try:
+        d["pictures"] = json.loads(d.get("pictures") or "{}")
+    except ValueError:
+        d["pictures"] = {}
+    return d
+
+
+class CourseCopyStore:
+    """The fetched copies (task 4), in Postgres. In tests the in-memory twin
+    is ``tests/courses_fakes.MemoryCopyStore``."""
+
+    def __init__(self, database_url: str) -> None:
+        self._engine = shared_engine(database_url)
+
+    async def state(self) -> Optional[dict[str, Any]]:
+        async with self._engine.begin() as conn:
+            row = (await conn.execute(select(course_copy_state).where(
+                course_copy_state.c.id == STATE_ID))).mappings().first()
+        return dict(row) if row else None
+
+    async def save_state(self, **values: Any) -> None:
+        """Upsert the one state row with ``values``."""
+        async with self._engine.begin() as conn:
+            stmt = pg_insert(course_copy_state).values(id=STATE_ID, **values)
+            await conn.execute(stmt.on_conflict_do_update(
+                index_elements=[course_copy_state.c.id], set_=values))
+
+    async def copies(self) -> list[dict[str, Any]]:
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(select(course_copy).order_by(
+                course_copy.c.folder))).mappings().all()
+        return [_copy(r) for r in rows]
+
+    async def picture_digests(self) -> set[str]:
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(select(course_copy_picture.c.digest))).all()
+        return {r[0] for r in rows}
+
+    async def put_picture(self, digest: str, content_type: str, data: bytes,
+                          now: Optional[datetime] = None) -> None:
+        async with self._engine.begin() as conn:
+            await conn.execute(pg_insert(course_copy_picture).values(
+                digest=digest, content_type=content_type, size=len(data), data=bytes(data),
+                fetched_at=now or _now()).on_conflict_do_nothing(
+                index_elements=[course_copy_picture.c.digest]))
+
+    async def pictures(self, digests: set[str]) -> dict[str, dict[str, Any]]:
+        if not digests:
+            return {}
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(select(course_copy_picture).where(
+                course_copy_picture.c.digest.in_(sorted(digests))))).mappings().all()
+        return {r["digest"]: dict(r) for r in rows}
+
+    async def replace(self, version: str, courses: list[dict[str, Any]],
+                      now: Optional[datetime] = None) -> None:
+        """Make ``courses`` the copy, in one transaction, and record
+        ``version``: a chapter never serves half of one set and half of
+        another. Pictures no course shows any more are dropped."""
+        when = now or _now()
+        keep: set[str] = set()
+        async with self._engine.begin() as conn:
+            await conn.execute(delete(course_copy))
+            for c in courses:
+                keep.update((c.get("pictures") or {}).values())
+                await conn.execute(course_copy.insert().values(
+                    course_id=c["id"], folder=c["folder"], revision=c["revision"],
+                    revision_id=c.get("revisionId") or "", course_yaml=c["courseYaml"],
+                    markdown_name=c["markdownName"], markdown=c["markdown"],
+                    pictures=json.dumps(c.get("pictures") or {}, sort_keys=True),
+                    fetched_at=when))
+            drop = delete(course_copy_picture)
+            if keep:
+                drop = drop.where(course_copy_picture.c.digest.not_in(sorted(keep)))
+            await conn.execute(drop)
+            values = {"version": version, "count": len(courses), "offered": True,
+                      "fetched_at": when, "checked_at": when, "result": "ok", "message": ""}
+            await conn.execute(pg_insert(course_copy_state).values(id=STATE_ID, **values)
+                               .on_conflict_do_update(index_elements=[course_copy_state.c.id],
+                                                      set_=values))
+
+
 _stores: dict[str, CourseStore] = {}
 #: A test sets this to an in-memory store.
 _override: Optional[Any] = None
@@ -353,3 +487,25 @@ def use(store: Optional[Any]) -> None:
     """Tests: serve ``store`` in place of the Postgres one (None restores)."""
     global _override
     _override = store
+
+
+_copy_stores: dict[str, CourseCopyStore] = {}
+_copy_override: Optional[Any] = None
+
+
+def copy_store(settings: Settings):
+    """The fetched copies' store, one per process, or None without a database."""
+    if _copy_override is not None:
+        return _copy_override
+    if not settings.store_enabled:
+        return None
+    store = _copy_stores.get(settings.database_url)
+    if store is None:
+        store = _copy_stores[settings.database_url] = CourseCopyStore(settings.database_url)
+    return store
+
+
+def use_copies(store: Optional[Any]) -> None:
+    """Tests: serve ``store`` in place of the Postgres copy store (None restores)."""
+    global _copy_override
+    _copy_override = store

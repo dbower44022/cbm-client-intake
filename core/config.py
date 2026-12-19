@@ -1280,6 +1280,12 @@ class Settings(BaseSettings):
     training_signins: str = ""
     # Course ids this deployment hides (TR8), comma-separated.
     training_hidden_courses: str = ""
+    # Courses from the central system (prds/145-course-editor-plan.md, task 4,
+    # D9): the worker fetches the published courses on its check-in and keeps
+    # them in this application's database, and the course pages serve them.
+    # Off by default, read per request; off, or with no central connection or
+    # a central system that offers no API 1.5, the repository copy is served.
+    courses_from_central: bool = False
     # Who reads the training report, /courses/report (TR5; phase 3).
     # Administrators always pass.
     training_report_allowed_teams: str = "Mentor Administration Team"

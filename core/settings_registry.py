@@ -980,6 +980,13 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="The course ids this deployment does not offer, separated by commas, "
             "such as evaluation-demo. A hidden course is not listed and its page "
             "answers Not found."),
+    _s("courses_from_central", GROUP_FEATURES, "Training courses — from the central system",
+       kind="bool", component="both",
+       help="The training courses come from the central system: the worker fetches the "
+            "published courses when it checks in and keeps them in this application's "
+            "database, and the course pages show them. Needs this chapter's connection to "
+            "central services. Off, or while the central system cannot offer courses, the "
+            "courses this release carries are shown; a trainee's ticks are kept either way."),
     _s("training_help", GROUP_FEATURES, "Training help", kind="bool",
        help="I need help on every step of a training course: a question goes to Claude, "
             "which reads the step, the course, its guides and the training system's "
