@@ -10826,6 +10826,10 @@
       if (cal && cal.ok && cal.inviteError && !invWords) warnExtra += " " + cal.inviteError;
       // The auto-created follow-up session (Completed save with a next date).
       var fu = saved && saved.followUp;
+      // No calendar event on a test system (an invented training address):
+      // the member is told in a pop-up, never only "Done" on the button
+      // (#133 S3b-2, sitting of 12-19-26: Send invites showed nothing).
+      var noEvent = !!(cal && cal.sandbox) || !!(fu && fu.created && fu.calendar && fu.calendar.sandbox);
       if (fu && fu.created) {
         engExtra += " The next session was scheduled for " + fmtWhen(fu.dateStart) + ".";
         var fcal = fu.calendar;
@@ -10845,7 +10849,7 @@
         warnExtra += " The agreed next session could not be created automatically (" +
           (fu.error || "unknown error") + ") — add it with the Add Session button.";
       }
-      var msg, style = warnExtra ? "error" : "success";
+      var msg, style = warnExtra ? "error" : noEvent ? "warn" : "success";
       if (invWords) {
         msg = invWords.text;
         if (invWords.error) style = "error";

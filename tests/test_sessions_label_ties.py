@@ -144,3 +144,18 @@ def test_a_blank_stored_choice_is_never_a_chip():
 def test_the_read_view_draws_no_blank_chip():
     body = _function(_APP_JS, "detailsReadField")
     assert 'if (t === "multiEnum" && Array.isArray(val)) val = val.filter(' in body
+
+
+# --- #133 S3b-2: Send invites on a test system said nothing ---------------------------------------
+
+def test_no_calendar_event_on_a_test_system_is_said_in_a_pop_up():
+    """Sitting of 12-19-26: Send invites on the agreed next session, on the
+    Association, where every mailbox is an invented training address, showed
+    no message: notice() turns a success into a word on the button (UI-18),
+    so "No calendar event was made: … invented training address …" was cut
+    to "Done". That outcome is a warning now, shown in a pop-up."""
+    body = _function(_APP_JS, "saveSession")
+    assert "var noEvent = !!(cal && cal.sandbox) || !!(fu && fu.created && fu.calendar && fu.calendar.sandbox);" in body
+    assert 'var msg, style = warnExtra ? "error" : noEvent ? "warn" : "success";' in body
+    notice = _function(_APP_JS, "notice")
+    assert 'kind === "error" || kind === "warn"' in notice and "CBMDialog.message" in notice
