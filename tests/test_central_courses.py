@@ -162,6 +162,79 @@ def test_the_script_refuses_to_apply_while_courses_are_off_and_records_the_impor
     assert people.history[-1]["actor_name"] == "The deployment's console"
 
 
+class _StoredSettings:
+    """A settings store holding System Settings overrides, or failing to read."""
+
+    def __init__(self, rows=None, fail=False):
+        self.rows, self.fail = rows or {}, fail
+
+    async def load(self):
+        if self.fail:
+            raise OSError("the database refused the connection")
+        return self.rows
+
+    async def dispose(self):
+        pass
+
+
+def _stored(monkeypatch, store):
+    from core import boot_overrides, settings_store
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://nobody@nowhere/none")
+    monkeypatch.delenv("CENTRAL_SERVICES", raising=False)
+    monkeypatch.delenv("CENTRAL_COURSES", raising=False)
+    monkeypatch.setattr(settings_store, "make_settings_store", lambda settings: store)
+    boot_overrides.reset()
+
+
+def test_the_script_sees_the_courses_switched_on_at_system_settings(monkeypatch):
+    """#145: the switches were on only as System Settings overrides at the
+    Association, and the console's check read the environment alone."""
+    import scripts.import_courses_to_central as script
+    from core import boot_overrides
+    from core.config import get_settings
+    from core.settings_store import Override
+    from tests.central_fakes import MemoryPeopleStore
+
+    _stored(monkeypatch, _StoredSettings({
+        "central_services": Override("central_services", "true"),
+        "central_courses": Override("central_courses", "true")}))
+    assert not get_settings().central_courses
+    out = io.StringIO()
+    try:
+        assert script.load_stored_settings(out) == boot_overrides.BOOT_APPLIED
+        assert "2 System Settings override(s)" in out.getvalue()
+        store = MemoryCourseStore()
+        assert run(script.run(True, out=out, courses_store=store,
+                              people_store=MemoryPeopleStore())) == 0
+        assert len(store.courses) == len(_real_folders())
+    finally:
+        boot_overrides.reset()
+
+
+def test_an_unreadable_settings_database_falls_back_to_the_environment(monkeypatch):
+    import scripts.import_courses_to_central as script
+    from core import boot_overrides
+    from core.config import get_settings
+    from tests.central_fakes import MemoryPeopleStore
+
+    _stored(monkeypatch, _StoredSettings(fail=True))
+    monkeypatch.setenv("CENTRAL_SERVICES", "true")
+    monkeypatch.setenv("CENTRAL_COURSES", "true")
+    get_settings.cache_clear()
+    out = io.StringIO()
+    try:
+        assert script.load_stored_settings(out) == boot_overrides.BOOT_FAILED
+        assert "could not be read" in out.getvalue()
+        assert "environment's values only" in out.getvalue()
+        assert get_settings().central_courses  # the environment's value, not the code default
+        store = MemoryCourseStore()
+        assert run(script.run(True, out=out, courses_store=store,
+                              people_store=MemoryPeopleStore())) == 0
+    finally:
+        boot_overrides.reset()
+
+
 # --- the store ------------------------------------------------------------------------------
 
 
