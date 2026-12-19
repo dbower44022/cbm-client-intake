@@ -40,7 +40,7 @@ from typing import Any, Optional
 from courses import render
 
 from ..service import Refused
-from . import editor
+from . import editor, review
 from . import service as courses
 from .store import Conflict
 
@@ -223,7 +223,11 @@ async def open_course(store: Any, course_id: str, who: dict[str, Any],
                    "significant": editor.major(rev) > editor.major((published or {}).get("revision") or ""),
                    "change": row["change"], "askedBy": (asked or {}).get("saved_by_name") or row["author"],
                    "askedAt": _when((asked or {}).get("saved_at")), "version": int(course["draft_version"]),
-                   "reviewed": False}
+                   "reviewed": False, "review": None}
+        done = next((r for r in review.reviews_in(events or [])
+                     if review.covers(r["version"], int(course["draft_version"]))), None)
+        if done:
+            request.update(reviewed=True, review=done)
     elif state == "retiring":
         request = {"kind": "retire", "askedBy": "", "askedAt": None}
     for e in events or []:
@@ -249,6 +253,7 @@ async def open_course(store: Any, course_id: str, who: dict[str, Any],
                        "approvedBy": r.get("approved_by") or ""} for r in revisions],
         "choices": editor.choices(await known_roles(store)),
         "events": [{k: e.get(k) for k in ("at", "who", "action", "summary")} for e in (events or [])],
+        "review": next(iter(review.reviews_in(events or [])), None),
     }
 
 
@@ -593,6 +598,31 @@ async def ask_retire(store: Any, course_id: str, body: dict[str, Any], who: dict
     return ({"status": "retiring"},
             {"action": "Ask to retire", "summary": f"Asked to retire {course_id}: {reason}",
              "fields": {"status": {"from": None, "to": STATUS_WORDS["retiring"]}}, "reason": reason})
+
+
+# --- Review this draft (CE7, D11) -----------------------------------------------------------
+
+
+async def to_review(store: Any, course_id: str, body: dict[str, Any], who: dict[str, Any]
+                    ) -> dict[str, Any]:
+    """What *Review this draft* reads: the course as the editor opens it, the
+    saved draft or, with none, the published revision. The press names the
+    version the trainer is looking at; a newer save is refused as a save is
+    (D3), so the notes never land on text the trainer has not seen."""
+    require_trainer(who, "ask for a review")
+    course = await _course(store, course_id)
+    try:
+        version = int(body.get("version"))
+    except (TypeError, ValueError):
+        raise Refused(400, "The request does not say which version of the draft it is for. Reload the course.")
+    if version != int(course.get("draft_version") or 0):
+        latest = await store.get_draft(course_id, int(course["draft_version"])) or {}
+        raise _conflict(latest)
+    published = await _published(store, course)
+    source = await _source(store, course, published)
+    model = editor.to_model(source.get("course_yaml") or "", source.get("markdown") or "",
+                            source.get("pictures") or {})
+    return {"model": model, "version": version, "title": model["details"]["title"] or course_id}
 
 
 # --- the preview (D6) ------------------------------------------------------------------------

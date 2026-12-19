@@ -13,7 +13,10 @@
  * box; a draft is saved whatever they say, and Publish refuses in words.
  *
  * Save is the page's one main action; Preview and Publish beside it; Other
- * Actions ▾ holds the rest. Every action opens a pop-up; a refusal is shown in
+ * Actions ▾ holds the rest, Review this draft first (CE7, task 6): Claude's
+ * notes stand beside the box they concern, each place named by the server
+ * (course, intro, section:<index>, step:<key>, checkpoint:<key>), marked with
+ * the draft version they were made on. Every action opens a pop-up; a refusal is shown in
  * the pop-up's foot in the server's words; buttons are never disabled or
  * hidden (UI-8): the server decides who may do what (central/courses/workflow.py). */
 (function () {
@@ -193,6 +196,22 @@
     });
   }
 
+  /* Claude's notes (CE7): the latest review of the course, beside the box
+   * each concerns. A note is advice: the trainer changes the text or not. */
+  function reviewNotes(place) {
+    var rv = page.review;
+    return rv ? (rv.notes || []).filter(function (n) { return n.place === place; }) : [];
+  }
+  function addReview(parent, place) {
+    var notes = reviewNotes(place);
+    if (!notes.length) return;
+    var wrap = el("div", "cc__review");
+    wrap.appendChild(el("p", "cc__reviewhead", "Claude's " + (notes.length === 1 ? "note" : "notes")
+      + (page.review.version !== page.version ? ", on draft version " + page.review.version : "")));
+    notes.forEach(function (n) { wrap.appendChild(el("p", "cc__reviewnote", n.note)); });
+    parent.appendChild(wrap);
+  }
+
   /* A labelled box bound to obj[key]. `multi` makes a text area; `insert`
    * adds Insert ▾ (D5). */
   function box(parent, label, obj, key, opts) {
@@ -343,6 +362,7 @@
     ticks(row2, "Guides", (ch.guides || []).map(function (g) { return { key: g, label: g }; }), d.guides, "details.guides",
       "What I need help reads beside the course.");
     body.appendChild(row2);
+    addReview(body, "course");
     panel.appendChild(body);
     host.appendChild(panel);
   }
@@ -403,6 +423,7 @@
           function () { sec.steps.splice(si, 1); });
       }]]);
     card.appendChild(head);
+    addReview(card, "step:" + (step.key || ""));
     var grid_ = el("div", "cc__fields");
     FIELDS.forEach(function (f) {
       box(grid_, f[1], step, f[0], { multi: true, rows: f[0] === "action" || f[0] === "see" ? 3 : 2,
@@ -502,6 +523,7 @@
       }]]);
     panel.appendChild(head);
     var body = el("div", "cc__panelbody");
+    addReview(body, "section:" + i);
     box(body, "Section title", sec, "title", { size: 60, where: "section." + i + ".title", insert: true,
       help: sec.kind === "text" ? "Before you start, and For the trainer (folded away on the trainee's page), are the usual ones." : null });
     box(body, sec.kind === "steps" ? "Text before the steps" : "Text", sec, "text",
@@ -515,6 +537,7 @@
         where: "checkpoint." + i,
         help: "What the trainee types to show the section worked, such as: type the reference shown. Leave it empty for no checkpoint." });
       cpBox.addEventListener("input", function () { sec.checkpoint = cp.text.trim() ? cp : null; });
+      if (cp.key) addReview(body, "checkpoint:" + cp.key);
     }
     panel.appendChild(body);
     host.appendChild(panel);
@@ -531,10 +554,20 @@
         + (notes ? notes + (notes === 1 ? " note" : " notes") + " to read. " : "") + "Each is shown beside its box."));
       host.appendChild(top);
     }
+    if (page.review) {
+      var rv = page.review;
+      host.appendChild(el("p", "cs__note cc__reviewline", "Claude reviewed draft version " + rv.version
+        + (rv.at ? " on " + when(rv.at) : "") + (rv.by ? " for " + rv.by : "") + ". "
+        + (rv.summary ? sentence(rv.summary) + " " : "")
+        + (rv.notes.length ? rv.notes.length + (rv.notes.length === 1 ? " note is" : " notes are") + " shown beside the boxes they concern."
+          : "Claude had no notes.")
+        + (rv.version !== page.version ? " The draft has been saved since, so a note may no longer apply." : "")));
+    }
     drawDetails(host);
     var intro = el("section", "cbm-panel cs__panel cc__panel");
     var ih = el("div", "cbm-panel__head"); ih.appendChild(el("h2", "cbm-panel__title", "Introduction")); intro.appendChild(ih);
     var ib = el("div", "cc__panelbody");
+    addReview(ib, "intro");
     box(ib, "Introduction", model, "intro", { multi: true, rows: 4, wide: true, insert: true, where: "intro" });
     intro.appendChild(ib);
     host.appendChild(intro);
@@ -609,6 +642,11 @@
         if (i === 0) r.checked = true;
         l.appendChild(r); l.appendChild(document.createTextNode(" " + k[1] + " It becomes revision " + next(k[0]) + "."));
         kinds.appendChild(l);
+        // The server sends any change of the onboarding choice to approval,
+        // even as Minor (workflow.publish: onboarding_changed). The page holds
+        // no published onboarding choice to compare, so the warning is general.
+        if (k[0] === "minor") kinds.appendChild(el("p", "cs__note",
+          "A change of the Onboarding choice since the published revision, or a first publish of an onboarding course, sends even a minor revision to Waiting for approval."));
       });
     var row = el("div", "cs__frow"); m.body.appendChild(row);
     var ta = el("textarea", "cs__ta"); ta.rows = 3;
@@ -673,6 +711,30 @@
       });
   }
 
+  /* Review this draft (CE7, D11): one call per press. The server says why
+   * when it cannot run (no key, the budget at 0 or spent), in the pop-up's foot. */
+  function askReview() {
+    var m = CS.modal("Review this draft", true);
+    m.body.appendChild(el("p", null, "Claude reads the saved draft, version " + page.version
+      + ", with the writing standard and the course's guides, and writes notes beside the steps it would change. "
+      + "The notes are advice: you decide what to change. A review takes up to a minute and a half, and its cost counts against this month's budget."));
+    m.button("Review the draft", "main", async function () {
+      m.say("");
+      try {
+        var out = await CS.api("/courses/" + enc(page.id) + "/review", { method: "POST", body: { version: page.version } });
+        if (!out.reviewed) { m.say(out.words); return; }
+        page.review = out.review;
+        m.close();
+        redraw();
+        var n = out.review.notes.length;
+        CS.message("Review done", n ? n + (n === 1 ? " note is" : " notes are") + " shown beside the boxes they concern. "
+          + "The summary is at the top of the course." : "Claude had no notes on this draft.");
+      } catch (e) { failed(e, m); }
+    });
+    m.button("Cancel", "close", m.close);
+    m.show();
+  }
+
   function showRevisions() {
     var m = CS.modal("Revisions");
     if (!page.revisions.length) m.body.appendChild(el("p", null, "No revision has been published yet."));
@@ -693,6 +755,7 @@
 
   function courseItems() {
     return [
+      { label: "Review this draft", run: function () { savedFirst("Review this draft", askReview); } },
       { label: "Review for approval", run: function () { openApproval(); } },
       { label: "Withdraw the request", run: askWithdraw },
       { label: "Ask to retire the course", run: askRetire },
@@ -742,17 +805,38 @@
     } else {
       fact("Revision", rq.revision + (rq.significant ? ", significant: trainees are asked to take the course again" : ", minor"));
       fact("Asked by", rq.askedBy); fact("Asked on", when(rq.askedAt)); fact("Change", rq.change);
-      fact("Reviewed by Claude", rq.reviewed ? "Yes" : "No: this version has not been reviewed.");
+      fact("Reviewed by Claude", rq.reviewed && rq.review
+        ? "Yes, draft version " + rq.review.version + (rq.review.at ? " on " + when(rq.review.at) : "")
+          + ", " + rq.review.notes.length + (rq.review.notes.length === 1 ? " note" : " notes")
+        : "No: this version has not been reviewed.");
     }
     var panel = el("section", "cbm-panel cs__panel cc__panel");
     var ph = el("div", "cbm-panel__head"); ph.appendChild(el("h2", "cbm-panel__title", "The request")); panel.appendChild(ph);
     panel.appendChild(facts); host.appendChild(panel);
+    if (rq.kind !== "retire" && rq.reviewed && rq.review) drawReviewed(host, rq.review);
     show("approval");
     history.pushState({}, "", location.pathname + "?view=courses&course=" + enc(page.id) + "&approval=1");
     if (rq.kind === "retire") return;
     var loading = CS.api("/courses/" + enc(page.id) + "/changes");
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("courseApproval"), loading);
     try { drawChanges(host, await loading); } catch (e) { failed(e); }
+  }
+
+  /* The approval screen's copy of the review that covers the version
+   * waiting: its summary, then each note under the place it concerns. */
+  function drawReviewed(host, rv) {
+    var panel = el("section", "cbm-panel cs__panel cc__panel");
+    var ph = el("div", "cbm-panel__head"); ph.appendChild(el("h2", "cbm-panel__title", "Claude's notes")); panel.appendChild(ph);
+    var body = el("div", "cc__panelbody");
+    if (rv.summary) body.appendChild(el("p", null, rv.summary));
+    if (!rv.notes.length) body.appendChild(el("p", null, "Claude had no notes."));
+    var ul = el("ul", "cc__difflist");
+    rv.notes.forEach(function (n) {
+      var li = el("li"); li.appendChild(el("strong", null, (n.label || n.place) + ": ")); li.appendChild(document.createTextNode(n.note));
+      ul.appendChild(li);
+    });
+    if (rv.notes.length) body.appendChild(ul);
+    panel.appendChild(body); host.appendChild(panel);
   }
 
   function drawChanges(host, d) {

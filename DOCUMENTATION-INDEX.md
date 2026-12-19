@@ -1,6 +1,6 @@
 # Documentation index
 
-Last Updated: 12-17-26 17:48 · Revision 0.2 — change log at the end.
+Last Updated: 12-19-26 02:39 · Revision 0.3 — change log at the end.
 
 Every guide and runbook in this repository and what it covers. The rules about documentation (where status lives, the docs-site sync check, the plan documents, the CRM build handoffs) stay in the root `CLAUDE.md`, section *Documentation*.
 
@@ -37,7 +37,8 @@ Every guide and runbook in this repository and what it covers. The rules about d
 | `prds/CBM_Client_Intake_Technical_Design.md` | How it is built — deployment §6, open issues §7, EspoCRM mapping §3 |
 | `prds/v2/` | The V2 reliability platform specs (requirements, technical design, operations guide) |
 | `email-executive-summary.md` | Published to the docs site as the Email Guide — **keep the two in sync** |
-| `training-courses.md` | Training courses: members (the Training button, the reminder, a course page, I need help), the report team (the training report, its download, help questions by step) and administrators (the settings). **Published to the docs site** as *Training Courses → Training courses — user guide* — keep the two in sync. How a course is written: `training/CLAUDE.md` |
+| `training-courses.md` | Training courses: members (the Training button, the reminder, a course page, I need help), the report team (the training report, its download, help questions by step) and administrators (the settings). **Published to the docs site** as *Training Courses → Training courses — user guide* — keep the two in sync. How a course is written and published: `course-editor-guide.md` |
+| `course-editor-guide.md` | **The course editor**, for trainers and course approvers on the central system's Courses tab: the roles, creating and editing a course, Insert ▾, the checks at save, the preview, pictures, publishing a minor revision, asking for and giving approval, returning, retiring, *Review this draft* and its budget. Draft, to be published after Doug's review |
 | `my-settings.md` | **My settings** member and administrator guide; draft, to be published to the docs site after Doug's review |
 | `business-evaluation-guide.md` | The staff user guide to Business Evaluation and feedback surveys, the whole journey; draft, to be published to the docs site after Doug's review. Its course is `training/evaluation-staff-course/` |
 
@@ -45,5 +46,6 @@ Every guide and runbook in this repository and what it covers. The rules about d
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-19-26 02:39 | Claude (Claude Code, helper 145-course-editor) | New row for `course-editor-guide.md` (topic 145, task 8); the `training-courses.md` row points to it for how a course is written. |
 | 0.2 | 12-17-26 17:48 | Claude (Claude Code) | `GCAL-GOOGLE-SETUP.md`'s description names its new section on session invitations (#140, task 7). |
 | 0.1 | 12-15-26 00:37 | Claude (Claude Code) | Moved verbatim from the root `CLAUDE.md` (open item 133, Doug's choice of option A, 12-15-26), which had passed its limit of 80,000 characters. |

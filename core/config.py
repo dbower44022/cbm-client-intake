@@ -580,6 +580,16 @@ class Settings(BaseSettings):
     # and the Trainer and Course approver roles. Off by default, read per
     # request; off, the endpoints answer 404 and the roles are not offered.
     central_courses: bool = False
+    # Review this draft in the course editor (prds/145-course-editor-plan.md
+    # CE7, D11; task 6): Claude's notes beside each step, on this central
+    # system's own ANTHROPIC_API_KEY. What it may spend in a calendar month,
+    # in dollars; 0 (the default) turns it off. Read per request.
+    course_review_monthly_budget: float = 0.0
+    # What one review may cost at most, in dollars: a course too long for it
+    # is refused before anything is sent.
+    course_review_cost_ceiling: float = 1.0
+    # The model that reviews.
+    course_review_model: str = "claude-opus-5-5"
     # More in a defect report (#121; CS10 widened 12-13-26, Doug's option B):
     # the trail of what the member did, which form, the console, and what the
     # last 10 requests sent and got back. Off by default; read per request.

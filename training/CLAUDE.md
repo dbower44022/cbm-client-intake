@@ -1,6 +1,6 @@
 # training/ — training material for the CBM applications
 
-Last Updated: 12-19-26 02:11 · Revision 2.12
+Last Updated: 12-19-26 02:41 · Revision 2.13
 
 Detail for the training material: where a course lives, the sandbox it is
 delivered on, the audiences it is written for, the names it must use, and the
@@ -70,8 +70,10 @@ A course is served inside the application at `/courses/{id}`, behind
 `TRAINING_COURSES`, with each person's ticks, checkpoint answers and
 completion recorded (the training application, `prds/training-app-plan.md`,
 phases 1 to 5, v0.362.0 to v0.366.9). The staff guide to taking courses, the
-report and the settings is `training-courses.md` at the repository root. This
-section is for the course writer.
+report and the settings is `training-courses.md` at the repository root; the
+trainer's guide to writing and publishing a course in the central system's
+course editor is `course-editor-guide.md`, beside it. This section is for the
+course writer.
 
 ### Course folders are written by the script, not by hand
 
@@ -434,6 +436,7 @@ sign-in usernames. Do not "helpfully" restore them.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.13 | 12-19-26 02:41 | Claude (Claude Code, helper 145-course-editor) | Where the staff guide `training-courses.md` is named, the trainer's guide `course-editor-guide.md` is named beside it (topic 145, task 8). Doug, 12-19-26: "Build 145 now!!!" |
 | 2.12 | 12-19-26 02:11 | Claude (Claude Code, helper 145-course-editor) | § Courses served by the application: course folders are written by `scripts/export_courses_from_central.py` at each release, not by hand; the two test courses excepted (topic 145, task 7, CE6). Merged with task 4's 2.11 row below; both sections kept. Doug, 12-19-26: "Build 145 now!!!" |
 | 2.11 | 12-19-26 02:09 | Claude (Claude Code, helper 145-course-editor) | § Courses from the central system: `COURSES_FROM_CENTRAL`, the fetch on the check-in, when the copy is served and when the repository copy is, the test courses, ticks kept (topic 145, task 4, D9, D12, CE6). Doug, 12-19-26: "Build 145 now!!!" |
 | 2.10 | 12-19-26 01:52 | Claude (Claude Code, helper 145-course-editor) | § The Markdown: one picture per step, a `- **Picture:**` line under *You should see* naming a file in the course folder's `pictures/`, with a required description (topic 145, task 2, CE8, D8). Doug, 12-19-26: "Build 145 now!!!" |

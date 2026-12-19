@@ -10,6 +10,7 @@ to the central history, category *Courses*.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException, Request
@@ -206,3 +207,77 @@ async def course_return(course_id: str, request: Request):
 @router.post("/{course_id}/retire")
 async def course_retire(course_id: str, request: Request):
     return await _act(request, course_id, workflow.ask_retire)
+
+
+# --- Review this draft (CE7, D11; task 6) ----------------------------------------------------
+
+
+def _claude(request: Request, settings: Any):
+    """The Claude client: a test's fake, else this system's own key."""
+    factory = getattr(request.app.state, "anthropic_client", None)
+    if factory is not None:
+        return factory()
+    import anthropic
+
+    return anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key, timeout=120.0, max_retries=1)
+
+
+@router.post("/{course_id}/review")
+async def course_review(course_id: str, request: Request):
+    """*Review this draft*: Claude's notes beside each step. A press that
+    cannot run answers ``reviewed: false`` with the words saying why."""
+    from ..router import _actor, _people
+    from . import review
+
+    who = await _who(request)
+    body = await _body(request)
+    try:
+        got = await workflow.to_review(_store(), course_id, body, who)
+    except Refused as exc:
+        return _refused(exc)
+    settings = get_settings()
+    words = review.unavailable_reason(
+        settings, has_client=getattr(request.app.state, "anthropic_client", None) is not None)
+    budget = float(settings.course_review_monthly_budget or 0)
+    if not words:
+        try:
+            spent = review.spent_this_month(await _people().list_history(limit=5000), courses.CATEGORY)
+        except Exception:  # noqa: BLE001 — a fault reading the spend never opens the budget
+            spent = None
+        if spent is None:
+            words = review.UNREADABLE
+        elif spent >= budget:
+            words = review.SPENT.format(budget=budget)
+    if words:
+        return {"reviewed": False, "words": words}
+    outcome = await review.review(
+        _claude(request, settings), got["model"], model_id=settings.course_review_model or "claude-opus-5-5",
+        ceiling=float(settings.course_review_cost_ceiling or 0), secrets=review.secrets_for(settings))
+    done = not outcome.error
+    summary = (f"Reviewed version {got['version']} of {got['title']} ({course_id}): "
+               f"{len(outcome.notes)} {'note' if len(outcome.notes) == 1 else 'notes'}" if done
+               else f"Review of version {got['version']} of {got['title']} ({course_id}) failed: {outcome.error}")
+    details = {"courseId": course_id, "version": got["version"], "cost": round(outcome.cost, 6),
+               "model": outcome.model}
+    if done:
+        details.update(summary=outcome.summary, notes=outcome.notes)
+    else:
+        details["error"] = outcome.error
+    # The central history alone: a review changes nothing, and its notes are
+    # not a CRM action. Its cost counts against the month's budget from here.
+    try:
+        await _people().add_history({
+            "actor_chapter_id": who.get("chapterId") or "", "actor_user_id": who.get("userId") or "",
+            "actor_name": _actor(who)[:255], "category": courses.CATEGORY, "action": review.ACTION,
+            "summary": summary, "details": details})
+    except Exception as exc:  # noqa: BLE001 — the trainer still gets the notes
+        import logging
+
+        logging.getLogger("cbm_intake.central.courses.review").warning(
+            "course review: the history entry could not be written: %s", exc)
+    if not done:
+        return {"reviewed": False, "words": outcome.error}
+    return {"reviewed": True,
+            "review": {"version": got["version"], "at": datetime.now(timezone.utc).isoformat(),
+                       "by": _actor(who), "summary": outcome.summary, "notes": outcome.notes,
+                       "model": outcome.model}}

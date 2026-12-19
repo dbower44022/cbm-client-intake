@@ -776,6 +776,18 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "courses from it, and the People page offers the Trainer and Course approver roles. "
             "Off, chapters are answered Not found and keep serving their own copy, and the two "
             "roles are neither offered nor in force."),
+    _s("course_review_monthly_budget", GROUP_FEATURES, "Central services — course review monthly budget",
+       kind="float", unit="$",
+       help="What Review this draft, in the course editor, may spend on this system's Anthropic "
+            "key in a calendar month. 0 turns the review off, and the button says so. Once the "
+            "month's reviews reach it, the button says the budget is spent until the first of "
+            "the month."),
+    _s("course_review_cost_ceiling", GROUP_FEATURES, "Central services — course review cost ceiling",
+       kind="float", unit="$",
+       help="What one review of a course draft may cost at most. A course too long to review "
+            "within it is refused before anything is sent to Claude."),
+    _s("course_review_model", GROUP_FEATURES, "Central services — course review model",
+       help="The Claude model that reviews a course draft."),
     _s("report_detail", GROUP_FEATURES, "Central services — more detail in a report",
        kind="bool",
        help="A report made from Help also carries what the member did in the tab, the form that "
@@ -1548,8 +1560,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="The key behind Gmail, Calendar, Drive and Directory. Checked for shape "
             "before it is stored; whether domain-wide delegation has been granted "
             "cannot be seen from here."),
-    _s("anthropic_api_key", GROUP_INTEGRATIONS, "Anthropic API key", component="worker",
-       help="AI conversation summaries only."),
+    _s("anthropic_api_key", GROUP_INTEGRATIONS, "Anthropic API key", component="both",
+       help="The key every Claude feature on this system uses. The worker reads it for "
+            "conversation summaries, lead research and the evaluation analysis. The web "
+            "process reads it for training help (I need help), the mentor match, the "
+            "Analytics agent, the help assistant in Help and, on a central system, Review "
+            "this draft in the course editor."),
     _s("zoom_account_id", GROUP_INTEGRATIONS, "Zoom Webinars account ID (separate account only)",
        component="both"),
     _s("zoom_client_id", GROUP_INTEGRATIONS, "Zoom Webinars client ID (separate account only)",
