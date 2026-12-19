@@ -314,3 +314,13 @@ def test_the_shared_script_sends_the_host_and_never_disables_a_button():
     assert "alert(" not in js and "confirm(" not in js
     css = (ROOT / "frontend" / "shared" / "hosted-page.css").read_text()
     assert "max-width" not in css
+
+
+def test_the_drill_script_sends_the_host_with_each_request():
+    """The drill-down, its list download and the panel download each carry
+    the host, so the server gates the click by the host's team."""
+    js = (ROOT / "frontend" / "shared" / "analytics-drill.js").read_text()
+    # The drill-down's request (``req``, which the list download reuses) and
+    # the panel download's body.
+    assert js.count("host: base.host || null") == 2
+    assert 'download("/export/drill", Object.assign({}, req' in js
