@@ -483,7 +483,7 @@
       title.value = v.title || ""; urgency.value = v.urgency || "";
       QUESTIONS.forEach(function (q) { fields[q[0]].c.value = v[q[0]] || ""; });
     }
-    var sending = false, done = false;
+    var sending = false, done = false, doneWords = "";
     function keep() { if (!done) writeDraft(typed() ? { at: Date.now(), values: values() } : null); }
     form.addEventListener("input", keep);
     form.addEventListener("change", keep);
@@ -499,6 +499,13 @@
       },
       actions: [{ label: "Send report", main: true, keepOpen: true, run: function (d, b) {
         if (sending) return false;
+        if (done) {
+          // Never sent twice; the press says why (UI-8).
+          d.say(doneWords.indexOf("Sent") === 0
+            ? "This report is sent, " + doneWords.slice(6) + ". Follow it under My reports. Close the form to go back to Help."
+            : "This report is saved. It is sent as soon as the central system answers, and My reports shows its reference. Close the form to go back to Help.");
+          return false;
+        }
         var bad = Object.keys(fields).filter(function (n) { return !check(n); });
         if (bad.length) {
           d.say(bad.length === 1 ? "1 field needs attention." : bad.length + " fields need attention.");
@@ -533,13 +540,19 @@
                 || "The report was not saved. Your typing is kept. Try again in a minute.");
               return false;
             }
-            // Saved in this chapter's database: a success with nothing to
-            // decide shows on the pressed button (UI-18), then the form
-            // closes back to Help. The chapter sends it on (CS20).
+            // A success with nothing to decide shows on the pressed button
+            // (UI-18). Sent, it carries the reference My reports lists (#122,
+            // Doug 12-19-26); saved and waiting, the reference comes once the
+            // central system accepts it (CS20). The button keeps its words and
+            // the form stays open until Close, so the reference can be noted.
             done = true;
             writeDraft(null);
-            window.CBMDialog.done(b, "Saved");
-            setTimeout(function () { d.close(); }, 2000);
+            var ref = res.j && res.j.sent && res.j.reference ? String(res.j.reference) : "";
+            doneWords = ref ? "Sent, reference " + ref : "Saved, waiting to send";
+            b.textContent = doneWords + " \u2713";
+            b.classList.add("cbm-dlg-done");
+            var closeBtn = d.el.querySelector(".cbm-dlg__btn--close");
+            if (closeBtn) closeBtn.textContent = "Close";
             return false;
           }, function () {
             sending = false;
