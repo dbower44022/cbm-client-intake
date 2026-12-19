@@ -148,6 +148,10 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 145.1 | 145 is ready | 12-18-26 18:54 | Plan merged; Ready to build (QUEUE 2.7). |
 | 145.2 | 145: wait until fewer than six topics are waiting. | 12-18-26 22:52 | Held; starts when the count falls below six. |
 | 145.3 | Build 145 now!!! | 12-19-26 01:43 | Overrides 145.2. Tasks 1 (stable step keys) and 2 (pictures) started by a helper at 01:45; 145 is Building. |
+| 141.5 | "141.5: the message is in my note." Note: "Message shown after saving: No message is displayed" | 12-19-26 09:42 | Diagnosis started: whether the save shows a message by design and whether the connection works (helper, 09:43). |
+| 115.4 | "115.4: the person is named in my note; ask them." Note: "Cleveland funder manager (name): Doug Bower - doug.bower@cbmentors.org. I logged in, and viewed every funder and none showed any sessions." | 12-19-26 09:42 | Diagnosis started: whether Cleveland's funders have any sessions at all, and whether this sign-in is an administrator (helper, read only, 09:43). |
+| 145.4 | "145.4: the picture step looks right." Note: "Make it so if the user clicks or double clicks on the picture it expands to be easier to see" | 12-19-26 09:42 | Approved; the enlarge-on-click is being built (helper, 09:43). |
+| 145.5 | "145.5: the guide is right." | 12-19-26 09:42 | Approved; the guide is published when the editor is switched on. |
 
 ## Change log
 
