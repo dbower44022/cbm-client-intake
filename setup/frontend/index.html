@@ -171,6 +171,17 @@
       </div>
     </div>
 
+    <!-- A job button's message (UI-18), where the shared pop-up is not loaded -->
+    <div class="su__overlay" id="jobMsgOverlay" hidden>
+      <div class="su__dialog su__dialog--compact" role="alertdialog" aria-modal="true" aria-labelledby="jobMsgTitle" aria-describedby="jobMsgText">
+        <h2 id="jobMsgTitle"></h2>
+        <p id="jobMsgText"></p>
+        <div class="su__dialogactions">
+          <button type="button" class="cbm-button cbm-button--secondary" id="jobMsgClose">Close</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Edit dialog -->
     <div class="su__overlay" id="editOverlay" hidden>
       <div class="su__dialog" role="dialog" aria-modal="true" aria-labelledby="editTitle">

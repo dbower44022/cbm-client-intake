@@ -123,6 +123,11 @@
 .su__job h3 { margin: 0 0 0.3rem; font-size: 1rem; }
 .su__jobactions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-top: 0.5rem; }
 .su__reason { flex: 1 1 20rem; padding: 0.4rem 0.6rem; border: 1px solid var(--color-border, #d8d8d8); border-radius: 4px; font: inherit; }
+.su__reasonfield { margin: 0.5rem 0 0; }
+/* In the column the box sits in, the row layout's 20rem basis would be its height. */
+.su__reasonfield .su__reason { flex: none; }
+.su__req { font-size: 0.75rem; font-weight: 400; color: #666; margin-left: 0.3rem; }
+.su__dialog--compact { width: min(32rem, 100%); }
 .su__pre {
   background: #f7f7f7; border: 1px solid #e2e2e2; border-radius: 4px; padding: 0.6rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem;
