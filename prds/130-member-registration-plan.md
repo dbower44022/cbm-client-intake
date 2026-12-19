@@ -1,13 +1,13 @@
 # 130 — Member registration: a way in for members who do not mentor
 
-Last Updated: 12-19-26 10:17 · Revision 0.2 — change log at the end.
+Last Updated: 12-19-26 10:21 · Revision 0.3 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-19-26 10:17):** MR-Q2, whether the member form is public or opened only from an invitation link sent to a named person.
-- **Decided:** MR1, a separate form for every member who does not mentor.
-- **Open:** who may open the form; what the form asks and which terms; review; provisioning and teams; a change of type later; a new chapter's first people; cost; the rewrite of the deployment guide's stage 14.
-- **Next question:** MR-Q2, awaiting Doug's answer.
+- **Question last asked (12-19-26 10:21):** MR-Q3, what the member form asks.
+- **Decided:** MR1, a separate form for every member who does not mentor; MR2, the form is a public page.
+- **Open:** what the form asks and which terms; review; provisioning and teams; a change of type later; a new chapter's first people; cost; the rewrite of the deployment guide's stage 14.
+- **Next question:** MR-Q3, awaiting Doug's answer.
 
 ## The problem, in Doug's words
 
@@ -28,9 +28,14 @@ The ten facts of the kickoff prompt (`coordination/kickoff/130-member-registrati
 
 Offered on 12-19-26: A, one way in through the volunteer form with a "Will you mentor?" question; B, a separate way in for each kind (staff, managers, ambassadors); C, one form on which the applicant names their kind. Recommended A. Doug chose a fourth option, D (ruling MR1).
 
+### MR-Q2: a public page, or open only through an invitation link?
+
+Offered on 12-19-26: A, a public page like the volunteer form; B, open only through a one-time invitation link that an administrator sends with the intended teams; C, a public page plus an optional invitation link. Recommended B. Doug chose A (ruling MR2).
+
 ## Rulings
 
 - **MR1 (12-19-26).** Every member who does not mentor registers on one separate form, not the volunteer form, and the form is the same for every kind. Doug's words: "d - A separate form for all non-mentors." The volunteer form stays for mentors only.
+- **MR2 (12-19-26).** The member form is a public page that anyone can open, like the volunteer form; there is no invitation link. Doug's words: "a". Consequence: the review is the only thing that keeps a stranger from a staff team, and the reviewer gives every team.
 
 ## The chosen design
 
@@ -50,3 +55,4 @@ To be written.
 |---|---|---|---|
 | 0.1 | 12-19-26 10:14 | Claude (Claude Code) | Skeleton, with the first question. |
 | 0.2 | 12-19-26 10:17 | Claude (Claude Code) | Ruling MR1; question MR-Q2 asked. |
+| 0.3 | 12-19-26 10:21 | Claude (Claude Code) | Ruling MR2; question MR-Q3 asked. |
