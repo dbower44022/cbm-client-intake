@@ -42,7 +42,8 @@ class _FakeCRM:
 
     _base = "https://crm.example/api/v1"
 
-    def __init__(self, partner_entry=PARTNER, sponsor_data=None, extra_roles=()):
+    def __init__(self, partner_entry=PARTNER, sponsor_data=None, extra_roles=(),
+                 sponsor_field_data=None):
         self.roles = {
             "r-partner": {"id": "r-partner", "name": g.SOURCE_ROLE,
                           "data": {"CSession": copy.deepcopy(partner_entry),
@@ -51,7 +52,8 @@ class _FakeCRM:
             "r-sponsor": {"id": "r-sponsor", "name": g.TARGET_ROLE,
                           "data": copy.deepcopy(sponsor_data if sponsor_data is not None
                                                 else {"CSponsorProfile": {"read": "team"}}),
-                          "fieldData": copy.deepcopy(FIELD_DATA)},
+                          "fieldData": copy.deepcopy(FIELD_DATA if sponsor_field_data is None
+                                                     else sponsor_field_data)},
         }
         for i, name in enumerate(extra_roles):
             self.roles[f"r-x{i}"] = {"id": f"r-x{i}", "name": name, "data": {}, "fieldData": {}}
@@ -68,8 +70,16 @@ class _FakeCRM:
         return copy.deepcopy(self.roles[record_id])
 
     async def update(self, entity, record_id, payload):
+        # EspoCRM 10 validates the role's field rules as they will be saved
+        # (the stored ones when the payload sends none) and refuses a list.
+        fd = payload.get("fieldData", self.roles[record_id]["fieldData"])
+        if not isinstance(fd, dict) or any(not isinstance(v, dict) for v in fd.values()):
+            raise g.EspoError(f"update Role/{record_id} failed: HTTP 400 "
+                              "[Bad field-level data. Should be object.]")
         self.updates.append((record_id, copy.deepcopy(payload)))
         self.roles[record_id]["data"] = copy.deepcopy(payload["data"])
+        if "fieldData" in payload:
+            self.roles[record_id]["fieldData"] = copy.deepcopy(payload["fieldData"])
         return {}
 
     async def _request(self, method, url, op="", params=None, json_body=None):
@@ -224,3 +234,55 @@ def test_production_guard():
 def test_it_ships_in_the_image():
     ignore = (ROOT / ".dockerignore").read_text()
     assert "scripts" not in [line.strip().rstrip("/") for line in ignore.splitlines()]
+
+
+# Cleveland's production, 12-19-26: every entity with no field rules stored as
+# an empty list, which EspoCRM 10 refuses on any save of the role.
+CLEVELAND_FIELD_DATA = {"Account": [], "CSession": [], "CSponsorProfile": [], "Contact": []}
+
+
+def test_list_shaped_empty_field_rules_are_sent_as_objects():
+    crm = _FakeCRM(sponsor_field_data=CLEVELAND_FIELD_DATA)
+    _, dry = _run(crm)
+    code, text = _run(crm, "--apply", "--production", "--expect", _fingerprint(dry))
+    assert code == 0, text
+    (rid, payload), = crm.updates
+    assert rid == "r-sponsor"
+    assert payload["data"]["CSession"] == PARTNER
+    assert payload["fieldData"] == {k: {} for k in CLEVELAND_FIELD_DATA}
+    assert "Written and read back" in text and crm.rebuilds == 1
+
+
+def test_the_fingerprint_does_not_depend_on_the_fix():
+    """The fingerprint hashes the role as read, so a dry run before the fix and
+    an apply after it agree (Cleveland's 5c135164990b stays valid)."""
+    crm = _FakeCRM(sponsor_field_data=CLEVELAND_FIELD_DATA)
+    target = asyncio.run(crm.get("Role", "r-sponsor"))
+    source = asyncio.run(crm.get("Role", "r-partner"))
+    want = g.fingerprint("grant", source, target, g.granted_data(target["data"], PARTNER))
+    _, dry = _run(crm)
+    assert _fingerprint(dry) == want
+
+
+def test_rule_content_is_never_changed_and_whole_list_becomes_object():
+    assert g.object_field_data(None) is None
+    assert g.object_field_data([]) == {}
+    assert g.object_field_data(FIELD_DATA) == FIELD_DATA
+    assert g.object_field_data({"A": [], **FIELD_DATA}) == {"A": {}, **FIELD_DATA}
+    for bad in ([1], {"A": [{"read": "no"}]}, "x"):
+        with pytest.raises(g.Refused):
+            g.object_field_data(bad)
+
+
+def test_empty_field_rules_compare_equal_however_stored():
+    assert g.same_field_data({"A": [], "B": {}}, {"A": {}})
+    assert g.same_field_data([], {}) and g.same_field_data(None, {"A": []})
+    assert not g.same_field_data(FIELD_DATA, {"CSponsorProfile": []})
+
+
+def test_undo_also_sends_list_shaped_rules_as_objects():
+    crm = _FakeCRM(sponsor_field_data=CLEVELAND_FIELD_DATA,
+                   sponsor_data={"CSponsorProfile": {"read": "team"}, "CSession": PARTNER})
+    code, text = _run(crm, "--undo", "absent", "--apply", "--production")
+    assert code == 0, text
+    assert crm.roles["r-sponsor"]["data"] == {"CSponsorProfile": {"read": "team"}}
