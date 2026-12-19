@@ -1,6 +1,6 @@
 # The course editor — guide for trainers and course approvers
 
-Last Updated: 12-19-26 02:38 · Revision 0.1 — see change log at the end.
+Last Updated: 12-19-26 02:41 · Revision 0.2 — see change log at the end.
 
 Training courses are written and published on the central system, on its **Courses** tab, and every chapter shows the newest published revision. This guide is for the two people a course passes through: the **trainer**, who writes it, and the **course approver**, who approves a significant revision. How members take a course, and the settings each chapter holds, are in `training-courses.md`. The design and Doug's rulings are in `prds/145-course-editor-plan.md` (CE1 to CE8, D1 to D12).
 
@@ -150,7 +150,7 @@ Every review is kept in the central system's History, which central services adm
 
 Press **Publish**. With changes not saved, it offers **Save and continue** first. The pop-up names the published revision and offers two kinds, each with the number it becomes:
 
-- **Minor**: a correction or a clearer word. It goes live at once, and nobody is asked to take the course again.
+- **Minor**: a correction or a clearer word. It goes live at once, and nobody is asked to take the course again. Under it the pop-up warns: *A change of the Onboarding choice since the published revision, or a first publish of an onboarding course, sends even a minor revision to Waiting for approval.*
 - **Significant**: trainees should take the course again, or the course reaches 1.0. A course approver approves it first.
 
 Write **The change, for the trainee**, in the trainee's words: a returning reminder shows it, and it becomes the course's change log row. You never type the revision number or the change log; the central system writes both.
@@ -162,7 +162,7 @@ Press **Publish**.
 - **A significant revision, a first 1.0, or a change of the onboarding choice** goes to *Waiting for approval*: *Revision … is waiting for a Course approver, because it is …. It goes live when one approves it.* A change of the onboarding choice waits even when you chose **Minor**.
 - **A draft with a red check** is refused: *The draft is not ready to publish: N things need attention. Each is shown beside its box.* Fix each one, save, and publish again.
 
-A course's first publish as **Minor** makes revision 0.1. It then appears on every chapter's Training center marked *Draft*, records completions and reminds nobody. Publish it as **Significant** when it is ready for everyone: that makes 1.0, which waits for a course approver.
+A course's first publish as **Minor** makes revision 0.1; for an onboarding course it waits for a course approver first. It then appears on every chapter's Training center marked *Draft*, records completions and reminds nobody. Publish it as **Significant** when it is ready for everyone: that makes 1.0, which waits for a course approver.
 
 **Taking a request back.** While a revision waits, the draft is not edited. To change it, choose **Other Actions ▾ → Withdraw the request** and press **Withdraw the request**. The draft opens for editing again, and nothing is published.
 
@@ -210,4 +210,5 @@ Every action on a course, each review included, is in the central system's **His
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-19-26 02:41 | Claude (Claude Code, helper 145-course-editor) | Publishing: the Minor choice's warning, shown in the pop-up, that a change of the Onboarding choice, or a first publish of an onboarding course, sends even a minor revision to Waiting for approval; the first-publish paragraph says the same. Doug, 12-19-26: "Build 145 now!!!" |
 | 0.1 | 12-19-26 02:38 | Claude (Claude Code, helper 145-course-editor) | First version (topic 145, task 8), written from the built editor, approval screen and review. Draft for Doug's review. |

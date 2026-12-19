@@ -642,6 +642,11 @@
         if (i === 0) r.checked = true;
         l.appendChild(r); l.appendChild(document.createTextNode(" " + k[1] + " It becomes revision " + next(k[0]) + "."));
         kinds.appendChild(l);
+        // The server sends any change of the onboarding choice to approval,
+        // even as Minor (workflow.publish: onboarding_changed). The page holds
+        // no published onboarding choice to compare, so the warning is general.
+        if (k[0] === "minor") kinds.appendChild(el("p", "cs__note",
+          "A change of the Onboarding choice since the published revision, or a first publish of an onboarding course, sends even a minor revision to Waiting for approval."));
       });
     var row = el("div", "cs__frow"); m.body.appendChild(row);
     var ta = el("textarea", "cs__ta"); ta.rows = 3;
