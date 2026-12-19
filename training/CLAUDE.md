@@ -1,6 +1,6 @@
 # training/ — training material for the CBM applications
 
-Last Updated: 12-15-26 13:46 · Revision 2.8
+Last Updated: 12-19-26 01:47 · Revision 2.9
 
 Detail for the training material: where a course lives, the sandbox it is
 delivered on, the audiences it is written for, the names it must use, and the
@@ -148,15 +148,22 @@ by both the course page and `scripts/build_runbook.py`.
   paragraphs.
 - `## Before you start`, and any other `##` section without steps, is shown
   as text.
-- `## N. Section` holds steps, each `### N.M Step title`. The step number is
-  what ticks and help questions are kept under, so renumbering steps loses
-  the ticks of anyone part way through: make it a significant revision.
+- `## N. Section` holds steps, each `### N.M Step title`. A step's **key**
+  is what its ticks and help questions are kept under: the step number,
+  unless the heading ends with a key marker, `### 3.2 Open the page {#k7}`
+  (topic 145, D1). The marker is never shown; it is lower case, digits,
+  dots and hyphens, at most 32 characters, and unique in the course. No
+  course carries one yet, so every key is still the number, and renumbering
+  steps loses the ticks of anyone part way through: make it a significant
+  revision. A marker is written only where the key differs from the number,
+  which the course editor does when it moves a step; never reuse one.
 - In a step, the lines `- **Where:**`, `- **Action:**`, `- **You should
   see:**`, `- **If not:**` and `- **What it does:**`, written to the
   Step-by-Step Instructions standard (below). Each fenced block becomes one
   copy box, labelled by the paragraph above it.
 - **`**Checkpoint:** …` ends a section**, as the last paragraph of its last
-  step, and is saved under `cp-<section number>`. **Word every checkpoint as
+  step, and is saved under `cp-<section number>`, or under the key marker
+  that ends the line (`**Checkpoint:** type the score. {#cp-k9}`). **Word every checkpoint as
   something the trainee types** ("type the Status the Finance row shows"):
   the answer is stored, never marked (TR1).
 - Only **bold**, *italic* and `code` are kept; everything else is escaped.
@@ -367,6 +374,7 @@ sign-in usernames. Do not "helpfully" restore them.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.9 | 12-19-26 01:47 | Claude (Claude Code, helper 145-course-editor) | § The Markdown: a step heading or a checkpoint line may end with a key marker, `{#key}`, under which ticks, answers and help questions are kept (topic 145, task 1, D1). Doug, 12-19-26: "Build 145 now!!!" No course carries a marker, so every key is unchanged. |
 | 2.8 | 12-15-26 13:46 | Claude (Claude Code) | The list of training documents names `association-training-guide.md`, the trainer's guide for the Association's system (topic 138, task 1); `training-guide.md` is marked as the crm-test guide, retired at its shutdown. The new guide's sign-in addresses (Doug, 12-15-26) sit between marker comments that publishing leaves out. |
 | 2.7 | 12-12-26 17:41 | Claude (Claude Code) | The Training center as one grid, phase 4: `summary:` and `teams:` written up for the writer (what each is for, how to write it); the four governance tests and the mismatch a renamed team can make; a course lists every application whose work it teaches. The `teams:` bullet no longer describes the retired team panels. |
 | 2.6 | 12-09-26 16:10 | Claude (Claude Code) | The example `course.yaml` carries the two required lines, `summary:` and `teams:` (the Training center as one grid, phase 1). |

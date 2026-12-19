@@ -14,6 +14,10 @@ The Markdown's shape (see ``training/evaluation-staff-course/evaluation-demo.md`
   ``- **If not:**``, ``- **What it does:**`` lines, and fenced blocks, each a
   copy box, labelled by the paragraph just above it;
 * ``**Checkpoint:** …`` ends a section with what to report back;
+* a step heading or a checkpoint line may end with a key marker, ``{#key}``
+  (prds/145-course-editor-plan.md, D1): the step's tick or the checkpoint's
+  answer is then saved under that key, not its number, and the marker is
+  never shown. Written only where the key differs from the number;
 * ``## Change log`` is left off the page.
 
 Tokens (decision 5): ``{{training_url}}`` is the training system's address,
@@ -46,11 +50,25 @@ APP_URL_TOKEN = "{{app_url}}"
 #: steps happen in the CRM itself (the email templates course, 12-07-26).
 CRM_URL_TOKEN = "{{training_crm_url}}"
 SIGNIN_RE = re.compile(r"\{\{signin:([^{}]+)\}\}")
+#: A stable key at the end of a step heading or a checkpoint line (D1 of
+#: prds/145-course-editor-plan.md): ``### 3.2 Open the page {#k7}``. Lower
+#: case, digits, dots and hyphens, at most 32 characters (the store's
+#: ``item_key`` column).
+KEY_MARKER_RE = re.compile(r"\s*\{#([a-z0-9][a-z0-9.-]{0,31})\}\s*$")
 REVISION_RE = re.compile(r"Revision\s+(\d+)\.(\d+)")
 
 
 def _same(text: str) -> str:
     return text
+
+
+def split_key(text: str) -> tuple[str, str]:
+    """A heading or checkpoint text without its trailing ``{#key}`` marker,
+    and the key ("" when there is none)."""
+    m = KEY_MARKER_RE.search(text)
+    if not m:
+        return text, ""
+    return text[:m.start()].rstrip(), m.group(1)
 
 
 def inline(text: str, sub: Optional[Sub] = None) -> str:
@@ -135,7 +153,8 @@ def parse(md: str) -> dict:
             close_step()
             m = re.match(r"^(\d+\.\d+)\s+(.*)$", line[4:].strip())
             num, name = (m.group(1), m.group(2)) if m else ("", line[4:].strip())
-            cur_step = {"num": num, "title": name}
+            name, key = split_key(name)
+            cur_step = {"num": num, "title": name, "key": key}
             continue
         body.append(line)
     close_step()
@@ -223,22 +242,38 @@ def published_dates(md: str) -> dict[int, Any]:
 
 
 def step_key(step: dict) -> str:
-    """The key a step's tick is saved under: its number (``3.2``)."""
-    return step["num"] or step["title"]
+    """The key a step's tick, and a help question about it, are saved under:
+    its heading's ``{#key}`` marker when it has one, else its number
+    (``3.2``), else its title."""
+    return step.get("key") or step["num"] or step["title"]
+
+
+def _checkpoint_line(sec: dict) -> tuple[str, str]:
+    """The section's checkpoint text (marker taken off) and its marker key."""
+    for step in sec["steps"]:
+        for kind, text in step["blocks"]:
+            if kind == "p" and text.startswith("**Checkpoint:**"):
+                return split_key(text[len("**Checkpoint:**"):].strip())
+    return "", ""
 
 
 def checkpoint_key(index: int, section: dict) -> str:
-    """The key a section's checkpoint answer is saved under: ``cp-`` and the
-    section's number (``cp-3``), or its place when it has none."""
+    """The key a section's checkpoint answer is saved under: the checkpoint
+    line's ``{#key}`` marker when it has one, else ``cp-`` and the section's
+    number (``cp-3``), or its place when it has none."""
+    marker = _checkpoint_line(section)[1]
+    if marker:
+        return marker
     m = re.match(r"^(\d+)\.\s", section["title"])
     return f"cp-{m.group(1) if m else index + 1}"
 
 
 def checkpoint_text(step: dict) -> str:
-    """The raw checkpoint line a step ends its section with, or ""."""
+    """The raw checkpoint line a step ends its section with, without its key
+    marker, or ""."""
     for kind, text in step["blocks"]:
         if kind == "p" and text.startswith("**Checkpoint:**"):
-            return text[len("**Checkpoint:**"):].strip()
+            return split_key(text[len("**Checkpoint:**"):].strip())[0]
     return ""
 
 
@@ -288,7 +323,7 @@ def step_html(step: dict, sub: Optional[Sub] = None) -> tuple[str, str]:
                 extra.append("__ACTION__")
             continue
         if kind == "p" and text.startswith("**Checkpoint:**"):
-            checkpoint = inline(text[len("**Checkpoint:**"):].strip(), sub)
+            checkpoint = inline(split_key(text[len("**Checkpoint:**"):].strip())[0], sub)
             continue
         if kind == "p":
             label = text
@@ -607,7 +642,7 @@ def render(doc: dict, key: str, page_title: str = "", sub: Optional[Sub] = None)
             out.append(f'<div class="text">{text_html(sec["text"], sub)}</div>')
         for step in sec["steps"]:
             body, checkpoint = step_html(step, sub)
-            sid = html.escape(step["num"] or step["title"])
+            sid = html.escape(step_key(step))
             out.append(f'<section class="step" data-id="{sid}"><label class="step-head">'
                        f'<input type="checkbox"><span class="step-num">{html.escape(step["num"])}</span>'
                        f'<span class="step-title">{inline(step["title"], sub)}</span></label>'
