@@ -394,3 +394,21 @@ def test_typing_is_recorded_from_the_input_event_and_reads_no_value():
     # Nothing in the recorder reads what is in a box.
     for reads in (".value", "textContent", "innerText", "innerHTML"):
         assert reads not in typing, reads
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_the_summary_counts_a_search_box_and_never_names_its_words():
+    """#122 (b), sitting of 12-19-26: a Search box holding "copper" read "What
+    is filled in on the page: None". Its words travel as state.searches; the
+    member's summary counts them with the other values, never naming them."""
+    src = (ROOT / "frontend" / "shared" / "reportform.js").read_text()
+    script = "var window = {}; var document = {};\n" + src + """
+      var f = window.CBMReport.filledLine;
+      console.log(JSON.stringify([
+        f({}), f({ searches: ["copper"] }), f({ fields: [{ label: "Name", value: "x" }] }),
+        f({ fields: [{}, {}], searches: ["a", "b"] })]));
+    """
+    out = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert out == ["None", "1 search, as shown on the page", "1 value, as shown on the page",
+                   "2 values and 2 searches, as shown on the page"]
+    assert "copper" not in "".join(out)

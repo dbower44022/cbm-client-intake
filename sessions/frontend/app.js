@@ -4116,6 +4116,7 @@
               el = document.createElement("div"); el.className = "cbm-field sxf__c" + (cell.span || 3);
               var lab = document.createElement("label"); lab.textContent = cell.label || cell.ro;
               var inp = document.createElement("input"); inp.type = "text"; inp.value = String(v); inp.disabled = true;
+              tieLabel(lab, inp, lab.textContent);
               el.appendChild(lab); el.appendChild(inp);
             }
           }
@@ -4195,6 +4196,7 @@
     function labeled(label, input, span) {
       var w = document.createElement("div"); w.className = "cbm-field sxf__c" + span;
       var l = document.createElement("label"); l.textContent = label;
+      tieLabel(l, input, label);
       w.appendChild(l); w.appendChild(input); return w;
     }
     // Street: two visible line inputs, ONE data-field (the line-1 cell) so the
@@ -4766,6 +4768,7 @@
     var v = document.createElement("span"); v.className = "sx__fact-v";
     var t = f.type, val = f.value;
     if (t === "linkselect") { t = "varchar"; val = f.valueName; }  // show the name, not the id
+    if (t === "multiEnum" && Array.isArray(val)) val = val.filter(function (o) { return o != null && String(o).trim() !== ""; });  // #136: no blank chip
     if (val == null || val === "" || (Array.isArray(val) && !val.length)) { v.textContent = "—"; v.className += " sx__muted"; }
     else if (t === "multiEnum" && Array.isArray(val)) { val.forEach(function (o) { var c = document.createElement("span"); c.className = "sx__chip"; c.textContent = o; v.appendChild(c); }); }
     else if (t === "bool") { v.textContent = val ? "Yes" : "No"; }
@@ -4790,6 +4793,7 @@
       wrap.appendChild(lab); return wrap;
     }
     var label = document.createElement("label"); label.textContent = f.label;
+    tieLabel(label, input, f.label);
     wrap.appendChild(label); wrap.appendChild(input);
     // One line of help under the field, sent with it by the server (UI-28).
     if (f.help) {
@@ -9155,7 +9159,39 @@
     }
     var label = document.createElement("label"); label.textContent = f.label;
     if (required) { var star = document.createElement("span"); star.className = "sx__req"; star.textContent = " *"; label.appendChild(star); }
+    tieLabel(label, input, f.label);
     wrap.appendChild(label); wrap.appendChild(input); return wrap;
+  }
+
+  // A field's label is tied to its box (UI-34, #133, sitting of 12-19-26: the
+  // session form's labels had no `for`, so a screen reader could not name the
+  // Status box). A box is tied by `for`; a date and time pair is named
+  // "<label> date" and "<label> time", its date box tied by `for`; a group of
+  // chips or a rich text editor is named by the label (aria-labelledby).
+  var fieldLabelSeq = 0;
+  function tieLabel(label, el, text) {
+    fieldLabelSeq += 1;
+    var box = /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) ? el : null;
+    if (!box && el.querySelector) {
+      var dt = el.querySelector(".cbm-dt__date");
+      if (dt) {
+        var tm = el.querySelector(".cbm-dt__time");
+        dt.setAttribute("aria-label", text + " date");
+        if (tm) tm.setAttribute("aria-label", text + " time");
+        box = dt;
+      } else if (el.classList && el.classList.contains("sxf__lcreate")) {
+        box = el.querySelector("select");
+      }
+    }
+    if (box) {
+      if (!box.id) box.id = "sxf-box-" + fieldLabelSeq;
+      label.htmlFor = box.id;
+      return;
+    }
+    if (!label.id) label.id = "sxf-label-" + fieldLabelSeq;
+    var named = (el.querySelector && el.querySelector("[contenteditable='true']")) || el;
+    if (named === el && !el.getAttribute("role")) el.setAttribute("role", "group");
+    named.setAttribute("aria-labelledby", label.id);
   }
 
   // datetime helpers: the CRM stores "YYYY-MM-DD HH:MM:SS" in UTC; the
@@ -9233,7 +9269,9 @@
       // from the CRM field definitions; a stored value that has drifted out of the
       // options still renders (selected) so it isn't silently lost by a save.
       el = document.createElement("div"); el.className = "sx__chipsel";
-      var sel = value || [];
+      // A blank stored value is no choice and never a chip (#136, sitting of
+      // 12-19-26: an empty, unnamed chip after Sponsor in Contact type).
+      var sel = (value || []).filter(function (v) { return v != null && String(v).trim() !== ""; });
       var copts = (f.options || fieldOptions[f.name] || []).filter(function (o) { return o !== ""; });
       sel.forEach(function (v) { if (copts.indexOf(v) < 0) copts.push(v); });
       copts.forEach(function (o) {
@@ -10788,6 +10826,10 @@
       if (cal && cal.ok && cal.inviteError && !invWords) warnExtra += " " + cal.inviteError;
       // The auto-created follow-up session (Completed save with a next date).
       var fu = saved && saved.followUp;
+      // No calendar event on a test system (an invented training address):
+      // the member is told in a pop-up, never only "Done" on the button
+      // (#133 S3b-2, sitting of 12-19-26: Send invites showed nothing).
+      var noEvent = !!(cal && cal.sandbox) || !!(fu && fu.created && fu.calendar && fu.calendar.sandbox);
       if (fu && fu.created) {
         engExtra += " The next session was scheduled for " + fmtWhen(fu.dateStart) + ".";
         var fcal = fu.calendar;
@@ -10807,7 +10849,7 @@
         warnExtra += " The agreed next session could not be created automatically (" +
           (fu.error || "unknown error") + ") — add it with the Add Session button.";
       }
-      var msg, style = warnExtra ? "error" : "success";
+      var msg, style = warnExtra ? "error" : noEvent ? "warn" : "success";
       if (invWords) {
         msg = invWords.text;
         if (invWords.error) style = "error";
