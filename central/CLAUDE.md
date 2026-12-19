@@ -191,6 +191,19 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   sheet. Every action is in the central history, category *Courses*,
   `details.courseId`; the editor reads a course's entries from there (a
   return's reason). Local copy: `scripts/dev/course_editor_preview.py`.
+- **Review this draft (topic 145, task 6, `courses/review.py`).** Claude's
+  notes on a saved draft, one call per trainer's press, never part of a
+  save or a publish (CE7). It uses the central system's own
+  `ANTHROPIC_API_KEY`, under `COURSE_REVIEW_MONTHLY_BUDGET` (0, the
+  default, turns it off) and `COURSE_REVIEW_COST_CEILING` per review, with
+  `COURSE_REVIEW_MODEL`; all read per request. Without a key, at 0 or
+  spent, the item stays in Other Actions ▾ and says why. Every secret
+  setting's value and every training sign-in's password are scrubbed from
+  what is sent and from the notes that come back. Each review is kept in
+  the central history (category *Courses*, action *Review this draft*)
+  with its draft version, notes and cost: the month's spend is their sum,
+  and the approval screen reads from there whether the version waiting
+  was reviewed (`review.covers`). Tests: `tests/test_central_course_review.py`.
 
 ## How the API is versioned
 

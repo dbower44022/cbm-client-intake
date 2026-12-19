@@ -1560,8 +1560,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="The key behind Gmail, Calendar, Drive and Directory. Checked for shape "
             "before it is stored; whether domain-wide delegation has been granted "
             "cannot be seen from here."),
-    _s("anthropic_api_key", GROUP_INTEGRATIONS, "Anthropic API key", component="worker",
-       help="AI conversation summaries only."),
+    _s("anthropic_api_key", GROUP_INTEGRATIONS, "Anthropic API key", component="both",
+       help="The key every Claude feature on this system uses. The worker reads it for "
+            "conversation summaries, lead research and the evaluation analysis. The web "
+            "process reads it for training help (I need help), the mentor match, the "
+            "Analytics agent, the help assistant in Help and, on a central system, Review "
+            "this draft in the course editor."),
     _s("zoom_account_id", GROUP_INTEGRATIONS, "Zoom Webinars account ID (separate account only)",
        component="both"),
     _s("zoom_client_id", GROUP_INTEGRATIONS, "Zoom Webinars client ID (separate account only)",

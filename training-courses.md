@@ -1,12 +1,12 @@
 # Training courses — user guide
 
-Last Updated: 12-14-26 21:39 · Revision 3.2 — see change log at the end.
+Last Updated: 12-19-26 02:38 · Revision 4.0 — see change log at the end.
 
 > Published to the docs site as *Training Courses → Training courses — user guide*. Keep the two in sync: `uv run python scripts/publish_docs.py`.
 
-Training courses teach members to use the applications, step by step, inside the applications themselves. Each person's progress and completion are recorded. Part 1 is for members taking a course, and for the Training center, the one page that lists every course a member can take. Part 2 is for the team that reads the training report. Part 3 is for administrators. Part 4 is for course writers. How a course is written is in `training/CLAUDE.md`; the design and Doug's rulings are in `prds/training-app-plan.md` and, for the Training center, `prds/training-center-plan.md`.
+Training courses teach members to use the applications, step by step, inside the applications themselves. Each person's progress and completion are recorded. Part 1 is for members taking a course, and for the Training center, the one page that lists every course a member can take. Part 2 is for the team that reads the training report. Part 3 is for administrators. Part 4 is for course writers. Courses are written and published on the central system, on its Courses tab: `course-editor-guide.md` is the guide for trainers and course approvers. The design and Doug's rulings are in `prds/training-app-plan.md`, for the Training center `prds/training-center-plan.md`, and for courses on the central system `prds/145-course-editor-plan.md`.
 
-**Status.** Approved by Doug 12-02-26; revision 2.x, the Training center, approved by Doug 12-09-26. Revision 3.x, the Training center as one grid (`prds/training-center-grid-plan.md`), approved by Doug 12-12-26 and published to the documentation site.
+**Status.** Approved by Doug 12-02-26; revision 2.x, the Training center, approved by Doug 12-09-26. Revision 3.x, the Training center as one grid (`prds/training-center-grid-plan.md`), approved by Doug 12-12-26 and published to the documentation site. Revision 4.0, courses from the central system (topic 145), is a draft for Doug's review; the published copy differs until it is republished.
 
 ## Terms
 
@@ -17,6 +17,7 @@ Training courses teach members to use the applications, step by step, inside the
 - **Due**: a course you can take, at 1.0 or later, that you have not completed at its current significant revision and whose reminder you have not dismissed.
 - **Training system**: the separate system the course exercises run on, the Business Mentors Association's today. Its records are made up, and it is restored to a fixed copy from time to time, which removes what trainees made.
 - **Training sign-ins**: the shared logins on the training system, one per role, such as the Mentor sign-in. The course page shows them.
+- **Central system**: the one system every chapter is connected to for central services. It holds the courses: trainers write and publish them there, and each chapter shows the newest published revision.
 - **Training center**: the one page that lists every course you can take, as one grid you can sort, filter and search. It is switched on per system; where it is off, the older course list is shown instead.
 - **Preview**: the box beside the Training center's grid that shows the course you clicked.
 - **New course**: a course you have not started whose current significant revision was first published recently (30 days unless an administrator changed it).
@@ -167,16 +168,27 @@ Below the grid, *Help questions, by step* lists what trainees asked I need help,
 Several questions at one step usually mean the step is unclear, or the training system no longer matches it.
 
 1. Read the answers help gave. If one is wrong, note the step and the question.
-2. Tell the course writer which step, what trainees asked, and any wrong answer.
-3. The fix is a change to the course in the repository. The writer decides whether it is minor (nobody retakes it) or significant (everyone is asked to take it again), and records why in the course's change log. A changed course reaches each chapter with the next release.
+2. Tell a trainer which course and step, what trainees asked, and any wrong answer. Trainers hold the Trainer role on the central system; your central services administrator knows who they are.
+3. The trainer changes the course on the central system's Courses tab and publishes it. A minor revision (nobody retakes it) goes live at once. A significant revision (everyone who completed the course is asked to take it again) goes live when a course approver approves it. The trainer's words for the change become the course's change log row.
+4. Each chapter connected to the central system shows the new revision within about five minutes of its publishing. A chapter that is not connected shows it after its next release.
+
+The report reads each person's ticks and answers under the step's own hidden key, so a step that the trainer moves or renumbers keeps its questions and its ticks.
 
 ## Part 3 — For administrators
 
 Every setting below is in **System Settings** (`/setup`), on the Settings tab, under Features unless named otherwise.
 
+**Where the courses come from.** The courses are written and published on the central system. A chapter shows them in one of two ways:
+
+- **From the central system**, with *Training courses — from the central system* switched on. The worker asks the central system every five minutes whether the published courses changed, and fetches them, with their pictures, only when they did. They are kept in this application's database, so the course pages keep working while the central system cannot be reached. This needs the chapter's connection to central services: *Central services — this chapter's connection* on, and the chapter enrolled at *Central services — central system's web address*.
+- **From this release**, otherwise. The application shows the copy of the published courses that the release carries, which is refreshed from the central system at each release. This is also what is shown while the switch is on but the connection is off, the central system offers no courses, or nothing has been fetched yet.
+
+A trainee's ticks and checkpoint answers are kept when the switch is turned on or off: each step keeps the same hidden key from either source. The setting is read on every request, so switching it needs no restart. Courses are never edited on a chapter's system; a correction goes to a trainer (Part 2).
+
+
 - **Switching it on:** *Training courses*. Off, there is no Training button, no reminder and no Reminders row, and the course pages answer Not found. It needs the application's database. Records already kept stay when it is switched off.
-- **The training system:** *Training system address* is the address the courses' exercises open. *Training sign-ins* holds one entry per role, separated by semicolons, each written `role | username | password`, for example `Client Administration | trainee.admin | secret1; Mentor | trainee.mentor | secret2`. The role names must match the courses' words (Client Administration, Mentor, Mentor Administration, Ambassador program team). The setting is stored encrypted and shown only on course pages. **Every member who can open a course's application can read these passwords**, so they must be training logins only.
-- **Hiding a course:** *Hidden training courses* lists course ids, separated by commas. A hidden course is not listed and its page answers Not found. **Two test courses, `reminder-test` and `onboarding-test`, must be hidden on every system except the training system before Training courses is switched on there.** `onboarding-test` counts as mentor onboarding, so completing it would tick a real mentor's *Training completed* box.
+- **The training system:** *Training system address* is the address the courses' exercises open. *Training sign-ins* holds one entry per role, separated by semicolons, each written `role | username | password`, for example `Client Administration | trainee.admin | secret1; Mentor | trainee.mentor | secret2`. The role names must match the courses' words (Client Administration, Mentor, Mentor Administration, Ambassador program team). When a trainer adds a course that uses a new role, the trainer tells each chapter's administrator, and this setting gains an entry for it. The setting is stored encrypted and shown only on course pages. **Every member who can open a course's application can read these passwords**, so they must be training logins only.
+- **Hiding a course:** *Hidden training courses* lists course ids, separated by commas. A hidden course is not listed and its page answers Not found. It hides a course from either source. A course the central system retires leaves the Training center by itself, at the next fetch. **Two test courses, `reminder-test` and `onboarding-test`, must be hidden on every system except the training system before Training courses is switched on there.** They come with every release, from either source, and the central system never holds them. `onboarding-test` counts as mentor onboarding, so completing it would tick a real mentor's *Training completed* box.
 - **The Training center:** *Training center* switches it on. It needs *Training courses*. Off, the Training button and the home page open the older course list, the home page's menu entry and Reminders link are gone, and *My training record* answers Not found. Completions, retakes and records already kept stay when it is switched off. It is read on every request, so switching it needs no restart.
 - **How long a course is New:** *Training center — new for* (default 30 days), counted from the date of the first change log row at the course's current significant revision.
 - **Who reads the report:** Team gates → *Training report*. Administrators always pass.
@@ -190,16 +202,19 @@ Every setting below is in **System Settings** (`/setup`), on the Settings tab, u
 
 ## Part 4 — For course writers
 
-How a course is written is in `training/CLAUDE.md`. Two lines of every course's `course.yaml` are shown on the Training center and are required: a course missing either is not served, and a test fails.
+Courses are written on the central system's **Courses** tab, by members who hold the Trainer role there, and approved by members who hold the Course approver role. `course-editor-guide.md` is their guide: creating a course, the editor, the checks at save, the preview, pictures, publishing, approval, *Review this draft* and retiring a course. A course is never edited in the repository: the folders under `training/` are written from the central system at each release, and an edit made there by hand is overwritten (`training/CLAUDE.md`).
 
-- **`summary:`** is one or two plain sentences, what the course teaches and then who it is for. It fills the About column and the preview, and the search reads it.
-- **`teams:`** names the teams the course is for, by their CRM team names. It fills the Teams column and the Team filter. It never decides who may take the course: that is whoever can open one of the course's applications. A test fails on a team that cannot open any of the course's applications.
-- **`applications:`** lists every application whose work the course teaches. Each one's Training button opens the Training center showing the course.
+Three of a course's details are shown on the Training center, and the editor refuses to publish a course without them:
+
+- **Summary** is one or two plain sentences, what the course teaches and then who it is for. It fills the About column and the preview, and the search reads it.
+- **Teams** names the teams the course is for, by their CRM team names. It fills the Teams column and the Team filter. It never decides who may take the course: that is whoever can open one of the course's applications. The editor refuses a team that cannot open any of the course's applications.
+- **Applications** lists every application whose work the course teaches. Each one's Training button opens the Training center showing the course.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 4.0 | 12-19-26 02:38 | Claude (Claude Code, helper 145-course-editor) | Courses from the central system (topic 145, task 8). New term Central system. Part 2: a step that gathers questions goes to a trainer, who publishes the fix on the central system; when it reaches each chapter; ticks and questions follow a moved step. Part 3 rewritten: where the courses come from (*Training courses — from the central system*, the chapter's connection, the copy the release carries), a retired course, a new training sign-in role, the test courses. Part 4 rewritten for the course editor, pointing to `course-editor-guide.md`. Draft for Doug's review; the published copy differs until it is republished. |
 | 3.2 | 12-14-26 21:39 | Claude (Claude Code) | The grid standard (v0.474.0). Part 1: the Training center's toolbar (Filter and its panel, Clear, the count, Options ▾; Show all my training removed) and where it opens. Part 2: the counts line became the Status filter; the download follows the Status filter, not the search. The published copy differs until it is republished. |
 | 3.1 | 12-12-26 17:44 | Claude (Claude Code) | Approved by Doug at stop 4 of the Training center as one grid (12-12-26) and published to the documentation site with 2.2's course-page changes. |
 | 3.0 | 12-12-26 17:41 | Claude (Claude Code) | The Training center as one grid (`prds/training-center-grid-plan.md`, phases 2 and 3, and UI-37 from `prds/ui-grid-fit-and-buttons-plan.md`): *The Training center* rewritten for the grid, its toolbar, where it opens, the remembered filters, the preview and narrower windows; *Finding your courses* names Training for this application and the application filter; *Taking a course again* gives Other Actions ▾'s three entries; the terms Group retired and Preview added; new Part 4 for course writers. Draft for Doug's review (stop 4). |

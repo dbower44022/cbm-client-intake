@@ -2842,10 +2842,10 @@
     },
     {
      "choices": [],
-     "component": "worker",
+     "component": "both",
      "editable": true,
      "group": "Integrations",
-     "help": "AI conversation summaries only.",
+     "help": "The key every Claude feature on this system uses. The worker reads it for conversation summaries, lead research and the evaluation analysis. The web process reads it for training help (I need help), the mentor match, the Analytics agent, the help assistant in Help and, on a central system, Review this draft in the course editor.",
      "key": "anthropic_api_key",
      "kind": "text",
      "label": "Anthropic API key",
