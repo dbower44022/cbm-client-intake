@@ -25,4 +25,28 @@
 .hp__msg { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 1rem; }
 .hp__fail { margin: 0; color: var(--cbm-text, #1f2937); }
 
+/* Packing. The panels wrap as a row (flex), never in charts.css's fixed
+ * columns, so a panel left alone on a row grows to the full width and no row
+ * has a hole. Two faults this cures (topic 124):
+ * - Between 561 and 900 pixels charts.css drops to six columns and gives a
+ *   panel min(span, 6) of them, so a span-4 panel took two thirds and anything
+ *   wider the whole row: Responses received (4) stood alone above Net promoter
+ *   score (8), and each of three span-4 charts stood alone.
+ * - A hosted copy may leave a panel out (Submission Admin has no By mentor),
+ *   so a span-6 By event stood alone in half a row at every wide width.
+ * Wide: each panel's basis is its share of twelve columns with the 1rem gap,
+ * less a hair for rounding, measured on the border box as a grid track is, so a row whose spans make twelve draws exactly as
+ * the Analytics page's grid. Up to 900: at most two to a row, a panel wider
+ * than eight columns on a row of its own, and a table never squeezed to half.
+ * Up to 560: one to a row. Range syntax, not a width cap (UI-4). */
+.hp__grid.an__grid { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.hp__grid > .an-panel { box-sizing: border-box; flex: 1 1 calc(var(--span, 4) * (100% + 1rem) / 12 - 1rem - 0.5px); }
+@media (width <= 900px) {
+  .hp__grid > .an-panel { flex-basis: clamp(34%, calc((var(--span, 4) - 8) * 100%), 100%); }
+  .hp__grid > .an-panel:has(table) { flex-basis: 100%; }
+}
+@media (width <= 560px) {
+  .hp__grid > .an-panel { flex-basis: 100%; }
+}
+
 .hp__dialog { border: 1px solid var(--cbm-border, #d8dee6); border-radius: var(--cbm-radius, 8px); padding: 1rem 1.25rem; }

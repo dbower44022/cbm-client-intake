@@ -316,6 +316,21 @@ def test_the_shared_script_sends_the_host_and_never_disables_a_button():
     assert "max-width" not in css
 
 
+def test_the_hosted_panels_pack_with_no_hole_at_any_width():
+    """The panels wrap as a row, so a panel left alone grows to the full width
+    (topic 124: at 700 pixels the six-column grid left half of each span-4
+    panel's row empty, and a hosted copy that leaves a panel out left half a
+    row empty at every width)."""
+    css = (ROOT / "frontend" / "shared" / "hosted-page.css").read_text()
+    assert ".hp__grid.an__grid { display: flex; flex-wrap: wrap;" in css
+    assert "box-sizing: border-box; flex: 1 1 calc(var(--span, 4) * (100% + 1rem) / 12" in css
+    assert "@media (width <= 900px)" in css and "@media (width <= 560px)" in css
+    assert ".an-panel:has(table) { flex-basis: 100%; }" in css
+    js = (ROOT / "frontend" / "shared" / "hosted-page.js").read_text()
+    assert 'el("div", "an__grid hp__grid")' in js
+    assert 'art.style.setProperty("--span", span)' in js
+
+
 def test_the_drill_script_sends_the_host_with_each_request():
     """The drill-down, its list download and the panel download each carry
     the host, so the server gates the click by the host's team."""
