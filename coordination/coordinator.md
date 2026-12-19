@@ -1,6 +1,6 @@
 # The coordinator
 
-Last Updated: 12-18-26 18:53 · Revision 0.15 — change log at the end.
+Last Updated: 12-18-26 23:34 · Revision 0.16 — change log at the end.
 
 ## Before every reply
 
@@ -59,6 +59,8 @@ The entry title names the thing in plain words, never only the topic's short nam
 - Doug picks one answer per entry ("Not now" by default), adds a note where he wants, and pastes one combined prompt into the coordinator session. It opens "Answers from Your list, revision <n>".
 
 **Answering a pasted prompt:** the reply takes each numbered answer in turn, with the same number, and says in one line what was done or what happens next. An answer that gives a go for a live change is acted on one change at a time, as README rule 5 requires. An answer to an entry that is no longer on the page, or that came from an older revision than the live one, is read back to Doug before it is acted on. The page is rewritten in the same turn.
+
+**An answered item is done at once** (Doug, 12-18-26: "fix the rule so an item I have answered is marked done at once"). An answer from Doug closes or changes its Your list entry in the same turn, before the reply is sent, wherever the answer arrives: the pasted prompt, a line typed in the terminal, a screenshot, a note. The entry leaves Needs you and goes under Done since your last visit as "You answered: …" with what was done. If the answer raises a follow-up question, the follow-up replaces the entry on the page in the five-part form; it is never asked only in the terminal. Every entry that asks Doug for anything carries at least one answer button, a look-and-tell entry included (for example "Done: it was me."), so the page itself can carry the answer back. At hand-over, each entry still under Needs you is checked against the session's messages from Doug; one he answered is closed before the handover is written. Why: on 12-18-26 Doug sent a screenshot about a Google alert; the coordinator answered in the terminal and asked for a reply there, the entry had no answer button, and handover 8.0 carried it as still waiting.
 
 **When the page is rewritten:** in the same turn as any of these, before the reply is sent:
 
@@ -149,6 +151,7 @@ The first reply lists every entry under "Live changes" in `HANDOVER.md` marked "
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.16 | 12-18-26 23:34 | Claude (Claude Code, coordinator) | New rule after "Answering a pasted prompt": an answered item is done at once, wherever the answer arrives; every entry that asks Doug for anything has an answer button; hand-over checks Needs you against Doug's messages. Doug, 12-18-26: "fix the rule so an item I have answered is marked done at once". |
 | 0.15 | 12-18-26 18:53 | Claude (Claude Code, helper 000-rulings-pi6-pi9) | Doug's rulings of 12-18-26: "A release" step 6, the standing go covers a release only when members see nothing, with the release note's first line (PI6, Doug: "c"); "Staying responsive" rule 7, "a deploy to the live system" becomes "a release that changes what members of Cleveland's production see or do (PI6)"; "New topic" is held on a "Next ideas" list while six or more topics wait on a test or on Doug (PI7, Doug: "c"); new section "Chapter releases" (PI8, Doug: "b"); the sentence after "A release" that said chapters are updated only when Doug asks now points to it. PI9 (Doug: "b") is in the README and the queue; this file's Your list rules are unchanged until the script exists. |
 | 0.14 | 12-18-26 01:12 | Claude (Claude Code, helper 000-process-fixes) | Process fixes approved by Doug 12-18-26 as needing no ruling: new section "Before every reply" (five checks, fix C); "Starting as a new coordinator": the first reply lists every Live changes entry marked "no" first (fix A); rule 10: writing `coordination/tester.md` is first in rank order, noted as written (fix B); rule 8 (e): the reply ends with the Running now line after "Your list updated" (to match fix C); "A release": the Dropbox checkout's status checked before the reset, and the root CLAUDE.md size limit fails the release (fix E); "Keeping this session small": a restart item on Your list after every release and after three hours (fix D). Doug, 12-18-26: "Every time I look at this process I find a problem." |
 | 0.13 | 12-18-26 00:49 | Claude (Claude Code) | "Staying responsive" rule 10: the coordinator keeps work moving (three helpers at once, the next queued item started when a slot frees, one tester sitting a day, a date on every Expected not waiting on Doug or outside). Doug, 12-18-26: "How do these get resolved?" |
