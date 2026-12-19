@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-19-26 01:44 · Revision 3.3 — change log at the end.
+Last Updated: 12-19-26 02:29 · Revision 3.4 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -8,7 +8,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 145-course-editor | Ready to build | Coordinator | Plan 1.0 approved by Doug 12-18-26 (`prds/145-course-editor-plan.md`, rulings CE1 to CE8, eight tasks). Task 1 (stable step keys) first. Start held while 15 topics wait on a test or on Doug (PI7): Doug asked 12-18-26. |
+| 145-course-editor | Building | Coordinator | Doug, 12-19-26 01:43: "Build 145 now!!!" (145.3). Tasks 1 to 5 and 7 released dark in v0.504.0 (`CENTRAL_COURSES`, `COURSES_FROM_CENTRAL` off). Task 6 (Claude's review) being built. Owed: Doug's look at a picture step (145.4, preview http://localhost:9145/courses/picture-demo) and at the editor; the live steps in `prds/145-course-editor-central-rollout.md`, each with Doug's go; task 8 (guides). |
 | 132-release-notes | Building | Coordinator | Plan 1.0 handed over by Doug 12-18-26 ("132 is ready"; `prds/132-release-notes-plan.md`, rulings RN1 to RN7, five tasks). Task 4 (the notes routine, documents only) started 12-18-26 per RN7. Tasks 1 to 3 (code, behind `CENTRAL_RELEASE_NOTES` and `RELEASE_NOTES`) held while six or more topics wait on a test or on Doug (PI7), as 145. Task 5 (go-live) after Doug reads the notes in Help. |
 | 144-tester-role | Closed | Coordinator | All four tasks done (to 0.503.1): the tester's browser, Tester Admin, Tess Tester with mail and calendar read, `tester.md` 1.0 approved by Doug. |
 | 142-association-baseline | Building | Coordinator | The proof passed in the tester sitting of 12-18-26 (step 14's one receipt inferred to be new mail). Next: task 6, arm the nightly reset; task 7, the documents (helper, 12-19-26); the run sheet's two corrections. The Operations Reason box is repaired in 0.503.7 (live check owed). **Answered by Doug 12-19-26 01:36 (answer 142.9):** "Sitting 12-19: go for the four training saves (Mark Marketing for the Member check)." Covers the sitting of 12-19-26, checks 15, 17, 22 and 23. |
@@ -43,7 +43,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 | 137-filter-consistency | Released, check owed | Coordinator | Passed on the Association in the tester sitting of 12-18-26. Owed, Doug's only: the screen reader pass (D137) and whether the tester looks at Cleveland's production. The chapters come with the chapter release (PI8). |
 | 129-grid-standard | Released, check owed | Coordinator | Every grid converted but the Integrations tables; the tester sitting of 12-18-26 passed every grid looked at. Owed: the three older Lists screens with `CAMPAIGN_LIST_SCREENS` off for the visit, in the next sitting; Doug's review of the helpers' judgement calls (D129). |
 | 135-live-check-faults | Released, check owed | Coordinator | (3) and (4) settled 12-18-26. Owed: (1) the saved column widths (a drag command for the tester's browser first) and (5) loading on scroll, on Settings history, in the next sitting. |
-| 134-feedback-send | Waiting on Doug | Doug | Pop-up and refusal passed 12-18-26. Step 7.1 reword: a mentor's send is recorded only once its email goes, so the drafted reword has Mentor Administration send the survey (branch `docs/134-step-7-1`, course 0.10); Doug chooses on Your list. The full send needs Tess Tester with a client whose address receives mail. |
+| 134-feedback-send | Released, check owed | Coordinator | Step 7.1 reworded (Mentor Administration sends the survey; Doug 134.2) released in v0.504.0. Owed: the full send with Tess Tester and a client whose address receives mail. |
 | 128-decline-an-assignment | Closed | Coordinator | Closed 12-18-26: live check passed on the Association. Production and the chapters come with the chapter release (PI8). |
 | 127-field-additions | Closed | Coordinator | Closed 12-18-26: live check passed on the Association. Production and the chapters come with the chapter release (PI8). |
 | 126-ambassador-platforms | Closed | Coordinator | Closed 12-18-26: live check passed on the Association. Production and the chapters come with the chapter release (PI8). |
@@ -153,6 +153,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 3.4 | 12-19-26 02:29 | Claude (Claude Code, coordinator) | Release 0.504.0: 145 tasks 1 to 5 and 7 released dark; 134's step 7.1 released. |
 | 3.3 | 12-19-26 01:44 | Claude (Claude Code, helper 000-answer-receipts) | New section "Answers": every answer by its fixed ID, back-filled from 12-17-26, with the six answers of 01:41 and "Build 145 now!!!" (01:43). Doug, 12-18-26: "There is no unique identifier on these items, so how can I check the status of an item?" |
 | 3.2 | 12-19-26 01:37 | Claude (Claude Code, coordinator) | 142: Doug's go for the four training saves of the 12-19-26 sitting recorded. |
 | 3.1 | 12-18-26 23:39 | Claude (Claude Code, coordinator) | 132 handed over by Doug ("132 is ready"): design merged into release-0.504.0, the line moved to Ready to build; task 4 started. |
