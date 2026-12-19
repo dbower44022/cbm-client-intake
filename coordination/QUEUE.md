@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-18-26 23:43 · Revision 3.0 — change log at the end.
+Last Updated: 12-18-26 23:39 · Revision 3.1 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -9,6 +9,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
 | 145-course-editor | Ready to build | Coordinator | Plan 1.0 approved by Doug 12-18-26 (`prds/145-course-editor-plan.md`, rulings CE1 to CE8, eight tasks). Task 1 (stable step keys) first. Start held while 15 topics wait on a test or on Doug (PI7): Doug asked 12-18-26. |
+| 132-release-notes | Building | Coordinator | Plan 1.0 handed over by Doug 12-18-26 ("132 is ready"; `prds/132-release-notes-plan.md`, rulings RN1 to RN7, five tasks). Task 4 (the notes routine, documents only) started 12-18-26 per RN7. Tasks 1 to 3 (code, behind `CENTRAL_RELEASE_NOTES` and `RELEASE_NOTES`) held while six or more topics wait on a test or on Doug (PI7), as 145. Task 5 (go-live) after Doug reads the notes in Help. |
 | 144-tester-role | Closed | Coordinator | All four tasks done (to 0.503.1): the tester's browser, Tester Admin, Tess Tester with mail and calendar read, `tester.md` 1.0 approved by Doug. |
 | 142-association-baseline | Building | Coordinator | The proof passed in the tester sitting of 12-18-26 (step 14's one receipt inferred to be new mail). Next: task 6, arm the nightly reset; task 7, the documents (helper, 12-19-26); the run sheet's two corrections. The Operations Reason box is repaired in 0.503.7 (live check owed). |
 | 141-list-contact-fields | Building | Coordinator | Tasks 1 and 2 released dark (to 0.499.1); changes (a) to (d) applied on the Association. The runbook for the five connection settings is written (page "141 — the CRM database connection settings", https://claude.ai/artifact/Vj3AUbeGeg9cmiH5PDxcFy; tester brief `coordination/kickoff/141-connection-tester-brief.md`). Next: the tester's first part (three settings, the port read) in the tester sitting of 12-18-26 morning; then Doug enters the password, 12-18-26; then the probe, the comparison report and task 3 (from 12-19-26). |
@@ -30,7 +31,6 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 | 140-session-invitations | Waiting on Doug | Doug | Tasks 1 to 7 released (to 0.503.2; the guides read and released). Next: Cleveland's production, the fields plan and then the switch, each step on Doug's go. Owed: the live check of task 6 (needs Meet transcripts at the Association, #131); Doug's review of a cancel recording who cancelled; the chapter-address ruling. |
 | 136-contact-details | Waiting on Doug | Doug | Tester sitting 12-18-26: passed as Partner Manager and Joe Mentor. Fault being diagnosed: Sally Sponsor's funder records are refused (500 on the fields read). Small fault: an empty Contact type chip. Then, in the next sitting: Replace with a new number, Sally Sponsor's lists. Task 9 follows the chapter release (PI8). |
 | 131-association-readiness | Waiting on Doug | Doug | Counties (Cuyahoga, Lake, Portage, Medina) and the postal address (345 N. Main St, Chagrin Falls, Ohio 44022) set at System Settings 12-18-26. Still open: login-fault recipients, Analytics Admin Team members, the keys for transcripts, text messages, postcards and video; Meet transcripts; the hosting ticket. |
-| 132-release-notes | Waiting on Doug | Doug | How the two weeks' notes reach chapter leaders: Doug opens its design session (`coordination/kickoff/132-release-notes.md`). |
 | 124-analytics-access | Ready to design | Doug | Doug, 12-18-26: "yes, let's discuss where the lost figures are shown." Kickoff `coordination/kickoff/124-analytics-access.md`; Doug opens the design session. |
 | 121-defect-report-detail | Waiting on Doug | Doug | Stop 2 passed (Doug, 12-17-26). Next: the switch at the other chapters, each with his go (they also need `UI_HEADER` and `UI_HELP`, #114). |
 | 115-funder-session-access | Building | Coordinator | Granted on the Association 12-18-26 23:09. Doug, 23:30: "yes, write the script; bring me Cleveland's dry run." Script `scripts/grant_sponsor_session_access.py` released in 0.503.8. Next: its dry run in Cleveland's production web console (read only), 12-19-26; then the apply with Doug's go. |
@@ -60,6 +60,7 @@ Ranked; the top idea starts when a topic closes (PI7).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 3.1 | 12-18-26 23:39 | Claude (Claude Code, coordinator) | 132 handed over by Doug ("132 is ready"): design merged into release-0.504.0, the line moved to Ready to build; task 4 started. |
 | 3.0 | 12-18-26 23:43 | Claude (Claude Code, coordinator) | Release 0.503.8: 133 named breakdowns released; 115's script released, Cleveland's dry run next; 134 waits on Doug's choice for step 7.1. |
 | 2.9 | 12-18-26 22:56 | Claude (Claude Code, release helper 0.503.7) | Release 0.503.7: 133's date-without-time repair and 142's Operations Reason box repair released; their live checks are owed. |
 | 2.8 | 12-18-26 19:07 | Claude (Claude Code, release helper 0.503.6) | Release 0.503.6 and the verdicts of the tester sitting of 12-18-26: 126, 127 and 128 closed; Next step of 123, 125, 129, 133 to 137 and 142 rewritten; 129's two lines merged into one; 115 added to Waiting on Doug (code repairs released, the grant waits on Doug). |
