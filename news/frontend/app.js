@@ -456,10 +456,10 @@
     preview();
   }
 
-  function dateControl(hostId, value) {
+  function dateControl(hostId, value, label) {
     var host = $(hostId);
     host.innerHTML = "";
-    var c = CBMDateTime.create({ value: value || null });
+    var c = CBMDateTime.create({ value: value || null, label: label });
     host.appendChild(c);
     return c;
   }
@@ -485,8 +485,8 @@
     $("fCtaLabel").value = it.ctaLabel || "";
     $("fCtaUrl").value = it.ctaUrl || "";
     drawTeams(it.audienceTeams || []);
-    state.publishEl = dateControl("fPublish", it.publishAt);
-    state.expiresEl = dateControl("fExpires", it.expiresAt);
+    state.publishEl = dateControl("fPublish", it.publishAt, "Publish at");
+    state.expiresEl = dateControl("fExpires", it.expiresAt, "Expires at");
     var host = $("fBody");
     host.innerHTML = "";
     var editor = window.CBMRichText && CBMRichText.create(toDisplay(it.body), {
@@ -605,6 +605,12 @@
     if (d.ctaLabel && !d.ctaUrl) out.push(["fCtaUrl", "the button's address (it has text but nowhere to go)"]);
     if (d.ctaUrl && !d.ctaLabel) out.push(["fCtaLabel", "the button's text (it has an address but no words)"]);
     if (d.ctaUrl && !/^(https?:\/\/|\/(?!\/))/.test(d.ctaUrl)) out.push(["fCtaUrl", "a button address that starts with https://, http:// or /"]);
+    // A date with no time reads as empty, which for Publish at means "now"
+    // (#133): it is refused, never published at once or dropped.
+    if (window.CBMDateTime && CBMDateTime.problem) {
+      if (state.publishEl && CBMDateTime.problem(state.publishEl)) out.push(["fPublish", "a time for Publish at, or no publish date"]);
+      if (state.expiresEl && CBMDateTime.problem(state.expiresEl)) out.push(["fExpires", "a time for Expires at, or no expiry date"]);
+    }
     if (d.publishAt && d.expiresAt && d.expiresAt <= d.publishAt) out.push(["fExpires", "an expiry time after the publish time"]);
     return out;
   }
