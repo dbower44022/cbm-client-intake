@@ -1,6 +1,6 @@
 # training/ — training material for the CBM applications
 
-Last Updated: 12-19-26 01:52 · Revision 2.10
+Last Updated: 12-19-26 02:09 · Revision 2.11
 
 Detail for the training material: where a course lives, the sandbox it is
 delivered on, the audiences it is written for, the names it must use, and the
@@ -194,7 +194,9 @@ by both the course page and `scripts/build_runbook.py`.
 - **A course at 0.x is a draft**: completion is recorded, it is listed as
   *Draft*, and it never reminds anyone. Reaching 1.0 is a significant
   revision.
-- A changed course reaches every chapter with the release that carries it.
+- A changed course reaches every chapter with the release that carries it,
+  or, where *Training courses — from the central system* is on, at the
+  chapter's next check-in after it is published there (below).
 
 ### Tokens
 
@@ -281,6 +283,40 @@ Doug's decision.
 **List both in *Hidden training courses* (`TRAINING_HIDDEN_COURSES`) on every
 other deployment before Training courses is switched on there.**
 `onboarding-test` would otherwise tick a real mentor's box.
+
+### Courses from the central system
+
+**`COURSES_FROM_CENTRAL`** (*Training courses — from the central system*,
+off by default, read per request; prds/145-course-editor-plan.md D9, D12,
+CE6, task 4) makes a chapter serve the central system's published courses
+instead of the ones its release carries. The rules are `courses/sync.py`;
+the one place that chooses the source is `courses/catalog.catalog`.
+
+- **The worker fetches on its check-in** (`reporting/service.run_once`):
+  it asks for the published set's version (`courses_version`, API 1.5) at
+  most every five minutes, and fetches the courses and the pictures it does
+  not hold only when the version changed. The set is kept in this chapter's
+  database (`course_copy`, `course_copy_picture`, `course_copy_state`, kept
+  by the sandbox reset) and replaced whole, in one transaction. A picture is
+  kept only when its bytes match its digest.
+- **The copy is served** while the switch is on, the chapter is connected
+  (enrolled at the address now set, the central system last heard at 1.5
+  or later), the central system offered courses when last asked, and the
+  set holds a course. **Otherwise the repository copy is served**, exactly
+  as with the switch off: no central connection, an older central system,
+  courses switched off there (a 404), or an empty set. An unreachable
+  central system keeps the copy fetched last.
+- Each process writes the copy into a folder of its own, in the layout of
+  `training/`, and reads it with the same reader, so the course page, its
+  pictures and help see one shape whatever the source. A process re-reads
+  the copy at most every 30 seconds; until its first read it serves the
+  repository copy.
+- **The two test courses are never fetched**: the repository's two are
+  served beside the fetched set. *Hidden training courses* still hides a
+  course from either source.
+- **A trainee's ticks survive the switch**: an imported course keeps its
+  numbers as its keys (D1), and the tests compare every course's keys from
+  both sources.
 
 ### The Claude page is retired for courses
 
@@ -386,6 +422,7 @@ sign-in usernames. Do not "helpfully" restore them.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.11 | 12-19-26 02:09 | Claude (Claude Code, helper 145-course-editor) | § Courses from the central system: `COURSES_FROM_CENTRAL`, the fetch on the check-in, when the copy is served and when the repository copy is, the test courses, ticks kept (topic 145, task 4, D9, D12, CE6). Doug, 12-19-26: "Build 145 now!!!" |
 | 2.10 | 12-19-26 01:52 | Claude (Claude Code, helper 145-course-editor) | § The Markdown: one picture per step, a `- **Picture:**` line under *You should see* naming a file in the course folder's `pictures/`, with a required description (topic 145, task 2, CE8, D8). Doug, 12-19-26: "Build 145 now!!!" |
 | 2.9 | 12-19-26 01:47 | Claude (Claude Code, helper 145-course-editor) | § The Markdown: a step heading or a checkpoint line may end with a key marker, `{#key}`, under which ticks, answers and help questions are kept (topic 145, task 1, D1). Doug, 12-19-26: "Build 145 now!!!" No course carries a marker, so every key is unchanged. |
 | 2.8 | 12-15-26 13:46 | Claude (Claude Code) | The list of training documents names `association-training-guide.md`, the trainer's guide for the Association's system (topic 138, task 1); `training-guide.md` is marked as the crm-test guide, retired at its shutdown. The new guide's sign-in addresses (Doug, 12-15-26) sit between marker comments that publishing leaves out. |

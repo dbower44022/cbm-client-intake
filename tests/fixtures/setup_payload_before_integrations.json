@@ -1937,6 +1937,20 @@
     },
     {
      "choices": [],
+     "component": "both",
+     "editable": true,
+     "group": "Features",
+     "help": "The training courses come from the central system: the worker fetches the published courses when it checks in and keeps them in this application's database, and the course pages show them. Needs this chapter's connection to central services. Off, or while the central system cannot offer courses, the courses this release carries are shown; a trainee's ticks are kept either way.",
+     "key": "courses_from_central",
+     "kind": "bool",
+     "label": "Training courses \u2014 from the central system",
+     "restart": false,
+     "scopable": false,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "web",
      "editable": true,
      "group": "Features",
