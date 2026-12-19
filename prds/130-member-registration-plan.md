@@ -1,13 +1,13 @@
 # 130 — Member registration: a way in for members who do not mentor
 
-Last Updated: 12-19-26 10:30 · Revision 0.6 — change log at the end.
+Last Updated: 12-19-26 10:33 · Revision 0.7 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-19-26 10:30):** MR-Q6, which team a member's sign-in is created on.
-- **Decided:** MR1 separate form; MR2 public page; MR3 what the form asks; MR4 Mentor Administration reviews; MR5 a member gets a chapter mailbox through the same two stages as a mentor.
-- **Open:** the team at provisioning; a change of type later; a new chapter's first people; cost; the rewrite of the deployment guide's stage 14.
-- **Next question:** MR-Q6, awaiting Doug's answer.
+- **Question last asked (12-19-26 10:33):** MR-Q7, how a member who does not mentor later becomes a mentor.
+- **Decided:** MR1 separate form; MR2 public page; MR3 what the form asks; MR4 Mentor Administration reviews; MR5 mailbox through the same two stages; MR6 the reviewer picks teams before approval and the sign-in is created on them; D1 the chosen teams are kept in the application database.
+- **Open:** a member who later mentors; a new chapter's first people; cost; the rewrite of the deployment guide's stage 14.
+- **Next question:** MR-Q7, awaiting Doug's answer.
 
 ## The problem, in Doug's words
 
@@ -47,6 +47,10 @@ Offered on 12-19-26: A, the Mentor Administration Team in Mentor Administration,
 
 Offered on 12-19-26: A, yes, through the same two stages as a mentor; B, no mailbox, one stage, sign-in at the person's own address; C, the reviewer decides for each member. Recommended A. Doug chose A (ruling MR5).
 
+### MR-Q6: which team is a member's sign-in created on?
+
+Offered on 12-19-26: A, the Mentor Team as today, moved by hand afterwards; B, no team for a `Member` profile, teams given afterwards; C, the reviewer chooses the teams before approval and the sign-in is created on exactly those. Recommended C. Doug chose C (ruling MR6).
+
 ## Rulings
 
 - **MR1 (12-19-26).** Every member who does not mentor registers on one separate form, not the volunteer form, and the form is the same for every kind. Doug's words: "d - A separate form for all non-mentors." The volunteer form stays for mentors only.
@@ -54,6 +58,8 @@ Offered on 12-19-26: A, yes, through the same two stages as a mentor; B, no mail
 - **MR3 (12-19-26).** The member form asks: first name, middle initial, last name, preferred name, email typed twice, street, ZIP code, phone, phone type, contact preference; a required choice "How would you like to help?" (office and administration; partner or funder relations; ambassador; other); a required box "Tell us about yourself and who at the chapter you have spoken to"; an optional "How did you hear about us?"; and one required consent box for the terms of use, the privacy policy and the code of conduct, writing `cTermsOfUseAccepted`, `cPrivacyPolicyAccepted` and `cCodeOfConductAccepted`. It does not ask for the mentor code or the ethics agreement. The "How would you like to help?" answer informs the reviewer and gives no team by itself. Doug's words: "a".
 - **MR4 (12-19-26).** The Mentor Administration Team reviews a member who does not mentor in Mentor Administration, on the same roster, screen, provisioning and teams control as a mentor. The Mentor Administration Team keeps its present power to give any team (fact F13); no CRM administrator step is added. Doug's words: "a".
 - **MR5 (12-19-26).** A member who does not mentor gets a chapter Google mailbox and passes through the same two provisioning stages as a mentor: `Accepted-Provisional` creates the mailbox and moves the record to `Provisional`; `Approved` or `Active` creates the sign-in. Provisioning's stages are unchanged. Doug's words: "a".
+- **MR6 (12-19-26).** The reviewer chooses a member's teams in Mentor Administration's teams control before approval, and provisioning creates the sign-in on exactly those teams, the first being the default team. The control works before a sign-in exists and keeps the choice until provisioning. Approval of a `Member` profile to `Approved` or `Active` with no team chosen is refused with a message naming the teams control (the button stays live, per the interface rule). A mentor with no choice still gets the Mentor Team; a mentor may be given extra teams the same way. Doug's words: "c".
+- **D1 (decided by the session, 12-19-26, announced to Doug).** The chosen teams are kept in the application's own database, keyed by the mentor profile id, not in a new CRM field. Reason: no change to any chapter's CRM, and the choice is only needed until provisioning reads it. After the sign-in exists, the CRM user's own teams are the record and the stored choice is deleted.
 
 ## The chosen design
 
@@ -77,3 +83,4 @@ To be written.
 | 0.4 | 12-19-26 10:29 | Claude (Claude Code) | Ruling MR3, fact F13; question MR-Q4 asked. |
 | 0.5 | 12-19-26 10:29 | Claude (Claude Code) | Ruling MR4; question MR-Q5 asked. |
 | 0.6 | 12-19-26 10:30 | Claude (Claude Code) | Ruling MR5, facts F14 and F15; question MR-Q6 asked. |
+| 0.7 | 12-19-26 10:33 | Claude (Claude Code) | Ruling MR6 and decision D1; question MR-Q7 asked. |
