@@ -1,6 +1,6 @@
 # analytics/ — the Analytics application
 
-Last Updated: 12-19-26 10:40 · Revision 1.11 — see the change log at the end.
+Last Updated: 12-19-26 10:48 · Revision 1.12 — see the change log at the end.
 
 Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; this file holds the package's own detail. User guide `analytics-guide.md`, runbook `ANALYTICS-SETUP.md`, design records `prds/analytics-app-plan.md`, `prds/ranking-metrics-plan.md` and `prds/analytics-upgrade-plan.md`.
 
@@ -9,7 +9,7 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 - **Only the teams named in `ANALYTICS_VIEW_ALLOWED_TEAMS` and `ANALYTICS_ADMIN_ALLOWED_TEAMS`, and CRM administrators** (Doug's ruling 12-13-26, option C). `router._require_user` is the one gate; the portal's entry (`portal/router._apps_for`) follows the view setting. Access is given by putting a person on the team.
 - **No other team opens it for one page.** The two ways in added later were removed (`feedback_viewer`, `ambassador_viewer`): a new built-in page never brings its own audience into the application. A page's `team_gate` only narrows; the Feedback and Ambassador Program pages have none.
 - **Untouched by that gate:** a record's Analytics tab (`/record/{entity}/{id}`, gated by the record's own access), the home page's panel (`/portal`, which answers `available: false`), and a drill-down opened from a record tab. `tests/test_analytics_access.py` pins all of it.
-- **Owed, not built:** the Feedback figures inside Mentor Administration and Submission Admin, and the Ambassador Program figures inside the Ambassador review page.
+- **Hosted pages** (rulings AA1, AA2 and AA4, 12-19-26, topic 124; `HOSTED_FIGURES`, off by default, read per request): a system page drawn inside a team's own application, under that application's team gate. `hosts.py` is the ONE list: `mentoradmin` shows `feedback` (`MENTOR_ADMIN_ALLOWED_TEAMS`), `ops` shows `feedback` (`OPS_ALLOWED_TEAMS`), `ambassador-review` shows `ambassador` (`AMBASSADOR_REVIEW_TEAMS`). Endpoints `GET /hosted/{host}/{page}` and `POST /hosted/{host}/{page}/refresh` (`range`, `from`, `to`, `compare`, `f.<key>`, as `/pages/{key}`); `/drill`, `/export/panel` and `/export/drill` take `host` in their body, gated by `router._hosted_page` exactly as the page. Off, an unknown host, a page the host does not show, or the page's own switch off: 404 in the words of an unknown page; outside the host's team: 403 naming the team (UI-29). The Analytics view team is never consulted, and `_require_user` is untouched, so the host's team still cannot open `/analytics`. Visible to and `named.py` apply as everywhere: Submission Admin's copy has no *By mentor*, Mentor Administration's no *By event*. A page's own `team_gate`, where an author set one, still narrows. A fourth host is a new topic. The shared drawing is `frontend/shared/hosted-page.js` + `hosted-page.css` (`CBMHostedPage.mount(el, {host, page})`): the date range, a custom range, the comparison and filters where sent, Refresh, and with the upgrade on the drill-down and both downloads through `analytics-drill.js`; the host page owns its header and Back. Tests: `tests/test_hosted_pages.py`.
 
 ## The modules
 
@@ -18,6 +18,7 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 - `builder.py` — runs a stored definition. `base_filters` is the ONE assembly of a builder metric's where clauses; the figure and the drill-down both use it.
 - `store.py` — the cache, the metric library, the pages, baselines, the agent's drafts and spend; `MemoryAnalyticsStore` mirrors it for tests.
 - `router.py` — every endpoint, the gates, the page editor's checks.
+- `hosts.py` — the applications that show a system page under their own team gate (topic 124).
 - `dashboard.py`, `records.py`, `home.py`, `computed.py`, `campaigns.py`, `feedback.py`, `ambassador.py` — the built-in metrics and pages.
 
 ## Dashboard locations (moved from the root `CLAUDE.md`, 12-18-26)
@@ -110,6 +111,7 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.12 | 12-19-26 10:48 | Claude (Claude Code, helper 124-hosted-engine) | Hosted pages: `hosts.py`, the `/hosted/` endpoints, `host` on the drill-down and downloads, `HOSTED_FIGURES`, `frontend/shared/hosted-page.js` (rulings AA1, AA2 and AA4, topic 124). |
 | 1.11 | 12-19-26 10:40 | Claude (Claude Code, helper 124-named-code-tables) | A figure written in code declares what its lines name (`MetricSpec.names`); `named.py` lets a mentor-naming table reach Mentor Administration teams, an event-naming one Event Administration teams, and a work list anyone who sees the page (rulings AA3 and AA7, topic 124). |
 | 1.10 | 12-18-26 22:57 | Claude (Claude Code, helper 133) | A breakdown by a field that names follows the ranking rule: withheld from anyone outside the Analytics team and CRM administrators; the field's type read from the CRM's metadata, failing closed (`named.py`, Doug's ruling 12-18-26, #133). |
 | 1.9 | 12-18-26 18:27 | Claude (Claude Code) | A ranking names people: only the Analytics team and CRM administrators receive one, wherever drawn (`named.py`, Doug's ruling 12-18-26, #133). |

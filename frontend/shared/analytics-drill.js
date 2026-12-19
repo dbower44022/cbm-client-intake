@@ -5,7 +5,8 @@
  *   CBMDrill.handler(base)  -> function (panel, item) for CBMCharts' ctx.onDrill.
  *     base = { page: "<page key>", query: function () { return {range, from, to,
  *              filters} }, record: { entity, id } (record tabs only),
- *              pages: { CEngagement: "/mentorsessions/record/{id}" } (optional) }
+ *              pages: { CEngagement: "/mentorsessions/record/{id}" } (optional),
+ *              host: "<host key>" (a hosted page, analytics/hosts.py; topic 124) }
  *
  * A pop-up lists the records with the CRM's own list layout in the shared grid,
  * says how many lie outside the viewer's access, and opens each row's page in
@@ -157,7 +158,7 @@
     if (!d.open) d.showModal();
     var q = (base.query && base.query()) || (base.record ? { filters: recordFilterValues(base.record.entity) } : {});
     var req = { page: base.page, panel: panel.key, item: item || {}, range: q.range || null,
-      from: q.from || null, to: q.to || null, filters: q.filters || null, record: base.record || null, offset: 0 };
+      from: q.from || null, to: q.to || null, filters: q.filters || null, record: base.record || null, host: base.host || null, offset: 0 };
     var table = null, tbody = null, grid = null, more = null, cols = [];
     function addRows(rows) {
       rows.forEach(function (r) {
@@ -328,7 +329,7 @@
       var q = (base.query && base.query()) || (base.record ? { filters: recordFilterValues(base.record.entity) } : {});
       download("/export/panel", { page: base.page, panel: panel.key, item: {}, range: q.range || null,
         from: q.from || null, to: q.to || null, compare: q.compare || null, filters: q.filters || null,
-        record: base.record || null }, host);
+        record: base.record || null, host: base.host || null }, host);
     } }].concat(base.extraItems ? base.extraItems(panel) : []);
     actionsMenu(host, function () {
       if (!grid) return items;

@@ -1,6 +1,6 @@
 # System Settings (`/setup`) — activation and use
 
-Last Updated: 12-17-26 17:48 · Revision 1.13 — see change log at the end.
+Last Updated: 12-19-26 10:48 · Revision 1.14 — see change log at the end.
 
 The admin-only page that changes this deployment's runtime settings from the
 browser instead of editing a deployment overlay and running `doctl`. Plan and
@@ -203,6 +203,12 @@ Three settings, under *Features*, and with sub-tabs on in *Documents, calendar a
 - **Session invitations** (`SESSION_INVITATIONS`, off): the member sees who will be invited and the message before anything is sent ("Send invitation" and "Send update"), may invite a person who is not a contact of the record (*Invite someone else*), and reads each invitee's answer in the saved session's *Invitation* section. Needs the seven invitation fields on the session record in the CRM (`csession-invitation-fields-crm-handoff.md`); until all seven exist it changes nothing. Needs **Google Calendar events** (`GCAL_EVENTS`) on as well: with that off the new parts of the session form show, but a save makes no calendar event and opens no pop-up. Off, the old "Create a calendar invite?" pop-up runs.
 - **Session invitation message** (`SESSION_INVITATION_MESSAGE`, empty): the chapter's standard *Message to invitees*, which becomes the calendar event's description. `{{member}}` is replaced by the organizer's name, `{{chapter}}` by the chapter's name and `{{member_email}}` by the organizer's chapter email address. The box takes one line, so type the two characters `\n` where a new line starts. A member may change the message for one session; the setting is only the starting text. Empty uses the built-in message: "{{member}} of {{chapter}} has scheduled this meeting with you." / "Use the meeting link in this invitation to join." / "To change the time, or to add someone to the meeting, reply to {{member}} at {{member_email}}.", one paragraph each.
 - **Google Calendar tries when Google is busy** (`GCAL_RETRY_ATTEMPTS`, 4): how many times one calendar request is made when Google answers that it is busy. The waits add up to at most about eight seconds for one save. 1 makes one try and no repeat. It applies whether Session invitations is on or off.
+
+### Figures in team applications — Analytics pages inside a team's own screen
+
+One setting, under *Features*, and with sub-tabs on under the heading *Analytics*. Read per request: no restart. Plan `prds/124-analytics-access-plan.md` (rulings AA1, AA2 and AA4).
+
+- **Figures in team applications** (`HOSTED_FIGURES`, off): the Feedback page drawn inside Mentor Administration and Submission Admin, and the Ambassador Program page inside Ambassador Review, each opened from a **Feedback figures** or **Program figures** button and gated by that application's own team setting (*Mentor Administration*, *Submission Admin*, *Ambassador Activity — program team*). The member does not need to open Analytics, and who opens Analytics does not change. Each page still needs its own switch (`FEEDBACK_SURVEYS`, `AMBASSADOR_PROGRAM`) and Analytics itself (`ANALYTICS_ENABLED`); the drill-down and the downloads follow the analytics upgrade (`ANALYTICS_UPGRADE`), as on the Analytics page. Off, the buttons are not shown and the pages answer "not found". Switching it off again is the rollback.
 
 ### Settings that need a restart
 
@@ -669,6 +675,7 @@ snapshot; Server Administration, `server-administration.md`):
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.14 | 12-19-26 10:48 | Claude (Claude Code, helper 124-hosted-engine) | § 4: Figures in team applications (`HOSTED_FIGURES`; topic 124). |
 | 1.13 | 12-17-26 17:48 | Claude (Claude Code) | § 4: Session invitations, its message and the calendar retry (`SESSION_INVITATIONS`, `SESSION_INVITATION_MESSAGE`, `GCAL_RETRY_ATTEMPTS`; #140). |
 | 1.12 | 12-14-26 02:25 | Claude (Claude Code) | § 4: the Settings tab's one toolbar, its five filters and the All areas sub-tab; the History tab's filters and count (the grid standard, 12-14-26). |
 | 1.11 | 12-03-26 01:45 | Claude (Claude Code) | § 8.9 Before you open the setup: what Google Workspace and DigitalOcean each need in hand (Doug, 12-03-26). |
