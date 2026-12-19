@@ -1,10 +1,10 @@
 # 130 — Member registration: a way in for members who do not mentor
 
-Last Updated: 12-19-26 10:30 · Revision 0.4 — change log at the end.
+Last Updated: 12-19-26 10:29 · Revision 0.4 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-19-26 10:30):** MR-Q4, who reviews a member who does not mentor, and on which screen.
+- **Question last asked (12-19-26 10:29):** MR-Q4, who reviews a member who does not mentor, and on which screen.
 - **Decided:** MR1, a separate form for every member who does not mentor; MR2, the form is a public page; MR3, what the form asks.
 - **Open:** who reviews and where; statuses; provisioning and teams (and whether a member gets a mailbox); a change of type later; a new chapter's first people; cost; the rewrite of the deployment guide's stage 14.
 - **Next question:** MR-Q4, awaiting Doug's answer.
@@ -62,4 +62,4 @@ To be written.
 | 0.1 | 12-19-26 10:14 | Claude (Claude Code) | Skeleton, with the first question. |
 | 0.2 | 12-19-26 10:17 | Claude (Claude Code) | Ruling MR1; question MR-Q2 asked. |
 | 0.3 | 12-19-26 10:27 | Claude (Claude Code) | Ruling MR2; question MR-Q3 asked. |
-| 0.4 | 12-19-26 10:30 | Claude (Claude Code) | Ruling MR3, fact F13; question MR-Q4 asked. |
+| 0.4 | 12-19-26 10:29 | Claude (Claude Code) | Ruling MR3, fact F13; question MR-Q4 asked. |
