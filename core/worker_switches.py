@@ -30,6 +30,7 @@ SWITCHES: tuple[tuple[str, str], ...] = (
     ("espo_dry_run", "CRM dry run"),
     ("cancel_links", "Cancel links can be signed"),  # events/tokens.py, 12-07-26
     ("central_reporting", "Central services connection"),
+    ("sandbox_nightly_reset", "Nightly sandbox wipe"),  # the worker runs it (#133)
 )
 LABELS = dict(SWITCHES)
 

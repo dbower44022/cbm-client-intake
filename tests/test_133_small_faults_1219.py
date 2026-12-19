@@ -108,3 +108,17 @@ console.log(JSON.stringify([
 """
     assert _node(tmp_path, code) == [
         "less than a month ago.", "this month.", "1 month ago.", "9 months ago."]
+
+
+def test_the_nightly_sandbox_wipe_on_one_part_only_is_named():
+    """SANDBOX_NIGHTLY_RESET runs in the worker; System Settings reads the web
+    part's value, so a difference between the two must show on readiness."""
+    from core import worker_switches
+    from core.config import Settings
+
+    assert ("sandbox_nightly_reset", "Nightly sandbox wipe") in worker_switches.SWITCHES
+    web = Settings(sandbox_nightly_reset=False)
+    worker = {**worker_switches.snapshot(web), "sandbox_nightly_reset": True}
+    [row] = worker_switches.mismatches(web, worker)
+    assert worker_switches.words(row) == (
+        "Nightly sandbox wipe is off for the web part and on for the worker.")
