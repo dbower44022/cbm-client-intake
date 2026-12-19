@@ -19,6 +19,17 @@ script; release notes for chapter leaders (topic 132: the notes and the
 Monday routine, documents only); answer receipts on Your list
 (process).
 
+Task 6: *Review this draft* in the course editor, Claude's notes on
+each step of a draft. It stays off until a monthly budget is set:
+`COURSE_REVIEW_MONTHLY_BUDGET` (0, the default, turns it off), with
+`COURSE_REVIEW_COST_CEILING` for one review and `COURSE_REVIEW_MODEL`.
+The Publish pop-up now warns, under Minor, that a change of the
+onboarding choice sends even a minor revision to Waiting for approval.
+
+Task 8: the trainer's guide `course-editor-guide.md` (a draft for
+Doug) and `training-courses.md` 4.0, rewritten for courses from the
+central system.
+
 Owed: the live steps in `prds/145-course-editor-central-rollout.md`,
 each with Doug's go; Doug's look at a picture step (145.4) and at the
 editor.
