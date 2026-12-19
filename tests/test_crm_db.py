@@ -637,6 +637,28 @@ def test_the_firewall_rule_touches_only_connections_to_the_private_address(tmp_p
     assert subprocess.run(["sh", "-n", str(path)], capture_output=True).returncode == 0
 
 
+def test_the_firewall_script_ends_with_the_route_only_when_asked(tmp_path):
+    m = _script()
+    plain = m.firewall_script("10.108.0.2", "10.116.0.0/20")
+    assert "ip route" not in plain
+    routed = m.firewall_script("10.108.0.2", "10.116.0.0/20", "10.108.0.1", "eth1")
+    assert routed.startswith(plain)
+    assert routed.rstrip().splitlines()[-1] == "ip route replace 10.116.0.0/20 via 10.108.0.1 dev eth1"
+    path = tmp_path / "rule.sh"
+    path.write_text(routed)
+    assert subprocess.run(["sh", "-n", str(path)], capture_output=True).returncode == 0
+    for bad in ("8.8.8.8", "nope"):
+        with pytest.raises(m.Stop):
+            m.route_gateway(bad)
+    with pytest.raises(m.Stop):
+        m.route_device("eth1; reboot")
+    import argparse
+    args = argparse.Namespace(private_address="10.108.0.2", admit="10.116.0.0/20",
+                              route_via="10.108.0.1", route_dev=None, apply=False)
+    with pytest.raises(m.Stop):
+        m.cmd_firewall(args)
+
+
 def test_every_changing_part_needs_apply_and_children_get_no_standard_input():
     source = (ROOT / "scripts/crm_db_reader.py").read_text()
     m = _script()

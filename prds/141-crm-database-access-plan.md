@@ -1,6 +1,6 @@
 # Read-only access to a chapter CRM's database — the live changes (#141, task 1)
 
-Last Updated: 12-17-26 00:35 · Revision 0.5 — change log at the end.
+Last Updated: 12-19-26 11:21 · Revision 0.6 — change log at the end.
 
 This file is the record of every change made to a chapter's systems so that the application can read the chapter CRM's own database. It belongs to task 1, `connection`, of `prds/141-list-contact-fields-plan.md` (rulings LF4, LF5 and LF6). The Association is first. Cleveland's production and Boston follow in task 6, by this same file.
 
@@ -280,3 +280,4 @@ Needed at the Association and Boston, whose CRM servers are in the datacenter `n
 | 0.3 | 12-16-26 23:35 | Claude (Claude Code) | Change (a) applied on the Association and read back. Facts 7 and 8 read from the account. |
 | 0.4 | 12-16-26 23:51 | Claude (Claude Code) | The port: the finding (an override file is ignored by the CRM's own command script, so its next start would take the port away; every path that makes the database container again, one by one) and the options (A, the port in the CRM's own file between marked lines, recommended and built; B, the override kept in force; C, a separate forwarder). Fact 5 corrected. Step b2 rewritten. Proven on throwaway containers. |
 | 0.5 | 12-17-26 00:35 | Claude (Claude Code) | Change (b) applied on the Association and checked; the caution about ssh connections to that server. |
+| 0.6 | 12-19-26 11:21 | Claude (Claude Code, helper 141-generator-route) | The `firewall` part gains `--route-via` and `--route-dev` (both or neither): the generated script then ends with `ip route replace <admit> via <gateway> dev <device>`, last so the rules stand even if the route fails. Why: the Association's CRM server had no route back to the application's private network, and a line added by hand (Doug's go 141.6) would be lost when the script is regenerated. Without the arguments the script is unchanged. Reproduces the Association's script: `ssh -i ~/.ssh/crm-bma root@104.131.180.52 python3 - firewall --private-address 10.108.0.2 --admit 10.116.0.0/20 --route-via 10.108.0.1 --route-dev eth1 --apply < scripts/crm_db_reader.py`. Nothing was run on any server. |
