@@ -1,6 +1,6 @@
 # The training sandbox — nightly reset runbook
 
-Last Updated: 12-06-26 10:55 · Revision 1.7 — change log at the end.
+Last Updated: 12-19-26 10:55 · Revision 1.8 — change log at the end.
 
 crm-test does three jobs now: it is the **pre-production review gate**, the
 **training sandbox**, and the **release-test environment**. This document is
@@ -71,11 +71,7 @@ Drive document index; a CRM restored to fifty engagements while `/ops` still
 lists last night's submissions is not a pristine sandbox, it is a confusing
 one. The hour of slack means a slow `rebuild` never overlaps the second half.
 
-Both halves **refuse to run against a CRM that is not crm-test**, whatever
-their flag says. The droplet script checks the deployment's own site URL; the
-worker checks `ESPO_BASE_URL` directly rather than `Settings.environment`,
-because that honours an `ENV_LABEL` override and the guard on a destructive job
-must not be overridable by a label.
+Both halves **refuse to run against a CRM that is not one of the two training systems**, crm-test or the Business Mentors Association's (`crm.businessmentorsassociation.org`), whatever their flag says. The droplet script checks the deployment's own site URL against `ALLOWED_SITE_HOSTS`; the worker checks `ESPO_BASE_URL` directly through `core/sandbox_reset.is_sandbox`, rather than `Settings.environment`, because that honours an `ENV_LABEL` override and the guard on a destructive job must not be overridable by a label. The hours above are crm-test's; the Association's are in *A second training system* below.
 
 ## First-time setup
 
@@ -305,26 +301,54 @@ touches the golden baseline or either half of the nightly restore.
 
 ## A second training system: the Association's
 
-Association rulings 15 and 77 make the Business Mentors Association's system
-(crm.businessmentorsassociation.org) the shared training system for every
-chapter. It was loaded on 11-12-26 with the same seeders, which accept exactly
-two CRM systems, crm-test and this one (`scripts/sandbox/targets.py`), and
-refuse every other. Its invented addresses and its training sign-ins sit on
-`bma.test` (Association ruling 79, 11-17-26), a name reserved for testing that
-can never have a mailbox; a trainee signs in as `joe.mentor@bma.test`. They
-were loaded on `sandbox.mentorsassociation.org` and moved on 11-17-26 by
-`scripts/sandbox/move_sandbox_domain.py`, which also renamed `tt` to
-`tommy.tranell` and `mentoradmin` to `mentor.admin`.
+Association rulings 15 and 77 make the Business Mentors Association's system (crm.businessmentorsassociation.org) the shared training system for every chapter. It was loaded on 11-12-26 with the same seeders, which accept exactly two CRM systems, crm-test and this one (`scripts/sandbox/targets.py`), and refuse every other. Its invented addresses and its training sign-ins sit on `bma.test` (Association ruling 79, 11-17-26), a name reserved for testing that can never have a mailbox; a trainee signs in as `joe.mentor@bma.test`. They were loaded on `sandbox.mentorsassociation.org` and moved on 11-17-26 by `scripts/sandbox/move_sandbox_domain.py`, which also renamed `tt` to `tommy.tranell` and `mentoradmin` to `mentor.admin`.
 
-**It is contained differently.** It is a real chapter too, so its shared
-mailbox, Drive and members group stay on. The applications' setting **Sandbox
-address domain** (System Settings → Email) is what keeps the invented
-addresses in: nothing is sent to, shared with, added to a group as, or put on
-a mailing list as an address on that domain. It must read
-`bma.test` (set 11-17-26); the containment check reminds you.
+**It is contained differently.** It is a real chapter too, so its shared mailbox, Drive and members group stay on. The applications' setting **Sandbox address domain** (System Settings → Email) is what keeps the invented addresses in: nothing is sent to, shared with, added to a group as, or put on a mailing list as an address on that domain. It must read `bma.test` (set 11-17-26); the containment check reminds you.
 
-**The same run, against it** — every script takes the Association's
-credential file:
+### It is reset every night (topic 142, since 12-19-26)
+
+The design is `prds/142-association-baseline-plan.md` (rulings AB3 to AB7 and D4). The first nightly reset ran 12-19-26 and passed the next morning's checks (`coordination/sittings/2026-12-19-report.md`).
+
+| Half | Where | When | What |
+|---|---|---|---|
+| CRM | root's crontab on the Association's CRM server, 104.131.180.52 | 09:00 UTC | `reset_crm_sandbox.py reset --apply --shift-dates` |
+| App database | the `delivery-worker` of `bma-intake` | 10:00 UTC | `core/sandbox_reset.py`, then the demo links |
+
+09:00 and 10:00 UTC are 4:00 and 5:00 AM Eastern in winter, 5:00 and 6:00 AM in summer (ruling AB5). Both hours are UTC on purpose: the server's clock is UTC, and the worker is set to UTC, so daylight saving never reorders the halves. The login integrity check stays quiet from 09:00 to 11:00 UTC, so it does not report the restore as a fault.
+
+**The CRM half.** The scheduled line is:
+
+```
+0 9 * * * /usr/bin/python3 /usr/local/sbin/reset_crm_sandbox.py reset --apply --shift-dates >> /var/log/cbm-sandbox-reset.log 2>&1
+```
+
+Before it restores, the script asks the application's health address (`https://apps.businessmentorsassociation.org/healthz`, its `resetHold` block) whether a hold is set: three tries, twenty seconds apart. It restores only on a plain "no hold". A hold, no answer, or an answer it cannot read: it logs that and does nothing, so **on a night the application is down the CRM is not restored**. The host-to-address map is fixed in the script (`HEALTH_URLS`); crm-test is not in it and is never asked. It then restores the record tables and the attachment files, empties the tables newer than the baseline and the runtime tables, shifts the dates (below), and rebuilds.
+
+**The application half.** The worker's environment holds `SANDBOX_NIGHTLY_RESET=true`, `SANDBOX_RESET_HOUR=10`, `SANDBOX_RESET_TZ=UTC` and `SANDBOX_CRM_RESET_HOUR_UTC=9` (set 12-19-26 04:07 UTC). At 10:00 UTC it reads the same hold; with none set it empties the applications' record tables (the Submission Admin queue, Discussion comments, the Drive document index, survey links and answers, Ambassador reports, set-password links and the rest of `RESET_TABLES`), then puts back the demo campaign links, lead codes, ready-made lists and import template (`campaigns/sandbox_demo.run_after_reset`). The kept tables are untouched: the System Settings overrides, each member's preferences, course progress, the mail sync's cursors, the central report queue's link and reports, server readings, analytics definitions, and the integrations set-up wizard's progress and its Ask Claude calls. The worker's start-up line says whether it is armed: `training-sandbox reset enabled (10:00 UTC; next … UTC)`, or `training-sandbox reset NOT armed: <reason>`.
+
+**The date shift** (ruling AB7). After the restore, every date and date-and-time column of the restored record tables moves forward by the whole weeks passed since the capture: nothing for the first seven days, then seven days, and so on. The training data therefore stays as far from today as it was from the capture day, to the week, and no weekday ever changes. A short list of dates that are facts, not parts of the scenario, is left alone (a contact's birthday, a business's formation date, the network standard record, any column named for a birth); the list and its reasons are in `prds/142-association-baseline/date-shift-columns.md`, and the script holds it as `SHIFT_LEAVE_COLUMNS`. A date written inside a name or a text is not shifted: `September 2026 filings — Postcard` keeps its name. A date field added to the CRM later is shifted unless it is added to that list. The log names the weeks: `reset: date shift: N whole week(s) since the capture of …`.
+
+**What every reset returns to the baseline:** every record, every sign-in with its password and its team memberships, every attachment record. **A sign-in's password changed after the capture returns to the captured password the next morning.** That includes Doug's own sign-in and every administrator's; a password that must stay changed needs a new capture. A sign-in made after the capture is removed (on 12-06-26 a restore removed `crm.config` and `traininghelp` that way); an account that must persist is made before a capture, by script (see *No account is ever created by hand* in `CLAUDE.md`). Roles, teams, email templates and the integration settings are kept tables: a restore never changes them, so an email template made for a test must be deleted by hand.
+
+### Holding a night
+
+**The hold** (ruling AB4) is one setting on the Association's System Settings page, heading *Training sandbox*: **Hold the nightly reset through**. Type the date of the last morning the reset should skip, as `YYYY-MM-DD`. The date is read on the UTC clock, so in the evening in the United States type the next morning's date. Only CRM administrators change it. Both halves obey it, it is read on every pass with no restart, and it ends by itself once its date has passed. The health address reports whether a hold is in force and through which date. Use it for a live check that lasts more than a day, or a review whose state must survive the night. The hold was built and released with the reset; its first live test (task 6's check: set it, see both logs show the skip) is still owed.
+
+**The hold file** still works as a second way to stop the CRM half alone: `touch /var/www/espocrm/.sandbox-hold` on the server (resume: `rm`). The application half does not read it, so on such a night the applications' record tables are emptied while the CRM is not restored. Prefer the setting.
+
+### The baseline, and when a new one is captured
+
+**The current baseline was captured 12-18-26 04:54:35 UTC** (`2026-12-18_045435` in `status` and in the log), at the end of the clean night of topic 142 (`prds/142-association-baseline/clean-night-run-sheet.md`). The CRM was first restored to the previous baseline, the test records made since were removed, the training scripts were applied until every dry run reported nothing left, every intake receipt was deleted, the deleted rows were erased (`purge-deleted`), and only then was the baseline captured. It holds the training data whole, the contact details remade by `scripts/convert_contact_details.py`, the set-up accounts, the twelve training sign-ins, Angela Fournier's and Beatrice Nolan's, Doug's own, and the tester's two accounts (`tester.admin@bma.test`, an administrator, and `tess.tester@mentorsassociation.org`, Tess Tester, whose mentor profile is Approved and shows on the roster); no intake receipt and no deleted row. The previous baseline's four files are kept at `/var/lib/cbm-sandbox/golden-12-08-26`.
+
+Earlier baselines, for the record: 11-12-26 16:15 UTC (the first, after the training load); 12-06-26 15:51 UTC; 12-08-26 02:46:17 UTC (read from the server's `status` on 12-16-26; revision 1.7 of this document still named 12-06-26).
+
+**A new baseline is captured only when the training data changes, never after every CRM change** (D4). A record type or field newer than the baseline loses its rows or values every night, which is right for test records. A CRM change whose task adds training data extends the training scripts and names a capture as one of its own steps, with Doug's go; the trainer's guide (`training/association-training-guide.md`) is revised the same day (ruling TG2 of topic 138), and `training/demo-records.md` where a record or count changed. Nothing captures on a schedule. The reset's dry run names the tables newer than the baseline, which is the check that nothing with training data in it has been forgotten:
+
+```bash
+ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_sandbox.py reset --shift-dates'
+```
+
+**A capture sitting** follows the clean night's run sheet, `prds/142-association-baseline/clean-night-run-sheet.md`, section 6: on a morning after both halves have run, with no live check in progress, the training scripts are applied with the Association's credential file (dry run first, each one), the applications' record tables are emptied and the demo links put back, every intake receipt is deleted, the deleted rows are erased, and the baseline is captured. The scripts, every one taking `--env-file ~/.config/cbm-bma/bma.env`, in the run sheet's order:
 
 ```bash
 E=~/.config/cbm-bma/bma.env
@@ -333,51 +357,34 @@ uv run python scripts/sandbox/seed_training_data.py --env-file $E --apply
 uv run python scripts/sandbox/enrich_training_data.py --env-file $E --apply
 uv run python scripts/sandbox/deepen_showcase_records.py --env-file $E --apply
 uv run python scripts/sandbox/seed_outreach_data.py --env-file $E --apply
-uv run python scripts/sandbox/audit_showcase_records.py --env-file $E
+uv run python scripts/sandbox/home_needs_examples.py --env-file $E --apply
 uv run python scripts/sandbox/seed_mentor_directory.py --env-file $E --apply   # the website's 12 mentor profiles
+uv run python scripts/sandbox/move_sandbox_domain.py --env-file $E --apply
+uv run python scripts/sandbox/audit_showcase_records.py --env-file $E
 uv run python scripts/sandbox/check_containment.py --env-file $E
 ```
 
-Then System Settings → Operations → *Sandbox demo campaign links*, dry run
-then apply, for the demo links and the import template.
-
-**Its restore is on demand, not nightly** (11-12-26). The CRM half accepts
-it (`ALLOWED_SITE_HOSTS` in `reset_crm_sandbox.py`, installed at
-`/usr/local/sbin/` on 104.131.180.52, key `~/.ssh/crm-bma`); it reads the
-attachment folder from the compose file, because that server keeps it at
-`data/espocrm/persistent/data`. A baseline was captured 11-12-26 16:15 UTC,
-after the training load and the twelve passwords. Doug's helper
-`~/.config/cbm-bma/sandbox.sh status|baseline|check|restore` runs each step
-in one line. No cron entry, and the application half still refuses everything
-but crm-test, so a restore leaves the applications' own database (the
-Submission Admin queue, discussion comments, the Drive index) and anything
-filed in Drive as it is. Arming it nightly is `OPEN-ITEMS.md` item 81.
-
-**The baseline was re-captured 12-06-26 15:51 UTC** (`OPEN-ITEMS.md` item
-87). The CRM was first restored to the 11-12-26 baseline, which removed every
-test record made since; then the setup work was remade before the capture:
-the move to `bma.test` and the twelve website mentors (the two commands
-below), the configuration administrator `crm.config`, the help agent's API
-user `traininghelp` (`scripts/migrate_training_help_user.py`, a new key),
-Angela Fournier's and Beatrice Nolan's sign-ins, and four QuickBooks events.
-The deleted test records were erased first (`reset_crm_sandbox.py
-purge-deleted --apply` on the droplet), so the baseline holds none. Both
-commands below are kept because they are safe to rerun and prove the domain
-and the directory:
+Then System Settings → Operations → *Sandbox demo campaign links*, dry run then apply, for the demo links and the import template. The capture itself, on the server:
 
 ```bash
-E=~/.config/cbm-bma/bma.env
-uv run python scripts/sandbox/move_sandbox_domain.py --env-file $E --apply
-uv run python scripts/sandbox/seed_mentor_directory.py --env-file $E --apply
+ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_sandbox.py purge-deleted --apply'
+ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_sandbox.py baseline --apply'
 ```
 
-Each is safe to rerun; a dry run of each afterwards must report nothing left.
+A capture fixes the training data's dates as they are that day; the nightly shift keeps their distance from today from then on. A record the scripts make "a few days ahead" must therefore be ahead on the capture day: the baseline of 12-18-26 holds every Scheduled client session dated 11-21-26, four weeks before the capture, so no engagement shows a session ahead (reported to the coordinator, 12-19-26).
 
-**A restore removes every sign-in made after the baseline.** User accounts are
-record data, not configuration: on 12-06-26 the restore removed `crm.config`
-(whose password `bma.env` holds, so every admin script stopped signing in) and
-`traininghelp` (whose key System Settings holds). Before a restore, list the
-sign-ins made since the capture and plan to remake them.
+### Checking on it, restoring by hand, switching it off
+
+**Check on it** (Doug's helper `~/.config/cbm-bma/sandbox.sh status` runs the first line):
+
+```bash
+ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_sandbox.py status'
+ssh -i ~/.ssh/crm-bma root@104.131.180.52 'tail -40 /var/log/cbm-sandbox-reset.log'
+```
+
+**Restoring by hand** between two nights runs the scheduled line's own command, with `--shift-dates`. Doug's helper `sandbox.sh restore` runs `reset --apply` without it, so after it the dates are the capture's until the next night's reset shifts them again. A restore by hand empties nothing in the applications' own database; the worker does that at 10:00 UTC.
+
+**Switching it off.** The CRM half: remove the line from root's crontab (the crontab before the line was added is `/root/crontab.before-142-arm-2026-12-19-0405`). The application half: set `SANDBOX_NIGHTLY_RESET` to false on the worker, by a specification built from the live one (`~/.config/cbm-bma/bma-intake-spec.before-142-arm-2026-12-19.yaml` is the specification before it was armed). For a few nights, use the hold instead. Neither destroys the baseline, so switching it on again needs no capture.
 
 ## Containment — assume somebody saves
 
@@ -440,6 +447,7 @@ than by default.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.8 | 12-19-26 10:55 | Claude (Claude Code, helper 142-baseline-docs) | Topic 142, task 7. *A second training system* rewritten: the Association's system is reset every night (the CRM at 09:00 UTC with the date shift, the applications' record tables at 10:00 UTC), the hold in System Settings and the hold file, the date shift, when a baseline is captured (D4), the baseline's true dates (12-08-26 02:46 UTC, then 12-18-26 04:54 UTC; revision 1.7 named 12-06-26), a sign-in's password returning each night, restoring by hand and switching it off. *The two halves*: both halves accept the Association's CRM too. |
 | 1.7 | 12-06-26 10:55 | Claude (Claude Code) | The Association's baseline re-captured 12-06-26 after a restore and the remake of its setup work; a restore removes sign-ins made after the capture. |
 | 1.6 | 11-17-26 02:05 | Claude (Claude Code) | The Association's addresses and sign-ins moved to `bma.test` (ruling 79); the mentor directory seeder; the re-capture owed, and the two scripts to rerun after any restore until then. |
 | 1.5 | 11-12-26 11:16 | Claude (Claude Code) | The Association's baseline captured; its restore on demand. |
