@@ -156,12 +156,25 @@ def _dynamic_only(row: dict[str, Any], what: str) -> None:
             "and Remove."))
 
 
-async def _catalogue(request: Request, settings: Settings) -> dict[str, Any]:
+async def _catalogue(request: Request, settings: Settings,
+                     recipe: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """The catalogue for this request: today's, or the database engine's where
+    ``audience.direct_reads`` holds (#141). With ``recipe``, every field it
+    names is made ready for the checks and the sentences."""
     client = _api_client(settings, request)
     try:
-        return await audience.catalogue(client, settings)
+        cat = await audience.catalogue(client, settings)
+        if recipe is not None:
+            await audience.ready(cat, recipe)
+        return cat
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not read the CRM's fields")
+
+
+def _refused(exc: AudienceError) -> HTTPException:
+    """A list that cannot run, in its own words: 503 when the CRM's database
+    did not answer (#141 § 8: the list says so and is not run), else 400."""
+    return HTTPException(status_code=503 if isinstance(exc, audience.ListUnavailable) else 400, detail=str(exc))
 
 
 async def _list_names(store) -> dict[str, str]:
@@ -193,7 +206,15 @@ async def list_catalogue(request: Request) -> dict[str, Any]:
             except EspoError:
                 rows = []
             orgs[key] = [{"id": r["id"], "name": r.get("name") or r["id"]} for r in rows]
-    return {"types": cat, "orgs": orgs,
+    out_fields: dict[str, Any] = {"engine": "crm"}
+    if audience.is_direct(cat):
+        # Every field a group may use through the CRM's database (#141, LF2,
+        # LF7, LF8), record by record, for the builder of task 4.
+        try:
+            out_fields = {"engine": "database", "fieldCatalogue": await cat.fields_catalogue.describe()}
+        except EspoError as exc:
+            raise _crm_failure(request, exc, "Could not read the CRM's fields")
+    return {"types": cat, "orgs": orgs, **out_fields,
             "groupKinds": [{"kind": k, "label": audience.GROUP_LABELS[k]} for k in kinds],
             "sides": [{"side": s, "label": audience.SIDE_LABELS[s]} for s in audience.SIDES],
             "stepCap": audience.STEP_CAP, "addCap": ADD_CAP, "findShown": FIND_SHOWN}
@@ -248,17 +269,30 @@ class ListIn(BaseModel):
     recipe: dict[str, Any] = Field(default_factory=audience.empty_recipe)
 
 
-def _validated(body: ListIn) -> tuple[str, str, str, dict[str, Any]]:
+def _validated(body: ListIn, settings: Optional[Settings] = None,
+               stored: Optional[dict[str, Any]] = None) -> tuple[str, str, str, dict[str, Any]]:
     name = body.name.strip()
     if not name:
         raise HTTPException(status_code=400, detail="Give the list a name.")
     if body.kind not in KINDS:
         raise HTTPException(status_code=400, detail="A list is static or dynamic.")
+    if body.kind == KIND_DYNAMIC and audience.too_deep(body.recipe):
+        from .audience_sql import MAX_DEPTH
+        raise HTTPException(status_code=400, detail=(
+            f"Conditions may be set inside one another at most {MAX_DEPTH} deep — take one level out."))
     # A static list has no search (ruling 91): whatever was sent, it is empty.
     recipe = audience.normalise_recipe(body.recipe) if body.kind == KIND_DYNAMIC else audience.empty_recipe()
     if audience.has_builtin(recipe):
         raise HTTPException(status_code=400, detail=(
             "Only a ready-made list holds a ready-made selection — include that list in a group instead."))
+    # Nested conditions run only through the CRM's database (#141 § 8). Where
+    # it is not read, a new nested group is refused in words; a list that
+    # already holds one keeps it (its name and notes still save) and is
+    # refused when it is run.
+    if audience.recipe_is_nested(recipe) and not audience.direct_reads(settings):
+        kept = stored is not None and audience.normalise_recipe(stored.get("recipe")) == recipe
+        if not kept:
+            raise HTTPException(status_code=400, detail="A group's " + audience.NESTED_OFF.removeprefix("its "))
     return name, body.notes.strip(), body.kind, recipe
 
 
@@ -293,7 +327,7 @@ async def create_list(body: ListIn, request: Request) -> dict[str, Any]:
     user, client = _actor(request)
     _require_lists(get_settings())
     store = _store(request)
-    name, notes, kind, recipe = _validated(body)
+    name, notes, kind, recipe = _validated(body, get_settings())
     for lid in audience.referenced_lists(recipe):
         if not await store.get_list(lid):
             raise HTTPException(status_code=400, detail="A group names a list that no longer exists — choose another.")
@@ -321,8 +355,8 @@ async def get_list(list_id: str, request: Request) -> dict[str, Any]:
                       "savedAt": v["saved_at"].isoformat()} for v in await store.list_versions(list_id)],
     }
     if row["kind"] == KIND_DYNAMIC:
-        cat = await _catalogue(request, settings)
         recipe = audience.normalise_recipe(row["recipe"])
+        cat = await _catalogue(request, settings, recipe)
         out["problems"] = audience.check_recipe(recipe, cat)
         out["sentences"] = audience.describe_recipe(recipe, cat, await _list_names(store))
     return out
@@ -338,9 +372,9 @@ async def save_list(list_id: str, body: ListIn, request: Request) -> dict[str, A
     _not_retired(row)
     if body.kind != row["kind"]:
         raise HTTPException(status_code=400, detail=KIND_FIXED)
-    name, notes, kind, recipe = _validated(body)
-    await _refuse_cycle(store, recipe, list_id)
     settings = get_settings()
+    name, notes, kind, recipe = _validated(body, settings, row)
+    await _refuse_cycle(store, recipe, list_id)
     if name != row["name"] and row.get("cc_sync") and settings.campaign_list_sync:
         _refuse_copy_name(settings, name)
         await _refuse_twin(store, name, list_id)
@@ -379,7 +413,7 @@ async def preview(body: PreviewIn, request: Request) -> dict[str, Any]:
         result = await audience.run_recipe(_api_client(settings, request), recipe, cat, store=store,
                                            _seen=(body.listId,) if body.listId else ())
     except AudienceError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise _refused(exc)
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not count the list")
     out = {"groups": result["groups"], "included": result["included"], "leftOut": result["leftOut"],
@@ -433,7 +467,7 @@ async def run_list(list_id: str, request: Request) -> dict[str, Any]:
         result = await audience.run_recipe(_api_client(settings, request), audience.normalise_recipe(row["recipe"]),
                                            cat, store=store, _seen=(list_id,))
     except AudienceError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise _refused(exc)
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not run the list")
     recipe = audience.normalise_recipe(row["recipe"])
@@ -462,7 +496,7 @@ async def refresh_list(list_id: str, request: Request) -> dict[str, Any]:
     try:
         out = await list_counts.refresh_one(_api_client(settings, request), store, row, cat, actor=_who(user))
     except AudienceError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise _refused(exc)
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not refresh the list")
     if out["run"] is not None:
@@ -566,8 +600,8 @@ async def members(list_id: str, request: Request, offset: int = 0, limit: int = 
     groups = {g for g in group if g}
     if groups:
         keyed = {k: g for k, g in keyed.items() if g in groups}
-    cat = await _catalogue(request, settings)
     recipe = audience.normalise_recipe(row["recipe"]) if row["kind"] == KIND_DYNAMIC else audience.empty_recipe()
+    cat = await _catalogue(request, settings, recipe)
     client = _api_client(settings, request)
     limit = max(1, min(limit, 200))
     offset = max(0, offset)
@@ -652,8 +686,8 @@ async def export_members(list_id: str, request: Request) -> StreamingResponse:
     keyed = _member_keys(row, await store.member_rows(list_id))
     if len(keyed) > EXPORT_CAP:
         raise HTTPException(status_code=400, detail=f"An export holds at most {EXPORT_CAP:,} members.")
-    cat = await _catalogue(request, settings)
     recipe = audience.normalise_recipe(row["recipe"]) if row["kind"] == KIND_DYNAMIC else audience.empty_recipe()
+    cat = await _catalogue(request, settings, recipe)
     try:
         described = await audience.describe_members(_api_client(settings, request), sorted(keyed), recipe, cat)
     except EspoError as exc:
@@ -796,7 +830,11 @@ async def find_people(list_id: str, body: FindIn, request: Request) -> dict[str,
     group = audience.normalise_group({**body.group, "kind": audience.GROUP_MATCH})
     if group["type"] not in audience.TYPES_BUILT:
         raise HTTPException(status_code=400, detail="Choose what to search: leads, contacts, clients, partners or funders.")
-    problems = audience.condition_problems(group, audience.field_map(cat))
+    try:
+        await audience.ready_group(cat, group)
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not read the CRM's fields")
+    problems = audience.group_problems(group, cat)
     if problems:
         raise HTTPException(status_code=400, detail=problems[0][:1].upper() + problems[0][1:])
     client = _api_client(settings, request)
@@ -807,7 +845,7 @@ async def find_people(list_id: str, body: FindIn, request: Request) -> dict[str,
                 f"More than {ADD_CAP:,} records match — add a condition to narrow the search."))
         shown = await audience.describe_members(client, keys[:FIND_SHOWN], {"include": [group], "exclude": []}, cat)
     except AudienceError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise _refused(exc)
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not search")
     on = set(_member_keys(row, await store.member_rows(list_id)))
@@ -895,7 +933,7 @@ async def copy_list(list_id: str, body: CopyIn, request: Request) -> dict[str, A
         new, total = await audience.copy_to_static(_api_client(settings, request), store, row, cat,
                                                    name=name, actor=_who(user))
     except AudienceError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise _refused(exc)
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not copy the list")
     await _log(client, user, "Campaign List Created",

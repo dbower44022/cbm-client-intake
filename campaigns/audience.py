@@ -29,6 +29,19 @@ goes on to its Company. Every run is under the organisation-wide API key, like
 every campaign selection; a marketing user sees a record's name and the curated
 fields only.
 
+**Two engines, one switch** (#141, ``prds/141-list-contact-fields-plan.md``
+§ 8). Where ``direct_reads`` holds (the switch "Campaign list query", the
+newer list screens and the CRM database connection), ``catalogue`` answers a
+``DirectCatalogue``: a "Records matching conditions" group may use any field
+``campaigns/list_fields.py`` offers, its conditions may nest as "all of" and
+"any of" (``tree``, ruling LF9), and it runs as one query on the CRM's own
+database (``campaigns/audience_sql.py``). When that database does not answer,
+the list is not run and says so (``ListUnavailable``): it never falls back
+to the other engine. Everywhere else every list runs as before, and a nested
+group is refused in words, never run wrongly. Every other kind of group, and
+everything after the members are known (rulings 59, 60, 62), is the same in
+both.
+
 **Members are records; recipients are resolved at build time, per channel**
 (§ 7c.2) and the send-time checks always apply (ruling 62): consent (rulings 9
 and 19), a lead's exit or Disqualified status, a dead address (ruling 15),
@@ -191,6 +204,54 @@ class AudienceError(Exception):
     """A list or group a marketing user can fix — the message says how."""
 
 
+class ListUnavailable(AudienceError):
+    """The list reads the CRM's database (#141), and the database did not
+    answer. The list is not run; nothing falls back to the other engine."""
+
+
+#: The words when the CRM's database does not answer (#141 § 8).
+UNAVAILABLE = ("The list was not run: it is read from the CRM's database, which did not answer. {reason} "
+               "Nothing was changed. Try again in a few minutes; if it goes on, a CRM administrator checks "
+               "the CRM database settings at System Settings.")
+#: The words for a nested group where the database is not read (#141 § 8).
+NESTED_OFF = ("its conditions are gathered into “all of” and “any of” sets, which run only where Campaign "
+              "list query is switched on at System Settings and the CRM database connection is set up "
+              "there — switch it on, or make the group one plain set of conditions.")
+
+
+def direct_reads(settings: Any) -> bool:
+    """Do lists run through the CRM's database here (#141 § 8)? Only where the
+    switch "Campaign list query" is on, the newer list screens are on and every
+    setting of the CRM database connection is present. Read per request."""
+    if settings is None or not getattr(settings, "campaign_list_query", False):
+        return False
+    if not getattr(settings, "campaign_list_screens", False):
+        return False
+    from core import crm_db
+
+    return crm_db.configured(settings)
+
+
+def is_direct(cat: Any) -> bool:
+    """Was this catalogue made for the database engine?"""
+    return bool(getattr(cat, "direct", False))
+
+
+class DirectCatalogue(dict):
+    """Today's catalogue (type -> its curated fields, for the page) carrying
+    the database engine: ``fields_catalogue`` resolves any offered field, and
+    ``ready`` adds each field a recipe names before it is checked, described
+    or run. Made by ``catalogue`` where ``direct_reads`` holds."""
+
+    direct = True
+
+    def __init__(self, base: dict[str, Any], fields_catalogue: Any, settings: Any, client: Any):
+        super().__init__(base)
+        self.fields_catalogue = fields_catalogue
+        self.settings = settings
+        self.client = client
+
+
 # --- the curated field list (ruling 63) -----------------------------------------------------
 
 def parse_field_setting(text: str) -> dict[str, list[str]]:
@@ -283,7 +344,90 @@ async def _link_options(client, entity: str) -> list[dict[str, str]]:
     return [{"value": r["id"], "label": r.get("name") or r["id"]} for r in page.get("list", []) if r.get("id")]
 
 
-async def catalogue(client, settings: Optional[Settings], *, types: Iterable[str] = TYPES_BUILT) -> dict[str, Any]:
+async def catalogue(client, settings: Optional[Settings], *, types: Iterable[str] = TYPES_BUILT,
+                    direct: Optional[bool] = None) -> dict[str, Any]:
+    """The catalogue every check, sentence and run of a list goes through.
+
+    Where ``direct_reads`` holds (or ``direct`` says so), a ``DirectCatalogue``:
+    the curated fields for the page as today, less any the database engine
+    does not offer (a withheld field, LF7), and any other offered field once
+    ``ready`` has seen a recipe name it. Otherwise today's catalogue.
+    ``direct=False`` asks for today's catalogue whatever the switch says."""
+    types = list(types)
+    base = await _curated_catalogue(client, settings, types=types)
+    if not (direct_reads(settings) if direct is None else direct):
+        return base
+    from . import list_fields
+
+    fields_cat = list_fields.Catalogue(client, settings)
+    for t in types:
+        kept = []
+        for entry in base[t]["fields"]:
+            try:
+                await fields_cat.resolve(t, entry["field"])
+            except AudienceError:
+                base[t]["missing"].append(entry["field"])
+                continue
+            kept.append(entry)
+        base[t]["fields"] = kept
+    return DirectCatalogue(base, fields_cat, settings, client)
+
+
+async def _link_names(client, entity: str, ids: list[str]) -> list[dict[str, str]]:
+    """The names of chosen records of a link, for the sentence; best-effort."""
+    out: list[dict[str, str]] = []
+    for i in range(0, len(ids), _ID_BATCH):
+        try:
+            page = await client.list(entity, select="id,name", max_size=_PAGE,
+                                     where=[{"type": "in", "attribute": "id", "value": ids[i:i + _ID_BATCH]}])
+        except Exception as exc:  # noqa: BLE001 — a sentence without names is still a sentence
+            log.info("audience: names of %s unreadable: %s", entity, exc)
+            return out
+        out += [{"value": r["id"], "label": r.get("name") or r["id"]} for r in page.get("list", []) if r.get("id")]
+    return out
+
+
+async def ready_group(cat: Any, group: dict[str, Any]) -> None:
+    """Database engine only: add to ``cat`` every field a match group names
+    that the database engine offers, so that ``check_recipe``,
+    ``describe_group`` and the members page read it as a curated one. A field
+    it does not offer stays out, and the check says "no longer offered"."""
+    if not is_direct(cat) or group.get("kind", GROUP_MATCH) != GROUP_MATCH:
+        return
+    kind = group.get("type") or ""
+    if kind not in cat:
+        return
+    entries = {f["field"]: f for f in cat[kind]["fields"]}
+    for cond in group_conditions(group):
+        name = cond["field"]
+        entry = entries.get(name)
+        if entry is None:
+            try:
+                found = await cat.fields_catalogue.resolve(kind, name)
+            except AudienceError:
+                continue
+            entry = found.entry()
+            entry["target"] = found.field.target
+            entries[name] = entry
+            cat[kind]["fields"].append(entry)
+        if entry.get("family") == "link" and entry.get("target"):
+            named = {o["value"] for o in entry.get("options") or [] if isinstance(o, dict)}
+            wanted = [v for v in _as_list(cond.get("value")) if v not in named]
+            if wanted:
+                entry["options"] = list(entry.get("options") or []) + await _link_names(
+                    cat.client, entry["target"], wanted)
+
+
+async def ready(cat: Any, recipe: dict[str, Any]) -> None:
+    """``ready_group`` for every group of a recipe. Today's catalogue: nothing."""
+    if not is_direct(cat):
+        return
+    for _side, _i, g in groups(recipe):
+        await ready_group(cat, g)
+
+
+async def _curated_catalogue(client, settings: Optional[Settings], *,
+                             types: Iterable[str] = TYPES_BUILT) -> dict[str, Any]:
     """The fields a group may use, per type, read live: label, family, operators
     and the CRM's options. A configured field the CRM lacks is listed under
     ``missing`` rather than offered (ruling 63: flagged, never silently used)."""
@@ -366,7 +510,101 @@ def normalise_group(g: Any) -> Optional[dict[str, Any]]:
                 "days": int(days) if days is not None and days >= 0 else 365}
     conds = [{"field": str(c["field"]), "op": str(c["op"]), "value": c.get("value")}
              for c in g.get("conditions") or [] if isinstance(c, dict) and c.get("field") and c.get("op")]
-    return {"kind": kind or GROUP_MATCH, "type": str(g.get("type") or ""), "conditions": conds}
+    out: dict[str, Any] = {"kind": kind or GROUP_MATCH, "type": str(g.get("type") or ""), "conditions": conds}
+    if (kind or GROUP_MATCH) == GROUP_MATCH and isinstance(g.get("tree"), dict):
+        # Nested conditions (#141, ruling LF9). A tree that says no more than
+        # "all of these" is kept as today's flat list, so a group saved
+        # before the tree, or sent as one by the builder, is stored as before.
+        from .audience_sql import conditions_in, normalise_tree
+
+        tree = simplify_tree(normalise_tree(g["tree"]))
+        flat = _flat_all(tree)
+        if flat is not None:
+            out["conditions"] = flat
+        else:
+            out["conditions"] = list(conditions_in(tree))
+            out["tree"] = tree
+    return out
+
+
+def _is_node(item: Any) -> bool:
+    return isinstance(item, dict) and ("all" in item or "any" in item)
+
+
+def simplify_tree(node: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    """One way to write each tree: a set inside a set of the same kind is
+    merged into it, and a set holding one item is that item. The meaning
+    never changes. A tree whose top is a single condition becomes "all of"
+    that condition."""
+    def walk(item: Any) -> Any:
+        if not _is_node(item):
+            return item
+        join = "all" if "all" in item else "any"
+        items: list[Any] = []
+        for child in item[join]:
+            child = walk(child)
+            if _is_node(child) and join in child:
+                items.extend(child[join])
+            else:
+                items.append(child)
+        return items[0] if len(items) == 1 else {join: items}
+
+    if not node:
+        return None
+    made = walk(node)
+    return made if _is_node(made) else {"all": [made]}
+
+
+def _flat_all(tree: Optional[dict[str, Any]]) -> Optional[list[dict[str, Any]]]:
+    """The tree as today's flat list of conditions, when it is one "all of"
+    holding conditions only (or empty); None when it nests."""
+    if not tree:
+        return []
+    if "all" in tree and not any(_is_node(i) for i in tree["all"]):
+        return list(tree["all"])
+    return None
+
+
+def is_nested(group: dict[str, Any]) -> bool:
+    """Does a match group gather its conditions into "all of" / "any of"
+    sets (#141, LF9)? Such a group runs only through the CRM's database."""
+    return group.get("kind", GROUP_MATCH) == GROUP_MATCH and isinstance(group.get("tree"), dict)
+
+
+def group_tree(group: dict[str, Any]) -> dict[str, Any]:
+    """A match group's conditions as a tree: its own, or its flat list as
+    one "all of" (a saved group opens as one "all of", LF9)."""
+    return group["tree"] if is_nested(group) else {"all": list(group.get("conditions") or [])}
+
+
+def group_conditions(group: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every condition of a match group, however it is nested."""
+    if is_nested(group):
+        from .audience_sql import conditions_in
+
+        return list(conditions_in(group["tree"]))
+    return list(group.get("conditions") or [])
+
+
+def recipe_is_nested(recipe: dict[str, Any]) -> bool:
+    return any(is_nested(g) for _s, _i, g in groups(recipe))
+
+
+def too_deep(recipe: Any) -> bool:
+    """Does a recipe AS SENT hold a tree deeper than the engine takes? The
+    shape check would drop the deeper sets, which would change the list's
+    meaning without a word, so the save refuses it first."""
+    from .audience_sql import MAX_DEPTH
+
+    def depth(item: Any) -> int:
+        if not _is_node(item):
+            return 0
+        children = item.get("all") if isinstance(item.get("all"), list) else item.get("any")
+        return 1 + max((depth(c) for c in children or []), default=0)
+
+    recipe = recipe if isinstance(recipe, dict) else {}
+    return any(isinstance(g, dict) and depth(g.get("tree")) > MAX_DEPTH
+               for side in SIDES for g in recipe.get(side) or [])
 
 
 def normalise_recipe(recipe: Any) -> dict[str, Any]:
@@ -440,7 +678,7 @@ def check_recipe(recipe: dict[str, Any], cat: dict[str, Any]) -> list[dict[str, 
                              "email addresses match leads and contacts.")
             continue
         problems.extend({"side": side, "group": i, "message": f"{at}: {m}"}
-                        for m in condition_problems(g, fmap))
+                        for m in group_problems(g, cat, fmap))
         # A contacts Include names the contact types it reaches: a chapter
         # member is never swept in by accident.
         if side == "include" and g["type"] == "contact" and not names_contact_types(g):
@@ -449,19 +687,44 @@ def check_recipe(recipe: dict[str, Any], cat: dict[str, Any]) -> list[dict[str, 
     return problems
 
 
+def group_problems(g: dict[str, Any], cat: Any, fmap: Optional[dict[str, dict[str, dict[str, Any]]]] = None) -> list[str]:
+    """What is wrong with a match group: a nested group where the database is
+    not read (refused, never run wrongly), too many conditions, then each
+    condition (``condition_problems``)."""
+    if is_nested(g) and not is_direct(cat):
+        return [NESTED_OFF]
+    from .audience_sql import MAX_CONDITIONS
+
+    out: list[str] = []
+    if len(group_conditions(g)) > MAX_CONDITIONS:
+        out.append(f"it holds more than {MAX_CONDITIONS} conditions — split it into two groups.")
+    return out + condition_problems(g, fmap if fmap is not None else field_map(cat))
+
+
 def names_contact_types(g: dict[str, Any]) -> bool:
-    return any(c["field"] == CONTACT_TYPE_FIELD and c["op"] == "anyOf" and _as_list(c["value"])
-               for c in g.get("conditions") or [])
+    """Does every contact the group selects hold one of the named contact
+    types? In a nested group the condition must hold for the whole group: on
+    the way down, inside "all of" one item is enough, inside "any of" every
+    item must name them."""
+    def holds(item: Any) -> bool:
+        if _is_node(item):
+            if "all" in item:
+                return any(holds(i) for i in item["all"])
+            return bool(item["any"]) and all(holds(i) for i in item["any"])
+        return item.get("field") == CONTACT_TYPE_FIELD and item.get("op") == "anyOf" and bool(_as_list(item.get("value")))
+
+    return holds(group_tree(g))
 
 
 def condition_problems(g: dict[str, Any], fmap: dict[str, dict[str, dict[str, Any]]]) -> list[str]:
     """What is wrong with a match group's conditions — shared with the static
     list's *Add people* search."""
     out: list[str] = []
-    if not g.get("conditions"):
+    conditions = group_conditions(g)
+    if not conditions:
         out.append("it has no conditions — add at least one.")
     fields = fmap.get(g.get("type") or "", {})
-    for c in g.get("conditions") or []:
+    for c in conditions:
         f = fields.get(c["field"])
         if not f:
             out.append(f"the field {c['field']!r} is no longer offered for "
@@ -615,21 +878,33 @@ async def group_where(client, group: dict[str, Any], cat: dict[str, Any], *,
 
 
 def _conditions_text(group: dict[str, Any], cat: dict[str, Any]) -> str:
+    """The conditions as words: "A and B", and for a nested group "A and
+    (B or C)" — a set inside another is bracketed."""
+    if is_nested(group):
+        fields = field_map(cat).get(group["type"], {})
+
+        def node(item: dict[str, Any], top: bool) -> str:
+            join = "all" if "all" in item else "any"
+            words = [node(i, False) if _is_node(i) else _condition_text(i, fields) for i in item[join]]
+            text = (" and " if join == "all" else " or ").join(words)
+            return text if top else f"({text})"
+        return node(group["tree"], True)
     fields = field_map(cat).get(group["type"], {})
-    parts = []
-    for c in group["conditions"]:
-        f = fields.get(c["field"]) or {"label": c["field"], "family": "text"}
-        # The operator's typing hint ("separate with commas") is for the
-        # builder, not the sentence.
-        op_label = dict(OPERATORS.get(f["family"], [])).get(c["op"], c["op"]).split(" (")[0]
-        val = c.get("value")
-        if isinstance(val, str) and c["op"] in ("in", "notIn"):
-            val = ", ".join(_as_list(val))
-        if isinstance(val, list):
-            names = {o["value"]: o["label"] for o in f.get("options") or [] if isinstance(o, dict)}
-            val = ", ".join("No type" if x == NO_TYPE else names.get(x, str(x)) for x in val)
-        parts.append(f"{f['label']} {op_label}" + (f" {val}" if val not in (None, "") else ""))
-    return " and ".join(parts)
+    return " and ".join(_condition_text(c, fields) for c in group["conditions"])
+
+
+def _condition_text(c: dict[str, Any], fields: dict[str, dict[str, Any]]) -> str:
+    f = fields.get(c["field"]) or {"label": c["field"], "family": "text"}
+    # The operator's typing hint ("separate with commas") is for the
+    # builder, not the sentence.
+    op_label = dict(OPERATORS.get(f["family"], [])).get(c["op"], c["op"]).split(" (")[0]
+    val = c.get("value")
+    if isinstance(val, str) and c["op"] in ("in", "notIn"):
+        val = ", ".join(_as_list(val))
+    if isinstance(val, list):
+        names = {o["value"]: o["label"] for o in f.get("options") or [] if isinstance(o, dict)}
+        val = ", ".join("No type" if x == NO_TYPE else names.get(x, str(x)) for x in val)
+    return f"{f['label']} {op_label}" + (f" {val}" if val not in (None, "") else "")
 
 
 def describe_group(group: dict[str, Any], cat: dict[str, Any], list_names: Optional[dict[str, str]] = None) -> str:
@@ -743,10 +1018,36 @@ def split_key(key: str) -> tuple[str, str]:
     return t, rid
 
 
+async def _direct_ids(cat: Any, group: dict[str, Any], *, now: Optional[datetime] = None,
+                      within: Optional[list[str]] = None) -> list[str]:
+    """A match group's record ids read from the CRM's database (#141). When the
+    database does not answer, ``ListUnavailable`` in words: the list is not
+    run, and nothing falls back to the other engine (§ 8)."""
+    from core import crm_db
+
+    from . import audience_sql
+
+    try:
+        return await audience_sql.group_ids(cat.fields_catalogue, group, settings=cat.settings, now=now,
+                                            within=within)
+    except crm_db.CrmDbError as exc:
+        raise ListUnavailable(UNAVAILABLE.format(reason=str(exc).rstrip(".") + ".")) from None
+
+
 async def match_keys(client, group: dict[str, Any], cat: dict[str, Any], *,
                      now: Optional[datetime] = None) -> list[str]:
     """Every record a match group selects, as keys — an Include group, and the
-    static list's *Add people* search."""
+    static list's *Add people* search. Through the CRM's database where the
+    catalogue says so (``is_direct``)."""
+    if is_direct(cat):
+        await ready_group(cat, group)
+        problems = group_problems(group, cat)
+        if problems:
+            raise AudienceError(problems[0][:1].upper() + problems[0][1:])
+        prefix = group["type"] + ":"
+        return [prefix + rid for rid in await _direct_ids(cat, group, now=now)]
+    if is_nested(group):
+        raise AudienceError(NESTED_OFF[:1].upper() + NESTED_OFF[1:])
     where = await group_where(client, group, cat, now=now)
     prefix = group["type"] + ":"
     return [prefix + rid for rid in await _ids_matching(client, TYPES[group["type"]]["entity"], where)]
@@ -854,6 +1155,7 @@ async def run_recipe(client, recipe: dict[str, Any], cat: dict[str, Any], *, sto
     groups; Leave out always wins and groups have no order. Returns ``keys``
     (key → the first Include group that holds it), one report line per group,
     and the totals."""
+    await ready(cat, recipe)
     problems = check_recipe(recipe, cat)
     if problems:
         raise AudienceError(problems[0]["message"])
@@ -898,9 +1200,12 @@ async def run_recipe(client, recipe: dict[str, Any], cat: dict[str, Any], *, sto
         else:
             prefix = g["type"] + ":"
             of_type = [split_key(k)[1] for k in included if k.startswith(prefix)]
-            where = await group_where(client, g, cat, now=now)
-            hit = {prefix + rid for rid in await _ids_matching_within(client, TYPES[g["type"]]["entity"],
-                                                                         where, of_type)}
+            if is_direct(cat):
+                hit = {prefix + rid for rid in await _direct_ids(cat, g, now=now, within=of_type)}
+            else:
+                where = await group_where(client, g, cat, now=now)
+                hit = {prefix + rid for rid in await _ids_matching_within(client, TYPES[g["type"]]["entity"],
+                                                                             where, of_type)}
         left_out |= hit
         report.append({"side": "exclude", "group": i, "summary": describe_group(g, cat, names),
                        "count": len(hit), **extra})
