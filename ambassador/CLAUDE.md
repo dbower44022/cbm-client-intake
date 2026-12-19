@@ -1,6 +1,6 @@
 # ambassador/ — the Ambassador Program
 
-Last Updated: 12-14-26 18:47 · Revision 1.4
+Last Updated: 12-19-26 11:04 · Revision 1.5
 
 Members log how they spread the word; each report is recorded on the right
 partner, funder or client, and referrals are credited. Decisions AM1 to AM7
@@ -33,8 +33,9 @@ Claude Code loads this file only when a session works in this folder.
   versioned `ambassador.v1`.
 - `analytics/ambassador.py` — the Ambassador Program analytics page, for
   the teams that open Analytics. **The program team no longer opens
-  Analytics for it** (Doug's ruling 12-13-26, option C): its figures are to
-  be drawn inside the review page; not built yet.
+  Analytics for it** (Doug's ruling 12-13-26, option C): it reads the same
+  page as *Program figures* in the review list (below).
+- `frontend/review/figures.html` — *Program figures* (#124, task 6).
 
 ## Rules kept here
 
@@ -96,6 +97,35 @@ Claude Code loads this file only when a session works in this folder.
   `tests/test_grid_nofilter.py`; local copy:
   `scripts/dev/grid_nofilter_preview.py`.
 
+## Program figures (#124, task 6)
+
+The Analytics Ambassador Program page drawn inside Ambassador Review (Doug's
+rulings AA2 and AA4, 12-19-26; `prds/124-analytics-access-plan.md`), behind
+`HOSTED_FIGURES` and `AMBASSADOR_PROGRAM`. The server decides everything
+shown: `analytics/hosts.py`, host `ambassador-review`, gated by
+`AMBASSADOR_REVIEW_TEAMS`, never the Analytics view team. Never add a second
+way to these figures here.
+
+- **The button**, *Program figures*, is one of the review list toolbar's page
+  actions (`#reviewActions`), beside Refresh and in its look. `/session`
+  sends `hostedFigures`; the button is left out while it is false (UI-8's
+  switched-off exception).
+- **The page** is `frontend/review/figures.html`, in the same tab:
+  `CBMHostedPage.mount(el, {host: "ambassador-review", page: "ambassador"})`
+  (`frontend/shared/hosted-page.js`) draws the date range, Refresh, the eight
+  panels, drill-downs and downloads. It writes no figure of its own.
+- **A drill-down on these eight figures lists no records**: each is
+  calculated in code (no builder definition), so the pop-up says so
+  (`analytics/drill.py`, `CANNOT_NAME`), as it does in Analytics. A panel's
+  Export to Excel still downloads its figures.
+- **Back**, "← Back to the review list", uses the browser's Back where the
+  list opened the page, else opens the list. The list's sort and widths are
+  the toolbar's own memory; its search and scroll are kept in
+  `sessionStorage` (`ambassador.reviewReturn`) for the one return
+  (`openFigures` / `restoreList` in `review.js`).
+- Local copy: `scripts/dev/hosted_ambassador_preview.py`. Tests:
+  `tests/test_hosted_ambassador.py`.
+
 Tests: `tests/test_ambassador.py`, `tests/test_ambassador_platforms.py`;
 fakes in `tests/ambassador_fakes.py`. A local copy of the activity page
 with canned data: `scripts/dev/ambassador_preview.py`.
@@ -104,6 +134,7 @@ with canned data: `scripts/dev/ambassador_preview.py`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.5 | 12-19-26 11:04 | Claude (Claude Code, helper 124-ambassador-figures) | Program figures: the Ambassador Program page in Ambassador Review (#124, task 6). |
 | 1.4 | 12-14-26 18:47 | Claude (Claude Code) | My activity and the review list on the grid standard (UI-31, #129). |
 | 1.3 | 12-13-26 23:05 | Claude (Claude Code) | The social media platforms and the ZIP code (Doug's rulings AP1 to AP8, 12-13-26): `platforms.py`, the dark-until-built rule, the read-back of a member's correction, and the postal code null-fill. |
 | 1.2 | 12-13-26 21:14 | Claude (Claude Code) | The program team no longer opens Analytics for the Ambassador Program page (Doug's ruling of 12-13-26 (option C)). |

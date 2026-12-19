@@ -63,6 +63,9 @@
       if (!s.built) { fail("The Ambassador Program is not set up in the CRM yet."); return; }
       if (s.platforms) S.otherPlatform = s.platforms.other;
       if (s.zip) S.zipLabels = s.zip.labels || {};
+      // Program figures (topic 124, AA4): the Ambassador Program page in
+      // this application. Left out while the switch is off.
+      $("figuresBtn").hidden = !s.hostedFigures;
       load();
     }).catch(function (e) {
       if (e.status === 401) {
@@ -84,6 +87,7 @@
     var p = api("/review").then(function (res) {
       S.rows = res.rows || [];
       draw();
+      restoreList();
       var want = new URLSearchParams(window.location.search).get("activity");
       if (want) {
         var row = S.rows.filter(function (r) { return r.id === want; })[0];
@@ -253,6 +257,48 @@
   $("seenBtn").addEventListener("click", function () { act($("seenBtn"), "/seen", {}, "Marked as read."); });
   $("backBtn").addEventListener("click", function () { draw(); });
   $("refreshBtn").addEventListener("click", load);
+  $("figuresBtn").addEventListener("click", function () { openFigures(); });
+
+  // --- Program figures (topic 124, AA4) ---
+  // A page of its own in the same tab (figures.html), whose "← Back to the
+  // review list" returns to the list as it was (UI-30): the sort and widths
+  // are the toolbar's own memory; the search and where the list was
+  // scrolled are kept here for the one return.
+  var RETURN_KEY = "ambassador.reviewReturn";
+  function listScroller() {
+    var n = $("reviewTable").parentElement;
+    while (n && n !== document.body) {
+      if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n;
+      n = n.parentElement;
+    }
+    return null;
+  }
+  function openFigures() {
+    try {
+      var box = $("reviewBar").querySelector(".cbm-bar__searchbox");
+      var sc = listScroller();
+      sessionStorage.setItem(RETURN_KEY, JSON.stringify({
+        search: box ? box.value : "", y: window.scrollY || 0, top: sc ? sc.scrollTop : 0,
+      }));
+    } catch (e) { /* storage refused: the list opens at its top */ }
+    location.href = "/ambassador/review/figures.html";
+  }
+  function restoreList() {
+    var saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(RETURN_KEY) || "null"); sessionStorage.removeItem(RETURN_KEY); }
+    catch (e) { saved = null; }
+    if (!saved) return;
+    var box = $("reviewBar").querySelector(".cbm-bar__searchbox");
+    if (box && saved.search) {
+      box.value = saved.search;
+      box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    }
+    setTimeout(function () {
+      var sc = listScroller();
+      if (sc && saved.top) sc.scrollTop = saved.top;
+      if (saved.y) window.scrollTo(0, saved.y);
+    }, 0);
+  }
 
   start();
 })();

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Program figures · Ambassador Review · {{org}}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/panel.css" />
+  <link rel="stylesheet" href="/shared/charts.css" />
+  <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
+  <link rel="stylesheet" href="/shared/hosted-page.css" />
+  <link rel="stylesheet" href="/ambassador/styles.css" />
+</head>
+<body>
+  <!-- Program figures: the Analytics Ambassador Program page drawn inside
+       Ambassador Review (topic 124, rulings AA2 and AA4; analytics/hosts.py,
+       host "ambassador-review"). The server decides what is shown, by this
+       application's own team gate (Ambassador review teams), never the
+       Analytics team. Opened from the review list's toolbar, in the same tab;
+       Back returns to the review list as it was (UI-30). -->
+  <main class="cbm-container am">
+    <header class="am__header">
+      <div>
+        <h1>Ambassador Review</h1>
+      </div>
+      <div class="am__user">
+        <span>Signed in as <strong id="whoName"></strong></span>
+        <a class="cbm-action--second" href="/ambassador/">Log an activity</a>
+        <a class="cbm-action--second" href="/">Home</a>
+      </div>
+    </header>
+
+    <section class="am__panel" id="figuresView">
+      <div class="amr__baractions">
+        <button type="button" class="cbm-action--second" id="figuresBackBtn">← Back to the review list</button>
+      </div>
+      <h2>Program figures</h2>
+      <div id="hostedPage"></div>
+    </section>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+
+  <!-- busy.js first: it wraps fetch/XHR, so it must be in place before any
+       other script can start a request. -->
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
+  <script src="/shared/grid.js"></script>
+  <script src="/shared/charts.js"></script>
+  <script src="/shared/analytics-drill.js"></script>
+  <script src="/shared/hosted-page.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var LIST = "/ambassador/review/";
+    // Back to the review list as it was (UI-30): the browser's own Back where
+    // the list opened this page, so its place is kept; else the list afresh.
+    document.getElementById("figuresBackBtn").addEventListener("click", function () {
+      var from = null;
+      try { from = document.referrer ? new URL(document.referrer) : null; } catch (e) { from = null; }
+      if (from && from.origin === location.origin && from.pathname.replace(/index\.html$/, "") === LIST && history.length > 1) history.back();
+      else location.href = LIST;
+    });
+    (async function () {
+      try {
+        var r = await fetch("/ambassador/api/session", { credentials: "same-origin" });
+        if (r.ok) { var s = await r.json(); document.getElementById("whoName").textContent = (s.user && (s.user.name || s.user.userName)) || ""; }
+      } catch (e) { /* the figures say what went wrong */ }
+    })();
+    CBMHostedPage.mount(document.getElementById("hostedPage"), { host: "ambassador-review", page: "ambassador" });
+  })();
+  </script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

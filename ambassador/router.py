@@ -168,6 +168,10 @@ async def session(request: Request) -> dict:
         "zip": ({"labels": dict(cfg.ZIP_LABELS), "invalid": cfg.ZIP_INVALID}
                 if found.zip else None),
         "today": date.today().isoformat(),
+        # True => the review list's Program figures button (topic 124, AA4):
+        # the Ambassador Program page drawn here (analytics/hosts.py, host
+        # "ambassador-review"), under HOSTED_FIGURES.
+        "hostedFigures": settings.hosted_figures,
     }
 
 
