@@ -5,6 +5,26 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.503.6] — 2026-12-18
+
+Members see: nothing new, except that a Funder Management member whose
+role cannot read sessions no longer gets a server error on the funder
+list, and the message on a funder record now names the missing access
+(sessions) correctly.
+
+**fix: funder session access** (`#115`). Every read of the sessions
+metadata now tolerates a record type the CRM does not have, so the
+fields endpoint no longer answers 500. `forbidden_hint` names the
+related record type for a refused relationship list.
+
+**docs merged:** Doug's rulings PI6 to PI9 in `coordination/`; topic
+145's approved plan (`prds/145-course-editor-plan.md`); the tester
+sitting of 12-18-26, its report and verdicts.
+
+**Checked:** 675 targeted tests by the helper; the full suite.
+**Owed:** the funder record still needs the CRM grant, Doug's choice on
+Your list.
+
 ## [0.503.5] — 2026-12-18
 
 **fix: rankings that name people** (`#133`). A ranking names people. Any
