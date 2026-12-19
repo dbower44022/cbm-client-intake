@@ -17,11 +17,18 @@ metadata now tolerates a record type the CRM does not have, so the
 fields endpoint no longer answers 500. `forbidden_hint` names the
 related record type for a refused relationship list.
 
+**fix: email sync's lead check** (`comms/sync.py`). The answer to
+"does this CRM have the lead's replied field?" was kept under the
+client object's memory address, which a later client can reuse; it is
+now held by the client itself. Found because it failed the full test
+run; predates `#115`.
+
 **docs merged:** Doug's rulings PI6 to PI9 in `coordination/`; topic
 145's approved plan (`prds/145-course-editor-plan.md`); the tester
 sitting of 12-18-26, its report and verdicts.
 
-**Checked:** 675 targeted tests by the helper; the full suite.
+**Checked:** 675 targeted tests by the helper; the full suite, 8155
+passed.
 **Owed:** the funder record still needs the CRM grant, Doug's choice on
 Your list.
 
