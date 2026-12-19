@@ -961,6 +961,10 @@ CONVERTED = {
         "html": ("central/frontend/index.html", "<!-- The central system's own history", "<!-- The chapters (phase 1)"),
         "js": ("central/frontend/app.js", "// --- the central system's own history", "// --- claiming the administrator role"),
     },
+    "Central courses": {
+        "html": ("central/frontend/index.html", "<!-- The Courses tab", '<div id="courseEdit"'),
+        "js": ("central/frontend/courses.js", "// --- the list", "// --- one course: the editor"),
+    },
     "My reports": {
         "html": ("reporting/frontend/index.html", "<!-- My reports: every report the member filed", "<!-- Across the network"),
         "js": ("reporting/frontend/app.js", "/* --- the grids' toolbars and filters", "/* --- one of the member's own reports"),

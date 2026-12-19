@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/shared/grid.css" />
   <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="courses.css" />
 </head>
 <body>
   <main class="cbm-container cs">
@@ -59,7 +60,68 @@
         <button type="button" class="cs__tab" role="tab" id="tabChapters" data-view="chapters">Chapters</button>
         <button type="button" class="cs__tab" role="tab" id="tabPeople" data-view="people">People</button>
         <button type="button" class="cs__tab" role="tab" id="tabHistory" data-view="history">History</button>
+        <button type="button" class="cs__tab" role="tab" id="tabCourses" data-view="courses" hidden>Courses</button>
       </nav>
+
+      <!-- The Courses tab (prds/145-course-editor-plan.md, task 5), drawn by
+           courses.js: the list (the shared toolbar, UI-31), the course
+           editor (CE3) and the approval screen (D2). -->
+      <section id="coursesView" hidden>
+        <p class="cs__note" id="coursesNoRole" hidden></p>
+        <div id="coursesBody">
+          <div id="coursesList">
+            <div id="coursesBar"></div>
+            <div class="cs__actions" id="coursesActions">
+              <button type="button" class="cbm-button" id="newCourseBtn">New course</button>
+              <button type="button" class="cbm-button cbm-button--secondary" id="openCourseBtn">Open course</button>
+            </div>
+            <div class="cs__gridwrap">
+              <table class="cs__grid" id="coursesGrid" data-noun="course|courses">
+                <thead><tr>
+                  <th data-col="title" data-kind="name">Course</th>
+                  <th data-col="revision" data-kind="code">Revision</th>
+                  <th data-col="status" data-kind="name">Status</th>
+                  <th data-col="published" data-kind="date">Last published</th>
+                  <th data-col="edited" data-kind="name">Last edited</th>
+                  <th data-col="runs" data-kind="name">Runs on</th>
+                  <th data-col="id" data-kind="code">Id</th>
+                </tr></thead>
+                <tbody id="coursesRows"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="courseEdit" hidden>
+            <div class="cs__bar cc__bar">
+              <button type="button" class="cbm-button cbm-button--secondary" id="ceBackBtn">← Back to Courses</button>
+              <h2 class="cs__title"><span id="ceTitle"></span><span id="ceStatus"></span></h2>
+              <span class="cs__spacer"></span>
+              <button type="button" class="cbm-button" id="ceSaveBtn">Save</button>
+              <button type="button" class="cbm-button cbm-button--secondary" id="cePreviewBtn">Preview</button>
+              <button type="button" class="cbm-button cbm-button--secondary" id="cePublishBtn">Publish</button>
+              <div class="cs__menuwrap">
+                <button type="button" class="cbm-button cbm-button--secondary" id="ceMenuBtn" aria-haspopup="menu" aria-expanded="false">Other Actions ▾</button>
+                <ul class="cs__menu" id="ceMenu" role="menu" hidden></ul>
+              </div>
+            </div>
+            <p class="cs__facts-line" id="ceFacts"></p>
+            <div id="ceNotes"></div>
+            <div class="cc__body" id="ceBody"></div>
+          </div>
+
+          <div id="courseApproval" hidden>
+            <div class="cs__bar cc__bar">
+              <button type="button" class="cbm-button cbm-button--secondary" id="caBackBtn">← Back to the course</button>
+              <h2 class="cs__title" id="caTitle"></h2>
+              <span class="cs__spacer"></span>
+              <button type="button" class="cbm-button" id="caApproveBtn">Approve and publish</button>
+              <button type="button" class="cbm-button cbm-button--secondary" id="caReturnBtn">Return to the trainer</button>
+              <button type="button" class="cbm-button cbm-button--secondary" id="caPreviewBtn">Preview</button>
+            </div>
+            <div class="cc__body" id="caBody"></div>
+          </div>
+        </div>
+      </section>
 
       <!-- The reports (phases 3 and 4, CS11): every report in full, for the
            support team and the committee. The toolbar, the filter panel, the
@@ -218,6 +280,7 @@
   <script src="/shared/grid.js"></script>
   <script src="app.js"></script>
   <script src="reports.js"></script>
+  <script src="courses.js"></script>
   <script src="/shared/footer.js"></script>
 </body>
 </html>
