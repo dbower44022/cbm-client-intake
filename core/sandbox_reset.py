@@ -230,6 +230,11 @@ KEEP_TABLES: frozenset[str] = frozenset(
         "central_course_revision",
         "central_course_draft",
         "central_course_picture",
+        # The central system's published courses as this chapter fetched
+        # them (task 4): a copy of real courses, never training data.
+        "course_copy",
+        "course_copy_picture",
+        "course_copy_state",
         "reporting_dismissal",
         # The integrations set-up wizard's progress and its Ask Claude calls
         # (prds/integrations-tab-plan.md § 10). Kept since topic 142, draft

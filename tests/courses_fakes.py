@@ -133,3 +133,48 @@ class MemoryCourseStore:
     async def help_for_course(self, course_id: str) -> list[dict[str, Any]]:
         return sorted((dict(r) for r in self.help if r["course_id"] == course_id),
                       key=lambda r: r["asked_at"], reverse=True)
+
+
+class MemoryCopyStore:
+    """In-memory twin of ``courses/store.CourseCopyStore`` (task 4)."""
+
+    def __init__(self) -> None:
+        self.state_row: Optional[dict[str, Any]] = None
+        self.rows: list[dict[str, Any]] = []
+        self.pics: dict[str, dict[str, Any]] = {}
+
+    async def state(self) -> Optional[dict[str, Any]]:
+        return dict(self.state_row) if self.state_row else None
+
+    async def save_state(self, **values: Any) -> None:
+        base = self.state_row or {"id": "central", "version": "", "count": 0, "offered": False,
+                                  "fetched_at": None, "checked_at": None, "result": "",
+                                  "message": ""}
+        self.state_row = {**base, **values}
+
+    async def copies(self) -> list[dict[str, Any]]:
+        return [dict(r, pictures=dict(r["pictures"])) for r in
+                sorted(self.rows, key=lambda r: r["folder"])]
+
+    async def picture_digests(self) -> set[str]:
+        return set(self.pics)
+
+    async def put_picture(self, digest, content_type, data, now=None) -> None:
+        self.pics.setdefault(digest, {"digest": digest, "content_type": content_type,
+                                      "size": len(data), "data": bytes(data),
+                                      "fetched_at": now or _now()})
+
+    async def pictures(self, digests) -> dict[str, dict[str, Any]]:
+        return {d: dict(self.pics[d]) for d in digests if d in self.pics}
+
+    async def replace(self, version, courses, now=None) -> None:
+        when = now or _now()
+        self.rows = [{"course_id": c["id"], "folder": c["folder"], "revision": c["revision"],
+                      "revision_id": c.get("revisionId") or "", "course_yaml": c["courseYaml"],
+                      "markdown_name": c["markdownName"], "markdown": c["markdown"],
+                      "pictures": dict(c.get("pictures") or {}), "fetched_at": when}
+                     for c in courses]
+        keep = {d for c in courses for d in (c.get("pictures") or {}).values()}
+        self.pics = {d: p for d, p in self.pics.items() if d in keep}
+        await self.save_state(version=version, count=len(courses), offered=True, fetched_at=when,
+                              checked_at=when, result="ok", message="")
