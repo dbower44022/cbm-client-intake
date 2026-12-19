@@ -64,11 +64,81 @@ def _user(teams=(), admin=False):
 
 # --- the rule --------------------------------------------------------------------------
 
-def test_a_ranking_names_people_and_a_count_or_a_grouping_by_status_does_not():
-    assert named.names_people(get_metric(RANKED)) is True
-    assert named.names_people(get_metric("engagements_by_status")) is False
-    assert named.names_people(get_metric("chapter_sessions_held")) is False
-    assert named.names_people(None) is False
+class Meta:
+    """The CRM's field metadata: ``entityDefs.<Entity>.fields.<field>``."""
+
+    TYPES = {
+        "CEngagement": {"engagementStatus": "enum", "startDate": "date", "isRenewal": "bool",
+                        "sessionCount": "int", "industries": "multiEnum",
+                        "mentorProfile": "link", "name": "varchar", "clientEmail": "email",
+                        "company": "foreign", "number": "autoincrement"},
+    }
+
+    def __init__(self, fail=False):
+        self.fail, self.keys = fail, []
+
+    async def metadata(self, key):
+        self.keys.append(key)
+        if self.fail:
+            raise RuntimeError("CRM down")
+        _, entity, _, field = key.split(".")
+        t = self.TYPES.get(entity, {}).get(field)
+        return None if t is None else {"type": t}
+
+
+def _grouped(field, field2=None, entity="CEngagement", key="test_grouped") -> MetricSpec:
+    agg = {"kind": "group_by", "field": field} | ({"field2": field2} if field2 else {})
+
+    async def _compute(ctx):
+        return breakdown([{"label": NAME, "value": 3}])
+
+    return MetricSpec(key=key, name="Grouped", compute=_compute, shape=SHAPE_BREAKDOWN,
+                      builder_definition={"entity": entity, "filters": [], "aggregation": agg})
+
+
+async def test_a_ranking_names_people_and_a_count_or_a_grouping_by_status_does_not():
+    assert await named.names_people(get_metric(RANKED)) is True
+    assert await named.names_people(get_metric("engagements_by_status"), Meta()) is False
+    assert await named.names_people(get_metric("chapter_sessions_held")) is False
+    assert await named.names_people(None) is False
+    assert named.is_ranking(get_metric(RANKED)) is True
+
+
+@pytest.mark.parametrize("field", ["engagementStatus", "startDate", "isRenewal", "sessionCount",
+                                   "industries"])
+async def test_a_breakdown_by_an_option_list_a_date_a_number_or_yes_no_names_no_one(field):
+    assert await named.names_people(_grouped(field), Meta()) is False
+
+
+@pytest.mark.parametrize("field", ["mentorProfile", "name", "clientEmail", "company", "number",
+                                   "mentorProfileName", "mentorProfileId", "goneField"])
+async def test_a_breakdown_by_a_name_a_link_a_text_or_an_unknown_field_names_people(field):
+    assert await named.names_people(_grouped(field), Meta()) is True
+
+
+async def test_a_two_field_breakdown_names_people_when_either_field_does():
+    assert await named.names_people(_grouped("engagementStatus", "startDate"), Meta()) is False
+    assert await named.names_people(_grouped("engagementStatus", "mentorProfile"), Meta()) is True
+    assert await named.names_people(_grouped("mentorProfile", "engagementStatus"), Meta()) is True
+
+
+async def test_it_fails_closed_when_the_type_cannot_be_read():
+    assert await named.names_people(_grouped("engagementStatus"), Meta(fail=True)) is True
+    assert await named.names_people(_grouped("engagementStatus"), None) is True
+    assert await named.names_people(_grouped("engagementStatus"), object()) is True
+
+
+async def test_the_field_is_read_as_its_dict_never_its_scalar_type_key():
+    meta = Meta()
+    await named.names_people(_grouped("engagementStatus"), meta)
+    assert meta.keys == ["entityDefs.CEngagement.fields.engagementStatus"]
+
+
+async def test_the_analytics_team_reads_no_metadata_for_it():
+    meta = Meta()
+    assert await named.withheld(_user((ADMIN_TEAM,)), get_settings(), _grouped("mentorProfile"), meta) is False
+    assert meta.keys == []
+    assert await named.withheld(_user((MENTOR_TEAM,)), get_settings(), _grouped("mentorProfile"), meta) is True
 
 
 @pytest.mark.parametrize("teams, admin, sees", [
@@ -173,3 +243,82 @@ async def test_a_drill_down_on_a_ranking_is_refused_to_a_member(monkeypatch):
     monkeypatch.setattr(an_router, "_signed_in", lambda r: _user((ADMIN_TEAM,)))
     got = await an_router._drill_context(body, request)
     assert got[3].key == "ranked"
+
+
+# --- a breakdown by a name field, wherever it is drawn (Doug, 12-18-26) -------------------
+
+def _grouped_page(scope="system", visibility=None):
+    return PageSpec(key="t", title="T", scope=scope, panels=[
+        PanelSpec(key="status", title="By status", metric_key="test_by_status", viz="bar"),
+        PanelSpec(key="mentor", title="By mentor", metric_key="test_by_mentor", viz="bar",
+                  visibility=visibility),
+    ])
+
+
+@pytest.fixture
+def _grouped_metrics(monkeypatch):
+    monkeypatch.setitem(METRIC_REGISTRY, "test_by_status", _grouped("engagementStatus", key="test_by_status"))
+    monkeypatch.setitem(METRIC_REGISTRY, "test_by_mentor", _grouped("mentorProfile", key="test_by_mentor"))
+
+
+async def _grouped_keys(user, page, espo):
+    body = await render_page(page, user=user, settings=get_settings(), espo=espo, store=None,
+                             time_range=build_time_range("ytd"))
+    return [p["key"] for p in body["panels"]]
+
+
+@pytest.mark.parametrize("scope", ["system", "CMentorProfile"])
+async def test_a_member_gets_a_breakdown_by_status_but_not_one_by_mentor(scope, _grouped_metrics):
+    keys = await _grouped_keys(_user((MENTOR_TEAM,)), _grouped_page(scope), Meta())
+    assert keys == ["status"]
+
+
+async def test_a_breakdowns_visible_to_cannot_widen_it(_grouped_metrics):
+    keys = await _grouped_keys(_user((MENTOR_TEAM,)), _grouped_page(visibility=(MENTOR_TEAM,)), Meta())
+    assert keys == ["status"]
+
+
+@pytest.mark.parametrize("user", [_user((ADMIN_TEAM,)), _user((), admin=True)])
+async def test_the_analytics_team_and_administrators_get_every_breakdown(user, _grouped_metrics):
+    assert await _grouped_keys(user, _grouped_page(), Meta()) == ["status", "mentor"]
+
+
+async def test_with_no_metadata_a_member_gets_no_breakdown_at_all(_grouped_metrics):
+    assert await _grouped_keys(_user((MENTOR_TEAM,)), _grouped_page(), Meta(fail=True)) == []
+
+
+async def test_chapter_analytics_keeps_engagements_by_status_for_every_member():
+    page = PageSpec(key="t", title="T", scope="system", panels=[
+        PanelSpec(key="s", title="Engagements by status", metric_key="engagements_by_status", viz="bar")])
+
+    class Org(Meta):
+        async def list(self, entity, **kw):
+            return {"total": 1, "list": [{"id": "e1", "engagementStatus": "Active"}]}
+
+    assert await _grouped_keys(_user((MENTOR_TEAM,)), page, Org()) == ["s"]
+
+
+async def test_a_drill_down_on_a_breakdown_by_mentor_is_refused_to_a_member(monkeypatch, _grouped_metrics):
+    monkeypatch.setenv("ANALYTICS_UPGRADE", "true")
+    get_settings.cache_clear()
+    page = _grouped_page()
+
+    async def resolve(key, store):
+        return page
+
+    async def lookup(store):
+        return get_metric
+
+    monkeypatch.setattr(an_router, "_resolve_page", resolve)
+    monkeypatch.setattr(an_router, "_metric_lookup", lookup)
+    monkeypatch.setattr(an_router, "_system_client", lambda settings: Meta())
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace()))
+    monkeypatch.setattr(an_router, "_signed_in", lambda r: _user((MENTOR_TEAM,)))
+    monkeypatch.setattr(an_router, "_require_user", lambda r, admin=False: _user((MENTOR_TEAM,)))
+    monkeypatch.setattr(an_router, "_can_view_page", lambda u, p, s: True)
+
+    with pytest.raises(HTTPException) as exc:
+        await an_router._drill_context(an_router.DrillIn(page="t", panel="mentor"), request)
+    assert exc.value.status_code == 404
+    got = await an_router._drill_context(an_router.DrillIn(page="t", panel="status"), request)
+    assert got[3].key == "status"

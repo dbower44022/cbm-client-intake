@@ -391,8 +391,9 @@ def _home_panels(user: dict, page: PageSpec, settings: Settings, lookup) -> Page
     of records: a list is read with the organisation-wide key and would name
     records the member may not read. A list shows to them only when its own
     Visible to box names one of their teams, which is the author saying so.
-    A ranking is left out for them whatever its Visible to says: that rule
-    is ``named.py``, applied in ``render_page`` (#133).
+    A ranking, or a breakdown by a field that names, is left out for them
+    whatever its Visible to says: that rule is ``named.py``, applied in
+    ``render_page`` (#133).
     """
     if _opens_analytics(user, settings):
         return page
@@ -1492,9 +1493,13 @@ async def _drill_context(body: DrillIn, request: Request):
         raise HTTPException(status_code=404, detail="That panel's metric no longer exists.")
     from . import named
 
-    if named.withheld(user, settings, spec):
-        # A ranking names people (#133): its records and its download are
-        # refused as a panel this member does not have.
+    # The grouping field's type is read with the organisation-wide key
+    # (metadata only), or the member's own on a record page without one.
+    meta = _system_client(settings) or (client_for(settings, user) if record is not None else None)
+    if await named.withheld(user, settings, spec, meta):
+        # A ranking, or a breakdown by a field that names, names people
+        # (#133): its records and its download are refused as a panel this
+        # member does not have.
         raise HTTPException(status_code=404, detail="That panel is not on this page.")
     tr = build_time_range(body.range_key or page.default_range, custom_from=body.frm,
                           custom_to=body.to, fiscal_first_month=fiscal_month(settings))
