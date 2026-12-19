@@ -4116,6 +4116,7 @@
               el = document.createElement("div"); el.className = "cbm-field sxf__c" + (cell.span || 3);
               var lab = document.createElement("label"); lab.textContent = cell.label || cell.ro;
               var inp = document.createElement("input"); inp.type = "text"; inp.value = String(v); inp.disabled = true;
+              tieLabel(lab, inp, lab.textContent);
               el.appendChild(lab); el.appendChild(inp);
             }
           }
@@ -4195,6 +4196,7 @@
     function labeled(label, input, span) {
       var w = document.createElement("div"); w.className = "cbm-field sxf__c" + span;
       var l = document.createElement("label"); l.textContent = label;
+      tieLabel(l, input, label);
       w.appendChild(l); w.appendChild(input); return w;
     }
     // Street: two visible line inputs, ONE data-field (the line-1 cell) so the
@@ -4790,6 +4792,7 @@
       wrap.appendChild(lab); return wrap;
     }
     var label = document.createElement("label"); label.textContent = f.label;
+    tieLabel(label, input, f.label);
     wrap.appendChild(label); wrap.appendChild(input);
     // One line of help under the field, sent with it by the server (UI-28).
     if (f.help) {
@@ -9155,7 +9158,39 @@
     }
     var label = document.createElement("label"); label.textContent = f.label;
     if (required) { var star = document.createElement("span"); star.className = "sx__req"; star.textContent = " *"; label.appendChild(star); }
+    tieLabel(label, input, f.label);
     wrap.appendChild(label); wrap.appendChild(input); return wrap;
+  }
+
+  // A field's label is tied to its box (UI-34, #133, sitting of 12-19-26: the
+  // session form's labels had no `for`, so a screen reader could not name the
+  // Status box). A box is tied by `for`; a date and time pair is named
+  // "<label> date" and "<label> time", its date box tied by `for`; a group of
+  // chips or a rich text editor is named by the label (aria-labelledby).
+  var fieldLabelSeq = 0;
+  function tieLabel(label, el, text) {
+    fieldLabelSeq += 1;
+    var box = /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) ? el : null;
+    if (!box && el.querySelector) {
+      var dt = el.querySelector(".cbm-dt__date");
+      if (dt) {
+        var tm = el.querySelector(".cbm-dt__time");
+        dt.setAttribute("aria-label", text + " date");
+        if (tm) tm.setAttribute("aria-label", text + " time");
+        box = dt;
+      } else if (el.classList && el.classList.contains("sxf__lcreate")) {
+        box = el.querySelector("select");
+      }
+    }
+    if (box) {
+      if (!box.id) box.id = "sxf-box-" + fieldLabelSeq;
+      label.htmlFor = box.id;
+      return;
+    }
+    if (!label.id) label.id = "sxf-label-" + fieldLabelSeq;
+    var named = (el.querySelector && el.querySelector("[contenteditable='true']")) || el;
+    if (named === el && !el.getAttribute("role")) el.setAttribute("role", "group");
+    named.setAttribute("aria-labelledby", label.id);
   }
 
   // datetime helpers: the CRM stores "YYYY-MM-DD HH:MM:SS" in UTC; the
