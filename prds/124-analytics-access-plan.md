@@ -1,13 +1,13 @@
 # 124 · Figures two teams can no longer see — plan
 
-Last Updated: 12-19-26 10:35 · Revision 0.3 — change log at the end.
+Last Updated: 12-19-26 10:45 · Revision 0.4 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (Q3):** on the hosted Feedback page, does the Mentor Administration Team see the *By mentor* table, which names and ranks mentors, given ruling 133?
-- **Decided:** AA1 (figures back), AA2 (the whole page hosted in each team's own screen).
-- **Open:** Q3; where in each screen the page sits; demos and published guides; the *Analytics — view* settings on each system.
-- **Next question:** where in each screen the page sits.
+- **Question last asked (Q4):** where inside each screen the hosted page sits: a page of its own inside the application, a large pop-up, or panels above the list.
+- **Decided:** AA1 (figures back), AA2 (whole page hosted in each team's screen), AA3 (the Mentor Administration Team sees *By mentor*; code-built tables obey ruling 133 from now on).
+- **Open:** Q4; demos and published guides; the *Analytics — view* settings on each system.
+- **Next question:** the demos and the training sign-ins.
 
 ## The problem, in Doug's words
 
@@ -21,7 +21,8 @@ Doug's ruling of 12-13-26, option C, built in v0.469.0: Analytics is opened only
 4. "Submission Admin" in item 124 means the Marketing Admin Team, the team that reads event feedback. **Verified:** the By event panel's visibility and `feedback/CLAUDE.md` decision 4.
 5. Topic 133, decided 12-18-26: named rankings outside Analytics are shown only to the Analytics team and administrators. The By mentor and By event tables name mentors and events. **Inferred, not checked:** whether ruling 133 counts those two tables as rankings.
 7. Analytics panels are already drawn outside the application under rules of their own, not the Analytics view team: `GET /api/analytics/portal` (the home page's Chapter Analytics, every signed-in member, ruling R4) and `GET /api/analytics/record/{entity}/{id}` (record tabs, gated by the record's own ACL plus each panel's visibility). Hosts that already load the chart scripts: the portal, Mentor Administration, Client Management, the directory record page, Marketing Management, Server Administration. Drill-down and export are `POST /drill`, `/export/panel`, `/export/drill`. **Verified:** `analytics/router.py` and a search for `charts.js`, 12-19-26. Not hosts today: Submission Admin (`/ops`) and the ambassador review page.
-9. Ruling 133 as built (`analytics/named.py`, v0.503.5 and v0.503.8) withholds only **builder** metrics: a `rank` measure, or a `group_by` on a field that can name. The Feedback and Ambassador pages' tables are code metrics (`@metric` in `analytics/feedback.py` and `analytics/ambassador.py`), so `named.withheld` returns false for them: today their names would reach anyone the page is shown to. **Verified:** `named.names_people` read 12-19-26. Tables that name: Feedback *By mentor* (mentors ranked with score), *By event* (events), *Open follow-ups* (the person who answered); Ambassador *Referrals made and applied* and *Contacts with known records* (inferred from their names, not read).
+9. Ruling 133 as built (`analytics/named.py`, v0.503.5 and v0.503.8) withholds only **builder** metrics: a `rank` measure, or a `group_by` on a field that can name. The Feedback and Ambassador pages' tables are code metrics (`@metric` in `analytics/feedback.py` and `analytics/ambassador.py`), so `named.withheld` returns false for them: today their names would reach anyone the page is shown to. **Verified:** `named.names_people` read 12-19-26. Tables that name: Feedback *By mentor* (mentors ranked with score), *By event* (events), *Open follow-ups* (the person who answered); The Ambassador page's two tables name no one: *Referrals made and applied* groups by kind of referral, *Contacts with known records* by Partners, Funders, Clients. **Verified:** `analytics/ambassador.py` read 12-19-26.
+10. None of the three host screens has top-level tabs: Mentor Administration, Submission Admin and Ambassador Review are each a list with a record detail. UI-18 allows one pop-up at a time, and an Analytics drill-down opens a pop-up. **Verified:** each `index.html` and `UI-STANDARDS.md` 0.50 read 12-19-26.
 8. The repository's `CLAUDE.md` records with ruling C: "never add another way in for one page". **Verified:** read 12-19-26.
 6. The Association's *Analytics — view* reads "Analytics Admin Team, Mentor Team" (read 12-13-26 21:53). Other systems not read. **From OPEN-ITEMS #124, not re-checked.**
 
@@ -33,6 +34,7 @@ To be written.
 
 - **AA1 (12-19-26).** The teams need the overview figures back. Doug: "They need the figures back." Chosen over "the per-record tools are enough" and "it differs by team".
 - **AA2 (12-19-26).** The whole system page is drawn inside each team's own screen by the same engine: Feedback in Mentor Administration and in Submission Admin, Ambassador Program in the ambassador review page. Doug: "a". Chosen over a fixed set of figures per screen (a second definition that drifts, no trends) and membership of the Analytics team (undoes the 12-13-26 ruling for those people).
+- **AA3 (12-19-26).** On the Feedback page hosted in Mentor Administration, the Mentor Administration Team sees the *By mentor* table, an exception to ruling 133 stated as one rule: "a ranking of mentors is shown to the team that administers mentors." Doug: "a". Chosen over withholding it (ruling 133 unchanged) and an unnamed spread of scores. With it, the tables written in code obey ruling 133 the way builder metrics do, so the exception is the only way a code table's names reach a team outside Analytics.
 
 ## Chosen design
 
@@ -50,6 +52,7 @@ To be written.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-19-26 10:45 | Claude (design session) | Ruling AA3; fact 9 corrected for the Ambassador tables; fact 10; question 4. |
 | 0.3 | 12-19-26 10:35 | Claude (design session) | Ruling AA2; fact 9 (ruling 133 does not reach code metrics); question 3. |
 | 0.2 | 12-19-26 10:30 | Claude (design session) | Ruling AA1; facts 7 and 8; question 2. |
 | 0.1 | 12-19-26 10:25 | Claude (design session) | Skeleton, facts, first question. |
