@@ -5,6 +5,33 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.503.7] — 2026-12-18
+
+Members see: a date typed without a time is refused on Save with a line
+under the field, for example "Choose a time for Next session, or clear
+its date.", instead of being dropped; the time box opens from the
+keyboard, is named for screen readers and has a Clear time button.
+Administrators: System Settings' Operations keeps a typed reason after a
+dry run, labels the box Reason, and explains a missing reason in a
+pop-up.
+
+Approved by Doug 12-18-26: "0.503.7: yes, release it."
+
+**fix: a date without a time is never dropped** (`#133`, S3b).
+`CBMDateTime.check` and `.problem` refuse a half-filled date and time;
+the callers in sessions, the shared edit form, events and news show the
+line under the field and keep the save from going through.
+
+**fix: Operations' reason box** (`#142`). The typed reason survives a
+dry run, the box is labelled Reason, and a missing reason is explained
+in a pop-up.
+
+**Checked:** the targeted tests, browser checks on a local copy, and
+the full suite.
+**Owed:** the live checks by the tester. The session editor's draft
+autosave still reads a half-filled date as empty (UI-28's draft rule,
+not changed).
+
 ## [0.503.6] — 2026-12-18
 
 Members see: nothing new, except that a Funder Management member whose

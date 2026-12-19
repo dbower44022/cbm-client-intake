@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-18-26 19:07 · Revision 2.8 — change log at the end.
+Last Updated: 12-18-26 22:56 · Revision 2.9 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -10,9 +10,9 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 |---|---|---|---|
 | 145-course-editor | Ready to build | Coordinator | Plan 1.0 approved by Doug 12-18-26 (`prds/145-course-editor-plan.md`, rulings CE1 to CE8, eight tasks). Task 1 (stable step keys) first. Start held while 15 topics wait on a test or on Doug (PI7): Doug asked 12-18-26. |
 | 144-tester-role | Closed | Coordinator | All four tasks done (to 0.503.1): the tester's browser, Tester Admin, Tess Tester with mail and calendar read, `tester.md` 1.0 approved by Doug. |
-| 142-association-baseline | Building | Coordinator | The proof passed in the tester sitting of 12-18-26 (step 14's one receipt inferred to be new mail). Next: task 6, arm the nightly reset; task 7, the documents (helper, 12-19-26); the run sheet's two corrections; the Operations Reason box fault. |
+| 142-association-baseline | Building | Coordinator | The proof passed in the tester sitting of 12-18-26 (step 14's one receipt inferred to be new mail). Next: task 6, arm the nightly reset; task 7, the documents (helper, 12-19-26); the run sheet's two corrections. The Operations Reason box is repaired in 0.503.7 (live check owed). |
 | 141-list-contact-fields | Building | Coordinator | Tasks 1 and 2 released dark (to 0.499.1); changes (a) to (d) applied on the Association. The runbook for the five connection settings is written (page "141 — the CRM database connection settings", https://claude.ai/artifact/Vj3AUbeGeg9cmiH5PDxcFy; tester brief `coordination/kickoff/141-connection-tester-brief.md`). Next: the tester's first part (three settings, the port read) in the tester sitting of 12-18-26 morning; then Doug enters the password, 12-18-26; then the probe, the comparison report and task 3 (from 12-19-26). |
-| 133-small-faults | Released, check owed | Coordinator | Session arrows passed 12-18-26. New fault: the shared date-and-time control drops a date without a time, silently (UI-28, UI-34). To repair first. Then, in the next sitting: the calendar note with a time chosen, the named rankings as Joe Mentor and Mark Marketing, and the readiness card at `/setup`. |
+| 133-small-faults | Released, check owed | Coordinator | Session arrows passed 12-18-26. The date-and-time fault (a date without a time dropped silently) is repaired in 0.503.7; its live check is owed, and the draft autosave gap stays open. In the next sitting: the calendar note with a time chosen, the named rankings as Joe Mentor and Mark Marketing, and the readiness card at `/setup`. |
 | 130-no-hand-made-accounts | Building | Coordinator | Tasks 1 and 4 built on branches. Task 2 (configuration administrator script): key names chosen by Doug 12-18-26; helper starts 12-18-26 evening. Task 3 waits on Doug's administrator list; task 5 after 2 to 4. Design session on a registration path: Doug opens it (`coordination/kickoff/130-member-registration.md`). |
 | 138-trainers-guide | Waiting | Coordinator | Draft approved and released. Its live check, rehearsal and publishing follow 142's task 7 (the guide revised to the new baseline), from 12-19-26. |
 
@@ -60,6 +60,7 @@ Ranked; the top idea starts when a topic closes (PI7).
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.9 | 12-18-26 22:56 | Claude (Claude Code, release helper 0.503.7) | Release 0.503.7: 133's date-without-time repair and 142's Operations Reason box repair released; their live checks are owed. |
 | 2.8 | 12-18-26 19:07 | Claude (Claude Code, release helper 0.503.6) | Release 0.503.6 and the verdicts of the tester sitting of 12-18-26: 126, 127 and 128 closed; Next step of 123, 125, 129, 133 to 137 and 142 rewritten; 129's two lines merged into one; 115 added to Waiting on Doug (code repairs released, the grant waits on Doug). |
 | 2.7 | 12-18-26 18:56 | Claude (Claude Code, coordinator) | 145 handed over by Doug ("145 is ready"): its design merged into main, the line moved to Ready to build. |
 | 2.6 | 12-18-26 18:53 | Claude (Claude Code, helper 000-rulings-pi6-pi9) | New section "Next ideas" (PI7, Doug: "c"), with the idea "Generate Your list from QUEUE.md" at the top (PI9, Doug: "b"). |
