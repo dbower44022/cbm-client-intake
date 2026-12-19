@@ -1,8 +1,8 @@
 # Training sessions and demonstrations on the Association's system
 
-Last Updated: 12-15-26 14:33 · Revision 0.3 — change log at the end.
+Last Updated: 12-19-26 11:20 · Revision 0.4 — change log at the end.
 
-**Draft, for Doug's review (topic 138, task 1).** Every line marked *To be confirmed at the live check* is read on the training system, signed in as the training person named, before this guide is used or published. Every "You should see" line is checked at the same time.
+**Draft, for Doug's review (topic 138, task 1; counts revised against the new baseline by topic 142, task 7).** Every line marked *To be confirmed at the live check* is read on the training system, signed in as the training person named, before this guide is used or published. Every "You should see" line is checked at the same time.
 
 ## 1. About this guide
 
@@ -17,9 +17,9 @@ The guide has two parts:
 
 **The baseline** is the saved copy of the training data that the training system is put back to. This guide names exact records and exact counts from the baseline. The guide and the baseline change together: when the training data changes, this guide changes the same day.
 
-**Checked against the system as read on 12-15-26.** That read still held test records left by review work. The counts in this guide are final only after those test records are removed and a new baseline is captured; this line then names the baseline's date.
+**Checked against the baseline captured 12-18-26 04:54 UTC** (`2026-12-18_045435`). Every count in this guide was read from the training system's CRM, read only, on the morning after a nightly reset; a count marked *To be confirmed* is still to be read on screen as the training person named.
 
-**Status note: the training system is not yet put back every night.** Until the nightly reset is switched on, records made in one session stay for the next. Before every session, ask the administrator who runs the training system for a restore (putting the CRM back to the baseline), and give at least one working day's notice. This note is removed the day the nightly reset is switched on.
+**The training system is put back to the baseline every morning**, before the working day in the United States (section 8). Whatever a session changes is gone the next morning. Two sessions on the same day share the changes of the first; if the second needs the baseline, ask the administrator who runs the training system for a restore between them.
 
 **The demo records reference** (`training/demo-records.md`, kept with the application source and not published) lists what is on each showcase record, tab by tab. Ask an administrator for a copy if you want the detail behind a step.
 
@@ -62,7 +62,7 @@ joe.mentor@bma.test
 <!-- sign-in addresses: end -->
 
 - **You should see:** the home page, with Joe Mentor's name at the top right.
-- **If not:** stop. A refused sign-in means the password was changed or the restore has not run; ask the administrator who runs the training system.
+- **If not:** stop. A refused sign-in means the password was changed since this morning's reset; ask the administrator who runs the training system.
 - **What it does:** signs in as the training mentor, whose clients are the check.
 
 ### 2.4 Read the footer
@@ -125,7 +125,7 @@ Email written in Client Management, Partner Management or Funder Management goes
 
 Each audience has one training person. Nobody trains on their own sign-in: your own sign-in puts your real mailbox behind every Send button. Passwords are given by an administrator, are never written in this guide, and stay the same from session to session.
 
-Each address below is what you type in the user name box to sign in. Every one of these sign-in user names ends `@bma.test`. *To be confirmed at the live check: the email address shown on each training person's contact and on their mentor profile; for Joe Mentor the contact's address read on 12-15-26 was `j.mentor@bma.test`.*
+Each address below is what you type in the user name box to sign in. Every one of these sign-in user names ends `@bma.test`. *To be confirmed at the live check: the email address shown on each training person's contact and on their mentor profile; for Joe Mentor the contact's address in the baseline is `j.mentor@bma.test`.*
 
 <!-- sign-in addresses: begin (left out of the published copy unless Doug rules otherwise) -->
 **Joe Mentor** — every member, and mentors.
@@ -282,7 +282,7 @@ Joe Mentor
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** Client Management, the list of clients.
 - **Action:** click **Filter** in the toolbar above the list.
-- **The room should see:** the filters open under the toolbar, with a Status filter; the list shows seven clients at Active, On-Hold and Completed, among others. *To be confirmed at the live check: the status of Copperkettle Brewing and of Fernwood Landscaping.*
+- **The room should see:** the filters open under the toolbar, with a Status filter; the list shows seven clients: three Active (`Brightline Bakehouse`, `Copperkettle Brewing`, `Fernwood Landscaping`), one Assigned (`Halstead Print Works`), one On-Hold (`Nightjar Studios`) and two Completed (`Marlow Pet Supply`, `Verdigris Ceramics`).
 - **If not:** stop and note what the toolbar shows.
 - **What it does:** shows the shape of a mentor's own list.
 - **Say:** "This is your list. Each client is one engagement, from request to completion."
@@ -294,7 +294,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** Client Management, the list of clients.
 - **Action:** click the row `Brightline Bakehouse — Mentoring`.
-- **The room should see:** the record's **Overview** tab: the facts down one side, the notes, and a **Next session** callout with a date.
+- **The room should see:** the record's **Overview** tab: the facts down one side and the notes. *Owed (topic 142): the baseline holds no session ahead for any client, so no **Next session** callout shows; this line changes when the training data is fixed and the baseline captured again.*
 - **If not:** stop and note what opens.
 - **What it does:** opens the richest client record in the training data.
 - **Say:** "Everything about one client hangs off this record."
@@ -304,7 +304,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** `Brightline Bakehouse — Mentoring`, the tab bar.
 - **Action:** click **Sessions**.
-- **The room should see:** eight sessions, held ones and one scheduled ahead. *To be confirmed at the live check: how many are held and how many scheduled.*
+- **The room should see:** eight sessions: seven Completed, and one marked Scheduled whose date has already passed (see the note at step 5.2.2).
 - **If not:** stop and count what shows.
 - **What it does:** shows the screen mentors spend most time in.
 - **Say:** "Each meeting is a session, with its notes and next steps."
@@ -324,7 +324,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** `Brightline Bakehouse — Mentoring`, the tab bar.
 - **Action:** click **Communications**.
-- **The room should see:** an email thread, "Cash-flow forecast for the new oven", with five messages between Joe Mentor and the client.
+- **The room should see:** an email thread, "Cash-flow forecast for the new oven", with six messages between Joe Mentor and the client; the last is the client's, waiting for an answer, which is also why it shows in Joe Mentor's home page Reminders.
 - **If not:** stop and note what shows.
 - **What it does:** shows that the email history lives on the record, not in one person's inbox.
 - **Say:** "Email with your client is kept here, so nothing is lost if you are away."
@@ -388,19 +388,19 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Kitty Cat, in the private window.
 - **Where:** the home page, the row of applications.
 - **Action:** click **Client Administration**.
-- **The room should see:** the list of engagements, with Status and Company columns. Four requests wait at **Submitted**: `Ember Lane Florists`, `Kestrel Fabrication`, `Pinehurst Tutoring` and `Quarry Street Coffee`. (As read on 12-15-26, two test records also waited at Submitted; they are to be removed before the baseline is captured.)
+- **The room should see:** the list of engagements, with Status and Company columns. Four requests wait at **Submitted**: `Ember Lane Florists`, `Kestrel Fabrication`, `Pinehurst Tutoring` and `Quarry Street Coffee`.
 - **If not:** stop and note the rows at Submitted.
 - **What it does:** shows the requests waiting for a mentor.
 - **Say:** "Every request for a mentor lands here."
 
 **5.3.2 Assign a mentor to Ember Lane Florists**
 
-**Warning: this step changes the training data.** It assigns a mentor to `Ember Lane Florists`, which changes that engagement and the mentor's records. It is undone only by a restore of the training system's CRM (section 8), which the administrator who runs the training system carries out. Ask for a restore after the session.
+**Warning: this step changes the training data.** It assigns a mentor to `Ember Lane Florists`, which changes that engagement and the mentor's records. It is undone by the next morning's reset (section 8). If another session uses the training system before then, ask the administrator who runs the training system for a restore after this one.
 
 - **Sign-in:** Kitty Cat, in the private window.
 - **Where:** Client Administration, the row for `Ember Lane Florists`.
 - **Action:** click **Assign** on that row. *To be confirmed at the live check: the button's label and where it sits.*
-- **The room should see:** a list of the mentors who may be offered. *To be confirmed at the live check: how many mentors are offered (nine on crm-test), and that Joe Mentor is among them.*
+- **The room should see:** a list of the mentors who may be offered. The baseline holds ten mentors who are Active, accepting new clients and have a sign-in: Beatrice Nolan, Joe Mentor, Kitty Cat, Matt Mentor, Partner Manager, Sally Sponsor, Tom Gold, Tommy Tranell, Tony Tiger and Wally Walrus. *To be confirmed at the live check: that the list shows these ten.*
 - **If not:** stop and note what shows.
 - **What it does:** opens the choice of mentor.
 - **Say:** "A mentor is offered only if they are Active, accepting new clients and have a sign-in."
@@ -454,7 +454,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Mentor Admin, in the private window.
 - **Where:** the home page, the row of applications.
 - **Action:** click **Mentor Administration**.
-- **The room should see:** 27 profiles: 20 Active, 2 Approved, 1 Provisional, 2 Candidate, 1 Paused and 1 Inactive; two of them are typed Member, which means a member who does not mentor.
+- **The room should see:** 27 profiles: 19 Active, 3 Approved, 1 Provisional, 2 Candidate, 1 Paused and 1 Inactive. One, Angela Fournier, is typed Member, which means a member who does not mentor. One of the three Approved is Tess Tester, the account the testers sign in with; leave it alone.
 - **If not:** stop and count what shows.
 - **What it does:** opens every member's record.
 - **Say:** "Every member of the chapter has a profile here, mentor or not."
@@ -481,7 +481,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 
 **5.4.4 Update Mentor Status**
 
-**Warning: this step may change the training data.** The check re-reads every profile and may update the stored completeness of some; it is undone by a restore (section 8).
+**Warning: this step may change the training data.** The check re-reads every profile and may update the stored completeness of some; it is undone by the next morning's reset (section 8).
 
 - **Sign-in:** Mentor Admin, in the private window.
 - **Where:** Mentor Administration, the roster's toolbar.
@@ -520,7 +520,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Partner Manager, in the private window.
 - **Where:** `Cuyahoga Small Business Alliance`, the tab bar.
 - **Action:** click **Sessions**.
-- **The room should see:** four quarterly meetings.
+- **The room should see:** five sessions: four quarterly meetings, and one Ambassador Contact, a member's report of having introduced the partner to someone. *To be confirmed at the live check: that the Ambassador Contact shows in this list.*
 - **If not:** stop and count what shows.
 - **What it does:** shows the meetings with the partner.
 - **Say:** "Meetings with partners are recorded the same way as with clients."
@@ -540,7 +540,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Partner Manager, in the private window.
 - **Where:** `Cuyahoga Small Business Alliance`, the tab bar.
 - **Action:** click **Referred Clients**.
-- **The room should see:** the engagements credited to this partner. *To be confirmed at the live check: the engagements listed (on crm-test, two: Ashgrove Cabinetry and Riverbend Cycles).*
+- **The room should see:** the engagements credited to this partner. The baseline credits four: `Ashgrove Cabinetry`, `Brightline Bakehouse`, `Riverbend Cycles` and `Salt & Sable Catering` (the last shares the credit with Northgate Chamber of Commerce). *To be confirmed at the live check: that Partner Manager sees all four.*
 - **If not:** stop and note what shows.
 - **What it does:** shows the clients the partner sent.
 - **Say:** "This is how we show a partner what their referrals became."
@@ -603,14 +603,14 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 
 **Duration:** *To be confirmed at the live check* (about 10 minutes expected). **Sign-in:** Mark Marketing. **Starting check:** section 2, steps 2.1 to 2.5, signed in as Mark Marketing, then step 5.7.1.
 
-Submission Admin is the queue of everything that arrives through the public forms and the shared mailbox. Its records are kept in the applications' own database, which a restore does not put back (section 8).
+Submission Admin is the queue of everything that arrives through the public forms and the shared mailbox. Its records are kept in the applications' own database, which the nightly reset empties an hour after the CRM is put back (section 8).
 
 **5.7.1 The queue**
 
 - **Sign-in:** Mark Marketing, in the private window.
 - **Where:** the home page, the row of applications.
 - **Action:** click **Submission Admin**.
-- **The room should see:** the queue. *To be confirmed at the live check: what the queue holds. The training data has no information requests, and review work may have left submissions here.*
+- **The room should see:** the queue. It is emptied every morning, so it holds only what has arrived since: mail to the shared mailbox (on the morning this guide was checked, one message from Google) and anything sent through a public form that day.
 - **If not:** stop and note what shows.
 - **What it does:** shows where public submissions arrive.
 - **Say:** "Every form a visitor sends us arrives here first."
@@ -634,7 +634,7 @@ Submission Admin is the queue of everything that arrives through the public form
 - **Sign-in:** Mark Marketing, in the private window.
 - **Where:** the home page, the row of applications. *To be confirmed at the live check: whether Event Administration sits in the row or under the **Marketing ▾** menu.*
 - **Action:** click **Event Administration**.
-- **The room should see:** the chapter's events: 11 as read on 12-15-26, one of them a test record, `DB cancellation test 12-10`, which is to be removed before the baseline is captured.
+- **The room should see:** the chapter's 10 events: the five training workshops (`Pricing for Profit`, `Reading Your Own Financials`, `Marketing on a Shoestring`, `Hiring Your First Employee`, `AI Tools for Small Business`), four QuickBooks classes, and `Business Association Welcome`, which is not published.
 - **If not:** stop and count what shows.
 - **What it does:** opens the chapter's calendar of workshops and webinars.
 - **Say:** "Every workshop and webinar the chapter runs is managed here."
@@ -668,14 +668,14 @@ https://apps.businessmentorsassociation.org/webinars/
 
 **Duration:** *To be confirmed at the live check.* **Sign-in:** Mark Marketing. **Starting check:** section 2, steps 2.1 to 2.5, signed in as Mark Marketing, then step 5.9.1.
 
-The design session could not read the campaigns and leads on the training system. Every line of this walkthrough is therefore to be confirmed at the live check. The same training data was loaded as on crm-test, where the demo records reference lists six campaigns and seventeen leads.
+The baseline holds six campaigns and 18 leads: the seventeen of the demo records reference, and Tess Tester's, made by the testers' account. The screens of this walkthrough are still to be confirmed at the live check.
 
 **5.9.1 The Leads tab**
 
 - **Sign-in:** Mark Marketing, in the private window.
 - **Where:** the home page, the row of applications. *To be confirmed at the live check: whether Marketing Management sits in the row or under the **Marketing ▾** menu.*
 - **Action:** click **Marketing Management**.
-- **The room should see:** the **Leads** tab. *To be confirmed at the live check: the number of leads.*
+- **The room should see:** the **Leads** tab, with 18 leads: 9 Qualified, 4 Unqualified, 1 Disqualified and 4 Converted. *To be confirmed at the live check: that the tab shows all 18.*
 - **If not:** stop and note what shows.
 - **What it does:** opens the list of businesses the chapter is reaching out to.
 - **Say:** "A lead is a business we have not yet spoken to."
@@ -699,8 +699,8 @@ Each application below has a course served inside the applications. A course is 
 - **Client Administration.** Course *Client Administration — assigning mentors to new clients*, 40 minutes, for Client Administration staff. Sign-in: Kitty Cat. Section 5.3 is the short version for a mixed audience.
 - **Analytics, reading.** Course *Analytics — reading the dashboards*, 25 minutes, for the Analytics Admin Team. Sign-in: Mark Marketing (the training system's Analytics author).
 - **Analytics, building.** Course *Analytics — building metrics and pages*, 60 minutes, for analytics authors. Sign-in: Mark Marketing.
-- **The Ambassador Program.** Course *The Ambassador Program — demo*, 25 minutes, for members and the Ambassador program team. Sign-in: *To be confirmed at the live check* (the course's member is a Mentor Team sign-in; the program team's sign-in is not named in this guide's sources). The training data holds no Ambassador activity records, so the screens open empty.
-- **Chapter News.** Course *Chapter News — the training demo*, 40 minutes, for the people who publish the chapter's news. Sign-in: Mark Marketing. The training data holds one news item, a test record to be removed; once it is removed the screens open empty.
+- **The Ambassador Program.** Course *The Ambassador Program — demo*, 25 minutes, for members and the Ambassador program team. Sign-in: *To be confirmed at the live check* (the course's member is a Mentor Team sign-in; the program team's sign-in is not named in this guide's sources). The training data holds four Ambassador reports, all Joe Mentor's: a post liked or shared, a community introduction, an event attended on the chapter's behalf, and a referral.
+- **Chapter News.** Course *Chapter News — the training demo*, 40 minutes, for the people who publish the chapter's news. Sign-in: Mark Marketing. The training data holds no news item, so the screens open empty.
 - **Business Evaluation and feedback surveys.** Course *Business Evaluation — the training demo*, 90 minutes, for Client Administration staff, mentors and Mentor Administration staff. Sign-ins: Kitty Cat, Joe Mentor and Mentor Admin. The training data holds no survey responses, so the screens open empty.
 - **Email templates.** Course *Writing email templates*, 45 minutes, for staff who write the chapter's emails. Sign-in: Mark Marketing; the course is taken in one private window as that sign-in.
 - **Server Administration.** Course *Server Administration — reading and looking after the CRM server*, 30 minutes, for the System Management Team; no action is run. Sign-in: *To be confirmed at the live check* (no training person in this guide is on the System Management Team).
@@ -712,14 +712,14 @@ Each application below has a course served inside the applications. A course is 
 
 **For:** a prospective chapter's leaders, or the Association's board. **The story:** one client's journey, from the public form to the figures the work produced. **Duration:** *to be timed at the rehearsal* (task 2 of the plan writes the time of each stop and of the short version here). **The short version** is stops 1, 2, 3, 4 and 6, marked *Short version* below.
 
-The journey breaks if any one of its records is out of state, so rehearse it the day before on the training system, and ask for a restore after the rehearsal.
+The journey breaks if any one of its records is out of state, so rehearse it the day before on the training system; the next morning's reset puts back what the rehearsal changed.
 
 ### 6.1 Set-up
 
 Allow fifteen minutes before the audience arrives.
 
 - Run section 2, steps 2.1 to 2.7.
-- Ask for a restore after the demonstration: stop 3 assigns a mentor to `Ember Lane Florists`, which changes the training data until the next restore.
+- Stop 3 assigns a mentor to `Ember Lane Florists`, which changes the training data until the next morning's reset. If another session or demonstration uses the training system the same day, ask for a restore after this one.
 - The demonstration crosses four sign-ins: none (the public form), Kitty Cat, Joe Mentor, and for the side stops Partner Manager, Sally Sponsor and Mark Marketing. Each change of sign-in is: sign out, close every private window, open a new private window, sign in. *To be confirmed at the rehearsal: that this is quick enough in front of an audience, or whether a second browser is needed.*
 
 ### 6.2 Stop 1: the public intake form (*Short version*)
@@ -761,7 +761,7 @@ https://apps.businessmentorsassociation.org/client-intake/
 
 ### 6.4 Stop 3: a mentor is assigned (*Short version*)
 
-**Warning: steps 3 and 4 of this stop change the training data.** They assign a mentor to `Ember Lane Florists`, which is undone only by a restore (section 8).
+**Warning: steps 3 and 4 of this stop change the training data.** They assign a mentor to `Ember Lane Florists`, which is undone by the next morning's reset (section 8).
 
 **Stop 3, step 1: Review Mentors**
 
@@ -830,7 +830,7 @@ https://apps.businessmentorsassociation.org/client-intake/
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** Client Management, the list of clients.
 - **Action:** click `Brightline Bakehouse — Mentoring`.
-- **The room should see:** the record's Overview tab, with a **Next session** callout.
+- **The room should see:** the record's Overview tab. *Owed (topic 142): no **Next session** callout shows until the training data holds a session ahead (step 5.2.2).*
 - **If not:** stop and note what opens.
 - **What it does:** moves to a client a few months in.
 - **Say:** "Here is a client a few months in."
@@ -850,7 +850,7 @@ https://apps.businessmentorsassociation.org/client-intake/
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** `Brightline Bakehouse — Mentoring`, the tab bar.
 - **Action:** click **Communications**.
-- **The room should see:** the five-message thread "Cash-flow forecast for the new oven".
+- **The room should see:** the six-message thread "Cash-flow forecast for the new oven".
 - **If not:** stop and note what shows.
 - **What it does:** shows the email kept with the client.
 - **Say:** "The mentor's email with the client is on the record, not lost in a personal inbox."
@@ -882,7 +882,7 @@ https://apps.businessmentorsassociation.org/client-intake/
 - **Sign-in:** Partner Manager, in the private window.
 - **Where:** `Cuyahoga Small Business Alliance`, the tab bar.
 - **Action:** click **Referred Clients**.
-- **The room should see:** the clients this partner sent. *To be confirmed at the rehearsal: the engagements listed.*
+- **The room should see:** the clients this partner sent: `Ashgrove Cabinetry`, `Brightline Bakehouse`, `Riverbend Cycles` and `Salt & Sable Catering`. *To be confirmed at the rehearsal.*
 - **If not:** stop and note what shows.
 - **What it does:** shows the partner what its referrals became.
 - **Say:** "The partner sees what its referrals became."
@@ -1007,19 +1007,25 @@ If someone asks about an application off the journey's path, open it with the si
 - **My Email.** One inbox across every record a member handles. Sign in as Joe Mentor; click **My Email**. *To be confirmed at the live check: what it shows for Joe Mentor; on crm-test it was empty.*
 - **The Directories' other grids.** Sign in as Joe Mentor; **Directories ▾**, then Companies, Contacts or Partners.
 - **Analytics, the application.** Sign in as Mark Marketing; click **Analytics** (under **Marketing ▾**). The Analytics courses are the guided version.
-- **The Ambassador Program.** Members log how they spread the word. The training data holds no activity records, so the screens open empty; the course is the guided version.
-- **Chapter News.** Sign in as Mark Marketing to publish; every member reads it on the home page. The training data holds no item once the test record is removed.
+- **The Ambassador Program.** Members log how they spread the word. Sign in as Joe Mentor, whose four reports are in the training data; the course is the guided version.
+- **Chapter News.** Sign in as Mark Marketing to publish; every member reads it on the home page. The training data holds no item.
 - **Business Evaluation and feedback surveys.** A free evaluation a mentor offers a new client, and the surveys clients answer. The training data holds no survey responses, so the screens open empty; the course is the guided version.
 - **Server Administration and User Administration.** For the System Management Team and CRM administrators; no training person opens them. Describe them; do not open them.
 - **The Training center.** Every member opens it from the **Training** button; section 5.1.7.
 
 ## 8. How the reset works, and when the training data needs changing
 
-**What a restore does today.** The administrator who runs the training system puts the CRM back to the baseline on request. A restore undoes every record made, changed or deleted in the CRM since the baseline. It does not clear the applications' own database: the Submission Admin queue, the Discussion comments and the index of filed documents stay as they are, and so does anything filed in document storage. *Owed: whether the nightly reset will also clear the applications' own database is still to be decided (open point P2 of the plan). This section is rewritten to match that decision the day the nightly reset is switched on.*
+**Every morning the training system is put back to the baseline.** At 4:00 AM Eastern (5:00 AM in summer) the CRM is restored: every record made, changed or deleted since the baseline is put back as it was. An hour later the applications' own record tables are emptied: the Submission Admin queue, the Discussion comments, the index of filed documents, survey links and answers, and the rest. The demonstration links of Marketing Management are put back at the same time. Nobody has to ask for it.
 
-**What survives a restore.** The training sign-ins and their passwords, which are part of the baseline. The applications' own training records (who took which course, their ticks and answers), which belong to real people.
+**The dates move with the calendar.** After each restore the training data's dates move forward by whole weeks, so a session that was "last week" at the baseline is still about a week ago, and no weekday changes. Names that contain a date, such as the campaign `September 2026 filings — Postcard`, keep their names.
 
-**When the training data needs changing, do not fix it by hand.** A record corrected in the CRM is gone at the next restore. Say what you need; it is added to the scripts that build the training data, and a new baseline is captured. **This guide and the baseline change together:** whoever captures a new baseline updates this guide's records, counts and baseline date the same day.
+**What every reset puts back.** Every training sign-in with its password: a password a trainee changes returns the next morning. Every team membership. Every record the room changed.
+
+**What a reset never touches.** The applications' own training records (who took which course, their ticks and answers), which belong to real people. Each member's own preferences. Anything filed in document storage, and any email or calendar invitation that was sent: nothing can unsend them, which is why section 3's rule matters.
+
+**Keeping a day's work overnight.** A session that runs over two days, or a review whose state must survive the night, needs the reset held. Ask the administrator who runs the training system; a CRM administrator sets the hold on the System Settings page, and it ends by itself on the date given.
+
+**When the training data needs changing, do not fix it by hand.** A record corrected in the CRM is gone the next morning. Say what you need; it is added to the scripts that build the training data, and a new baseline is captured. **This guide and the baseline change together:** whoever captures a new baseline updates this guide's records, counts and baseline date the same day. The administrator's runbook is `SANDBOX-RESET.md`, section *A second training system*.
 
 ## 9. If something looks wrong
 
@@ -1033,6 +1039,7 @@ If someone asks about an application off the journey's path, open it with the si
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-19-26 11:20 | Claude (Claude Code, helper 142-baseline-docs) | Topic 142, task 7: every count read from the baseline captured 12-18-26 04:54 UTC, on the morning after the first nightly reset. The status note is removed and section 8 rewritten for the nightly reset (ruling TG2). Changed: Joe Mentor's seven clients by status; Brightline's sessions (no session ahead) and its thread (six messages, not five); ten mentors offered at Assign; the roster's statuses (19 Active, 3 Approved, one typed Member) and the testers' account; Cuyahoga's five sessions and four referred clients; 10 events; 18 leads; four Ambassador reports; no Chapter News item; the Submission Admin queue emptied nightly. The test records named as "to be removed" are gone. Every warning now names the next morning's reset. |
 | 0.3 | 12-15-26 14:33 | Claude (Claude Code) | Section 4 no longer says a sign-in user name is also the person's email address: the coordinator's read of the Association's CRM on 12-15-26 found Joe Mentor's contact at `j.mentor@bma.test`. Section 4 now states only that each address is typed in the user name box to sign in; the contact's and mentor profile's email addresses are marked for the live check. |
 | 0.2 | 12-15-26 14:32 | Claude (Claude Code) | Section 4 gives each training person's sign-in address beside their name, at Doug's word, 12-15-26 14:31: "In section 4, provide the email addresses for each of the signins in addition to their names. It is redundant, but this assuress they will remember each user/email." This reverses, for section 4 only, the plan's rule of no sign-in address. The addresses sit between two marker comments so the publishing step can leave them out; whether the public documentation site carries them is put to Doug at task 3. Step 2.3 gives Joe Mentor's address too, between the same two marker comments. Still no password. |
 | 0.1 | 12-15-26 13:46 | Claude (Claude Code) | First draft, topic 138 task 1: written to the plan's outline and rulings TG2 to TG11, against the system as read on 12-15-26. Lines marked *To be confirmed* await the live check and the rehearsal. For Doug's review, title included. |

@@ -1,6 +1,6 @@
 # Demo records — what to open, for each kind of user
 
-Last Updated: 12-15-26 13:46 · Revision 1.7 — change log at the end.
+Last Updated: 12-19-26 11:30 · Revision 1.8 — change log at the end.
 
 The training sandbox is **crm-test**: the app at
 `https://cbm-client-intake-svxs3.ondigitalocean.app` over the CRM at
@@ -49,6 +49,22 @@ the same people sign in on `bma.test` (Association ruling 79, 11-17-26):
 `partner.manager@bma.test`, `sally.sponsor@bma.test`,
 `mark.marketing@bma.test`, and `tommy.tranell@bma.test` for Tommy Tranell.
 Every invented address there ends `@bma.test`, a name reserved for testing.
+
+### What differs on the Association's system
+
+Read from the Association's CRM, read only under the applications' own key, on the morning after its first nightly reset; its baseline was captured 12-18-26 04:54 UTC (`SANDBOX-RESET.md`, *A second training system*). Everything not named here is as the rest of this page says. The trainer's guide for that system, `training/association-training-guide.md`, carries the same counts.
+
+- **No session is ahead.** Every client's Scheduled session is dated four weeks before the capture, so `Brightline Bakehouse — Mentoring` shows 7 Completed and 1 Scheduled in the past, and no Next-session callout. The nightly date shift keeps that distance; a fix needs the seeders to re-date those sessions and a new capture.
+- **Brightline's thread has six messages**: the five below, then the client's reply that makes the home page's email Reminder (`scripts/sandbox/home_needs_examples.py`, which also adds a summary-only session to Fernwood Landscaping).
+- **Halstead Print Works — Mentoring is Assigned** in that baseline, not Active as the Client Administration section below says: Joe's seven read three Active, one Assigned, one On-Hold, two Completed.
+- **Mentor Administration lists 27 profiles**: 19 Active, 3 Approved, 1 Provisional, 2 Candidate, 1 Paused, 1 Inactive. Angela Fournier is typed Member. Tess Tester (Approved, `tess.tester@mentorsassociation.org`) is the testers' own account.
+- **Ten mentors qualify for Assign**: Beatrice Nolan, Joe Mentor, Kitty Cat, Matt Mentor, Partner Manager, Sally Sponsor, Tom Gold, Tommy Tranell, Tony Tiger and Wally Walrus.
+- **Cuyahoga Small Business Alliance**: Sessions holds five, the four quarterly meetings and one Ambassador Contact; Referred Clients holds four, Ashgrove Cabinetry, Brightline Bakehouse and Riverbend Cycles by the single referring partner, and Salt & Sable Catering by the many-to-many.
+- **Ten events**: the five workshops below, four QuickBooks classes and the unpublished `Business Association Welcome`. `Hiring Your First Employee` is dated the day before the capture, so it is past, not upcoming (its status still reads Planned), and stays past under the date shift.
+- **Eighteen leads**: the seventeen below and Tess Tester's, Converted, so four Converted in all.
+- **Four Ambassador reports**, all Joe Mentor's; one names the contact Terrence Boyd, one Rita Referral of Lakeview Florist.
+- **No Chapter News item, no survey response, no business evaluation.**
+- **The CRM holds 35 companies and 64 contacts** under the applications' key; a Mentor Team sign-in's Directories may show fewer.
 
 ---
 
@@ -288,6 +304,8 @@ field definitions rather than a hand-kept list, so a field the CRM team adds
 tomorrow shows up as a new gap. Current state across the eight showcase
 records: **194 of 194 fields filled, 62 of 63 relationships populated.**
 
+On the Association's baseline of 12-18-26 the same audit reads **197 of 211 fields filled, 84 of 125 relationships populated**. The gaps are fields and links the CRM gained after the seeders were written: the business evaluation, survey, action item, assignment decline, Ambassador and outreach links, an engagement's close date, a client profile's go-to-market date, and the funnel fields of a company and a contact.
+
 The audit knows which blanks are *correct* and excludes them — an Active mentor
 has no `departureReason`, a client company carries no sponsorship fields, and
 `nextSessionDateTime` is deliberately left empty because the app derives the
@@ -321,6 +339,7 @@ can be seeded before the next baseline is captured.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.8 | 12-19-26 11:30 | Claude (Claude Code, helper 142-baseline-docs) | Topic 142, task 7: what differs on the Association's system, read from its baseline of 12-18-26 the morning after the first nightly reset (no session ahead, the six-message thread, Halstead Print Works at Assigned, the roster with the testers' account and one Member, ten mentors offered, four referred clients, five partner sessions, ten events, eighteen leads, four Ambassador reports, the directory totals), and the showcase audit's reading there. |
 | 1.7 | 12-15-26 13:46 | Claude (Claude Code) | Points to the trainer's guide for the Association's system, `training/association-training-guide.md` (topic 138). |
 | 1.6 | 12-14-26 21:39 | Claude (Claude Code) | Joe Mentor: the Status filter is under Filter in the grid's toolbar (the grid standard, v0.474.0). |
 | 1.5 | 12-13-26 22:53 | Claude (Claude Code) | The page My Mentor Profile is named My Profile (Doug, 12-13-26; `prds/my-profile-plan.md`, MP1). Nothing else changed. |
