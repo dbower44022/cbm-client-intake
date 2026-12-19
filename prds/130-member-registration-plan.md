@@ -1,13 +1,13 @@
 # 130 — Member registration: a way in for members who do not mentor
 
-Last Updated: 12-19-26 10:35 · Revision 0.8 — change log at the end.
+Last Updated: 12-19-26 10:36 · Revision 0.9 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-19-26 10:35):** MR-Q8, who reviews a new chapter's first registrations, before it has a Mentor Administration Team.
-- **Decided:** MR1 separate form; MR2 public page; MR3 what the form asks; MR4 Mentor Administration reviews; MR5 mailbox through the same two stages; MR6 teams chosen before approval; D1 the choice kept in the application database; MR7 a member becomes a mentor through the volunteer form and a new Submission Admin action; D2 the type changes only at the reviewer's hand.
-- **Open:** a new chapter's first people; cost; the rewrite of the deployment guide's stage 14.
-- **Next question:** MR-Q8, awaiting Doug's answer.
+- **Question last asked (12-19-26 10:36):** MR-Q9, where the answer to "How would you like to help?" is stored.
+- **Decided:** MR1 separate form; MR2 public page; MR3 what the form asks; MR4 Mentor Administration reviews; MR5 mailbox through the same two stages; MR6 teams chosen before approval; D1 the choice kept in the application database; MR7 a member becomes a mentor through the volunteer form and a new Submission Admin action; D2 the type changes only at the reviewer's hand; MR8 the Association's support administrator reviews a new chapter's first registrations.
+- **Open:** where the help answer is stored; then the session drafts the design, the stage 14 rewrite and the tasks for Doug's review.
+- **Next question:** MR-Q9, awaiting Doug's answer.
 
 ## The problem, in Doug's words
 
@@ -24,6 +24,7 @@ The ten facts of the kickoff prompt (`coordination/kickoff/130-member-registrati
 - F14. Verified by reading `mentoradmin/service.py` (around lines 1345 to 1356) on 12-19-26: provisioning creates the sign-in with `teamsIds` set to the one team `team_name` (the Mentor Team) and makes it the default team.
 - F15. From the project memory `staff-carry-mentor-role-field-rules` (11-21-26, on the Association): a staff member who is also on the Mentor Team carries the Mentor Role's field rules, and a staff write to a field mentors may not edit returns HTTP 200 and stores nothing. Not re-checked on 12-19-26.
 - F16. Verified by reading `forms/volunteer/orchestrator.py` (lines 229 to 236) and `ops/router.py` (lines 1031 to 1053) on 12-19-26: a held repeat volunteer is resolved by *Make a second profile anyway* (refused for a Contact match, allowed only for a chapter-email match) or *Discard*; a member who fills in the volunteer form with the address on their Contact can only be discarded today.
+- F17. Verified by reading `forms/volunteer/orchestrator.py` (lines 53, 78, 83, 175, 247) and `campaigns/config.py` (line 152) on 12-19-26: the volunteer's "why volunteer" answer is stored in `CMentorProfile.mentoringWhyInterested` (rich text); "How did you hear" in `Contact.cHowDidYouHear` and `CMentorProfile.howDidYouHearAboutCBM` (both sanitized enums); the delivery records a lead with the lead source `Volunteer application`.
 - F12. Verified by reading `ambassador/lookup.py` line 54 on 12-19-26: the Ambassador Program treats a Contact typed Mentor, Member or Administrator as a member.
 
 ## Options
@@ -56,6 +57,10 @@ Offered on 12-19-26: A, the Mentor Team as today, moved by hand afterwards; B, n
 
 Offered on 12-19-26: A, a type change in Mentor Administration only; B, the member fills in the volunteer form and the repeat hold offers "Add mentoring to the existing profile"; C, Mentor Administration sends a "Become a mentor" link tied to the profile. Recommended B. Doug chose B (ruling MR7).
 
+### MR-Q8: who reviews a new chapter's first registrations?
+
+Offered on 12-19-26: A, the chapter's technical person with the scripted administrator account; B, the Association's support administrator (the second scripted account); C, either, named in the deployment guide at setup. Recommended B. Doug chose B (ruling MR8).
+
 ## Rulings
 
 - **MR1 (12-19-26).** Every member who does not mentor registers on one separate form, not the volunteer form, and the form is the same for every kind. Doug's words: "d - A separate form for all non-mentors." The volunteer form stays for mentors only.
@@ -67,6 +72,7 @@ Offered on 12-19-26: A, a type change in Mentor Administration only; B, the memb
 - **D1 (decided by the session, 12-19-26, announced to Doug).** The chosen teams are kept in the application's own database, keyed by the mentor profile id, not in a new CRM field. Reason: no change to any chapter's CRM, and the choice is only needed until provisioning reads it. After the sign-in exists, the CRM user's own teams are the record and the stored choice is deleted.
 - **MR7 (12-19-26).** A member who does not mentor becomes a mentor by filling in the public volunteer form. The repeat hold catches the submission, and Submission Admin gains a third action, "Add mentoring to the existing profile": it writes the mentoring answers (why they volunteer, expertise, industry, work experience, languages, LinkedIn, employment, résumé) and the acceptance of the mentor code and the ethics agreement onto the existing profile, null-fill only, and creates no second profile and no second Contact. The sign-in, mailbox and teams are untouched. Doug's words: "b".
 - **D2 (decided by the session, 12-19-26, announced to Doug).** The action leaves `mentorType` as `Member` and `mentorStatus` unchanged, and records in the application database that the member has applied to mentor (date and submission reference). Mentor Administration shows that on the profile. The reviewer makes the member a mentor by changing the type to `Mentor`, which already keeps the Contact's type in step (fact 3). Reason: a member is never offered or counted as a mentor until a reviewer has passed them, and a status change could not take away the sign-in by accident.
+- **MR8 (12-19-26).** A new chapter's first member registrations are reviewed and approved by the Association's support administrator, signed in with the administrator account that `prds/130-no-hand-made-accounts-scripts.md` task 3 makes on every chapter's CRM. The chapter's leader sends the Association the names of the first staff to expect. Once the chapter's Mentor Administration Team has members, that team reviews everyone. Doug's words: "b".
 
 ## The chosen design
 
@@ -92,3 +98,4 @@ To be written.
 | 0.6 | 12-19-26 10:30 | Claude (Claude Code) | Ruling MR5, facts F14 and F15; question MR-Q6 asked. |
 | 0.7 | 12-19-26 10:33 | Claude (Claude Code) | Ruling MR6 and decision D1; question MR-Q7 asked. |
 | 0.8 | 12-19-26 10:35 | Claude (Claude Code) | Ruling MR7, decision D2, fact F16; question MR-Q8 asked. |
+| 0.9 | 12-19-26 10:36 | Claude (Claude Code) | Ruling MR8, fact F17; question MR-Q9 asked. |
