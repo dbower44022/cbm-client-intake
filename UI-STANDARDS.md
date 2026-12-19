@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-19-26 02:26 · Revision 0.50 — see the change log at the end.
+Last Updated: 12-19-26 10:56 · Revision 0.51 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -265,7 +265,7 @@ When a button press produces a message, the message appears in a pop-up window o
 
 Build: one shared pop-up component serves every page; until it exists, a page follows this rule with its own `<dialog>`. Heights use `--cbm-vh` (UI-2).
 
-Outside this rule (Doug, 12-10-26): the home page's birthday greeting, a celebration that closes on any click; the public calendar's Sign Up pop-up, copied from the marketing site and changed only with it; and the public pages, which show a problem on the page (see Public pages).
+Outside this rule (Doug, 12-10-26): the home page's birthday greeting, a celebration that closes on any click; the public calendar's Sign Up pop-up, copied from the marketing site and changed only with it; the public pages, which show a problem on the page (see Public pages); and the defect report form (Help → *Report a defect*), whose Send button keeps its success, such as "Sent, reference 395F4433 ✓", until the member presses Close, so the reference can be noted (Doug, 12-19-26, answer 122.6).
 
 **What the member sees.**
 - **A message pop-up** dims the page behind it and says three things: what happened, why, and what to do next. For example: "The mentor was not assigned. Their profile is Inactive. Change the status in Mentor Administration, then try again."
@@ -832,6 +832,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.51 | 12-19-26 10:56 | Claude (Claude Code, coordinator) | UI-18 "Outside this rule": the defect report form keeps its Send success with the reference until Close (Doug, 12-19-26, answer 122.6; topic 122). |
 | 0.50 | 12-19-26 02:26 | Claude (Claude Code) | UI-31's list of built grids gains the central system's Courses grid (topic 145, v0.504.0), on the toolbar with one filter, Status. No rule changed. |
 | 0.49 | 12-18-26 00:51 | Claude (Claude Code) | Doug's rulings FM1 to FM5 (`prds/139-filter-multi-select-plan.md`, #139), task 7's rule text. UI-31: the open form's bullet now reads "tick boxes for a filter that chooses from a list, round buttons with "Any" first for a filter that takes one value"; two new bullets after "Not set": a filter that chooses from a list takes several values, ticked choices meaning "any of these", groups and views included; a filter takes one value only for a Yes or No question, a date or number step, or one choice only, and its declaration names the reason. The FM5 exception in "No box ticked means no filter" is kept word for word. A Built paragraph and the Test line name what tasks 1 to 6 built. No rule number changed. Draft for Doug's reading before it is merged. |
 | 0.48 | 12-17-26 13:20 | Claude (Claude Code) | UI-31: Marketing Management's three older Lists screens are converted (Doug's ruling 12-17-26, v0.500.0); only the Integrations tables stay unconverted, by decision. No rule changed. |
