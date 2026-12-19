@@ -368,7 +368,7 @@ class _MetaCache:
 
     async def raw(self, entity: str) -> dict[str, Any]:
         if entity not in self._cache:
-            self._cache[entity] = await self._client.metadata(f"entityDefs.{entity}.fields")
+            self._cache[entity] = await self._client.metadata(f"entityDefs.{entity}.fields") or {}
         return self._cache[entity]
 
     async def spec(self, entity: str) -> list[dict[str, Any]]:
@@ -843,7 +843,7 @@ async def create_contact(
     existing one and would otherwise create a duplicate (the v0.249.1
     lesson). A CBM member's contact is refused: members are added on the
     CBM contacts card, never as a record contact."""
-    meta_fields = await client.metadata(f"entityDefs.{CONTACT}.fields")
+    meta_fields = await client.metadata(f"entityDefs.{CONTACT}.fields") or {}
     spec = {f["name"]: f for f in _field_spec(meta_fields, CONTACT)}
     payload = _clean_changes(spec, changes)
     if not (payload.get("lastName") or payload.get("firstName")):
@@ -976,7 +976,7 @@ async def save_details(
     client: SessionClient, entity: str, record_id: str, changes: dict[str, Any]
 ) -> dict[str, Any]:
     """Save whitelisted changes to one entity (see :func:`_clean_changes`)."""
-    meta_fields = await client.metadata(f"entityDefs.{entity}.fields")
+    meta_fields = await client.metadata(f"entityDefs.{entity}.fields") or {}
     spec = {f["name"]: f for f in _field_spec(meta_fields, entity)}
     payload = _clean_changes(spec, changes)
     for name, message in _NOT_AFTER_TODAY.get(entity, {}).items():
@@ -1021,7 +1021,7 @@ async def is_editable_wysiwyg(client: SessionClient, entity: str, field: str) ->
     wysiwyg field may hold an inline attachment: EspoCRM's Wysiwyg saver is
     what binds the attachment to the record on save, so an image referenced
     from any other field type would be collected by cleanup later."""
-    meta_fields = await client.metadata(f"entityDefs.{entity}.fields")
+    meta_fields = await client.metadata(f"entityDefs.{entity}.fields") or {}
     spec = {f["name"]: f for f in _field_spec(meta_fields, entity)}
     f = spec.get(field)
     return bool(f and f.get("editable") and f["type"] == "wysiwyg")

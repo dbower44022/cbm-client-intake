@@ -353,7 +353,7 @@ async def run_transcript_cycle(
     meet_on = getattr(settings, "meet_transcripts", False)
     if not (fathom_on or meet_on):
         return {"skipped": "disabled"}
-    fields = await espo.metadata(f"entityDefs.{SESSION}.fields")
+    fields = await espo.metadata(f"entityDefs.{SESSION}.fields") or {}
     if TRANSCRIPT_FIELD not in fields:
         log.info("transcript retrieval waiting: the CRM has no %s field yet",
                  TRANSCRIPT_FIELD)

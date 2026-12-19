@@ -385,7 +385,7 @@ async def default_meeting_link(client: SessionClient, user_id: str) -> Optional[
     linked profile, or any read failure just means None, never an error.
     """
     try:
-        fields = await client.metadata(f"entityDefs.{MENTOR_PROFILE}.fields")
+        fields = await client.metadata(f"entityDefs.{MENTOR_PROFILE}.fields") or {}
         if not (
             isinstance(fields.get(MEETING_PROVIDER_FIELD), dict)
             and isinstance(fields.get(MEETING_LINK_FIELD), dict)
@@ -1467,7 +1467,7 @@ _SESSION_SELECT = ",".join(["id", *sorted(SESSION_EDIT_NAMES - {TRANSCRIPT_FIELD
 
 async def transcript_field_exists(client: SessionClient) -> bool:
     """Whether the live CRM has the §12.5 transcript field (CRM = truth)."""
-    fields = await client.metadata(f"entityDefs.{SESSION}.fields")
+    fields = await client.metadata(f"entityDefs.{SESSION}.fields") or {}
     return TRANSCRIPT_FIELD in fields
 
 
@@ -1558,7 +1558,7 @@ async def get_session(client: SessionClient, session_id: str) -> dict[str, Any]:
     feed); ``attendeeDetails`` = the session view's grid rows (email/phone/
     company). ``transcriptFieldExists`` gates the §12.5 transcript zone — the
     transcript column itself is selected only when the CRM has it."""
-    fields = await client.metadata(f"entityDefs.{SESSION}.fields")
+    fields = await client.metadata(f"entityDefs.{SESSION}.fields") or {}
     has_transcript = TRANSCRIPT_FIELD in fields
     has_doc_url = TRANSCRIPT_DOC_URL_FIELD in fields
     has_ai_summary = AI_SUMMARY_FIELD in fields
@@ -2196,7 +2196,7 @@ async def status_edit_options(cfg: DomainConfig, client: SessionClient) -> list[
     for the Overview status picker. Empty when the domain doesn't enable it."""
     if not cfg.status_edit_attr:
         return []
-    fields = await client.metadata(f"entityDefs.{cfg.parent_entity}.fields")
+    fields = await client.metadata(f"entityDefs.{cfg.parent_entity}.fields") or {}
     opts = (fields.get(cfg.status_edit_attr) or {}).get("options")
     return [o for o in opts if o] if isinstance(opts, list) else []
 
@@ -3196,7 +3196,7 @@ async def mentor_options(client: SessionClient, *, mentoring: bool = False) -> l
 async def field_options(client: SessionClient) -> dict[str, list[Any]]:
     """Live option lists for the CSession enum/multi-enum/duration fields (CRM =
     truth). Duration options are seconds ints (the CRM's preset choices)."""
-    fields = await client.metadata(f"entityDefs.{SESSION}.fields")
+    fields = await client.metadata(f"entityDefs.{SESSION}.fields") or {}
     options: dict[str, list[Any]] = {}
     for name in SESSION_OPTION_FIELDS:
         opts = (fields.get(name) or {}).get("options")
@@ -3211,7 +3211,7 @@ async def field_required(client: SessionClient) -> list[str]:
     Read live from metadata (CRM = truth) so the form requires exactly what the
     CRM does — e.g. ``dateStart`` — instead of hard-coding it and drifting.
     """
-    fields = await client.metadata(f"entityDefs.{SESSION}.fields")
+    fields = await client.metadata(f"entityDefs.{SESSION}.fields") or {}
     return [
         name
         for name in SESSION_EDIT_NAMES
@@ -3464,7 +3464,7 @@ def _contribution_payload(changes: dict[str, Any]) -> dict[str, Any]:
 
 async def contribution_field_options(client: SessionClient) -> dict[str, list[Any]]:
     """Live option lists for the CContribution enum fields (CRM = truth)."""
-    fields = await client.metadata(f"entityDefs.{CONTRIBUTION}.fields")
+    fields = await client.metadata(f"entityDefs.{CONTRIBUTION}.fields") or {}
     options: dict[str, list[Any]] = {}
     for name in CONTRIBUTION_ENUM_FIELDS:
         opts = (fields.get(name) or {}).get("options")
@@ -3475,7 +3475,7 @@ async def contribution_field_options(client: SessionClient) -> dict[str, list[An
 
 async def contribution_field_required(client: SessionClient) -> list[str]:
     """Editable CContribution fields the CRM marks required (read live)."""
-    fields = await client.metadata(f"entityDefs.{CONTRIBUTION}.fields")
+    fields = await client.metadata(f"entityDefs.{CONTRIBUTION}.fields") or {}
     return [
         name for name in sorted(CONTRIBUTION_EDIT_NAMES)
         if isinstance(fields.get(name), dict) and fields[name].get("required")
@@ -3612,8 +3612,8 @@ async def grants_available(client: SessionClient) -> bool:
     whose saves the CRM rejects.
     """
     try:
-        fields = await client.metadata(f"entityDefs.{GRANT}.fields")
-        deliv = await client.metadata(f"entityDefs.{DELIVERABLE}.fields")
+        fields = await client.metadata(f"entityDefs.{GRANT}.fields") or {}
+        deliv = await client.metadata(f"entityDefs.{DELIVERABLE}.fields") or {}
     except Exception as exc:  # noqa: BLE001 — never raise out of a feature probe
         log.info("grant entities not detectable (%s); grants stay dark", exc)
         return False
@@ -4101,7 +4101,7 @@ async def create_field_options(cfg: DomainConfig, client: SessionClient) -> dict
     ]
     if not names:
         return {}
-    fields = await client.metadata(f"entityDefs.{cfg.parent_entity}.fields")
+    fields = await client.metadata(f"entityDefs.{cfg.parent_entity}.fields") or {}
     options: dict[str, list[str]] = {}
     for name in names:
         opts = (fields.get(name) or {}).get("options")
