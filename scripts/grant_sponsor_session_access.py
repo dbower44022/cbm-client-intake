@@ -185,10 +185,63 @@ async def find_role(client: EspoClient, name: str) -> dict[str, Any]:
     return await client.get("Role", rows[0]["id"])
 
 
+def object_field_data(field_data: Any) -> Any:
+    """The role's field rules as EspoCRM 10 accepts them on a save.
+
+    A role whose rules were last saved by an older EspoCRM stores an entity
+    with no field rules as an empty list (``"CSession": []``), and the whole
+    ``fieldData`` as ``[]`` when it has none at all. EspoCRM 10 validates the
+    stored field rules on every save of the role, even one that sends only
+    ``data``, and refuses a list: HTTP 400 "Bad field-level data. Should be
+    object." (Cleveland's production, 12-19-26 01:44). Each empty list becomes
+    an empty object; no rule's content changes. A list with something in it is
+    not a field rule this script understands, so it refuses.
+    """
+    if field_data is None:
+        return None
+    if isinstance(field_data, list):
+        if field_data:
+            raise Refused(f"The {TARGET_ROLE}'s field rules (fieldData) are a non-empty "
+                          "list, not an object. Nothing was changed; a person looks.", code=2)
+        return {}
+    if not isinstance(field_data, dict):
+        raise Refused(f"The {TARGET_ROLE}'s field rules (fieldData) are "
+                      f"{type(field_data).__name__}, not an object. Nothing was changed.", code=2)
+    out: dict[str, Any] = {}
+    for scope, rules in field_data.items():
+        if isinstance(rules, list):
+            if rules:
+                raise Refused(f"The {TARGET_ROLE}'s field rules for {scope} are a non-empty "
+                              "list, not an object. Nothing was changed; a person looks.", code=2)
+            rules = {}
+        out[scope] = rules
+    return out
+
+
+def same_field_data(a: Any, b: Any) -> bool:
+    """Field rules compared by meaning: an entity with no rules is the same
+    whether stored as ``[]``, ``{}``, ``null`` or not at all."""
+    def rules(fd: Any) -> dict[str, Any]:
+        if not isinstance(fd, dict):
+            return {}
+        return {k: v for k, v in fd.items() if v not in (None, [], {})}
+    if isinstance(a, list) and a or isinstance(b, list) and b:
+        return a == b
+    return rules(a) == rules(b)
+
+
 async def write_and_verify(client: EspoClient, role: dict[str, Any],
                            new_data: dict[str, Any]) -> list[str]:
-    """Write the role's data, read it back, and return what disagrees."""
-    await client.update("Role", role["id"], {"data": new_data})
+    """Write the role's data, read it back, and return what disagrees.
+
+    The role's own field rules go with the data, as objects
+    (:func:`object_field_data`), because EspoCRM 10 refuses a save while the
+    stored rules hold an empty list. Their content is sent unchanged."""
+    payload: dict[str, Any] = {"data": new_data}
+    field_data = object_field_data(role.get("fieldData"))
+    if field_data is not None:
+        payload["fieldData"] = field_data
+    await client.update("Role", role["id"], payload)
     after = await client.get("Role", role["id"])
     problems = []
     adata = after.get("data") or {}
@@ -200,7 +253,7 @@ async def write_and_verify(client: EspoClient, role: dict[str, Any],
                    if k != ENTITY and before.get(k) != adata.get(k))
     if moved:
         problems.append(f"other entries changed: {moved}")
-    if after.get("fieldData") != role.get("fieldData"):
+    if not same_field_data(after.get("fieldData"), role.get("fieldData")):
         problems.append("the role's field rules (fieldData) changed")
     return problems
 
@@ -213,6 +266,7 @@ async def rebuild(client: EspoClient) -> int:
 async def run(client: EspoClient, args: argparse.Namespace, out=print) -> int:
     target = await find_role(client, TARGET_ROLE)
     tdata = dict(target.get("data") or {})
+    object_field_data(target.get("fieldData"))   # refuses, in the dry run too, rules it cannot send
     current = tdata.get(ENTITY, ENTITY_MISSING)
     shown = "(no entry)" if current is ENTITY_MISSING else json.dumps(current, sort_keys=True)
 
