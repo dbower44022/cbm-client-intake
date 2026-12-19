@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feedback figures · Mentor Administration · {{org}}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/charts.css" />
+  <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
+  <link rel="stylesheet" href="/shared/hosted-page.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Feedback figures: the Analytics Feedback page drawn inside Mentor
+       Administration (topic 124, rulings AA2 and AA4; analytics/hosts.py,
+       host "mentoradmin"). The server decides what is shown, by this
+       application's own team gate: By mentor is here (AA3), By event is
+       not (its Visible to). Opened from the roster's toolbar, in the same tab;
+       Back returns to the roster as it was (UI-30). -->
+  <main class="cbm-container ma">
+    <header class="ma__header">
+      <div>
+        <h1>Mentor Administration</h1>
+      </div>
+      <div class="ma__header-side ma__header-user">
+        <span class="ma__who">Signed in as <strong id="whoName"></strong></span>
+        <button type="button" class="cbm-button cbm-button--secondary" id="logoutBtn">Sign out</button>
+      </div>
+    </header>
+
+    <section class="ma__figures" id="figuresView">
+      <div class="ma__toolbar">
+        <button type="button" class="cbm-button cbm-button--secondary" id="figuresBackBtn">← Back to Mentors</button>
+      </div>
+      <h2 class="ma__detail-name">Feedback figures</h2>
+      <div id="hostedPage"></div>
+    </section>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+
+  <!-- busy.js first: it wraps fetch/XHR, so it must be in place before any
+       other script can start a request. -->
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
+  <script src="/shared/grid.js"></script>
+  <script src="/shared/charts.js"></script>
+  <script src="/shared/analytics-drill.js"></script>
+  <script src="/shared/hosted-page.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var ROSTER = "/mentoradmin/";
+    // Back to the roster as it was (UI-30): the browser's own Back where the
+    // roster opened this page, so its place is kept; else the roster afresh.
+    document.getElementById("figuresBackBtn").addEventListener("click", function () {
+      var from = null;
+      try { from = document.referrer ? new URL(document.referrer) : null; } catch (e) { from = null; }
+      if (from && from.origin === location.origin && from.pathname.replace(/index\.html$/, "") === ROSTER && history.length > 1) history.back();
+      else location.href = ROSTER;
+    });
+    document.getElementById("logoutBtn").addEventListener("click", async function () {
+      try { await fetch("/mentoradmin/api/logout", { method: "POST" }); } catch (e) { /* signed out anyway */ }
+      location.href = "/";
+    });
+    (async function () {
+      try {
+        var r = await (window.CBMBusy ? CBMBusy.fetch("/mentoradmin/api/session") : fetch("/mentoradmin/api/session"));
+        if (r.ok) { var u = await r.json(); document.getElementById("whoName").textContent = u.name || u.userName || ""; }
+      } catch (e) { /* the figures say what went wrong */ }
+    })();
+    CBMHostedPage.mount(document.getElementById("hostedPage"), { host: "mentoradmin", page: "feedback" });
+  })();
+  </script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

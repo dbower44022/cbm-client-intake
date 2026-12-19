@@ -212,6 +212,9 @@ async def session(request: Request) -> dict:
         "feedbackEnabled": get_settings().feedback_surveys,
         # The Ambassador tab (Ambassador Program PRD § 5.3), read-only.
         "ambassadorEnabled": get_settings().ambassador_program,
+        # True => the roster's Feedback figures button (topic 124, AA4): the
+        # Feedback page drawn here (analytics/hosts.py), under HOSTED_FIGURES.
+        "hostedFigures": get_settings().hosted_figures,
     }
 
 
