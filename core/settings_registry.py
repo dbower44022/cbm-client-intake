@@ -690,6 +690,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="A volunteer application from someone who already has a mentor profile is "
             "held in Submission Admin, not delivered: staff make a second profile "
             "anyway or discard it. Off: every application makes a new profile."),
+    _s("member_registration", GROUP_FEATURES, "Member registration form", kind="bool",
+       help="The public form at /member/ for a person who joins without mentoring "
+            "clients: they accept the terms of use, the privacy policy and the code "
+            "of conduct, and arrive in Mentor Administration as a Member candidate. "
+            "Off, the form answers 404 and the volunteer form does not link to it."),
     # member_add was retired 12-14-26 with Mentor Administration's Add a
     # member (Doug: every member joins through the registration form).
     _s("login_integrity_check", GROUP_FEATURES, "Daily login integrity check", kind="bool",

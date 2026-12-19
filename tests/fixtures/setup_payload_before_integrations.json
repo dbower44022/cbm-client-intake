@@ -1153,6 +1153,20 @@
     },
     {
      "choices": [],
+     "component": "web",
+     "editable": true,
+     "group": "Features",
+     "help": "The public form at /member/ for a person who joins without mentoring clients: they accept the terms of use, the privacy policy and the code of conduct, and arrive in Mentor Administration as a Member candidate. Off, the form answers 404 and the volunteer form does not link to it.",
+     "key": "member_registration",
+     "kind": "bool",
+     "label": "Member registration form",
+     "restart": false,
+     "scopable": true,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "worker",
      "editable": true,
      "group": "Features",
