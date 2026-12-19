@@ -209,6 +209,38 @@
   });
   $("backBtn").addEventListener("click", function () { stopPresencePoll(); hide($("detailView")); show($("dashView")); loadData(); });
   $("corrBtn").addEventListener("click", showCorrespondence);
+  $("figuresBtn").addEventListener("click", function () { openFigures(); });
+
+  // --- Feedback figures (topic 124, AA4) ---
+  // A page of its own in the same tab (figures.html), whose "← Back to
+  // Submissions" returns to the queue as filtered (UI-30): the filters and
+  // sort are the toolbar's own memory; the search and where the list was
+  // scrolled are kept here for the one return.
+  var RETURN_KEY = "ops.queueReturn";
+  function openFigures() {
+    try {
+      var box = $("queueBar").querySelector(".cbm-bar__searchbox");
+      sessionStorage.setItem(RETURN_KEY, JSON.stringify({
+        search: box ? box.value : "", top: $("gridWrap").scrollTop || 0, y: window.scrollY || 0,
+      }));
+    } catch (e) { /* storage refused: the queue opens at its top */ }
+    location.href = "/ops/figures.html";
+  }
+  function restoreQueue() {
+    var saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(RETURN_KEY) || "null"); sessionStorage.removeItem(RETURN_KEY); }
+    catch (e) { saved = null; }
+    if (!saved) return;
+    var box = $("queueBar").querySelector(".cbm-bar__searchbox");
+    if (box && saved.search) {
+      box.value = saved.search;
+      box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    }
+    setTimeout(function () {
+      if (saved.top) $("gridWrap").scrollTop = saved.top;
+      if (saved.y) window.scrollTo(0, saved.y);
+    }, 0);
+  }
   $("corrBackBtn").addEventListener("click", function () { hide($("corrView")); show($("dashView")); loadData(); });
   $("corrRefreshBtn").addEventListener("click", loadCorrespondence);
   $("corrModalClose").addEventListener("click", closeCorrModal);
@@ -1483,11 +1515,15 @@
       $("whoName").textContent = config.name || config.userName;
       show($("userCorner"));
       if (corrAvailable()) show($("corrBtn"));
+      // Feedback figures (topic 124, AA4): the Feedback page in this
+      // application. Left out while the switch or feedback surveys are off.
+      $("figuresBtn").hidden = !config.hostedFigures;
       hide($("msgView")); show($("dashView"));
       // The member's remembered filters are in place before the first draw.
       ensureQueueGrid();
       await subGrid.bar.ready;
       await loadData();
+      restoreQueue();
       // Deep link: alert emails (and any other pointer at one submission) link
       // to ?submission=<id>, which opens that submission's detail directly.
       // openDetail fetches by id, so it works even when the row is filtered

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feedback figures · Submission Admin · {{org}}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/charts.css" />
+  <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
+  <link rel="stylesheet" href="/shared/hosted-page.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Feedback figures: the Analytics Feedback page drawn inside Submission
+       Admin (topic 124, rulings AA2, AA4 and AA7; analytics/hosts.py, host
+       "ops"). The server decides what is shown, by this application's own
+       team gate: By event is here (AA7), By mentor is not (its Visible to).
+       Opened from the queue's toolbar, in the same tab; Back returns to the
+       queue as filtered (UI-30). The page scrolls as a whole, not inside a
+       grid box as the queue does. -->
+  <main class="ops">
+    <header class="ops__topbar">
+      <div class="ops__title">
+        <h1>Submission Admin</h1>
+      </div>
+      <span></span>
+      <div class="ops__usercorner">
+        <span class="ops__who">Signed in as <strong id="whoName"></strong></span>
+        <button type="button" class="cbm-button cbm-button--secondary" id="logoutBtn">Sign out</button>
+      </div>
+    </header>
+
+    <section class="ops__figures" id="figuresView">
+      <div class="ops__detail-head">
+        <button type="button" class="cbm-button cbm-button--secondary" id="figuresBackBtn">← Back to Submissions</button>
+        <span class="ops__detail-heading">
+          <h2>Feedback figures</h2>
+        </span>
+      </div>
+      <div id="hostedPage"></div>
+    </section>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+
+  <!-- busy.js first: it wraps fetch/XHR, so it must be in place before any
+       other script can start a request. -->
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
+  <script src="/shared/grid.js"></script>
+  <script src="/shared/charts.js"></script>
+  <script src="/shared/analytics-drill.js"></script>
+  <script src="/shared/hosted-page.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var QUEUE = "/ops/";
+    // Back to the queue as filtered (UI-30): the browser's own Back where the
+    // queue opened this page, so its place is kept; else the queue afresh,
+    // whose remembered filters are the toolbar's own.
+    document.getElementById("figuresBackBtn").addEventListener("click", function () {
+      var from = null;
+      try { from = document.referrer ? new URL(document.referrer) : null; } catch (e) { from = null; }
+      if (from && from.origin === location.origin && from.pathname.replace(/index\.html$/, "") === QUEUE && history.length > 1) history.back();
+      else location.href = QUEUE;
+    });
+    document.getElementById("logoutBtn").addEventListener("click", async function () {
+      try { await fetch("/ops/api/logout", { method: "POST" }); } catch (e) { /* signed out anyway */ }
+      location.href = "/";
+    });
+    (async function () {
+      try {
+        var r = await (window.CBMBusy ? CBMBusy.fetch("/ops/api/session") : fetch("/ops/api/session"));
+        if (r.ok) { var u = await r.json(); document.getElementById("whoName").textContent = u.name || u.userName || ""; }
+      } catch (e) { /* the figures say what went wrong */ }
+    })();
+    CBMHostedPage.mount(document.getElementById("hostedPage"), { host: "ops", page: "feedback" });
+  })();
+  </script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # ops/ — Submission Admin
 
-Last Updated: 12-14-26 02:25 · Revision 1.3
+Last Updated: 12-19-26 11:05 · Revision 1.4
 
 Detail for Submission Admin (`/ops`): the two status axes, coordination, held rows, close and discard, thread-anchored email, the info@ capture.
 
@@ -71,10 +71,20 @@ durable store. Staff reference: `submission-admin.md`.
 - `?submission=<id>` deep-links a row even when filtered out; alert emails use
   it via `APP_BASE_URL`.
 
+## Feedback figures (#124, task 5)
+
+The Analytics Feedback page drawn inside Submission Admin (Doug's rulings AA2, AA4 and AA7, 12-19-26; `prds/124-analytics-access-plan.md`), behind `HOSTED_FIGURES` and feedback surveys. The server decides everything shown: `analytics/hosts.py`, host `ops`, gated by `OPS_ALLOWED_TEAMS`, never the Analytics view team. Never add a second way to these figures here.
+
+- **The button**, *Feedback figures*, is one of the queue toolbar's page actions (`#queueActions`). `/session` sends `hostedFigures`, true only while `HOSTED_FIGURES` and feedback surveys are both on; the button is left out otherwise (UI-8's switched-off exception).
+- **The page** is `frontend/figures.html`, in the same tab: `CBMHostedPage.mount(el, {host: "ops", page: "feedback"})` (`frontend/shared/hosted-page.js`) draws the date range, Refresh, the panels, drill-downs and downloads. Seven panels: *By event* is there (AA7), *By mentor* is not (its Visible to). It writes no figure of its own.
+- **Back**, "← Back to Submissions", uses the browser's Back where the queue opened the page, else opens the queue. The queue's filters and sort are the toolbar's own memory; its search and scroll are kept in `sessionStorage` (`ops.queueReturn`) for the one return (`openFigures` / `restoreQueue` in `app.js`).
+- **Local copy:** `scripts/dev/hosted_ops_preview.py` (dry run, canned figures and submissions, signed in as a Marketing Admin Team member outside the Analytics team). Tests: `tests/test_hosted_ops.py`.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-19-26 11:05 | Claude (Claude Code, helper 124-ops-figures) | Feedback figures: the Feedback page in Submission Admin (#124, task 5). |
 | 1.3 | 12-14-26 02:25 | Claude (Claude Code) | The queue and Other correspondence on the one grid toolbar; the count chips removed (grid standard, GS5 and GS8). |
 | 1.2 | 12-07-26 01:35 | Claude (Claude Code) | Only a BMA-email match may take a second profile (v0.402.1). |
 | 1.1 | 12-06-26 21:31 | Claude (Claude Code) | The held volunteer application and its Profile ▾ control (v0.401.0). |
