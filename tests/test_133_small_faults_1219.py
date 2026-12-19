@@ -122,3 +122,19 @@ def test_the_nightly_sandbox_wipe_on_one_part_only_is_named():
     [row] = worker_switches.mismatches(web, worker)
     assert worker_switches.words(row) == (
         "Nightly sandbox wipe is off for the web part and on for the worker.")
+
+
+def test_every_panel_grid_packs_with_no_hole():
+    """charts.css packs every panel grid as a wrapping row (topic 124's hosted
+    fix, moved there by #133); the hosted sheet no longer repeats it, and the
+    home page steps by its panel's own width with the same packing."""
+    charts = (ROOT / "frontend" / "shared" / "charts.css").read_text()
+    hosted = (ROOT / "frontend" / "shared" / "hosted-page.css").read_text()
+    home = (ROOT / "portal" / "frontend" / "home.css").read_text()
+    assert ".an__grid { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }" in charts
+    assert "repeat(12, 1fr)" not in charts
+    assert ".an__grid > :not(.an-panel) { flex: 0 0 100%;" in charts
+    assert "flex-basis" not in hosted
+    assert "grid-template-columns" not in home.split(".home2__chapter { container-type")[1].split(".home2__again")[0]
+    assert ".home2__chapter .an__grid > .an-panel { flex-basis: clamp(34%" in home
+    assert ".home2__chapter .an__grid > .an-panel { flex-basis: 100%; }" in home
