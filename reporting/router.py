@@ -15,10 +15,11 @@ in words on a page of its own.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from html import escape
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from assignments.auth import AuthError, clear_session, current_user, refresh_membership, set_session
@@ -29,6 +30,14 @@ from .store import link_store, queue_store
 
 router = APIRouter(tags=["reporting"])
 log = logging.getLogger("cbm_intake.reporting")
+
+# How long the form's Send waits for the first try to reach the central
+# system (#122, Doug 12-19-26: the reference on the button). The reference
+# a member follows in My reports is the central system's, which exists only
+# once the report is accepted; a slower answer leaves the try running and
+# the member is told the report is saved and waiting.
+FIRST_SEND_WAIT_SECONDS = 6.0
+_first_sends: set[asyncio.Task] = set()
 
 
 def _page(text: str, status: int) -> HTMLResponse:
@@ -123,8 +132,10 @@ async def _send_now(report_id: str) -> None:
 
 
 @router.post("/reporting/api/reports")
-async def file_report(request: Request, background: BackgroundTasks) -> dict:
-    """Save a report here first (CS20); the member is told it is saved."""
+async def file_report(request: Request) -> dict:
+    """Save a report here first (CS20), then try to send it at once. The
+    answer carries ``sent`` and, when the central system accepted it in
+    time, its ``reference``: the one My reports shows (#122)."""
     user = current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Not authenticated.")
@@ -152,8 +163,18 @@ async def file_report(request: Request, background: BackgroundTasks) -> dict:
                                        browser=request.headers.get("user-agent", ""))
     except delivery.NotSaved as exc:
         raise HTTPException(status_code=422, detail=str(exc))
-    background.add_task(_send_now, saved["id"])
-    return {"status": "saved", **saved}
+    # The first try runs as its own task: a slow central system never holds
+    # the answer longer than the wait, and the try is never cancelled.
+    task = asyncio.ensure_future(_send_now(saved["id"]))
+    _first_sends.add(task)
+    task.add_done_callback(_first_sends.discard)
+    finished, _ = await asyncio.wait({task}, timeout=FIRST_SEND_WAIT_SECONDS)
+    row = await queue_store(settings).get(saved["id"]) if finished else None
+    central = str((row or {}).get("central_reference") or "")
+    sent = bool(row and row.get("status") == "delivered" and central)
+    # Until it is sent, the reference is this chapter's own: My reports
+    # lists the report under it while it waits.
+    return {"status": "saved", **saved, "sent": sent, "reference": central if sent else saved["reference"]}
 
 
 # --- phase 5: My reports and the network's reports (CS18 to CS20) -----------------------------
