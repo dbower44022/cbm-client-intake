@@ -1,6 +1,6 @@
 # 130 — Member registration: a way in for members who do not mentor
 
-Last Updated: 12-19-26 10:43 · Revision 1.0 — change log at the end.
+Last Updated: 12-19-26 10:45 · Revision 1.1 — change log at the end.
 
 ## The problem, in Doug's words
 
@@ -79,7 +79,7 @@ Offered on 12-19-26: A, a new choice field on the mentor profile, added to every
 - **MR8 (12-19-26).** A new chapter's first member registrations are reviewed and approved by the Association's support administrator, signed in with the administrator account that `prds/130-no-hand-made-accounts-scripts.md` task 3 makes on every chapter's CRM. The chapter's leader sends the Association the names of the first staff to expect. Once the chapter's Mentor Administration Team has members, that team reviews everyone. Doug's words: "b".
 - **MR9 (12-19-26).** The answer to "How would you like to help?" is stored as the first line of the "Tell us about yourself" text, in `CMentorProfile.mentoringWhyInterested`: "Would like to help with: <answer>", a blank line, then the person's own words. No CRM field is added. Doug's words: "b".
 
-Decisions D3 to D8 were made by the session on 12-19-26 as follow-on detail of the rulings above, and are announced to Doug with the finished plan for push-back.
+Decisions D3 to D8 were made by the session on 12-19-26 as follow-on detail of the rulings above. Doug approved D1 to D8 together on 12-19-26 10:45: "yes".
 
 - **D3.** Mentor Administration's completeness check asks a `Member` profile for a linked Contact, `termsAccepted` and `trainingCompleted`, and not for `ethicsAgreementAccepted`, which the member form never asks for (MR3). A mentor's check is unchanged. Closes `OPEN-ITEMS.md` #125 item 3.
 - **D4.** A member-form submission whose email already has a mentor profile is held, by the same check and under the same switch as the volunteer form (`VOLUNTEER_PROFILE_HOLD`). Submission Admin offers only *Discard*, with the words "This person already has a member record. Give them a team in Mentor Administration instead." A mentor who takes on a staff job is given the team there (MR6); nobody registers twice.
@@ -282,3 +282,4 @@ Every ruling is carried: MR1, MR2, MR3, MR9, D4, D5, D6, D7 by task 1; MR4, MR5,
 | 0.8 | 12-19-26 10:35 | Claude (Claude Code) | Ruling MR7, decision D2, fact F16; question MR-Q8 asked. |
 | 0.9 | 12-19-26 10:36 | Claude (Claude Code) | Ruling MR8, fact F17; question MR-Q9 asked. |
 | 1.0 | 12-19-26 10:43 | Claude (Claude Code) | Ruling MR9; decisions D3 to D8; facts F18 to F24; the chosen design, stage 14 rewritten, what is left out, and the tasks for the coordinator. "Where we stopped" removed: the plan is finished. |
+| 1.1 | 12-19-26 10:45 | Claude (Claude Code) | Doug approved decisions D1 to D8 ("yes"). |
