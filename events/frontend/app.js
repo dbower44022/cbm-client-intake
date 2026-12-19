@@ -1668,6 +1668,15 @@
     }
   }
 
+  // A start or end with a date and no time is refused in words under its
+  // field, never saved as empty (#133, UI-28).
+  function dateTimeRefused() {
+    var bad = window.CBMDateTime && window.CBMDateTime.check ? window.CBMDateTime.check($("modalBody")) : [];
+    if (!bad.length) return false;
+    $("modalMsg").textContent = bad.join(" ");
+    return true;
+  }
+
   function collectForm() {
     var changes = {};
     Array.prototype.forEach.call($("modalBody").querySelectorAll("[name]"), function (input) {
@@ -2181,6 +2190,7 @@
   function newEvent() {
     pendingCheck = null;
     openModal("New event", function (host) { eventForm(host, {}); }, async function () {
+      if (dateTimeRefused()) return false;
       var changes = collectForm();
       if (!changes.name || !changes.name.trim()) {
         $("modalMsg").textContent = "An event needs a title.";
@@ -2206,6 +2216,7 @@
     var raw = state.current.event.raw || {};
     pendingCheck = null;
     openModal("Edit event", function (host) { eventForm(host, raw); }, async function () {
+      if (dateTimeRefused()) return false;
       var changes = collectForm();
       if (!changes.name || !changes.name.trim()) {
         $("modalMsg").textContent = "An event needs a title.";

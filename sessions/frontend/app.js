@@ -4706,6 +4706,15 @@
   // ``saveBtn`` may be one button or the list of paired top/bottom buttons.
   async function savePanel(sec, key, body, saveBtn, errEl) {
     var btns = Array.isArray(saveBtn) ? saveBtn : [saveBtn];
+    // A half-filled date and time is refused before the diff, which would
+    // read it as empty (#133, UI-28); its words are under its field.
+    var dtBad = dateTimeProblems(body);
+    if (dtBad.length) {
+      errEl.textContent = dtBad.length === 1 ? "1 field needs attention." : dtBad.length + " fields need attention.";
+      errEl.hidden = false;
+      if (uiEditDlgs[key] && uiEditDlgs[key].say) uiEditDlgs[key].say(errEl.textContent);
+      return;
+    }
     var snap = detailsSnapshot[key] || {}, changes = {};
     Array.prototype.forEach.call(body.querySelectorAll("[data-field]"), function (el) {
       var v = readField(el);
@@ -5749,6 +5758,8 @@
     var actions = document.createElement("div"); actions.className = "sx__dpanel-actions";
     var save = document.createElement("button"); save.type = "button"; save.className = "cbm-button"; save.textContent = "Create contact";
     save.addEventListener("click", async function () {
+      var dtBad = dateTimeProblems(body);  // #133: never drop a half-filled date
+      if (dtBad.length) { err.textContent = dtBad.join(" "); err.hidden = false; return; }
       var changes = {};
       Array.prototype.forEach.call(body.querySelectorAll("[data-field]"), function (el) {
         var v = readField(el);
@@ -9173,6 +9184,11 @@
   function makeDateTimeInput(value, busyFetch) {
     return window.CBMDateTime.create({ value: value, busyFetch: busyFetch });
   }
+  // The half-filled date-and-time controls in a form, each now showing its
+  // problem under it; empty means the save may go ahead (#133).
+  function dateTimeProblems(root) {
+    return window.CBMDateTime && window.CBMDateTime.check ? window.CBMDateTime.check(root) : [];
+  }
 
   // Busy blocks on the signed-in user's own calendar for one local day
   // ("YYYY-MM-DD"), for the time picker's conflict shading. Cached per
@@ -10637,6 +10653,11 @@
     // A save is already in flight. Guarding here (not on the Save button) is
     // what makes this cover the dialog and calendar-prompt entry points too.
     if (savingSession) return;
+    // A date and time with only one half filled in is refused in words under
+    // its field, never saved without it (#133, UI-28): Next session's date
+    // was once dropped behind "Session saved".
+    var dtProblems = dateTimeProblems($("sessionForm"));
+    if (dtProblems.length) { notice("editorNotice", "Not saved. " + dtProblems.join(" "), "error"); return; }
     // Enforce the CRM's required fields (e.g. dateStart) client-side so the user
     // gets a clear message instead of a raw CRM 400 (validationFailure).
     var missing = [];
