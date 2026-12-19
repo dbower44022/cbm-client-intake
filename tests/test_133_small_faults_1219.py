@@ -5,8 +5,10 @@
    ``assignedUserId`` reads null and the login is in ``assignedUsersIds``, so
    the page's ``needsLogin`` must read both, as the server's
    ``assigned_user_id`` does.
-2. A View screen said "Nov 24, 2026, this month" on Dec 19: under one whole
-   month the date is not necessarily in this calendar month.
+2. A View screen said "Nov 24, 2026, this month" on Dec 19, and Funder
+   Management's contributions line did the same: under one whole month the
+   date is "this month" only while it is in the current calendar month, and
+   "less than a month ago" otherwise.
 
 The page's own functions are taken out of the scripts and run under node, as
 the other page-script tests do.
@@ -61,7 +63,7 @@ console.log(JSON.stringify(cases.map(needsLogin)));
     assert _node(tmp_path, code) == [False, False, True, True, False]
 
 
-def test_under_a_month_is_never_called_this_month(tmp_path):
+def test_this_month_only_within_the_calendar_month(tmp_path):
     code = _js_function(VIEWSCREEN_JS, "since") + """
 var RealDate = Date;
 function at(today, day) {
@@ -76,4 +78,33 @@ console.log(JSON.stringify([
 ]));
 """
     assert _node(tmp_path, code) == [
-        "less than a month ago", "less than a month ago", "1 month ago", "2 years ago"]
+        "less than a month ago", "this month", "1 month ago", "2 years ago"]
+
+
+SESSIONS_JS = (ROOT / "sessions" / "frontend" / "app.js").read_text()
+
+
+def test_contributions_line_says_this_month_only_within_the_calendar_month(tmp_path):
+    code = _js_function(SESSIONS_JS, "paintCtbRecency") + """
+var RealDate = Date;
+function run(today, lr) {
+  var box = {textContent: "", hidden: true, classList: {add: function () {}, remove: function () {}}};
+  global.$ = function () { return box; };
+  global.hide = function (e) { e.hidden = true; };
+  global.show = function (e) { e.hidden = false; };
+  global.ctbMoney = function (v) { return "$" + v; };
+  global.ctbDate = function (v) { return v; };
+  global.ctb = {summary: {lastReceived: lr}};
+  Date = function (a) { return a === undefined ? new RealDate(today + "T09:00:00") : new RealDate(a); };
+  try { paintCtbRecency(); } finally { Date = RealDate; }
+  return box.textContent.split(" \u2014 ")[1];
+}
+console.log(JSON.stringify([
+  run("2026-12-19", {amount: 100, date: "2026-11-24", monthsAgo: 0}),
+  run("2026-12-19", {amount: 100, date: "2026-12-02", monthsAgo: 0}),
+  run("2026-12-19", {amount: 100, date: "2026-11-19", monthsAgo: 1}),
+  run("2026-12-19", {amount: 100, date: "2026-03-01", monthsAgo: 9}),
+]));
+"""
+    assert _node(tmp_path, code) == [
+        "less than a month ago.", "this month.", "1 month ago.", "9 months ago."]

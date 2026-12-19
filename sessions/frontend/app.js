@@ -7254,7 +7254,12 @@
       el.textContent = "No contributions received yet.";
     } else {
       var lr = s.lastReceived;
-      var ago = lr.monthsAgo === 0 ? "this month"
+      // Under one whole month: "this month" only while the date is in the
+      // current calendar month, else "less than a month ago" (#133).
+      var nowD = new Date();
+      var thisMonth = nowD.getFullYear() + "-" + ("0" + (nowD.getMonth() + 1)).slice(-2);
+      var ago = lr.monthsAgo === 0
+        ? (String(lr.date || "").slice(0, 7) === thisMonth ? "this month" : "less than a month ago")
         : lr.monthsAgo + (lr.monthsAgo === 1 ? " month ago" : " months ago");
       var text = "Last received: " + ctbMoney(lr.amount) + " on " + ctbDate(lr.date) + " — " + ago + ".";
       if (s.nextExpected) {
