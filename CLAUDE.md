@@ -187,10 +187,14 @@ not on crm-test. Its application left the release train that day
 - **The Association's `/healthz` says `environment: production`** (its CRM
   address does not contain `crm-test`), so its footer reads *(Production)*.
   That is the derivation, not a mistake; `OPEN-ITEMS.md` #85.
-- **The Association's CRM does not reset nightly** — its restore runs on
-  demand (`~/.config/cbm-bma/sandbox.sh restore`), so test records stay
-  until someone restores it. It also holds the training data and is reached
-  by the chapter demo website.
+- **The Association's system resets every night** (topic 142, since
+  12-19-26): the CRM is restored to its baseline at 09:00 UTC with its dates
+  moved forward by whole weeks, and the applications' record tables are
+  emptied at 10:00 UTC, so a test record made there is gone the next morning
+  and a changed password returns. A night is held by System Settings →
+  *Hold the nightly reset through*. It also holds the training data and is
+  reached by the chapter demo website. Runbook: `SANDBOX-RESET.md` §
+  *A second training system*.
 
 - Config lives in **gitignored overlays**: `.do/app.prod.yaml` (crm-test) and
   `.do/app.prod-crm.yaml` (prod), applied with
