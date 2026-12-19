@@ -1,6 +1,6 @@
 # 145 — Courses on the central system: the rollout
 
-Last Updated: 12-19-26 02:00 · Revision 0.1 — change log at the end.
+Last Updated: 12-19-26 02:11 · Revision 0.2 — change log at the end.
 
 **Status:** draft. Nothing here has been run. Every step that changes a live system waits for Doug's go, given in words for that step.
 
@@ -47,8 +47,21 @@ The Association's test application (`bma-intake`, app id `1944c6a4-ac65-4982-bad
 
 Before either step 2 runs, the runbook page for Doug is written from these steps, with every value copied from its source and checked by opening it (`coordination/helper.md` rule 10); this file names the steps, it is not that page.
 
+## Step 3 — the chapters fetch the courses (task 4)
+
+Runs only after step 1 (the Association's test central system holds the imported courses). Each chapter, one at a time, each with Doug's go.
+
+1. **Switch on at the Association** (Doug's go needed). The Association's application, System Settings (`/setup`), `COURSES_FROM_CENTRAL`: on. It is read per request; no restart.
+2. **Check** (no change): the Training center lists the same courses with the switch on as with it off, and a trainee's ticks survive the switch.
+3. **Later, each chapter the same way, one at a time** (Doug's go needed for each): switch `COURSES_FROM_CENTRAL` on in that chapter's System Settings, then make the same check.
+
+## Prerequisite for the write-back script (task 7)
+
+`scripts/export_courses_from_central.py` needs a chapter token for the central system. Recommended: enroll a separate chapter called "Repository" on the production central system, so the script's token belongs to no real chapter. This is a central change (Doug's go needed).
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
 | 0.1 | 12-19-26 02:00 | Claude (Claude Code, helper 145-course-editor task 3) | First version: task 3's live steps on the Association's test central system and on `bma-central` (switch on, import dry run, import), each with Doug's go. Built on Doug's "Build 145 now!!!" (12-19-26 01:43). |
+| 0.2 | 12-19-26 02:11 | Claude (Claude Code, helper 145-course-editor integration) | Step 3: task 4's chapter switch-on (`COURSES_FROM_CENTRAL`, the Association first, then each chapter one at a time, each with Doug's go) and task 7's prerequisite, a "Repository" chapter token for the write-back script. Built on Doug's "Build 145 now!!!". |
