@@ -1,13 +1,13 @@
 # 124 · Figures two teams can no longer see — plan
 
-Last Updated: 12-19-26 10:25 · Revision 0.1 — change log at the end.
+Last Updated: 12-19-26 10:30 · Revision 0.2 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (Q1):** does each team need the page's overview figures at all, or are the per-record tabs, follow-up alerts and Reminders row enough for its daily work?
-- **Decided:** nothing yet.
-- **Open:** which figures, which screen; hosted page or smaller answer; demos and published guides.
-- **Next question:** depends on the Q1 answer.
+- **Question last asked (Q2):** how the figures reach the three teams: the whole page hosted in their own screen, a fixed set of figures in their screen, or membership of the Analytics team.
+- **Decided:** AA1, the teams need the figures back.
+- **Open:** Q2; which panels each team gets, including the named tables under ruling 133; demos and published guides.
+- **Next question:** which panels, per team.
 
 ## The problem, in Doug's words
 
@@ -20,6 +20,8 @@ Doug's ruling of 12-13-26, option C, built in v0.469.0: Analytics is opened only
 3. What the teams kept after the ruling: the Feedback tabs (Client Management, Mentor Administration, Event Administration), follow-up alert emails, the home page *Feedback to follow up* Reminders row, and two staff-only panels on Mentor Administration's Analytics tab for one mentor. The Ambassador program team kept the review list at `/ambassador/review/`, gated by `AMBASSADOR_REVIEW_TEAMS`. **Verified:** `feedback/CLAUDE.md` and `ambassador/CLAUDE.md`, 12-19-26.
 4. "Submission Admin" in item 124 means the Marketing Admin Team, the team that reads event feedback. **Verified:** the By event panel's visibility and `feedback/CLAUDE.md` decision 4.
 5. Topic 133, decided 12-18-26: named rankings outside Analytics are shown only to the Analytics team and administrators. The By mentor and By event tables name mentors and events. **Inferred, not checked:** whether ruling 133 counts those two tables as rankings.
+7. Analytics panels are already drawn outside the application under rules of their own, not the Analytics view team: `GET /api/analytics/portal` (the home page's Chapter Analytics, every signed-in member, ruling R4) and `GET /api/analytics/record/{entity}/{id}` (record tabs, gated by the record's own ACL plus each panel's visibility). Hosts that already load the chart scripts: the portal, Mentor Administration, Client Management, the directory record page, Marketing Management, Server Administration. Drill-down and export are `POST /drill`, `/export/panel`, `/export/drill`. **Verified:** `analytics/router.py` and a search for `charts.js`, 12-19-26. Not hosts today: Submission Admin (`/ops`) and the ambassador review page.
+8. The repository's `CLAUDE.md` records with ruling C: "never add another way in for one page". **Verified:** read 12-19-26.
 6. The Association's *Analytics — view* reads "Analytics Admin Team, Mentor Team" (read 12-13-26 21:53). Other systems not read. **From OPEN-ITEMS #124, not re-checked.**
 
 ## Options
@@ -28,7 +30,7 @@ To be written.
 
 ## Rulings
 
-None yet.
+- **AA1 (12-19-26).** The teams need the overview figures back. Doug: "They need the figures back." Chosen over "the per-record tools are enough" and "it differs by team".
 
 ## Chosen design
 
@@ -46,4 +48,5 @@ To be written.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-19-26 10:30 | Claude (design session) | Ruling AA1; facts 7 and 8; question 2. |
 | 0.1 | 12-19-26 10:25 | Claude (design session) | Skeleton, facts, first question. |
