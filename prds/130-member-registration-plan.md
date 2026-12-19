@@ -1,13 +1,13 @@
 # 130 — Member registration: a way in for members who do not mentor
 
-Last Updated: 12-19-26 10:33 · Revision 0.7 — change log at the end.
+Last Updated: 12-19-26 10:35 · Revision 0.8 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-19-26 10:33):** MR-Q7, how a member who does not mentor later becomes a mentor.
-- **Decided:** MR1 separate form; MR2 public page; MR3 what the form asks; MR4 Mentor Administration reviews; MR5 mailbox through the same two stages; MR6 the reviewer picks teams before approval and the sign-in is created on them; D1 the chosen teams are kept in the application database.
-- **Open:** a member who later mentors; a new chapter's first people; cost; the rewrite of the deployment guide's stage 14.
-- **Next question:** MR-Q7, awaiting Doug's answer.
+- **Question last asked (12-19-26 10:35):** MR-Q8, who reviews a new chapter's first registrations, before it has a Mentor Administration Team.
+- **Decided:** MR1 separate form; MR2 public page; MR3 what the form asks; MR4 Mentor Administration reviews; MR5 mailbox through the same two stages; MR6 teams chosen before approval; D1 the choice kept in the application database; MR7 a member becomes a mentor through the volunteer form and a new Submission Admin action; D2 the type changes only at the reviewer's hand.
+- **Open:** a new chapter's first people; cost; the rewrite of the deployment guide's stage 14.
+- **Next question:** MR-Q8, awaiting Doug's answer.
 
 ## The problem, in Doug's words
 
@@ -23,6 +23,7 @@ The ten facts of the kickoff prompt (`coordination/kickoff/130-member-registrati
 - F13. Verified by reading `mentoradmin/service.py` (`get_mentor_teams`, `set_mentor_teams`, around lines 1735 to 1790) and `mentoradmin/router.py` (lines 76 and 797 to 852) on 12-19-26: Mentor Administration already lets a member of the Mentor Administration Team set any permission team on a profile's sign-in, written by the provisioning administrator, once the sign-in exists. The only gate is the Mentor Administration Team.
 - F14. Verified by reading `mentoradmin/service.py` (around lines 1345 to 1356) on 12-19-26: provisioning creates the sign-in with `teamsIds` set to the one team `team_name` (the Mentor Team) and makes it the default team.
 - F15. From the project memory `staff-carry-mentor-role-field-rules` (11-21-26, on the Association): a staff member who is also on the Mentor Team carries the Mentor Role's field rules, and a staff write to a field mentors may not edit returns HTTP 200 and stores nothing. Not re-checked on 12-19-26.
+- F16. Verified by reading `forms/volunteer/orchestrator.py` (lines 229 to 236) and `ops/router.py` (lines 1031 to 1053) on 12-19-26: a held repeat volunteer is resolved by *Make a second profile anyway* (refused for a Contact match, allowed only for a chapter-email match) or *Discard*; a member who fills in the volunteer form with the address on their Contact can only be discarded today.
 - F12. Verified by reading `ambassador/lookup.py` line 54 on 12-19-26: the Ambassador Program treats a Contact typed Mentor, Member or Administrator as a member.
 
 ## Options
@@ -51,6 +52,10 @@ Offered on 12-19-26: A, yes, through the same two stages as a mentor; B, no mail
 
 Offered on 12-19-26: A, the Mentor Team as today, moved by hand afterwards; B, no team for a `Member` profile, teams given afterwards; C, the reviewer chooses the teams before approval and the sign-in is created on exactly those. Recommended C. Doug chose C (ruling MR6).
 
+### MR-Q7: how does a member who does not mentor later become a mentor?
+
+Offered on 12-19-26: A, a type change in Mentor Administration only; B, the member fills in the volunteer form and the repeat hold offers "Add mentoring to the existing profile"; C, Mentor Administration sends a "Become a mentor" link tied to the profile. Recommended B. Doug chose B (ruling MR7).
+
 ## Rulings
 
 - **MR1 (12-19-26).** Every member who does not mentor registers on one separate form, not the volunteer form, and the form is the same for every kind. Doug's words: "d - A separate form for all non-mentors." The volunteer form stays for mentors only.
@@ -60,6 +65,8 @@ Offered on 12-19-26: A, the Mentor Team as today, moved by hand afterwards; B, n
 - **MR5 (12-19-26).** A member who does not mentor gets a chapter Google mailbox and passes through the same two provisioning stages as a mentor: `Accepted-Provisional` creates the mailbox and moves the record to `Provisional`; `Approved` or `Active` creates the sign-in. Provisioning's stages are unchanged. Doug's words: "a".
 - **MR6 (12-19-26).** The reviewer chooses a member's teams in Mentor Administration's teams control before approval, and provisioning creates the sign-in on exactly those teams, the first being the default team. The control works before a sign-in exists and keeps the choice until provisioning. Approval of a `Member` profile to `Approved` or `Active` with no team chosen is refused with a message naming the teams control (the button stays live, per the interface rule). A mentor with no choice still gets the Mentor Team; a mentor may be given extra teams the same way. Doug's words: "c".
 - **D1 (decided by the session, 12-19-26, announced to Doug).** The chosen teams are kept in the application's own database, keyed by the mentor profile id, not in a new CRM field. Reason: no change to any chapter's CRM, and the choice is only needed until provisioning reads it. After the sign-in exists, the CRM user's own teams are the record and the stored choice is deleted.
+- **MR7 (12-19-26).** A member who does not mentor becomes a mentor by filling in the public volunteer form. The repeat hold catches the submission, and Submission Admin gains a third action, "Add mentoring to the existing profile": it writes the mentoring answers (why they volunteer, expertise, industry, work experience, languages, LinkedIn, employment, résumé) and the acceptance of the mentor code and the ethics agreement onto the existing profile, null-fill only, and creates no second profile and no second Contact. The sign-in, mailbox and teams are untouched. Doug's words: "b".
+- **D2 (decided by the session, 12-19-26, announced to Doug).** The action leaves `mentorType` as `Member` and `mentorStatus` unchanged, and records in the application database that the member has applied to mentor (date and submission reference). Mentor Administration shows that on the profile. The reviewer makes the member a mentor by changing the type to `Mentor`, which already keeps the Contact's type in step (fact 3). Reason: a member is never offered or counted as a mentor until a reviewer has passed them, and a status change could not take away the sign-in by accident.
 
 ## The chosen design
 
@@ -84,3 +91,4 @@ To be written.
 | 0.5 | 12-19-26 10:29 | Claude (Claude Code) | Ruling MR4; question MR-Q5 asked. |
 | 0.6 | 12-19-26 10:30 | Claude (Claude Code) | Ruling MR5, facts F14 and F15; question MR-Q6 asked. |
 | 0.7 | 12-19-26 10:33 | Claude (Claude Code) | Ruling MR6 and decision D1; question MR-Q7 asked. |
+| 0.8 | 12-19-26 10:35 | Claude (Claude Code) | Ruling MR7, decision D2, fact F16; question MR-Q8 asked. |
