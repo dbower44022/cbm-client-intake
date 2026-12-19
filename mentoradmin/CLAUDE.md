@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-15-26 03:25 · Revision 1.15
+Last Updated: 12-19-26 10:59 · Revision 1.16
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -237,10 +237,20 @@ Behind `CONTACT_DETAILS`, and only where the CRM has the Contact Detail record t
 - **A save that still sends an email, phone or address** (`update_mentor`) goes through the engine (`save_single_values`): a changed value is a Replace, the old one kept as ended.
 - **Ending a company asks about that company's records** (task 5's rule): the page passes `companyRecords`.
 
+## Feedback figures (#124, task 4)
+
+The Analytics Feedback page drawn inside Mentor Administration (Doug's rulings AA2, AA3 and AA4, 12-19-26; `prds/124-analytics-access-plan.md`), behind `HOSTED_FIGURES` and feedback surveys. The server decides everything shown: `analytics/hosts.py`, host `mentoradmin`, gated by `MENTOR_ADMIN_ALLOWED_TEAMS`, never the Analytics view team. Never add a second way to these figures here.
+
+- **The button**, *Feedback figures*, is one of the roster toolbar's page actions (`#rosterActions`). `/session` sends `hostedFigures`; the button is left out while it or `feedbackEnabled` is false (UI-8's switched-off exception).
+- **The page** is `frontend/figures.html`, in the same tab: `CBMHostedPage.mount(el, {host: "mentoradmin", page: "feedback"})` (`frontend/shared/hosted-page.js`) draws the date range, Refresh, the panels, drill-downs and downloads. Seven panels: *By mentor* is there (AA3), *By event* is not (its Visible to). It writes no figure of its own.
+- **Back**, "← Back to Mentors", uses the browser's Back where the roster opened the page, else opens the roster. The roster's filters and sort are the toolbar's own memory; its search and scroll are kept in `sessionStorage` (`mentoradmin.rosterReturn`) for the one return (`openFigures` / `restoreRoster` in `app.js`).
+- Local copy: `scripts/dev/hosted_mentoradmin_preview.py`. Tests: `tests/test_hosted_mentoradmin.py`.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.16 | 12-19-26 10:59 | Claude (Claude Code, helper 124-mentoradmin-figures) | Feedback figures: the Feedback page in Mentor Administration (#124, task 4). |
 | 1.15 | 12-15-26 03:25 | Claude (Claude Code) | The linked Contact's emails, phones, postal addresses and companies as lists, from the engine (#136, task 8). |
 | 1.14 | 12-14-26 21:49 | Claude (Claude Code) | Provisioning: a slow CRM during the login create is checked by user name before it is a failure; every ending of a run that made the mailbox carries its temporary password; a failed existing-login read creates nothing (#118). |
 | 1.13 | 12-14-26 02:45 | Claude (Claude Code) | The Feedback tab's send goes through the shared pop-up, renamed Send feedback survey; the list of surveys sent (rulings FS1 to FS5). |

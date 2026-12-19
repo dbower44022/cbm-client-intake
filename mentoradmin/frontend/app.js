@@ -13,6 +13,7 @@
   var docsEnabled = false; // GDRIVE_DOCS server-side: shows the Documents tab
   var analyticsEnabled = false; // ANALYTICS_ENABLED: shows the Analytics tab
   var integrityFaults = false; // INTEGRITY_DIGEST: shows the Login faults list
+  var hostedFigures = false;   // HOSTED_FIGURES + feedback surveys: the Feedback figures button (topic 124)
   var historyEnabled = false; // RECORD_HISTORY_TAB: shows the History tab
   var feedbackEnabled = false; // FEEDBACK_SURVEYS: shows the Feedback tab
   var feedbackOpen = null;     // ?response=<id>: open that response at once (an alert's link)
@@ -86,6 +87,10 @@
     $("setupBtn").hidden = !isAdmin;
     integrityFaults = !!user.integrityFaults;
     $("faultsBtn").hidden = !integrityFaults;
+    // Feedback figures (topic 124, AA4): the Feedback page in this
+    // application. Left out while the switch or the page's own is off.
+    hostedFigures = !!user.hostedFigures && !!user.feedbackEnabled;
+    $("figuresBtn").hidden = !hostedFigures;
   }
 
   function notice(elId, text, kind) {
@@ -107,6 +112,48 @@
   });
   $("setupBtn").addEventListener("click", function () { openSetup(); });
   $("faultsBtn").addEventListener("click", function () { openFaults(); });
+  $("figuresBtn").addEventListener("click", function () { openFigures(); });
+
+  // --- Feedback figures (topic 124, AA4) ---
+  // A page of its own in the same tab (figures.html), whose "← Back to
+  // Mentors" returns to the roster as it was (UI-30): the filters and sort
+  // are the toolbar's own memory; the search and where the list was
+  // scrolled are kept here for the one return.
+  var RETURN_KEY = "mentoradmin.rosterReturn";
+  function rosterScroller() {
+    var n = $("mentorTable").parentElement;
+    while (n && n !== document.body) {
+      if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n;
+      n = n.parentElement;
+    }
+    return null;
+  }
+  function openFigures() {
+    try {
+      var box = $("rosterBar").querySelector(".cbm-bar__searchbox");
+      var sc = rosterScroller();
+      sessionStorage.setItem(RETURN_KEY, JSON.stringify({
+        search: box ? box.value : "", y: window.scrollY || 0, top: sc ? sc.scrollTop : 0,
+      }));
+    } catch (e) { /* storage refused: the roster opens at its top */ }
+    location.href = "/mentoradmin/figures.html";
+  }
+  function restoreRoster() {
+    var saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(RETURN_KEY) || "null"); sessionStorage.removeItem(RETURN_KEY); }
+    catch (e) { saved = null; }
+    if (!saved) return;
+    var box = $("rosterBar").querySelector(".cbm-bar__searchbox");
+    if (box && saved.search) {
+      box.value = saved.search;
+      box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    }
+    setTimeout(function () {
+      var sc = rosterScroller();
+      if (sc && saved.top) sc.scrollTop = saved.top;
+      if (saved.y) window.scrollTo(0, saved.y);
+    }, 0);
+  }
   $("faultsBackBtn").addEventListener("click", function () { showList(); });
   $("faultsRefreshBtn").addEventListener("click", function () { loadFaults(); });
   $("setupBackBtn").addEventListener("click", function () { showList(); });
@@ -2254,6 +2301,7 @@
     try {
       var u = await api("/session"); setUser(u); await bootList();
       refreshFaultCount();
+      restoreRoster();
       var q = new URLSearchParams(location.search);
       if (q.get("mentor")) {
         // ?tab=feedback&response=<id>: a follow-up alert's link.
