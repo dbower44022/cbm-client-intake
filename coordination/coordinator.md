@@ -1,6 +1,6 @@
 # The coordinator
 
-Last Updated: 12-18-26 23:34 · Revision 0.16 — change log at the end.
+Last Updated: 12-18-26 23:43 · Revision 0.17 — change log at the end.
 
 ## Before every reply
 
@@ -137,6 +137,14 @@ A push to `main` deploys the Association's system, crm-test and Cleveland's prod
 
 Every second Monday the coordinator cuts the release branch from main for the chapters. Four days before, Your list carries one Needs-you item: the date, and in plain words every change the chapters' members will see. On Doug's yes, a helper releases to each chapter, one at a time, and a tester checks each. Topics no longer plan their own chapter step; the chapter steps already planned in topics 121, 136 and 137 are folded into the first batch. The coordinator proposes the first date on Your list.
 
+## The Monday release notes
+
+Each Monday, draft the release notes of the week that ended with Sunday night's deployment (`release-notes/README.md`, The Monday routine; topic 132, rulings RN5 and RN7). Doug ruled RN7 that the weekly routine starts now.
+
+1. Place the versions by the README's boundary rule, then read the public `/healthz` of every system and the release tags. Never sign in; what needs a sign-in stays "not recorded", and the note names the read that would settle it.
+2. Write the executive note for every member and the technical note for the System Management Team and CRM administrators, at revision 0.1. Finish last week's draft if it was written before the week ended.
+3. Put both on Your list for Doug's review. Publish only on his yes: first to the Association's central system, then to `bma-central`. Until go-live, the notes wait in `release-notes/`.
+
 ## Keeping this session small
 
 - After every release, and after three hours of work in one session, rewrite HANDOVER.md and put a Needs-you item on Your list: Restart the coordinator now, with the two lines to type. A planned restart from the handover loses less than an automatic summary.
@@ -151,6 +159,7 @@ The first reply lists every entry under "Live changes" in `HANDOVER.md` marked "
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.17 | 12-18-26 23:43 | Claude (Claude Code, coordinator) | New section "The Monday release notes" (topic 132, task 4; rulings RN5 and RN7). |
 | 0.16 | 12-18-26 23:34 | Claude (Claude Code, coordinator) | New rule after "Answering a pasted prompt": an answered item is done at once, wherever the answer arrives; every entry that asks Doug for anything has an answer button; hand-over checks Needs you against Doug's messages. Doug, 12-18-26: "fix the rule so an item I have answered is marked done at once". |
 | 0.15 | 12-18-26 18:53 | Claude (Claude Code, helper 000-rulings-pi6-pi9) | Doug's rulings of 12-18-26: "A release" step 6, the standing go covers a release only when members see nothing, with the release note's first line (PI6, Doug: "c"); "Staying responsive" rule 7, "a deploy to the live system" becomes "a release that changes what members of Cleveland's production see or do (PI6)"; "New topic" is held on a "Next ideas" list while six or more topics wait on a test or on Doug (PI7, Doug: "c"); new section "Chapter releases" (PI8, Doug: "b"); the sentence after "A release" that said chapters are updated only when Doug asks now points to it. PI9 (Doug: "b") is in the README and the queue; this file's Your list rules are unchanged until the script exists. |
 | 0.14 | 12-18-26 01:12 | Claude (Claude Code, helper 000-process-fixes) | Process fixes approved by Doug 12-18-26 as needing no ruling: new section "Before every reply" (five checks, fix C); "Starting as a new coordinator": the first reply lists every Live changes entry marked "no" first (fix A); rule 10: writing `coordination/tester.md` is first in rank order, noted as written (fix B); rule 8 (e): the reply ends with the Running now line after "Your list updated" (to match fix C); "A release": the Dropbox checkout's status checked before the reset, and the root CLAUDE.md size limit fails the release (fix E); "Keeping this session small": a restart item on Your list after every release and after three hours (fix D). Doug, 12-18-26: "Every time I look at this process I find a problem." |
