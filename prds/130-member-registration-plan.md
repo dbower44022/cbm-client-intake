@@ -1,13 +1,13 @@
 # 130 — Member registration: a way in for members who do not mentor
 
-Last Updated: 12-19-26 10:29 · Revision 0.5 — change log at the end.
+Last Updated: 12-19-26 10:31 · Revision 0.6 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-19-26 10:29):** MR-Q5, whether a member who does not mentor gets a chapter Google mailbox, and so which review statuses they pass through.
-- **Decided:** MR1 separate form; MR2 public page; MR3 what the form asks; MR4 the Mentor Administration Team reviews members in Mentor Administration.
-- **Open:** mailbox and statuses; the team a member's sign-in starts on; a change of type later; a new chapter's first people; cost; the rewrite of the deployment guide's stage 14.
-- **Next question:** MR-Q5, awaiting Doug's answer.
+- **Question last asked (12-19-26 10:31):** MR-Q6, which team a member's sign-in is created on.
+- **Decided:** MR1 separate form; MR2 public page; MR3 what the form asks; MR4 Mentor Administration reviews; MR5 a member gets a chapter mailbox through the same two stages as a mentor.
+- **Open:** the team at provisioning; a change of type later; a new chapter's first people; cost; the rewrite of the deployment guide's stage 14.
+- **Next question:** MR-Q6, awaiting Doug's answer.
 
 ## The problem, in Doug's words
 
@@ -21,6 +21,8 @@ The ten facts of the kickoff prompt (`coordination/kickoff/130-member-registrati
 
 - F11. Verified by reading `mentoradmin/service.py` lines 74 to 81 on 12-19-26: the review statuses the code acts on are `Accepted-Provisional` and `Provisional` (mailbox stage) and `Approved` and `Active` (sign-in stage).
 - F13. Verified by reading `mentoradmin/service.py` (`get_mentor_teams`, `set_mentor_teams`, around lines 1735 to 1790) and `mentoradmin/router.py` (lines 76 and 797 to 852) on 12-19-26: Mentor Administration already lets a member of the Mentor Administration Team set any permission team on a profile's sign-in, written by the provisioning administrator, once the sign-in exists. The only gate is the Mentor Administration Team.
+- F14. Verified by reading `mentoradmin/service.py` (around lines 1345 to 1356) on 12-19-26: provisioning creates the sign-in with `teamsIds` set to the one team `team_name` (the Mentor Team) and makes it the default team.
+- F15. From the project memory `staff-carry-mentor-role-field-rules` (11-21-26, on the Association): a staff member who is also on the Mentor Team carries the Mentor Role's field rules, and a staff write to a field mentors may not edit returns HTTP 200 and stores nothing. Not re-checked on 12-19-26.
 - F12. Verified by reading `ambassador/lookup.py` line 54 on 12-19-26: the Ambassador Program treats a Contact typed Mentor, Member or Administrator as a member.
 
 ## Options
@@ -41,12 +43,17 @@ Offered on 12-19-26, each with the shared part (name, email twice, ZIP code, pho
 
 Offered on 12-19-26: A, the Mentor Administration Team in Mentor Administration, exactly as for mentors; B, the same, but only a CRM administrator may give any team other than the Mentor Team; C, CRM administrators in User Administration. Recommended B. Doug chose A (ruling MR4).
 
+### MR-Q5: does a member who does not mentor get a chapter Google mailbox?
+
+Offered on 12-19-26: A, yes, through the same two stages as a mentor; B, no mailbox, one stage, sign-in at the person's own address; C, the reviewer decides for each member. Recommended A. Doug chose A (ruling MR5).
+
 ## Rulings
 
 - **MR1 (12-19-26).** Every member who does not mentor registers on one separate form, not the volunteer form, and the form is the same for every kind. Doug's words: "d - A separate form for all non-mentors." The volunteer form stays for mentors only.
 - **MR2 (12-19-26).** The member form is a public page that anyone can open, like the volunteer form; there is no invitation link. Doug's words: "a". Consequence: the review is the only thing that keeps a stranger from a staff team, and the reviewer gives every team.
 - **MR3 (12-19-26).** The member form asks: first name, middle initial, last name, preferred name, email typed twice, street, ZIP code, phone, phone type, contact preference; a required choice "How would you like to help?" (office and administration; partner or funder relations; ambassador; other); a required box "Tell us about yourself and who at the chapter you have spoken to"; an optional "How did you hear about us?"; and one required consent box for the terms of use, the privacy policy and the code of conduct, writing `cTermsOfUseAccepted`, `cPrivacyPolicyAccepted` and `cCodeOfConductAccepted`. It does not ask for the mentor code or the ethics agreement. The "How would you like to help?" answer informs the reviewer and gives no team by itself. Doug's words: "a".
 - **MR4 (12-19-26).** The Mentor Administration Team reviews a member who does not mentor in Mentor Administration, on the same roster, screen, provisioning and teams control as a mentor. The Mentor Administration Team keeps its present power to give any team (fact F13); no CRM administrator step is added. Doug's words: "a".
+- **MR5 (12-19-26).** A member who does not mentor gets a chapter Google mailbox and passes through the same two provisioning stages as a mentor: `Accepted-Provisional` creates the mailbox and moves the record to `Provisional`; `Approved` or `Active` creates the sign-in. Provisioning's stages are unchanged. Doug's words: "a".
 
 ## The chosen design
 
@@ -69,3 +76,4 @@ To be written.
 | 0.3 | 12-19-26 10:27 | Claude (Claude Code) | Ruling MR2; question MR-Q3 asked. |
 | 0.4 | 12-19-26 10:29 | Claude (Claude Code) | Ruling MR3, fact F13; question MR-Q4 asked. |
 | 0.5 | 12-19-26 10:29 | Claude (Claude Code) | Ruling MR4; question MR-Q5 asked. |
+| 0.6 | 12-19-26 10:31 | Claude (Claude Code) | Ruling MR5, facts F14 and F15; question MR-Q6 asked. |
