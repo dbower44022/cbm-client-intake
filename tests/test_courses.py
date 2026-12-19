@@ -157,6 +157,78 @@ def test_each_step_has_a_stable_anchor_for_the_help_button(tmp_path):
     assert 'class="checkpoint" data-key="cp-2" id="cp-2"' in html
 
 
+
+# --- stable keys (prds/145-course-editor-plan.md, task 1, D1) -----------------------------
+
+def _marked(md: str) -> str:
+    """The small course with a key marker on step 1.2 and on section 2's
+    checkpoint."""
+    md = md.replace("### 1.2 Press the button", "### 1.2 Press the button {#k-press}")
+    return md.replace("**Checkpoint:** type the score.", "**Checkpoint:** type the score. {#cp-k9}")
+
+
+def test_a_step_with_a_marker_saves_under_the_marker(tmp_path):
+    d = _write_course(tmp_path)
+    md = d / "small.md"
+    md.write_text(_marked(md.read_text(encoding="utf-8")), encoding="utf-8")
+    course = load_course(d)
+    assert [i["key"] for i in course.items] == ["1.1", "k-press", "cp-1", "2.1", "cp-k9"]
+    step = course.doc["sections"][1]["steps"][1]
+    assert step["num"] == "1.2" and step["title"] == "Press the button"
+    assert course.items[1]["label"] == "1.2 Press the button"
+    assert course.items[4]["label"] == "type the score."
+    page = render.body_html(course.doc)
+    assert 'data-key="k-press" id="step-k-press"' in page
+    assert '<span class="step-num">1.2</span><span class="step-title">Press the button</span>' in page
+    assert 'class="checkpoint" data-key="cp-k9" id="cp-k9"' in page
+    assert "{#" not in page
+    runbook = render.render(course.doc, "k")
+    assert 'data-id="k-press"' in runbook and "{#" not in runbook
+
+
+def test_a_marker_that_is_not_a_key_stays_in_the_title():
+    doc = render.parse("# T\n\n## 1. S\n\n### 1.1 Open {#Not A Key}\n\n- **Action:** go.\n")
+    step = doc["sections"][0]["steps"][0]
+    assert render.step_key(step) == "1.1" and step["title"] == "Open {#Not A Key}"
+
+
+def test_a_tick_and_an_answer_are_saved_under_the_marker(monkeypatch, tmp_path, store):
+    d = _write_course(tmp_path, cid="small", apps="assignments")
+    md = d / "small.md"
+    md.write_text(_marked(md.read_text(encoding="utf-8")), encoding="utf-8")
+    c = _client(monkeypatch, tmp_path, user=KITTY, courses=discover(tmp_path))
+    assert c.put("/api/courses/small/items/k-press", json={**AS, "done": True}).json()["saved"]
+    assert c.put("/api/courses/small/items/cp-k9", json={**AS, "answer": "4"}).json()["saved"]
+    assert c.put("/api/courses/small/items/1.2", json={**AS, "done": True}).status_code == 404
+    assert set(c.get("/api/courses/small").json()["progress"]) == {"k-press", "cp-k9"}
+
+
+def test_every_step_and_checkpoint_without_a_marker_keeps_its_number_as_its_key():
+    """A rule, not a snapshot: courses change through the editor (#145), so
+    the test holds what must stay true for every course in ``training/``. A
+    step without a ``{#key}`` marker is keyed by its number (``3.2``), and a
+    checkpoint without one by ``cp-`` and its section's number (``cp-3``), so
+    ticks and answers saved before stable keys still match."""
+    import re
+
+    courses = discover(ROOT / "training")
+    assert courses
+    for cid, c in courses.items():
+        want: list[str] = []
+        for sec in c.doc["sections"]:
+            for step in sec["steps"]:
+                if not step["key"]:
+                    assert re.fullmatch(r"\d+\.\d+", step["num"]), f"{cid}: {step['title']!r} has no number"
+                want.append(step["key"] or step["num"])
+            text, marker = render._checkpoint_line(sec)
+            if text:
+                if not marker:
+                    m = re.match(r"^(\d+)\.\s", sec["title"])
+                    assert m, f"{cid}: section {sec['title']!r} has a checkpoint but no number"
+                want.append(marker or f"cp-{m.group(1)}")
+        assert [i["key"] for i in c.items] == want, cid
+
+
 # --- the catalogue -----------------------------------------------------------------------
 
 def test_discover_reads_every_course_and_skips_the_broken(tmp_path, caplog):

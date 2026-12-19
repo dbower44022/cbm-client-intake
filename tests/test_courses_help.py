@@ -238,6 +238,18 @@ def test_the_step_text_and_initials(tmp_path):
     assert helpagent.initials("Doug Bower") == "DB"
 
 
+def test_the_step_text_is_found_by_the_steps_key():
+    """A step with a ``{#key}`` marker is asked about by its key, which is
+    what the course page sends (prds/145-course-editor-plan.md D1)."""
+    md = ("## 1. S\n\n### 1.1 Open\n\n- **Action:** open.\n\n"
+          "### 1.2 Press the button {#k-press}\n\n- **Action:** press it.\n\n"
+          "## 2. T\n\n### 2.1 Close\n\n- **Action:** close.\n")
+    assert helpagent.step_text(md, "k-press").startswith("### 1.2 Press the button {#k-press}")
+    assert "2.1" not in helpagent.step_text(md, "k-press")
+    assert helpagent.step_text(md, "1.2") == ""
+    assert helpagent.step_text(md, "1.1").startswith("### 1.1 Open")
+
+
 def test_guides_are_read_from_course_yaml():
     courses = discover()
     assert courses["evaluation-demo"].guides == ("business-evaluation-guide.md",)

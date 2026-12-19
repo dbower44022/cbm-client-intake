@@ -315,3 +315,94 @@ class MemoryDismissals:
         if self.fail:
             raise RuntimeError("the database is down")
         self.rows.setdefault((user_id, key[:200]), at)
+
+
+class MemoryCourseStore:
+    """In-memory twin of ``central.courses.store.CourseStore``."""
+
+    def __init__(self) -> None:
+        self.courses: dict[str, dict[str, Any]] = {}
+        self.revisions: dict[str, dict[str, Any]] = {}
+        self.drafts: dict[tuple[str, int], dict[str, Any]] = {}
+        self.pictures: dict[str, dict[str, Any]] = {}
+
+    async def create_course(self, course_id, folder, created_by="", now=None):
+        assert course_id not in self.courses, course_id
+        self.courses[course_id] = {
+            "id": course_id, "folder": folder, "published_revision_id": None,
+            "published_at": None, "published_by": "", "draft_state": "", "draft_version": 0,
+            "retired_at": None, "retired_by": "", "created_at": now or _now(),
+            "created_by": created_by, "updated_at": None}
+        return copy.deepcopy(self.courses[course_id])
+
+    async def get_course(self, course_id):
+        r = self.courses.get(course_id)
+        return copy.deepcopy(r) if r else None
+
+    async def list_courses(self):
+        return [copy.deepcopy(self.courses[k]) for k in sorted(self.courses)]
+
+    async def update_course(self, course_id, values):
+        self.courses[course_id].update(copy.deepcopy(values), updated_at=_now())
+
+    async def add_revision(self, values, now=None):
+        rid = str(uuid.uuid4())
+        assert not [r for r in self.revisions.values()
+                    if (r["course_id"], r["revision"]) == (values["course_id"], values["revision"])]
+        self.revisions[rid] = {"pictures": {}, "change": "", "created_by": "", "approved_by": "",
+                               "draft_version": None, **copy.deepcopy(values), "id": rid,
+                               "created_at": now or _now()}
+        return copy.deepcopy(self.revisions[rid])
+
+    async def get_revision(self, revision_id):
+        r = self.revisions.get(revision_id)
+        return copy.deepcopy(r) if r else None
+
+    async def list_revisions(self, course_id):
+        return [copy.deepcopy(r) for r in self.revisions.values() if r["course_id"] == course_id]
+
+    async def publish(self, course_id, revision_id, by, now=None):
+        self.courses[course_id].update(published_revision_id=revision_id,
+                                       published_at=now or _now(), published_by=by)
+
+    async def published(self):
+        return [(copy.deepcopy(c), copy.deepcopy(self.revisions[c["published_revision_id"]]))
+                for _, c in sorted(self.courses.items())
+                if c["published_revision_id"] and c["retired_at"] is None]
+
+    async def save_draft(self, course_id, based_on, values, who, now=None):
+        from central.courses.store import TEXT_COLUMNS, Conflict
+
+        course = self.courses.get(course_id)
+        if course is None:
+            raise LookupError(course_id)
+        latest = course["draft_version"]
+        if based_on != latest:
+            raise Conflict(copy.deepcopy(self.drafts.get((course_id, latest)) or {"version": latest}))
+        version = latest + 1
+        self.drafts[(course_id, version)] = {
+            "course_id": course_id, "version": version, "based_on": based_on,
+            "saved_at": now or _now(), "saved_by_chapter_id": who.get("chapterId") or "",
+            "saved_by_user_id": who.get("userId") or "", "saved_by_name": who.get("name") or "",
+            "pictures": {}, **{k: copy.deepcopy(values[k]) for k in TEXT_COLUMNS if k in values}}
+        course.update(draft_version=version, draft_state=course["draft_state"] or "open")
+        return copy.deepcopy(self.drafts[(course_id, version)])
+
+    async def get_draft(self, course_id, version):
+        r = self.drafts.get((course_id, version))
+        return copy.deepcopy(r) if r else None
+
+    async def list_drafts(self, course_id):
+        return [copy.deepcopy(self.drafts[k]) for k in sorted(self.drafts) if k[0] == course_id]
+
+    async def put_picture(self, digest, content_type, data, now=None):
+        self.pictures.setdefault(digest, {"digest": digest, "content_type": content_type,
+                                          "size": len(data), "data": bytes(data),
+                                          "created_at": now or _now()})
+
+    async def get_picture(self, digest):
+        r = self.pictures.get(digest)
+        return copy.deepcopy(r) if r else None
+
+    async def count(self):
+        return len(self.courses)

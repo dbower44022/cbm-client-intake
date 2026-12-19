@@ -299,6 +299,19 @@ td.tcg__acts > * + * { margin-left: 0.4rem; }
 .course .step-do, .course .step-check { display: grid; gap: 0.55rem; min-width: 0; }
 .course .act-list { display: none; }
 
+/* A step's picture (CE8, D8), under You should see. The server draws its
+   description; course.js puts the picture in its place once it loads, and a
+   missing file leaves the description. Never wider than its column. */
+.course .step-picture { margin: 0; min-width: 0; }
+.course .step-picture-text { margin: 0; font-style: italic; color: var(--cbm-text-muted, #4B5563); }
+/* An emphasised word inside the italic description stands upright and dark,
+   so it reads as different from the text around it. */
+.course .step-picture-text em, .course .step-picture-text i { font-style: normal; font-weight: 600; color: #1F2937; }
+.course .step-picture-img {
+  display: block; box-sizing: border-box; max-width: 100%; height: auto;
+  border: 1px solid var(--cbm-border, #E3E8EF); border-radius: 6px;
+}
+
 body.cbm-ui-courses .course .step-body {
   padding: 2px 14px 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 36px;
 }
@@ -456,6 +469,9 @@ body.cbm-ui-courses .course .checkpoint-a { flex: 0 1 40rem; min-height: 44px; h
 body.cbm-ui-courses .course .checkpoint.tc-later { opacity: 0.6; }
 @media (max-width: 900px) {
   body.cbm-ui-courses .tc__split { display: none; }
+  /* UI-26, UI-35: a narrow window stacks a step's two columns. Repeated here
+     because the reading-width columns above come later than the first query. */
+  body.cbm-ui-courses .course .step-body { grid-template-columns: minmax(0, 1fr); }
 }
 body.cbm-ui-courses .course .step-body .row p,
 body.cbm-ui-courses .course .step-body .act-list li { font-size: 16px; line-height: 1.5; }

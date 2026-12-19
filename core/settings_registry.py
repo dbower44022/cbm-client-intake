@@ -770,6 +770,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "opens Central services, and the worker runs only the central jobs. Honoured only "
             "with Central services on and the CRM in dry run, so a chapter with a CRM is never "
             "shut out by it."),
+    _s("central_courses", GROUP_FEATURES, "Central services — courses",
+       kind="bool",
+       help="This central system holds the training courses: chapters fetch the published "
+            "courses from it, and the People page offers the Trainer and Course approver roles. "
+            "Off, chapters are answered Not found and keep serving their own copy, and the two "
+            "roles are neither offered nor in force."),
     _s("report_detail", GROUP_FEATURES, "Central services — more detail in a report",
        kind="bool",
        help="A report made from Help also carries what the member did in the tab, the form that "
@@ -962,6 +968,13 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="The course ids this deployment does not offer, separated by commas, "
             "such as evaluation-demo. A hidden course is not listed and its page "
             "answers Not found."),
+    _s("courses_from_central", GROUP_FEATURES, "Training courses — from the central system",
+       kind="bool", component="both",
+       help="The training courses come from the central system: the worker fetches the "
+            "published courses when it checks in and keeps them in this application's "
+            "database, and the course pages show them. Needs this chapter's connection to "
+            "central services. Off, or while the central system cannot offer courses, the "
+            "courses this release carries are shown; a trainee's ticks are kept either way."),
     _s("training_help", GROUP_FEATURES, "Training help", kind="bool",
        help="I need help on every step of a training course: a question goes to Claude, "
             "which reads the step, the course, its guides and the training system's "

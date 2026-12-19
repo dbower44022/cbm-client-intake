@@ -575,6 +575,11 @@ class Settings(BaseSettings):
     # CENTRAL_SERVICES on and the CRM in dry run (``central_only_active``), so
     # a chapter with a CRM can never be shut into it by a mistaken switch.
     central_only: bool = False
+    # Courses held on the central system (prds/145-course-editor-plan.md,
+    # task 3): the course store, the chapter API's course endpoints (API 1.5)
+    # and the Trainer and Course approver roles. Off by default, read per
+    # request; off, the endpoints answer 404 and the roles are not offered.
+    central_courses: bool = False
     # More in a defect report (#121; CS10 widened 12-13-26, Doug's option B):
     # the trail of what the member did, which form, the console, and what the
     # last 10 requests sent and got back. Off by default; read per request.
@@ -1265,6 +1270,12 @@ class Settings(BaseSettings):
     training_signins: str = ""
     # Course ids this deployment hides (TR8), comma-separated.
     training_hidden_courses: str = ""
+    # Courses from the central system (prds/145-course-editor-plan.md, task 4,
+    # D9): the worker fetches the published courses on its check-in and keeps
+    # them in this application's database, and the course pages serve them.
+    # Off by default, read per request; off, or with no central connection or
+    # a central system that offers no API 1.5, the repository copy is served.
+    courses_from_central: bool = False
     # Who reads the training report, /courses/report (TR5; phase 3).
     # Administrators always pass.
     training_report_allowed_teams: str = "Mentor Administration Team"

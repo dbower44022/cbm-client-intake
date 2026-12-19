@@ -21,7 +21,10 @@ MAJORS: tuple[int, ...] = (1,)
 #: 1.4 (phase 5): following and support (``report_follow``, ``reports_following``);
 #: ``following`` and ``supporting`` on each summary, ``milestone`` and
 #: ``updatedAt`` on each of a person's own reports.
-API_VERSION = "1.4"
+#: 1.5 (prds/145-course-editor-plan.md D12): the published courses
+#: (``courses_version``, ``courses``, ``course_picture``), answered only while
+#: ``CENTRAL_COURSES`` is on (404 otherwise, as for a central system that is off).
+API_VERSION = "1.5"
 PREFIX = "/central/api/v1"
 
 #: The headers every chapter request carries (the handshake). Each is optional
@@ -123,6 +126,33 @@ ENDPOINTS: dict[str, dict] = {
         "optional": (),
         "answers": ("apiVersion", "majors", "reports"),
         "since": "1.4",
+    },
+    # Added in 1.5 (prds/145-course-editor-plan.md D9, D12): the courses the
+    # central system holds. ``courses_version`` is what a chapter's check-in
+    # asks; it fetches ``courses`` only when ``version`` changed, then each
+    # picture it does not hold by its digest. A chapter that finds no 1.5, or
+    # a 404 (``CENTRAL_COURSES`` off), keeps serving its repository copy.
+    "courses_version": {
+        "method": "POST", "path": PREFIX + "/courses/version",
+        "requires": (),
+        "optional": (),
+        "answers": ("apiVersion", "majors", "version", "count"),
+        "since": "1.5",
+    },
+    "courses": {
+        "method": "POST", "path": PREFIX + "/courses",
+        "requires": (),
+        "optional": (),
+        "answers": ("apiVersion", "majors", "version", "courses"),
+        "since": "1.5",
+    },
+    "course_picture": {
+        "method": "POST", "path": PREFIX + "/courses/pictures/{digest}",
+        "requires": (),
+        "optional": (),
+        "answers": ("apiVersion", "majors", "picture", "picture.digest", "picture.contentType",
+                    "picture.data"),
+        "since": "1.5",
     },
 }
 
