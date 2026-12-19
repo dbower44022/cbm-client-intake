@@ -303,6 +303,12 @@ class Org(OrgClient):
             return {"total": len(rows), "list": rows}
         return await super().list(entity, where=where, max_size=max_size, offset=offset, **kw)
 
+    async def metadata(self, key):
+        # A breakdown's grouping field is an option list (analytics/named.py, #133).
+        if key == "entityDefs.CEngagement.fields.engagementStatus":
+            return {"type": "enum"}
+        return None
+
 
 def _home(monkeypatch, member=None, org=None, teams=(MENTOR_TEAM,), store=None, **env):
     env = {"HOME_V2": "true", "ANALYTICS_ENABLED": "true", **env}

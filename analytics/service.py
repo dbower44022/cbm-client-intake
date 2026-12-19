@@ -349,10 +349,11 @@ async def render_page(
             # The metric was deleted/hidden (or never existed) — drop the panel
             # cleanly rather than showing a broken tile.
             return None
-        if named.withheld(user, settings, spec):
-            # A ranking names people: only the Analytics team and CRM
-            # administrators receive one, wherever it is drawn (Doug's
-            # ruling 12-18-26, #133; analytics/named.py).
+        if await named.withheld(user, settings, spec, espo):
+            # A ranking, or a breakdown by a field that names, names people:
+            # only the Analytics team and CRM administrators receive one,
+            # wherever it is drawn (Doug's rulings 12-18-26, #133;
+            # analytics/named.py).
             return None
         ctx = MetricContext(
             settings=settings,
