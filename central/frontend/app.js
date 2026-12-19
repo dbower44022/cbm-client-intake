@@ -64,6 +64,7 @@
       var err = new Error((body && typeof body.detail === "string" && body.detail)
         || ("The central system answered with an error (" + resp.status + "). Try again in a few minutes."));
       err.status = resp.status;
+      err.body = body;
       throw err;
     }
     return body;
@@ -228,6 +229,7 @@
   }
   window.addEventListener("popstate", function () {
     var q = new URLSearchParams(location.search);
+    if (q.get("view") === "courses") return showView("courses", true);
     if (q.get("view") === "people") return showView("people", true);
     if (q.get("view") === "history") return showView("history", true);
     if (q.get("report") || q.get("view") === "reports" || q.get("view") === "review") {
@@ -250,6 +252,8 @@
     $("reportsView").hidden = true;
     $("reportView").hidden = true;
     $("reviewView").hidden = true;
+    $("coursesView").hidden = true;
+    $("tabCourses").setAttribute("aria-selected", "false");
     if (chapterId && !find(chapterId)) {
       chapterId = null; history.replaceState({}, "", location.pathname);
       message("Chapter not found", "This chapter does not exist or you do not have access to it.");
@@ -556,6 +560,13 @@
     $("reportsView").hidden = name !== "reports";
     $("reportView").hidden = true;
     $("reviewView").hidden = name !== "review";
+    // The Courses tab (prds/145-course-editor-plan.md, task 5), in courses.js.
+    $("tabCourses").setAttribute("aria-selected", name === "courses" ? "true" : "false");
+    $("coursesView").hidden = name !== "courses";
+    if (name === "courses") {
+      $("listView").hidden = true; $("chapterView").hidden = true;
+      return CS.courses.show(noPush);
+    }
     if (name === "reports" || name === "review") {
       $("listView").hidden = true; $("chapterView").hidden = true;
       return CS.reports.show(name, noPush);
@@ -808,7 +819,11 @@
       + "Your central services " + (me.roleWords.length > 1 ? "roles: " : "role: ") + roles + ".";
     $("roleLine").hidden = false;
   }
-  function staff() { return me.isAdministrator || me.seesReports; }
+  /* A course role opens the page too, for its Courses tab (topic 145, task 5). */
+  function coursesRole() {
+    return !!me.coursesOn && (me.roles.indexOf("trainer") >= 0 || me.roles.indexOf("course_approver") >= 0);
+  }
+  function staff() { return me.isAdministrator || me.seesReports || coursesRole(); }
   /* After a role change the person may have changed their own roles: the page
    * follows what the server now says. */
   async function refreshMe() {
@@ -846,6 +861,10 @@
     $("tabReports").addEventListener("click", function () { showView("reports"); });
     $("tabReview").addEventListener("click", function () { showView("review"); });
     CS.reports.wire();
+    // The Courses tab is left out while CENTRAL_COURSES is off (UI-8: a
+    // switched-off feature is left out by design).
+    $("tabCourses").hidden = !me.coursesOn;
+    $("tabCourses").addEventListener("click", function () { showView("courses"); });
     $("tabChapters").addEventListener("click", function () { showView("chapters"); });
     $("tabPeople").addEventListener("click", function () { showView("people"); });
     $("tabHistory").addEventListener("click", function () { showView("history"); });
@@ -861,6 +880,7 @@
     var startView = asked === "people" || asked === "history" || asked === "reports" || asked === "review" ? asked
       : (chapterId || !me.seesReports) && me.isAdministrator ? "chapters" : "reports";
     if (!me.isAdministrator && startView !== "reports" && startView !== "review") startView = "reports";
+    if (me.coursesOn && (asked === "courses" || (!me.isAdministrator && !me.seesReports && coursesRole()))) startView = "courses";
     if (me.isAdministrator) {
       var loading = load();
       if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("pageView"), loading);
@@ -872,6 +892,7 @@
     showView(startView, true);
     setInterval(function () {
       if (document.querySelector("dialog[open]") || $("pageView").hidden) return;
+      if (view === "courses") return CS.courses.refresh();
       if (view === "people") reloadPeople();
       else if (view === "history") reloadHistory();
       else if (view === "reports" || view === "review") CS.reports.refresh();
@@ -880,7 +901,7 @@
   }
   /* The helpers reports.js shares (phase 4). */
   window.CS = window.CS || {};
-  CS.api = api; CS.el = el; CS.modal = modal; CS.message = message; CS.field = field;
+  CS.api = api; CS.el = el; CS.modal = modal; CS.message = message; CS.field = field; CS.confirm = confirmAction;
   CS.input = input; CS.failed = failed; CS.cell = cell; CS.wireMenu = wireMenu; CS.closeMenus = closeMenus;
   CS.localTime = localTime; CS.showLogin = showLogin;
   CS.me = function () { return me; };

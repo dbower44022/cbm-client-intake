@@ -163,6 +163,34 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   (`courses/service.TEST_COURSES`). The starting set is copied in once by
   `scripts/import_courses_to_central.py` in the console, dry run first;
   rollout: `prds/145-course-editor-central-rollout.md`.
+- **The Courses tab (topic 145, task 5): the course editor and approval.**
+  `/central/api/courses` (`courses/editor_router.py`, mounted on `router`),
+  404 while `CENTRAL_COURSES` is off; the tab is left out then
+  (`/session`'s `coursesOn`). Trainers and Course approvers read every
+  course; anyone else gets 403 in words. **Every rule is in
+  `courses/workflow.py`**: a Trainer creates, saves, publishes a minor
+  revision, asks for approval, withdraws a request and asks for a
+  retirement; a Course approver approves or returns, never a draft they
+  saved since the last publish nor a retirement they asked for
+  (`may_approve` over every saver since the last publish). A significant
+  revision, a first 1.0 and a change of the onboarding choice wait for
+  approval (`draft_state` `waiting`); a minor one that adds or removes
+  steps is refused once with the warning (409 `warning`) and published on
+  `confirmed`. A waiting draft is not saved over. The retirement waits as
+  `draft_state` `retiring`, with the asker in `retired_by` as
+  `<chapter id>/<user id>` until it is decided. **The form is
+  `courses/editor.py`**: `to_model` reads the two texts into the form,
+  `to_texts` writes them back (numbers follow the cards; a key is written
+  as `{#key}` only where it differs from the number, D1; `course.yaml`
+  keeps its own text while its details are unchanged); every repository
+  course reads back the same through it (a test). The checks at save
+  (D7, `editor.checks`) never stop a save; a check with `blocks` stops
+  Publish and Ask for approval. The revision line and the change log row
+  are written by `editor.stamp`, never typed. The preview (D6) is
+  `render.body_html` with the tokens as words and the course page's own
+  sheet. Every action is in the central history, category *Courses*,
+  `details.courseId`; the editor reads a course's entries from there (a
+  return's reason). Local copy: `scripts/dev/course_editor_preview.py`.
 
 ## How the API is versioned
 
@@ -218,8 +246,11 @@ frozen record `tests/fixtures/central_api_v1.json`.
   `central_course_revision`, `central_course_draft`,
   `central_course_picture`; in tests `tests/central_fakes.MemoryCourseStore`),
   `service.py` (the rules and the import), `router.py` (the chapter
-  endpoints).
-- `frontend/`: five tabs (History since phase 6), Reports and Review (support team, committee;
+  endpoints), and task 5's `editor.py` (the form and the checks),
+  `workflow.py` (the editor's and approver's rules) and `editor_router.py`
+  (the Courses tab's API); the page script is `frontend/courses.js` with
+  `frontend/courses.css`.
+- `frontend/`: five tabs (History since phase 6; Courses, topic 145, the sixth), Reports and Review (support team, committee;
   administrators see the tabs; drawn by `reports.js`, which shares
   `app.js`'s helpers through `window.CS`), Chapters (the grid and a
   chapter's page) and People (the grid, Grant a role, Remove a role, Hand
@@ -245,4 +276,5 @@ frozen record `tests/fixtures/central_api_v1.json`.
   `tests/test_central_only.py` (phase 6: the central system alone and the
   console command), `tests/test_central_contract.py`,
   `tests/test_central_store_pg.py`, `tests/test_central_courses.py` and
-  `tests/test_central_courses_store_pg.py` (topic 145, task 3).
+  `tests/test_central_courses_store_pg.py` (topic 145, task 3),
+  `tests/test_central_course_editor.py` (task 5).

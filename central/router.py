@@ -157,7 +157,10 @@ async def session(request: Request) -> dict:
             # Phase 6 (stop 6a, ruling 1): the member's page offers to claim
             # the administrator role with a code from the deployment's console.
             "claimOffered": who["via"] == "chapter" and await bootstrap.claim_offered(_people()),
-            "codeHours": service.CODE_HOURS, "apiVersion": contract.API_VERSION}
+            "codeHours": service.CODE_HOURS, "apiVersion": contract.API_VERSION,
+            # The Courses tab (prds/145-course-editor-plan.md, task 5): shown
+            # while CENTRAL_COURSES is on, read per request.
+            "coursesOn": bool(get_settings().central_courses)}
 
 
 @router.post("/claim")
@@ -849,3 +852,9 @@ async def chapter_following(request: Request):
 from .courses.router import chapter_router as _courses_chapter_router  # noqa: E402
 
 chapter_router.include_router(_courses_chapter_router)
+
+# The Courses tab's API (prds/145-course-editor-plan.md, task 5): the course
+# editor and the approval screen, under /central/api/courses.
+from .courses.editor_router import router as _courses_editor_router  # noqa: E402
+
+router.include_router(_courses_editor_router)
