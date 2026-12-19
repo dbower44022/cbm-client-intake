@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-18-26 19:20 · Revision 2.5 — change log at the end.
+Last Updated: 12-18-26 18:56 · Revision 2.7 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -8,6 +8,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
+| 145-course-editor | Ready to build | Coordinator | Plan 1.0 approved by Doug 12-18-26 (`prds/145-course-editor-plan.md`, rulings CE1 to CE8, eight tasks). Task 1 (stable step keys) first. Start held while 15 topics wait on a test or on Doug (PI7): Doug asked 12-18-26. |
 | 144-tester-role | Closed | Coordinator | All four tasks done (to 0.503.1): the tester's browser, Tester Admin, Tess Tester with mail and calendar read, `tester.md` 1.0 approved by Doug. |
 | 142-association-baseline | Building | Coordinator | The clean copy was saved 12-18-26 00:02 (baseline `2026-12-18_045435`, UTC). Next: the proof of the clean copy, run by the tester first in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`), after Doug's go in words for its reset. Then task 6, arm the nightly reset (coordinator, 12-18-26 afternoon), and task 7, the documents (helper, 12-19-26). |
 | 141-list-contact-fields | Building | Coordinator | Tasks 1 and 2 released dark (to 0.499.1); changes (a) to (d) applied on the Association. The runbook for the five connection settings is written (page "141 — the CRM database connection settings", https://claude.ai/artifact/Vj3AUbeGeg9cmiH5PDxcFy; tester brief `coordination/kickoff/141-connection-tester-brief.md`). Next: the tester's first part (three settings, the port read) in the tester sitting of 12-18-26 morning; then Doug enters the password, 12-18-26; then the probe, the comparison report and task 3 (from 12-19-26). |
@@ -20,7 +21,6 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 145-course-editor | Ready to design | Doug | Doug opens the design session (`coordination/kickoff/145-course-editor.md`). |
 
 ## Waiting on Doug
 
@@ -50,10 +50,18 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 | 125-my-profile | Released, check owed | Coordinator | Live check as a mentor, a sign-in with no member record and (if one exists) a member typed Member, in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`). |
 | 123-home-page | Released, check owed | Coordinator | Live check as an administrator, a mentor and a marketing member, in the tester sitting of 12-18-26 morning (`coordination/kickoff/tester-sitting-12-18-26.md`); then Doug reads the guides. |
 
+## Next ideas
+
+Ranked; the top idea starts when a topic closes (PI7).
+
+1. Generate Your list from QUEUE.md (PI9): QUEUE.md gains the fields the page shows (status, waiting on, next step, expected date, Doug's questions with their answer choices), and a script builds the page at every change; HANDOVER.md points to the queue for status.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.7 | 12-18-26 18:56 | Claude (Claude Code, coordinator) | 145 handed over by Doug ("145 is ready"): its design merged into main, the line moved to Ready to build. |
+| 2.6 | 12-18-26 18:53 | Claude (Claude Code, helper 000-rulings-pi6-pi9) | New section "Next ideas" (PI7, Doug: "c"), with the idea "Generate Your list from QUEUE.md" at the top (PI9, Doug: "b"). |
 | 2.5 | 12-18-26 19:20 | Claude (Claude Code, coordinator) | Merged: new topic 145-course-editor, ready to design (written as 2.4 on main at 19:10); 133 released, check owed. |
 | 2.4 | 12-18-26 18:45 | Claude (Claude Code, helper) | Release 0.503.5: 133's line says named rankings are released; the live check is owed in the next tester sitting. |
 | 2.3 | 12-18-26 18:40 | Claude (Claude Code, coordinator) | Release 0.503.4 and Doug's answers of 12-18-26: 133's cut released and named rankings being built; 129's style cleanup released; 130's key names chosen, task 2 next; 139's rule text released; 124 ready to design. The sitting moved to 12-18-26 evening. |

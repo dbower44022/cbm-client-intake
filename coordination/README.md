@@ -1,6 +1,6 @@
 # Coordination — how work runs in this repository
 
-Last Updated: 12-17-26 23:45 · Revision 0.8 — change log at the end.
+Last Updated: 12-18-26 18:53 · Revision 0.9 — change log at the end.
 
 Work in this repository runs through three kinds of session, called roles. Every session is told its role and its topic in its first instruction, then reads the one file for that role. Decided by Doug on 12-14-26 (rulings CO1 to CO6 below), after thirteen parallel sessions each held plans and half-built work and nobody could tell what was ready.
 
@@ -219,10 +219,18 @@ Waiting on Doug · Ready to design · In design · Ready to build · Building ·
 - PI4. The Your list page, at one fixed link, holds every pending request to Doug, as set out in coordination/coordinator.md, section "Asking Doug". Doug: "ok. B. Let's give this a try and see if we can get productivity back up and frustration down."
 - PI5. Test account passwords live in a credential file outside git and are used by a sign-in script, so a tester signs in without Doug. No session ever reads or prints that file (rule 4). Doug: "c". Built by topic 144 (released 12-17-26).
 
+## Doug's rulings (12-18-26)
+
+- PI6. An approved release goes ahead without asking only when members see nothing: every change is behind a switch that is off, or repairs something already broken. A release that changes what a member of Cleveland's production sees or does asks Doug first. Doug: "c".
+- PI7. While six or more topics are waiting on a test or on Doug, a new idea goes on a "Next ideas" list instead of becoming a topic, and helpers go to closing open topics. When one closes, the top idea starts. A fault on a live system, meaning something that worked and broke, always starts at once. A topic waiting only on the chapters does not count. Doug: "c".
+- PI8. Every second Monday, one chapter release brings every feature finished and approved on the Association to all chapters at once. Doug gives one yes for the batch. Topics no longer carry their own chapter step. Doug: "b".
+- PI9. The Your list page is generated from coordination/QUEUE.md by a script at every change, never typed by hand. Doug: "b".
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.9 | 12-18-26 18:53 | Claude (Claude Code, helper 000-rulings-pi6-pi9) | New list "Doug's rulings (12-18-26)", PI6 to PI9, in Doug's words: PI6 (Doug: "c"), PI7 (Doug: "c"), PI8 (Doug: "b"), PI9 (Doug: "b"). |
 | 0.8 | 12-17-26 23:45 | Claude (Claude Code) | PI5's ending in Doug's exact words: "Built by topic 144 (released 12-17-26)." |
 | 0.7 | 12-17-26 23:38 | Claude (Claude Code) | PI5's ending: built by topic 144 (Doug, 12-17-26). |
 | 0.6 | 12-17-26 23:32 | Claude (Claude Code) | New list "Doug's rulings (12-17-26), process improvement", PI1 to PI5, written into the repository so no rule lives only in a handover or a memory. |
