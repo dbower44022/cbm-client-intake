@@ -67,7 +67,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 000.3 | Delete the three old git stashes. | 12-17-26 16:18 | Deleted (Your list 2.5). |
 | 115.1 | 115: give the Sponsor Manager Role the Partner Manager Role's session access, the Association first. | 12-18-26 22:52 | Done on the Association 23:10; checked as Sally Sponsor (Harrowgate Family Trust opens with its four sessions). |
 | 115.2 | 115: yes, write the script; bring me Cleveland's dry run. | 12-18-26 23:30 | Script released in 0.503.8; Cleveland's dry run 23:43 changed nothing. Next: the apply, asked as 115.3. |
-| 115.3 | 115: go for giving Cleveland's Sponsor Manager Role the Partner Manager Role's session access. | 12-19-26 01:41 | The apply at 01:44 was refused by Cleveland's CRM (HTTP 400, Bad field-level data. Should be object.); nothing was written (dry run 01:45 confirms). The script is being repaired, then a new dry run, then the same change under this go if the dry run shows the identical change. |
+| 115.3 | 115: go for giving Cleveland's Sponsor Manager Role the Partner Manager Role's session access. | 12-19-26 01:41 | Refused 01:44 (nothing written); script repaired in 0.503.9; applied 01:57 and read back. |
 | 121.1 | 121: stop 2 passed. | 12-17-26 15:27 | Recorded. Next: the switch at each other chapter, each with Doug's go. |
 | 122.1 | 122 (a): keep retrying, but skip the History row when the failure repeats word for word. | 12-17-26 16:05 | Released in 0.502.0; live check in the sitting of 12-19-26. |
 | 122.2 | 122 (b): add a line for each box typed in, by its label only. | 12-17-26 16:05 | Released in 0.502.0; live check in the sitting of 12-19-26. |
@@ -122,7 +122,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 140.13 | 140: keep the chapter-address rule only where the new invitations are switched on. | 12-17-26 16:18 | Recorded (Your list 2.5). |
 | 140.14 | 140: the guides are right; release them. | 12-17-26 23:52 | Released in 0.503.2 (12-18-26 00:08). |
 | 140.15 | 140: yes, run the fields plan's dry run in Cleveland's production console. | 12-18-26 22:52 | Dry run 23:11 changed nothing: seven fields to add. Next: the apply, asked as 140.16. |
-| 140.16 | 140: go for adding the seven fields to Cleveland's production CRM. | 12-19-26 01:41 | Being applied as its own change with the dry run's fingerprint, then read back (started 01:47). |
+| 140.16 | 140: go for adding the seven fields to Cleveland's production CRM. | 12-19-26 01:41 | Applied 01:51 and read back against the CRM's metadata; session invitations stay off. |
 | 141.1 | Go for 141 change (c): link the private networks default-nyc1 and default-nyc3. | 12-17-26 11:58 | Applied 12-17-26. |
 | 141.2 | Go for 141 change (d): join bma-intake to the private network. | 12-17-26 11:59 | Applied 12-17-26. |
 | 141.3 | 141: password saved in System Settings; the message is in my note. | 12-18-26 18:23 | The note did not come through; the message asked for once more. |
