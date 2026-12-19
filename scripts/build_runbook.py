@@ -10,7 +10,9 @@ The reader is ``courses/render.py`` (prds/training-app-plan.md, decision 4),
 the same one the application's course page uses; its docstring describes the
 Markdown's shape. On this page ``{{training_url}}`` becomes ``--training-url``
 and each ``{{signin:<role>}}`` the role's name, never a sign-in: the page is
-public.
+public. A step's picture (prds/145-course-editor-plan.md, D8) is shown here
+as its description, in the picture's place; a picture line that cannot be
+shown is named on the terminal.
 """
 from __future__ import annotations
 
@@ -20,7 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from courses.render import page_sub, parse, render  # noqa: E402
+from courses.render import page_sub, parse, picture_problems, pictures, render  # noqa: E402
 
 #: The training system today, the Business Mentors Association's (TR7).
 DEFAULT_TRAINING_URL = "https://apps.businessmentorsassociation.org"
@@ -39,7 +41,11 @@ def main() -> int:
     out.write_text(render(doc, "runbook:" + args.source.stem, args.title,
                           page_sub(args.training_url)), encoding="utf-8")
     steps = sum(len(s["steps"]) for s in doc["sections"])
-    print(f"Wrote {out}: {steps} steps, {len(doc['sections'])} sections.")
+    shown = len(pictures(doc))
+    print(f"Wrote {out}: {steps} steps, {len(doc['sections'])} sections"
+          + (f", {shown} picture descriptions." if shown else "."))
+    for problem in picture_problems(doc):
+        print(f"Picture not shown: {problem}", file=sys.stderr)
     return 0
 
 

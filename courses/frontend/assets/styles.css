@@ -299,6 +299,16 @@ td.tcg__acts > * + * { margin-left: 0.4rem; }
 .course .step-do, .course .step-check { display: grid; gap: 0.55rem; min-width: 0; }
 .course .act-list { display: none; }
 
+/* A step's picture (CE8, D8), under You should see. The server draws its
+   description; course.js puts the picture in its place once it loads, and a
+   missing file leaves the description. Never wider than its column. */
+.course .step-picture { margin: 0; min-width: 0; }
+.course .step-picture-text { margin: 0; font-style: italic; color: var(--cbm-text-muted, #4B5563); }
+.course .step-picture-img {
+  display: block; max-width: 100%; height: auto;
+  border: 1px solid var(--cbm-border, #E3E8EF); border-radius: 6px;
+}
+
 body.cbm-ui-courses .course .step-body {
   padding: 2px 14px 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 36px;
 }

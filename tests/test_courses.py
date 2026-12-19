@@ -232,6 +232,118 @@ def test_every_course_keeps_todays_keys():
                 assert step["key"] == "" and render.step_key(step) == step["num"]
 
 
+
+# --- one picture per step (prds/145-course-editor-plan.md, task 2, CE8, D8) ----------------
+
+PNG = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00"
+       b"\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00"
+       b"\x00\x00\x00IEND\xaeB`\x82")
+
+
+def _with_picture(d: pathlib.Path, line: str = "![The page, with *Save* at the foot](pictures/page.png)",
+                  extra: str = "", file: bool = True) -> pathlib.Path:
+    md = d / "small.md"
+    md.write_text(md.read_text(encoding="utf-8").replace(
+        "- **You should see:** the page.\n",
+        f"- **You should see:** the page.\n- **Picture:** {line}\n{extra}"), encoding="utf-8")
+    if file:
+        (d / "pictures").mkdir(exist_ok=True)
+        (d / "pictures" / "page.png").write_bytes(PNG)
+    return d
+
+
+def test_a_picture_is_drawn_as_its_description_under_you_should_see(tmp_path):
+    course = load_course(_with_picture(_write_course(tmp_path)))
+    assert render.picture_problems(course.doc) == [] and render.pictures(course.doc) == ["page.png"]
+    page = render.body_html(course.doc)
+    see = page.index('class="row row--see"')
+    pic = page.index('class="row row--pic"')
+    assert see < pic
+    assert ('<figure class="step-picture" data-picture="page.png" '
+            'data-alt="The page, with Save at the foot">') in page
+    assert ('<p class="step-picture-text">The page, with <em>Save</em> at the foot</p>') in page
+    assert "**Picture:**" not in page and "![" not in page
+
+
+def test_the_runbook_page_shows_the_description_in_place(tmp_path):
+    course = load_course(_with_picture(_write_course(tmp_path)))
+    page = render.render(course.doc, "k")
+    assert '<p class="step-picture-text">The page, with <em>Save</em> at the foot</p>' in page
+    assert "<img" not in page
+
+
+def test_a_picture_needs_its_description(tmp_path):
+    course = load_course(_with_picture(_write_course(tmp_path), line="![ ](pictures/page.png)"))
+    assert render.picture_problems(course.doc) == [
+        "Step 1.1 Open the page: its picture has no description."]
+    assert render.pictures(course.doc) == []
+    assert "step-picture" not in render.body_html(course.doc)
+
+
+def test_a_picture_outside_pictures_is_shown_as_its_description_only(tmp_path):
+    course = load_course(_with_picture(_write_course(tmp_path), line="![The page](../secret.png)"))
+    assert render.picture_problems(course.doc) == [
+        "Step 1.1 Open the page: its picture does not name a .png or .jpg file in the course "
+        "folder's pictures/."]
+    page = render.body_html(course.doc)
+    assert '<figure class="step-picture" data-alt="The page">' in page and "data-picture" not in page
+
+
+def test_a_step_has_one_picture_at_most(tmp_path):
+    course = load_course(_with_picture(_write_course(tmp_path),
+                                       extra="- **Picture:** ![Another view](pictures/two.png)\n"))
+    assert render.picture_problems(course.doc) == [
+        "Step 1.1 Open the page has 2 pictures; a step has one at most."]
+    page = render.body_html(course.doc)
+    assert page.count("step-picture-text") == 1 and "Another view" not in page
+
+
+def test_the_picture_is_served_to_whoever_may_take_the_course(monkeypatch, tmp_path, store):
+    _with_picture(_write_course(tmp_path, cid="small", apps="assignments"))
+    c = _client(monkeypatch, tmp_path, user=KITTY, courses=discover(tmp_path))
+    got = c.get("/api/courses/small/pictures/page.png")
+    assert got.status_code == 200 and got.headers["content-type"] == "image/png"
+    assert got.content == PNG
+    assert c.get("/api/courses/small/pictures/other.png").status_code == 404
+    assert c.get("/api/courses/small/pictures/..%2Fsmall.md").status_code == 404
+    page = c.get("/api/courses/small").json()["html"]
+    assert 'data-picture="page.png"' in page
+
+
+def test_a_missing_picture_file_answers_404_and_the_page_keeps_the_description(
+        monkeypatch, tmp_path, store):
+    _with_picture(_write_course(tmp_path, cid="small", apps="assignments"), file=False)
+    c = _client(monkeypatch, tmp_path, user=KITTY, courses=discover(tmp_path))
+    assert c.get("/api/courses/small/pictures/page.png").status_code == 404
+    assert "The page, with <em>Save</em> at the foot" in c.get("/api/courses/small").json()["html"]
+    js = (ROOT / "courses" / "frontend" / "assets" / "course.js").read_text(encoding="utf-8")
+    body = js[js.index("function showPictures"):js.index("function start")]
+    # The description is hidden only once the picture has loaded.
+    assert "img.onload" in body and "text.hidden = true" in body and "onerror" not in body
+
+
+def test_a_picture_is_gated_like_the_course(monkeypatch, tmp_path, store):
+    _with_picture(_write_course(tmp_path, cid="small", apps="assignments"))
+    c = _client(monkeypatch, tmp_path, on=False, user=KITTY, courses=discover(tmp_path))
+    assert c.get("/api/courses/small/pictures/page.png").status_code == 404
+    c = _client(monkeypatch, tmp_path, user=JOE, courses=discover(tmp_path))
+    assert c.get("/api/courses/small/pictures/page.png").status_code == 403
+
+
+def test_a_picture_needs_a_sign_in(monkeypatch, tmp_path, store):
+    _with_picture(_write_course(tmp_path, cid="small", apps="assignments"))
+    c = _client(monkeypatch, tmp_path, courses=discover(tmp_path))
+    assert c.get("/api/courses/small/pictures/page.png").status_code == 401
+
+
+def test_every_course_picture_can_be_shown():
+    for cid, c in discover(ROOT / "training").items():
+        assert render.picture_problems(c.doc) == [], cid
+        folder = c.markdown.parent / "pictures"
+        for name in render.pictures(c.doc):
+            assert (folder / name).is_file(), f"{cid}: pictures/{name} is missing"
+
+
 # --- the catalogue -----------------------------------------------------------------------
 
 def test_discover_reads_every_course_and_skips_the_broken(tmp_path, caplog):

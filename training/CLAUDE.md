@@ -1,6 +1,6 @@
 # training/ — training material for the CBM applications
 
-Last Updated: 12-19-26 01:47 · Revision 2.9
+Last Updated: 12-19-26 01:52 · Revision 2.10
 
 Detail for the training material: where a course lives, the sandbox it is
 delivered on, the audiences it is written for, the names it must use, and the
@@ -161,6 +161,18 @@ by both the course page and `scripts/build_runbook.py`.
   see:**`, `- **If not:**` and `- **What it does:**`, written to the
   Step-by-Step Instructions standard (below). Each fenced block becomes one
   copy box, labelled by the paragraph above it.
+- **One picture per step, at most**, as a line under *You should see*:
+  `- **Picture:** ![The Settings tab, with Save at the foot](pictures/settings-tab.png)`
+  (topic 145, CE8 and D8). The file is a PNG or JPEG in the course folder's
+  `pictures/`, named in letters, digits, dots, hyphens and underscores. **The
+  description is required**: it is what a screen reader says, what help
+  reads, and what shows in the picture's place on the Claude page made by
+  `build_runbook.py` and on the course page while the file is missing. A
+  picture with no description is never shown, and
+  `tests/test_courses.py` fails on it, on a second picture in one step, and
+  on a named file that is not there. Take every screenshot on the training
+  system, with training records only; a picture goes out of date with the
+  screen unnoticed, so check them when a screen changes.
 - **`**Checkpoint:** …` ends a section**, as the last paragraph of its last
   step, and is saved under `cp-<section number>`, or under the key marker
   that ends the line (`**Checkpoint:** type the score. {#cp-k9}`). **Word every checkpoint as
@@ -374,6 +386,7 @@ sign-in usernames. Do not "helpfully" restore them.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.10 | 12-19-26 01:52 | Claude (Claude Code, helper 145-course-editor) | § The Markdown: one picture per step, a `- **Picture:**` line under *You should see* naming a file in the course folder's `pictures/`, with a required description (topic 145, task 2, CE8, D8). Doug, 12-19-26: "Build 145 now!!!" |
 | 2.9 | 12-19-26 01:47 | Claude (Claude Code, helper 145-course-editor) | § The Markdown: a step heading or a checkpoint line may end with a key marker, `{#key}`, under which ticks, answers and help questions are kept (topic 145, task 1, D1). Doug, 12-19-26: "Build 145 now!!!" No course carries a marker, so every key is unchanged. |
 | 2.8 | 12-15-26 13:46 | Claude (Claude Code) | The list of training documents names `association-training-guide.md`, the trainer's guide for the Association's system (topic 138, task 1); `training-guide.md` is marked as the crm-test guide, retired at its shutdown. The new guide's sign-in addresses (Doug, 12-15-26) sit between marker comments that publishing leaves out. |
 | 2.7 | 12-12-26 17:41 | Claude (Claude Code) | The Training center as one grid, phase 4: `summary:` and `teams:` written up for the writer (what each is for, how to write it); the four governance tests and the mismatch a renamed team can make; a course lists every application whose work it teaches. The `teams:` bullet no longer describes the retired team panels. |

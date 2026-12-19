@@ -559,6 +559,25 @@
     }, 300);
   }
 
+  // A step's picture (CE8, D8). The server draws its description in place;
+  // the picture replaces it once it has loaded, with the description as its
+  // alt text, and a missing file leaves the description where it was.
+  function showPictures() {
+    var figs = document.querySelectorAll("#course figure.step-picture[data-picture]");
+    Array.prototype.forEach.call(figs, function (fig) {
+      var img = new Image();
+      img.className = "step-picture-img";
+      img.alt = fig.getAttribute("data-alt") || "";
+      img.onload = function () {
+        var text = fig.querySelector(".step-picture-text");
+        if (text) text.hidden = true;
+        fig.appendChild(img);
+      };
+      img.src = API + "/" + encodeURIComponent(courseId) + "/pictures/" +
+        encodeURIComponent(fig.getAttribute("data-picture"));
+    });
+  }
+
   function start() {
     if (!courseId) { fail("No course was named in the address."); return; }
     var p = api("/" + encodeURIComponent(courseId)).then(function (d) {
@@ -577,6 +596,7 @@
       }
       $("revisionLine").innerHTML = d.revisionLine;   // escaped server-side by courses/render.py
       $("course").innerHTML = d.html;                   // escaped server-side by courses/render.py
+      showPictures();
       $("notice").hidden = !d.notice;
       $("notice").textContent = d.notice || "";
       steps().forEach(wireStep);

@@ -13,6 +13,12 @@ The Markdown's shape (see ``training/evaluation-staff-course/evaluation-demo.md`
 * in a step: ``- **Where:**``, ``- **Action:**``, ``- **You should see:**``,
   ``- **If not:**``, ``- **What it does:**`` lines, and fenced blocks, each a
   copy box, labelled by the paragraph just above it;
+* ``- **Picture:** ![description](pictures/file.png)`` under *You should
+  see* adds one picture to the step (prds/145-course-editor-plan.md, CE8,
+  D8): a PNG or JPEG in the course folder's ``pictures/``, with a required
+  description. The reader draws the description in place
+  (``figure.step-picture``); the course page swaps in the picture when it
+  loads, and the Claude page keeps the description;
 * ``**Checkpoint:** …`` ends a section with what to report back;
 * a step heading or a checkpoint line may end with a key marker, ``{#key}``
   (prds/145-course-editor-plan.md, D1): the step's tick or the checkpoint's
@@ -56,6 +62,10 @@ SIGNIN_RE = re.compile(r"\{\{signin:([^{}]+)\}\}")
 #: ``item_key`` column).
 KEY_MARKER_RE = re.compile(r"\s*\{#([a-z0-9][a-z0-9.-]{0,31})\}\s*$")
 REVISION_RE = re.compile(r"Revision\s+(\d+)\.(\d+)")
+#: A step's picture line after its label: ``![description](pictures/file.png)``.
+PICTURE_RE = re.compile(r"^!\[(?P<alt>[^\]]*)\]\((?P<path>[^()\s]*)\)\s*$")
+#: A picture's file name in the course folder's ``pictures/`` (D8: PNG or JPEG).
+PICTURE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.(?:png|jpe?g)$", re.IGNORECASE)
 
 
 def _same(text: str) -> str:
@@ -268,6 +278,63 @@ def checkpoint_key(index: int, section: dict) -> str:
     return f"cp-{m.group(1) if m else index + 1}"
 
 
+def picture(text: str) -> tuple[str, str, str]:
+    """A ``Picture:`` line's text read as ``(file, description, problem)``:
+    the file name inside ``pictures/``, the description, and "" or the words
+    saying why it cannot be shown. A picture with no description is never
+    shown (D8: the description is required)."""
+    m = PICTURE_RE.match(text.strip())
+    if not m:
+        return "", "", "is not written as ![description](pictures/file.png)"
+    alt, path = m.group("alt").strip(), m.group("path")
+    name = path[len("pictures/"):] if path.startswith("pictures/") else ""
+    if not PICTURE_NAME_RE.match(name):
+        return "", alt, "does not name a .png or .jpg file in the course folder's pictures/"
+    if not alt:
+        return name, "", "has no description"
+    return name, alt, ""
+
+
+def _picture_lines(step: dict) -> list[str]:
+    out = []
+    for kind, text in step.get("blocks") or []:
+        m = re.match(r"^\*\*Picture:\*\*\s*(.*)$", text)
+        if kind == "li" and m:
+            out.append(m.group(1))
+    return out
+
+
+def picture_problems(doc: dict) -> list[str]:
+    """Every picture line that cannot be shown, and every step with more than
+    one, in words naming the step (D8; checked over ``training/`` by
+    ``tests/test_courses.py``)."""
+    out: list[str] = []
+    for sec in doc["sections"]:
+        for step in sec["steps"]:
+            lines = _picture_lines(step)
+            name = f"{step['num']} {plain(step['title'])}".strip()
+            if len(lines) > 1:
+                out.append(f"Step {name} has {len(lines)} pictures; a step has one at most.")
+            for line in lines:
+                problem = picture(line)[2]
+                if problem:
+                    out.append(f"Step {name}: its picture {problem}.")
+    return out
+
+
+def pictures(doc: dict) -> list[str]:
+    """The file names of every picture the course shows, in course order."""
+    out = []
+    for sec in doc["sections"]:
+        for step in sec["steps"]:
+            lines = _picture_lines(step)
+            if lines:
+                name, alt, problem = picture(lines[0])
+                if name and alt and not problem:
+                    out.append(name)
+    return out
+
+
 def checkpoint_text(step: dict) -> str:
     """The raw checkpoint line a step ends its section with, without its key
     marker, or ""."""
@@ -306,6 +373,7 @@ def step_html(step: dict, sub: Optional[Sub] = None) -> tuple[str, str]:
     extra: list[str] = []
     checkpoint = ""
     label = ""
+    pic = ""
     for kind, text in step["blocks"]:
         if kind == "code":
             lab = f'<div class="lab">{inline(label, sub)}</div>' if label else ""
@@ -316,6 +384,17 @@ def step_html(step: dict, sub: Optional[Sub] = None) -> tuple[str, str]:
             extra.append(f'<p class="note">{inline(label, sub)}</p>')
             label = ""
         m = re.match(r"^\*\*([^*]+?):\*\*\s*(.*)$", text)
+        if kind == "li" and m and m.group(1) == "Picture":
+            # One picture per step (CE8): the first line counts. Drawn as its
+            # description, which the course page replaces with the picture.
+            name, alt, problem = picture(m.group(2))
+            if not pic and alt:
+                attr = f' data-picture="{html.escape(name, quote=True)}"' if name and not problem else ""
+                pic = (f'<div class="row row--pic"><div class="lab">Picture</div>'
+                       f'<figure class="step-picture"{attr} '
+                       f'data-alt="{html.escape(plain(alt), quote=True)}">'
+                       f'<p class="step-picture-text">{inline(alt, sub)}</p></figure></div>')
+            continue
         if kind == "li" and m and m.group(1) in dict(FIELDS):
             key = dict(FIELDS)[m.group(1)]
             fields[key] = inline(m.group(2), sub)
@@ -351,7 +430,7 @@ def step_html(step: dict, sub: Optional[Sub] = None) -> tuple[str, str]:
         do.append(action if piece == "__ACTION__" else piece)
     if "__ACTION__" not in extra:
         do.append(action)
-    check = [row("You should see", "exp", "row--see"), row("If not", "fail", "row--fail")]
+    check = [row("You should see", "exp", "row--see"), pic, row("If not", "fail", "row--fail")]
     why = row("What it does", "why", "row--why")
     body = (f'<div class="step-do">{"".join(x for x in do if x)}</div>'
             f'<div class="step-check">{"".join(x for x in check if x)}</div>{why}')
@@ -572,6 +651,8 @@ p code, li code { background: var(--code-bg); border-radius: 4px; padding: 0 .25
 .row--why { grid-column: 1 / -1; display: block; border-top: 1px solid #E3E8EF; padding-top: 6px; font-size: 13px; color: var(--muted); }
 .row--why .lab { display: inline; } .row--why .lab::after { content: ": "; } .row--why p { display: inline; }
 .copy { display: inline-flex; max-width: 100%; } .copy code { flex: none; max-width: 100%; }
+/* A step's picture (CE8): this page has no pictures, so it shows the description. */
+.step-picture { margin: 0; } .step-picture-text { margin: 0; font-style: italic; color: var(--muted); }
 @media (max-width: 760px) { .step-body { grid-template-columns: minmax(0,1fr); } .row { grid-template-columns: minmax(0,1fr); } }
 """
 
