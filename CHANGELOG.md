@@ -5,6 +5,21 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.503.9] — 2026-12-19
+
+Members see: nothing.
+
+**fix: the Sponsor Manager Role session access script sends the role's
+field rules as an object** (`#115`).
+`scripts/grant_sponsor_session_access.py` now sends the role's field
+rules as an object. Cleveland's production CRM (EspoCRM 10) refused its
+first apply on 12-19-26 01:44 with "Bad field-level data. Should be
+object." and nothing was written; the fingerprint is unchanged.
+Other role scripts that send data without field rules may meet the same
+refusal on an EspoCRM 10 CRM (not changed; recorded under #115).
+
+**Owed:** a new dry run and the apply on Cleveland's production (#115).
+
 ## [0.503.8] — 2026-12-18
 
 Members see: on the built-in pages nothing; a chart staff built
