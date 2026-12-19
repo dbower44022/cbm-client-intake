@@ -1,13 +1,13 @@
 # Plan 132 — how chapter leaders learn what changed (release notes)
 
-Last Updated: 12-18-26 01:09 · Revision 0.6 — change log at the end.
+Last Updated: 12-18-26 23:35 · Revision 0.7 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** RN-Q6 — what happens to Help's existing What's new section.
-- **Decided:** RN1 — nobody is sent the notes; they are published in Help under Release notes. RN2 — every signed-in member reads the executive notes; the technical notes are for one team and CRM administrators. RN3 — that team is the System Management Team. RN4 — the notes are kept on the central services system and each chapter's Help reads them from there. RN5 — the coordinator drafts both notes on Monday; Doug reviews; the coordinator publishes each on Doug's yes.
-- **Still open:** What's new (RN-Q6); what happens to the two drafted weeks; what a chapter not connected to central services shows.
-- **Next question:** RN-Q6, waiting for Doug's answer.
+- **Question last asked:** RN-Q7 — what happens to the two drafted weeks, and to the weeks that pass before the build is live.
+- **Decided:** RN1 — nobody is sent the notes; they are published in Help under Release notes. RN2 — every signed-in member reads the executive notes; the technical notes are for one team and CRM administrators. RN3 — that team is the System Management Team. RN4 — the notes are kept on the central services system and each chapter's Help reads them from there. RN5 — the coordinator drafts both notes on Monday; Doug reviews; the coordinator publishes each on Doug's yes. RN6 — What's new stays; Release notes is a separate section of Help.
+- **Still open:** the drafted weeks and the gap (RN-Q7); what a chapter not connected to central services shows.
+- **Next question:** RN-Q7, waiting for Doug's answer.
 
 ## The problem, in Doug's words
 
@@ -38,11 +38,13 @@ Last Updated: 12-18-26 01:09 · Revision 0.6 — change log at the end.
 - **RN3 (12-18-26).** Doug, answering RN-Q3: "System Management Team". The technical notes are gated on `SYSTEM_MANAGEMENT_ALLOWED_TEAMS`, the same gate as the activity page; CRM administrators pass. Production's older System Administration Team is not used.
 - **RN4 (12-18-26).** Doug, answering RN-Q4 (A in the repository, B on the central services system, C on the documentation site): "b". The notes are published once on the central services system; each chapter's application fetches them over its existing connection, so a note can be read everywhere as soon as it is published and corrected the same way. Accepted costs: new work on the central system and the chapter side; a chapter not connected to central services sees no notes.
 - **RN5 (12-18-26).** Doug, answering RN-Q5: "a". The coordinator drafts the executive and technical notes on Monday, after Sunday night's deployment; Doug reviews them; the coordinator publishes each note on Doug's yes. Nothing is published without it. Accepted cost: a week with no notes when Doug cannot review.
+- **RN6 (12-18-26).** Doug, answering RN-Q6 (A keep both, B Release notes replaces What's new, C a summary list inside each note): "a". Help keeps What's new, fed by `frontend/shared/whats-new.json`, as the short list of changes members will notice; Release notes is added as a separate section. UI-30 gains Release notes beside What's new; nothing in What's new changes. Accepted cost: two places describe changes and must be kept in step.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-18-26 23:35 | Claude (Claude Code) | RN6 recorded; RN-Q7 asked. |
 | 0.6 | 12-18-26 01:09 | Claude (Claude Code) | RN5 recorded; RN-Q6 asked. |
 | 0.5 | 12-18-26 01:08 | Claude (Claude Code) | RN4 recorded; the central connection noted as a fact; RN-Q5 asked. |
 | 0.4 | 12-18-26 01:06 | Claude (Claude Code) | RN3 recorded; RN-Q4 asked. |
