@@ -1,6 +1,6 @@
 # The coordinator
 
-Last Updated: 12-19-26 01:41 · Revision 0.19 — change log at the end.
+Last Updated: 12-19-26 02:06 · Revision 0.20 — change log at the end.
 
 ## Before every reply
 
@@ -141,6 +141,8 @@ One at a time. A release helper may do steps 1 to 4 from a brief; the coordinato
 8. Run git -C ~/Dropbox/Projects/cbm-client-intake status --porcelain. If it prints anything, do not reset; commit those files in the release worktree first, or name them to Doug. Then, in the Dropbox checkout: `git fetch && git reset --hard origin/main`. Remove the merged worktrees and branches.
 9. A live check by a helper in Doug's Chrome, on the Association's system. Rewrite `HANDOVER.md`.
 
+**Courses at a release** (topic 145, ruling CE6; once the course editor is live). In `~/Dropbox/Projects/cbm-client-intake`, with `CENTRAL_CHAPTER_TOKEN` set, run `uv run python scripts/export_courses_from_central.py` and read the dry run. If nothing is refused, run it again with `--write`, review `git diff training/`, and commit as `docs(courses): published courses from central at <release>`. A course listed "not published" (retired?) is settled by hand with `git rm`.
+
 A push to `main` deploys the Association's system, crm-test and Cleveland's production at once. Chapters follow the `release` branch and are updated only at the chapter release (PI8, below).
 
 ## Chapter releases
@@ -169,6 +171,7 @@ The first reply lists every entry under "Live changes" in `HANDOVER.md` marked "
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.20 | 12-19-26 02:06 | Claude (Claude Code, coordinator) | "A release": the courses write-back step (topic 145, task 7; ruling CE6). |
 | 0.19 | 12-19-26 01:41 | Claude (Claude Code, helper 000-answer-receipts) | New subsection "Answer receipts" in "Asking Doug" (rules 1 to 5: fixed IDs, ID-keyed prompt lines and picks, the "Answers" record in QUEUE.md written first, the grey Answered line, no re-ask without a new ID). Three lines of "The Your list page" brought into line with it: the fixed id, answering a pasted prompt, an answered item. Rule 7: the training-save sentence replaced by Doug's example, word for word. Doug, 12-18-26: "There is no unique identifier on these items, so how can I check the status of an item?" |
 | 0.18 | 12-19-26 01:37 | Claude (Claude Code, coordinator) | Rule 7: a save on the Association's training data that the nightly reset undoes is go-and-report, never asked (Doug, 12-19-26). |
 | 0.17 | 12-18-26 23:43 | Claude (Claude Code, coordinator) | New section "The Monday release notes" (topic 132, task 4; rulings RN5 and RN7). |
