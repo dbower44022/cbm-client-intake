@@ -1,6 +1,6 @@
 # Coordinator handover
 
-Last Updated: 12-19-26 10:17 · Revision 9.0 — change log at the end.
+Last Updated: 12-19-26 11:20 · Revision 9.1 — change log at the end.
 
 What is in flight, for a new coordinator. State only: the queue and Doug's answers are `coordination/QUEUE.md`; the rules are `coordination/coordinator.md`. To start a new coordinator, open a terminal on Doug's desktop computer (host name doug-System-Product-Name), type `cd ~/Dropbox/Projects/cbm-client-intake`, then `claude`, and paste: `Role: coordinator. Read coordination/coordinator.md and carry on.`
 
@@ -119,6 +119,24 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Next:** none.
 - **Safe to leave as it is: yes.**
 
+**145 · The Association: *Central services — courses* switched on**
+- **System:** the Association's application `bma-intake`, System Settings override `central_courses`.
+- **What changed:** Off to On by Tester Admin, Reason "145.6: Doug's go, step 1 of the course rollout"; overrides 139 to 140. The import's dry run matched the rollout file (9 would import, 2 left out). The import itself refused: the script reads only the deployment's environment, not System Settings; nothing written. Fix on `fix/145-import-overrides` for release 0.505.0; the import runs after that release under the same go.
+- **When:** 12-19-26 11:22:59.
+- **Doug's go:** "145.6: go for step 1 on the Association's test central system: switch on, dry run, import."
+- **Saved copies and undo:** Off at System Settings, or *Reset to deployment value* (false). Screenshots `/home/doug/.cache/cbm-tester/shots/20261219-1122*.png`.
+- **What could silently undo it:** a reset of the setting; the nightly reset keeps `app_setting`.
+- **Next:** the import after 0.505.0 is live.
+- **Safe to leave as it is: yes.** No chapter fetches courses while `COURSES_FROM_CENTRAL` is off.
+
+**142 · The hold test: the Association's nightly reset held for 12-20-26**
+- **System:** the Association's application `bma-intake`, System Settings override `SANDBOX_RESET_HOLD_THROUGH`; one training record.
+- **What changed:** the hold set to 2026-12-20 (Reason "142.10: Doug's go, the hold test"), 16:36 UTC; /healthz shows `resetHold.inForce true`, and `reset_crm_sandbox.py status` on the CRM server reports the hold. Marker: Wally Walrus's Personal interests changed from "Fictional sandbox mentor — training data only." to "Hold test 12-19-26", 16:37 UTC.
+- **Doug's go:** "142.10: the first morning is good; go on to the hold test."
+- **Undo:** empty the setting at System Settings; the marker is restored by the next unheld reset (12-21-26).
+- **Next, 12-20-26 after 10:00 UTC:** `tail -n 40 /var/log/cbm-sandbox-reset.log` on the CRM server shows the hold and no restore; the worker log shows a skip; Wally's text still reads "Hold test 12-19-26"; then clear the hold and confirm /healthz. On 12-21-26, check the reset resumed (Wally's text restored).
+- **Safe to leave as it is: yes.** It lapses by itself after 12-20-26.
+
 **141 · Marketing lists by any field: the CRM database connection**
 - **System:** the Association's CRM server (104.131.180.52), its DigitalOcean account (context `bma`) and its application `bma-intake`.
 - **What changed:** (a) a database user, `cbm_reader`, that can only read; (b) the database's port opened on the server's private address only, with firewall rules admitting only the private network; (c) the account's two private networks linked; (d) the application joined to the private network `default-nyc1`. All six connection settings present; Doug saved the password (141.4); a re-save showed no message (141.5).
@@ -126,7 +144,8 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **When and Doug's go:** (a) 12-16-26 23:34, "go" (23:33); (b) 12-16-26 23:58 to 12-17-26 00:33, "go" (23:57); (c) 12-17-26 11:58, "Go for 141 change (c): link the private networks default-nyc1 and default-nyc3." (141.1); (d) 12-17-26 12:00, "Go for 141 change (d): join bma-intake to the private network." (141.2).
 - **Saved copies and undo** (`prds/141-crm-database-access-plan.md`, revision 0.5): (a) `undo-user --apply`; (b) `undo-firewall --apply`, `undo-port --apply` (the CRM's file was saved as `/var/www/espocrm/docker-compose.yml.pre-cbm-db-port-20261217-053315`) and `doctl compute firewall remove-rules b56133f8-9acd-4d3d-af6e-3c0a15e5cdd7 --inbound-rules "protocol:tcp,ports:3306,address:10.116.0.0/20"` (the cloud firewall `crm-crm.businessmentorsassociation.org`); (c) `doctl vpcs peerings delete bf6e1567-a225-4794-9e25-077cd5683ab0`; (d) no undo command written yet (the specification without the private network, a second redeploy; no copy of the old specification is recorded).
 - **What could silently undo it:** for (b), the CRM command script's `restore` of an older backup, or copying back a `docker-compose.yml.pre-…` saved before 12-17-26 00:33, takes the port away (never wider). For (d), a `doctl apps update` from a specification without the `vpc` key, such as the stale local overlay. A push to `main` keeps the specification.
-- **Next:** 141.6; then the re-save, the probe (its verdict is now in the web log), the comparison report and task 3.
+- **(e) The route, 12-19-26 about 11:20, Doug's go 141.6 ("141.6: go for adding the route on the Association's CRM server."):** `ip route replace 10.116.0.0/20 via 10.108.0.1 dev eth1` on the CRM server, and the same line added at the end of `/usr/local/sbin/cbm-crm-db-firewall` (run at boot by `cbm-crm-db-firewall.service`). Read back: `ip route get 10.116.0.5` goes via 10.108.0.1 dev eth1; other traffic still leaves by eth0. Saved copies: `/root/route.before-141-20261219-155113`, `/usr/local/sbin/cbm-crm-db-firewall.before-141-route`. Undo: `ip route del 10.116.0.0/20 via 10.108.0.1 dev eth1` and `cp -p /usr/local/sbin/cbm-crm-db-firewall.before-141-route /usr/local/sbin/cbm-crm-db-firewall`. Silently undone if `scripts/crm_db_reader.py` rewrites the firewall script (the generator writes it since `c2d97fd3`, in release 0.505.0: `firewall --private-address 10.108.0.2 --admit 10.116.0.0/20 --route-via 10.108.0.1 --route-dev eth1`). SSH note: never port-check this server with `/dev/tcp`; fail2ban banned a helper's address for it.
+- **Proved 12-19-26 16:38 UTC:** the tester re-saved "CRM database user"; the probe answered `read_only` ("Connected, encrypted and read-only. This user can read 175 tables."). **Next:** the comparison report and task 3.
 - **Safe to leave as it is: yes.** Doug's checks, 12-18-26 about 01:10: the port does not answer on the public address; `cbm_reader` is refused a write. The list feature's switch stays off.
 
 The handover holds state only; every rule is in `coordination/coordinator.md`.
@@ -135,6 +154,7 @@ The handover holds state only; every rule is in `coordination/coordinator.md`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 9.1 | 12-19-26 11:20 | Claude (Claude Code, coordinator) | Live changes, 141: the route (141.6) added, with copies and undo. |
 | 9.0 | 12-19-26 10:17 | Claude (Claude Code, helper 000-handover) | Rewritten for a fresh coordinator after releases 0.503.9 and 0.504.0 and the sitting of 12-19-26: Your list at revision 7.30 or later with its open IDs; Live changes gain 115 and 140 on Cleveland's production and the release-name setting removed; 142's first nightly reset passed; 141's cause found and the cloud firewall id recorded; topic-by-topic lines and the next sitting's owed checks. |
 | 8.0 | 12-18-26 23:14 | Claude (Claude Code, helper for the coordinator) | Rewritten after releases 0.503.4 to 0.503.7 and rulings PI6 to PI9: Your list at revision 7.7; waiting branches and Doug's items listed; Live changes gain 142 tasks 6a and 6b and 115's grant; 141 updated (all six settings, password saved); 142 proof passed. |
 | 7.0 | 12-18-26 01:18 | Claude (Claude Code, helper for the coordinator) | Rewritten for a fresh coordinator after the planned restart: release 0.503.3 live; unpushed commits and the five waiting branches listed; the 09:00 tester sitting; everything waiting on Doug. Live changes kept, both safe to leave; 141's entry gains Doug's own checks of 12-18-26. |
