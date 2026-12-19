@@ -1,13 +1,13 @@
 # 130 — Member registration: a way in for members who do not mentor
 
-Last Updated: 12-19-26 10:14 · Revision 0.1 — change log at the end.
+Last Updated: 12-19-26 10:20 · Revision 0.2 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-19-26 10:14):** who the path is for, and whether every kind of member who does not mentor shares one path or each kind has its own (question MR-Q1).
-- **Decided:** nothing yet.
-- **Open:** who the path is for; the form; who may register as staff; review; provisioning and teams; a change of type later; a new chapter's first people; cost; the rewrite of the deployment guide's stage 14.
-- **Next question:** MR-Q1, awaiting Doug's answer.
+- **Question last asked (12-19-26 10:20):** MR-Q2, whether the member form is public or opened only from an invitation link sent to a named person.
+- **Decided:** MR1, a separate form for every member who does not mentor.
+- **Open:** who may open the form; what the form asks and which terms; review; provisioning and teams; a change of type later; a new chapter's first people; cost; the rewrite of the deployment guide's stage 14.
+- **Next question:** MR-Q2, awaiting Doug's answer.
 
 ## The problem, in Doug's words
 
@@ -24,11 +24,13 @@ The ten facts of the kickoff prompt (`coordination/kickoff/130-member-registrati
 
 ## Options
 
-To be written as questions are settled.
+### MR-Q1: one way in for every member who does not mentor, or one per kind?
+
+Offered on 12-19-26: A, one way in through the volunteer form with a "Will you mentor?" question; B, a separate way in for each kind (staff, managers, ambassadors); C, one form on which the applicant names their kind. Recommended A. Doug chose a fourth option, D (ruling MR1).
 
 ## Rulings
 
-None yet. Rulings are numbered MR1, MR2, ….
+- **MR1 (12-19-26).** Every member who does not mentor registers on one separate form, not the volunteer form, and the form is the same for every kind. Doug's words: "d - A separate form for all non-mentors." The volunteer form stays for mentors only.
 
 ## The chosen design
 
@@ -47,3 +49,4 @@ To be written.
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
 | 0.1 | 12-19-26 10:14 | Claude (Claude Code) | Skeleton, with the first question. |
+| 0.2 | 12-19-26 10:20 | Claude (Claude Code) | Ruling MR1; question MR-Q2 asked. |
