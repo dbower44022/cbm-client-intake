@@ -64,3 +64,10 @@
 /* With the Courses tab the tab row is wider than a phone: it scrolls
    sideways rather than hiding a tab (UI-35). */
 .cs__tabs { overflow-x: auto; }
+
+/* Claude's notes (CE7, task 6): information, so navy (UI-6), beside the box
+   each concerns; the trainer decides what to change. */
+.cc__review { border-left: 3px solid var(--cbm-navy, #173B60); background: #EEF3F9; border-radius: 0 6px 6px 0; padding: .45rem .8rem; display: flex; flex-direction: column; gap: .3rem; }
+.cc__reviewhead { margin: 0; font-size: .85rem; font-weight: 700; color: var(--cbm-navy, #173B60); }
+.cc__reviewnote { margin: 0; font-size: .92rem; color: var(--cbm-slate-700, #4B5563); max-width: 110ch; }
+.cc__reviewline { margin: 0 0 1rem; }
