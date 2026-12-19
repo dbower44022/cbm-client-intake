@@ -770,6 +770,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "opens Central services, and the worker runs only the central jobs. Honoured only "
             "with Central services on and the CRM in dry run, so a chapter with a CRM is never "
             "shut out by it."),
+    _s("central_courses", GROUP_FEATURES, "Central services — courses",
+       kind="bool",
+       help="This central system holds the training courses: chapters fetch the published "
+            "courses from it, and the People page offers the Trainer and Course approver roles. "
+            "Off, chapters are answered Not found and keep serving their own copy, and the two "
+            "roles are neither offered nor in force."),
     _s("report_detail", GROUP_FEATURES, "Central services — more detail in a report",
        kind="bool",
        help="A report made from Help also carries what the member did in the tab, the form that "

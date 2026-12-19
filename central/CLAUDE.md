@@ -145,6 +145,25 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   and the values on the page (60), and the reporter's access. A new context
   key is added here or it is dropped.
 
+- **Courses (prds/145-course-editor-plan.md, task 3, `courses/`).** Behind
+  `CENTRAL_COURSES`, read per request; off, the course endpoints answer 404
+  and the two course roles are neither offered on the People page nor in
+  force (`access.offered`; a role held stays held, so switching off and on
+  loses no one's role). The roles are *Trainer* and *Course approver* (D2,
+  keys `trainer`, `course_approver`), granted like CS14's; holding
+  Administrator alone does neither, and an approver never approves their own
+  draft (`courses/service.may_approve`). The store (`courses/store.py`)
+  keeps each course, every published revision as its `course.yaml` and
+  Markdown texts (the layout `courses/render.py` reads), every draft save
+  (D3: a save over a newer version raises `Conflict`, never overwrites) and
+  each picture once by SHA-256 (D8: PNG or JPEG, 2 MB at most). Nothing is
+  ever deleted (D10). The chapter API 1.5 adds `courses_version`, `courses`
+  and `course_picture` (D9, D12); a picture is served only when a live
+  revision shows it. **The two test courses never enter the central system**
+  (`courses/service.TEST_COURSES`). The starting set is copied in once by
+  `scripts/import_courses_to_central.py` in the console, dry run first;
+  rollout: `prds/145-course-editor-central-rollout.md`.
+
 ## How the API is versioned
 
 The rule CS2 and CS4 call for. The central deployment tracks `release`; the
@@ -154,7 +173,7 @@ the central system as well as behind it. `central/contract.py` encodes it and
 frozen record `tests/fixtures/central_api_v1.json`.
 
 1. **The major version is in the path**: `/central/api/v1/…`. The minor
-   version (`contract.API_VERSION`, now `1.4`) counts additions inside a
+   version (`contract.API_VERSION`, now `1.5`) counts additions inside a
    major. Every answer carries `apiVersion` and `majors` (the majors served).
 2. **Inside a major, only additions.** A new endpoint, a new optional request
    field or a new answer field raises the minor. A request never needs a field
@@ -193,7 +212,13 @@ frozen record `tests/fixtures/central_api_v1.json`.
   and the roles; `bootstrap.py`: the console command and the claim (phase 6); `reports.py`: a report received, cleaned, and who sees it;
   `triage.py`: a report's life (phase 4); `contract.py`: the API's contract; `router.py`: the central
   screens' API (`/central/api`), `GET /central/handoff` and the chapter API
-  (`/central/api/v1`).
+  (`/central/api/v1`), which also mounts `courses/router.py`'s course
+  endpoints so every route chapters call stays on `chapter_router`.
+- `courses/` (topic 145): `store.py` (`central_course`,
+  `central_course_revision`, `central_course_draft`,
+  `central_course_picture`; in tests `tests/central_fakes.MemoryCourseStore`),
+  `service.py` (the rules and the import), `router.py` (the chapter
+  endpoints).
 - `frontend/`: five tabs (History since phase 6), Reports and Review (support team, committee;
   administrators see the tabs; drawn by `reports.js`, which shares
   `app.js`'s helpers through `window.CS`), Chapters (the grid and a
@@ -219,4 +244,5 @@ frozen record `tests/fixtures/central_api_v1.json`.
   (phase 4: every move by every role), `tests/test_central_members.py` (phase 5),
   `tests/test_central_only.py` (phase 6: the central system alone and the
   console command), `tests/test_central_contract.py`,
-  `tests/test_central_store_pg.py`.
+  `tests/test_central_store_pg.py`, `tests/test_central_courses.py` and
+  `tests/test_central_courses_store_pg.py` (topic 145, task 3).

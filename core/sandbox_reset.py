@@ -223,6 +223,13 @@ KEEP_TABLES: frozenset[str] = frozenset(
         # Phase 6: the central system's own history and its administrator codes.
         "central_history",
         "central_admin_code",
+        # Courses held on the central system (prds/145-course-editor-plan.md,
+        # task 3): the trainers' work, published to every chapter. Real,
+        # never training data.
+        "central_course",
+        "central_course_revision",
+        "central_course_draft",
+        "central_course_picture",
         "reporting_dismissal",
         # The integrations set-up wizard's progress and its Ask Claude calls
         # (prds/integrations-tab-plan.md § 10). Kept since topic 142, draft
