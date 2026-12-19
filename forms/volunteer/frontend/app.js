@@ -228,6 +228,18 @@
     });
   }
 
+  // #130, D7: the line to the member form, shown only while that form is
+  // switched on. Off, its address answers 404, so asking is the test.
+  (function memberLink() {
+    const line = document.getElementById("member_link");
+    if (!line || !window.fetch) return;
+    const link = line.querySelector("a");
+    if (link) link.href = "/member/" + window.location.search;
+    fetch("/member/", { method: "HEAD", credentials: "same-origin" })
+      .then((r) => { if (r.ok) line.hidden = false; })
+      .catch(() => {});
+  })();
+
   window.CBMWizard.mount({
     slug: "volunteer",
     validateStep: validateStep,

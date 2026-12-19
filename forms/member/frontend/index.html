@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Join {{org}} as a Member</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/wizard.css" />
+  <link rel="stylesheet" href="/shared/address-paste.css" />
+</head>
+<body>
+  <!-- The member form (#130, prds/130-member-registration-plan.md, MR3 and D7):
+       one public form for every member who does not mentor. Public pages
+       section of UI-STANDARDS.md: "Required" in words, problems on the page. -->
+  <main class="cbm-container cbm-container--narrow intake">
+    <header class="intake__header">
+      <h1>Become a Member</h1>
+      <p class="intake__sub">Join the chapter as a member who helps without mentoring clients. It takes about five minutes.</p>
+    </header>
+
+    <ol class="wizard__progress" id="progress" aria-label="Progress">
+      <li data-step="1">About You</li>
+      <li data-step="2">How You Would Help</li>
+    </ol>
+
+    <form id="intakeForm" novalidate>
+      <p class="intake__referral" id="campaign_banner" hidden>You arrived through <strong id="campaign_banner_name"></strong>.</p>
+      <!-- Lead and website-button attribution, filled from the address by
+           /shared/campaign-link.js. -->
+      <input type="hidden" id="campaign_id" name="campaign_id" />
+      <input type="hidden" id="campaign_link" name="campaign_link" />
+      <input type="hidden" id="button_placement" name="button_placement" />
+      <input type="hidden" id="prospect_id" name="prospect_id" />
+      <input type="hidden" id="lead_code" name="lead_code" />
+      <div class="hp" aria-hidden="true">
+        <label>Leave this field empty <input type="text" name="xtra_note" id="xtra_note" tabindex="-1" autocomplete="off" /></label>
+      </div>
+
+      <!-- Step 1 — About You -->
+      <section class="step" data-step="1">
+        <h2>About You</h2>
+        <div class="grid-2">
+          <div class="cbm-field">
+            <label for="first_name">First Name <span class="cbm-required">Required</span></label>
+            <input type="text" id="first_name" autocomplete="given-name" required />
+          </div>
+          <div class="cbm-field">
+            <label for="middle_initial">Middle Initial</label>
+            <input type="text" id="middle_initial" maxlength="1" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="cbm-field">
+            <label for="last_name">Last Name <span class="cbm-required">Required</span></label>
+            <input type="text" id="last_name" autocomplete="family-name" required />
+          </div>
+          <div class="cbm-field">
+            <label for="preferred_name">Preferred Name</label>
+            <input type="text" id="preferred_name" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="cbm-field">
+            <label for="email">Email <span class="cbm-required">Required</span></label>
+            <input type="email" id="email" autocomplete="email" required />
+          </div>
+          <div class="cbm-field">
+            <label for="confirm_email">Confirm Email <span class="cbm-required">Required</span></label>
+            <input type="email" id="confirm_email" autocomplete="email" required />
+          </div>
+        </div>
+        <div class="cbm-field">
+          <label for="street">Street</label>
+          <input type="text" id="street" autocomplete="street-address" />
+        </div>
+        <div class="grid-2">
+          <div class="cbm-field">
+            <label for="zip_code">ZIP Code <span class="cbm-required">Required</span></label>
+            <input type="text" id="zip_code" inputmode="numeric" maxlength="10" autocomplete="postal-code" required />
+          </div>
+          <div class="cbm-field">
+            <label for="phone">Phone <span class="cbm-required">Required</span></label>
+            <input type="tel" id="phone" placeholder="e.g. (216) 555-0143" autocomplete="tel" required />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="cbm-field">
+            <label for="phone_type">Phone Type</label>
+            <select id="phone_type"></select>
+          </div>
+          <div class="cbm-field">
+            <label for="contact_preference">How should we contact you? <span class="cbm-required">Required</span></label>
+            <select id="contact_preference" required></select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 2 — How You Would Help -->
+      <section class="step" data-step="2" hidden>
+        <h2>How You Would Help</h2>
+        <div class="cbm-field">
+          <!-- A heading for the round buttons below; the group takes its name from it. -->
+          <label id="help_with_label">How would you like to help? <span class="cbm-required">Required</span></label>
+          <div class="checkgrid" id="help_with" role="radiogroup" aria-labelledby="help_with_label"></div>
+        </div>
+        <div class="cbm-field">
+          <label for="about_yourself">Tell us about yourself and who at the chapter you have spoken to <span class="cbm-required">Required</span></label>
+          <textarea id="about_yourself" required></textarea>
+        </div>
+        <div class="cbm-field">
+          <label for="how_did_you_hear">How did you hear about {{org}}?</label>
+          <select id="how_did_you_hear"></select>
+        </div>
+        <div class="cbm-field cbm-field--check">
+          <label><input type="checkbox" id="terms_accepted" required /> I have read and agree to the Code of Conduct, Terms of Use, and Privacy Policy. <span class="cbm-required">Required</span></label>
+          <label><input type="checkbox" id="sms_consent" name="sms_consent" /> You may send me text messages (SMS) from {{abbr}} at the phone number I gave.</label>
+        </div>
+      </section>
+
+      <p class="form-error" id="formError" role="alert" hidden></p>
+
+      <div class="wizard__nav">
+        <button type="button" class="cbm-button cbm-button--secondary" id="backBtn" hidden>Back</button>
+        <button type="button" class="cbm-button" id="nextBtn">Next</button>
+        <button type="submit" class="cbm-button" id="submitBtn" hidden>Submit Application</button>
+      </div>
+    </form>
+
+    <section class="confirmation" id="confirmation" hidden>
+      <h2>Thank you.</h2>
+      <p>Your member application has been received. A member of the {{org}} team will review it and be in touch.</p>
+    </section>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+
+  <!-- busy.js first: it wraps fetch/XHR, so it must be in place before any
+       other script can start a request. -->
+  <script src="/shared/busy.js"></script>
+  <!-- Forms in website frames: sizing and embed styles (prds/chapter-website-plan.md). -->
+  <script src="/assets/frame.js" defer></script>
+  <script src="/shared/address-paste.js"></script>
+  <script src="/shared/wizard.js"></script>
+  <script src="options.js"></script>
+  <script src="/shared/campaign-link.js"></script>
+  <script src="app.js"></script>
+  <script src="/shared/footer.js"></script>
+  <script src="/shared/legal-links.js"></script>
+</body>
+</html>

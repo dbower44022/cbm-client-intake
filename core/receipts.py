@@ -84,6 +84,8 @@ _FORM_VALUES = {
     "event-registration": "Event Registration",
     "prospect-response": "Prospect Response",
     "newsletter": "Newsletter",
+    # The member form (#130, D5; scripts/plans/member-application-options.json).
+    "member": "Member Application",
 }
 
 # Oversized payload strings (base64 resume uploads, mainly) are summarized so

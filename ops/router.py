@@ -1041,6 +1041,13 @@ async def make_second_profile(submission_id: str, request: Request) -> dict:
         raise HTTPException(
             status_code=409,
             detail="This submission is not held for an existing mentor profile.")
+    if row.get("form_slug") == "member":
+        # #130, D4: a member registration is never a second profile; the
+        # reviewer gives the existing member a team instead. Discard only.
+        raise HTTPException(
+            status_code=409,
+            detail="This person already has a member record. "
+                   "Give them a team in Mentor Administration instead.")
     from core.crm_upsert import MentorProfileConflict
     if MentorProfileConflict.CONTACT_MATCH in (row.get("last_error") or ""):
         # Doug, 12-07-26, option B: delivering would reuse the person's

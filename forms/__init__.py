@@ -9,6 +9,7 @@ from . import (
     event_registration,
     info_email,
     info_request,
+    member,
     newsletter,
     partner,
     prospect_response,
@@ -23,6 +24,7 @@ ALL_SPECS = [
     partner.SPEC,
     sponsor.SPEC,
     newsletter.SPEC,
+    member.SPEC,
 ]
 
 # Delivered by the worker but NEVER mounted as a public form/endpoint: these

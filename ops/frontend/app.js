@@ -76,6 +76,9 @@
   // A volunteer who already has a mentor profile: "Make a second profile
   // anyway" or Discard — never a bare re-drive, which would hold again.
   var MENTOR_HELD = { held_mentor: 1 };
+  // A held member registration (#130, D4) offers only Discard, with these words.
+  var MEMBER_HELD_ADVICE = "This person already has a member record. Give them a team in Mentor Administration instead.";
+  function memberHeld(r) { return r.status === "held_mentor" && r.form_slug === "member"; }
   // Discard resolves a stuck row that can't be re-driven (e.g. a bad payload).
   var DISCARDABLE = { held_honeypot: 1, held_review: 1, held_duplicate: 1, held_company: 1, held_mentor: 1, needs_attention: 1, retry: 1 };
 
@@ -425,7 +428,7 @@
         td.className = "actions";
         if (REDRIVABLE[r.status]) td.appendChild(redriveBtn(r, "notice"));
         if (COMPANY_HELD[r.status]) td.appendChild(companyControl(r, "notice"));
-        if (MENTOR_HELD[r.status]) td.appendChild(mentorProfileControl(r, "notice"));
+        if (MENTOR_HELD[r.status] && !memberHeld(r)) td.appendChild(mentorProfileControl(r, "notice"));
         if (DISCARDABLE[r.status]) td.appendChild(discardControl(r, "notice"));
       } else {
         var v = c.get ? c.get(r) : r[c.key];
@@ -749,7 +752,12 @@
     // Full-size (big=true) so Re-drive / Approve / Discard match the Close button.
     if (REDRIVABLE[current.status]) box.appendChild(redriveBtn(current, "detailNotice", true));
     if (COMPANY_HELD[current.status]) box.appendChild(companyControl(current, "detailNotice", true));
-    if (MENTOR_HELD[current.status]) box.appendChild(mentorProfileControl(current, "detailNotice", true));
+    if (MENTOR_HELD[current.status] && !memberHeld(current)) box.appendChild(mentorProfileControl(current, "detailNotice", true));
+    if (memberHeld(current)) {
+      var advice = document.createElement("p"); advice.className = "closemenu__hint";
+      advice.textContent = MEMBER_HELD_ADVICE;
+      box.appendChild(advice);
+    }
     if (DISCARDABLE[current.status]) box.appendChild(discardControl(current, "detailNotice", true));
   }
 

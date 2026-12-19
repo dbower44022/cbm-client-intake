@@ -475,6 +475,11 @@ class Settings(BaseSettings):
     # Submission Admin instead of making a second profile. Off by default;
     # read per delivery, by the worker and the immediate delivery alike.
     volunteer_profile_hold: bool = False
+    # MEMBER_REGISTRATION (#130, prds/130-member-registration-plan.md, D6):
+    # the public member form at /member/ for a person who joins without
+    # mentoring, and the rest of that arc. Off, /member/ answers 404 as an
+    # unknown form. Off by default; read per request.
+    member_registration: bool = False
     # MEMBER_ADD was retired 12-14-26 with Mentor Administration's Add a
     # member (Doug: every member joins through the registration form, where
     # they accept the terms and are reviewed). A deployment that still sets
