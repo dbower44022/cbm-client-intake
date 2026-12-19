@@ -69,7 +69,7 @@ The Client Intake process is defined by **MN-INTAKE** in the
 `dbower44022/ClevelandBusinessMentoring` repo; the Requirements Spec here is
 kept aligned to it by carry-forward.
 
-### The five public intake forms
+### The six public intake forms
 
 The **orchestrator module is the source-of-truth mapping** for each form.
 
@@ -80,6 +80,7 @@ The **orchestrator module is the source-of-truth mapping** for each form.
 | **info-request** | Contact (`Prospect`) + Account when a company is given + a `CInformationRequest` |
 | **partner** | Account (`cCompanyType=["Partner"]`) → Contact → CPartnerProfile (`Candidate`) |
 | **sponsor** | Account (`cCompanyType=["Sponsor"]`) → Contact → CSponsorProfile |
+| **member** | Contact (`cContactType=["Member"]`) → CMentorProfile (`mentorType` Member, `Candidate`); behind `MEMBER_REGISTRATION` (#130, `prds/130-member-registration-plan.md`) |
 
 Cross-form behaviour worth knowing before changing an orchestrator:
 
@@ -1213,7 +1214,8 @@ ordered do-this-next list for the grant build on crm-test.
   one case in which the check writes a Contact.
 - **No account is ever created by hand, in an application or in the CRM**
   (Doug, 12-14-26: "It should NEVER be done by hand in the CRM"; `#130`).
-  Every person joins through the registration form (the volunteer form),
+  Every person joins through a registration form (the volunteer form for a
+  mentor, the member form at `/member/` for a member who does not mentor),
   accepts the terms and is reviewed; a person's sign-in is made only by
   Mentor Administration's provisioning at approval. An account that is not
   a person is created only by a deployment or update script in the
