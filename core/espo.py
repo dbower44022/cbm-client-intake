@@ -180,6 +180,22 @@ _LINK_SUBJECT = {
     "sponsorContacts": "the contact you selected",
 }
 
+# The record type at the far end of a relationship list the application reads
+# (``list_related Entity/id/link``), keyed by (entity, link). A refused list
+# is usually a missing read on THOSE records, not on the parent the path
+# names: the parent was read moments before (#115, 12-18-26: a funder manager
+# whose role cannot read CSession was told to ask for CSponsorProfile read).
+# A link missing here is described by its name, never by the parent's type.
+_RELATED_ENTITY = {
+    ("CEngagement", "engagementSessions"): "CSession",
+    ("CPartnerProfile", "sessions"): "CSession",
+    ("CSponsorProfile", "sponsorSessions"): "CSession",
+    ("CEngagement", "engagementContacts"): "Contact",
+    ("CPartnerProfile", "contacts"): "Contact",
+    ("CSponsorProfile", "sponsorContacts"): "Contact",
+    ("CSponsorProfile", "sponsorContributions"): "CContribution",
+}
+
 
 def is_forbidden(exc: Exception) -> bool:
     """True when a CRM call failed with 403 — a missing ACL grant, not a
@@ -291,6 +307,21 @@ def forbidden_hint(exc: Exception) -> Optional[str]:
             f"edit access to the record being linked{via} — the linked record "
             f"itself, not the {entity}"
         )
+    if op == "list_related":
+        # "list_related Entity/id/link failed": the refusal is on the related
+        # records, which the path does not name (#115).
+        link = re.match(r"^list_related\s+[^/\s]+/[^/\s]+/([A-Za-z0-9_]+)", text)
+        if link:
+            related = _RELATED_ENTITY.get((entity, link.group(1)))
+            if related:
+                return (
+                    f"read access to {related} records — the records this "
+                    f"{entity} lists, not the {entity} itself"
+                )
+            return (
+                f"read access to the records in this {entity}'s "
+                f"\u201c{link.group(1)}\u201d list"
+            )
     return f"{_OP_PERMISSION[op]} access to {entity} records"
 
 

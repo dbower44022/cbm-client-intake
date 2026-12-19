@@ -68,7 +68,8 @@ def test_forbidden_hint_names_operation_and_entity():
     )) == "read access to CClientProfile records"
     assert forbidden_hint(EspoError(
         "list_related CEngagement/E1/engagementContacts failed: HTTP 403 "
-    )) == "read access to CEngagement records"
+    )) == ("read access to Contact records — the records this CEngagement "
+           "lists, not the CEngagement itself")
     assert forbidden_hint(EspoError(
         "create Contact failed: HTTP 403 "
     )) == "create access to Contact records"
@@ -556,3 +557,22 @@ async def test_crm_calls_are_counted_only_inside_an_accounting_scope(monkeypatch
     assert len(ledger) == 3, "a failed call still counts"
     crm_calls.set(None)
     await close_shared_http()
+
+
+def test_forbidden_hint_names_the_related_type_on_a_refused_list():
+    """#115: a funder manager whose role cannot read CSession was told to ask
+    for CSponsorProfile read, because the hint named the parent in the path."""
+    assert forbidden_hint(EspoError(
+        "list_related CSponsorProfile/S1/sponsorSessions failed: HTTP 403 "
+    )) == ("read access to CSession records — the records this "
+           "CSponsorProfile lists, not the CSponsorProfile itself")
+    # A link the code does not know is named by the link, never by the parent.
+    hint = forbidden_hint(EspoError(
+        "list_related CSponsorProfile/S1/someLink failed: HTTP 403 "
+    ))
+    assert hint == "read access to the records in this CSponsorProfile's \u201csomeLink\u201d list"
+    assert "CSponsorProfile records" not in hint
+    # Every other path keeps the parent-type wording.
+    assert forbidden_hint(EspoError(
+        "list CSession failed: HTTP 403 "
+    )) == "read access to CSession records"
