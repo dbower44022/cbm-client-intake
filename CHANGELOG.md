@@ -5,6 +5,38 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.503.8] — 2026-12-18
+
+Members see: on the built-in pages nothing; a chart staff built
+themselves that breaks figures down by a person or record, or by a typed
+text, email or phone field, is shown only to the Analytics team and
+administrators (Doug's ruling on named rankings, extended to
+breakdowns, #133).
+
+Approved by Doug 12-18-26: "0.503.8: yes, release it."
+
+**fix: a breakdown by a name field follows the ranking rule** (`#133`).
+A breakdown (one field or two) whose field type, read from the CRM's
+metadata, is not an option list, a yes-or-no, a date or a number is
+withheld from anyone outside the Analytics team and CRM administrators,
+wherever it is drawn. It fails closed: an undescribed field, a failed
+read or no CRM counts as naming. One rule, `analytics/named.py`; no
+switch.
+
+**docs:** the tester sitting brief for 12-19-26 is added under
+`coordination/kickoff`.
+
+**tools (members see nothing):** the tester's browser gains `width` and
+`drag` commands (`#144`). `scripts/grant_sponsor_session_access.py`
+gives a CRM's Sponsor Manager Role the Partner Manager Role's session
+access (`#115`); it is a dry run unless told otherwise, and runs next on
+Cleveland's production as a dry run, then is applied with Doug's go.
+Coordinator rule: an answered Your list item is closed at once.
+
+**Checked:** the branch's tests (`tests/test_analytics_named_rankings.py`
+and `tests/test_home_analytics.py`) and the full suite.
+**Owed:** the live check in the tester sitting of 12-19-26.
+
 ## [0.503.7] — 2026-12-18
 
 Members see: a date typed without a time is refused on Save with a line
