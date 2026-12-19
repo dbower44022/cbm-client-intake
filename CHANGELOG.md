@@ -5,6 +5,24 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.504.0] — 2026-12-19
+
+Members see: on a narrow screen a training course's step now shows in
+one column (a fault before); the feedback course's step 7.1 now has
+Mentor Administration send the survey.
+
+Everything else is behind switches that are off: the course editor on
+the central system (`CENTRAL_COURSES`; stable step keys, pictures, the
+store and roles, the editor and approval); chapters reading courses
+from the central system (`COURSES_FROM_CENTRAL`); the write-back
+script; release notes for chapter leaders (topic 132: the notes and the
+Monday routine, documents only); answer receipts on Your list
+(process).
+
+Owed: the live steps in `prds/145-course-editor-central-rollout.md`,
+each with Doug's go; Doug's look at a picture step (145.4) and at the
+editor.
+
 ## [0.503.9] — 2026-12-19
 
 Members see: nothing.

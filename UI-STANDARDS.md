@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-18-26 00:51 · Revision 0.49 — see the change log at the end.
+Last Updated: 12-19-26 02:26 · Revision 0.50 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -657,7 +657,7 @@ Built 12-14-26: the shared piece, and the grids below converted to it, each in o
 - **Analytics (v0.474.0):** the metric library and the pages list (Deleted built-ins is a pop-up from the toolbar); Suggestions; the drill-down pop-up and a dashboard's rows table, each only where `gridbar.js` is loaded. A rows table in a panel that has its own Other actions ▾ is hosted by that menu (the count beside the panel's title, Clear sort and Reset columns under a ruled line, no toolbar row); a rows table with no panel menu has the toolbar. The drill-down loads further rows as the member scrolls.
 - **A dashboard's ranked list and two-field table** (v0.476.0), on every page that shows a dashboard and loads `gridbar.js`: converted as the rows table was, hosted by the panel's Other actions ▾ where it has one, else under the toolbar with the count and Options ▾; no filter, and nothing below the table.
 - **The home page's dashboard tables are plain lists** (ruling GS12, UI-5; v0.476.0): the rows table, the ranked list and the two-field table in Chapter Analytics and My Analytics are not grids, so they have no toolbar, no sort, no resizing and nothing below them. The home page is the one page that shows a dashboard without loading `gridbar.js`.
-- **Central services and reporting (v0.474.0):** Reports with six filters; Chapters, People and History; My reports and Across the network.
+- **Central services and reporting (v0.474.0):** Reports with six filters; Chapters, People and History; My reports and Across the network; and, behind `CENTRAL_COURSES` (#145), the central system's Courses grid.
 - **Server Administration and the Ambassador pages (v0.474.0):** the list of servers, a server's actions, My activity and the review list, with no filter.
 - **My clients on the home page (v0.474.0)** draws no toolbar row: its panel's Options ▾ holds the grid's choices (UI-38).
 
@@ -832,6 +832,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.50 | 12-19-26 02:26 | Claude (Claude Code) | UI-31's list of built grids gains the central system's Courses grid (topic 145, v0.504.0), on the toolbar with one filter, Status. No rule changed. |
 | 0.49 | 12-18-26 00:51 | Claude (Claude Code) | Doug's rulings FM1 to FM5 (`prds/139-filter-multi-select-plan.md`, #139), task 7's rule text. UI-31: the open form's bullet now reads "tick boxes for a filter that chooses from a list, round buttons with "Any" first for a filter that takes one value"; two new bullets after "Not set": a filter that chooses from a list takes several values, ticked choices meaning "any of these", groups and views included; a filter takes one value only for a Yes or No question, a date or number step, or one choice only, and its declaration names the reason. The FM5 exception in "No box ticked means no filter" is kept word for word. A Built paragraph and the Test line name what tasks 1 to 6 built. No rule number changed. Draft for Doug's reading before it is merged. |
 | 0.48 | 12-17-26 13:20 | Claude (Claude Code) | UI-31: Marketing Management's three older Lists screens are converted (Doug's ruling 12-17-26, v0.500.0); only the Integrations tables stay unconverted, by decision. No rule changed. |
 | 0.47 | 12-16-26 02:03 | Claude (Claude Code) | Doug's ruling FM5 of 12-16-26 01:57 (`prds/139-filter-multi-select-plan.md`, #139). UI-31, the bullet "No box ticked means no filter": an exception for three filters whose choices are views that do not cover every row, My Email's Show, Logins and their Contacts' Show, and Following on Across the network; on those three every box ticked still filters and the grid says "Filtered by". Every other tick-box filter is unchanged. Built behind the setting `FILTER_SEVERAL`, as the rest of #139; `tests/test_filter_several_views.py` pins the three. No rule number changed. For Doug's review before it is merged. |
