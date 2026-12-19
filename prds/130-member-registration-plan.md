@@ -1,10 +1,10 @@
 # 130 — Member registration: a way in for members who do not mentor
 
-Last Updated: 12-19-26 10:33 · Revision 0.5 — change log at the end.
+Last Updated: 12-19-26 10:29 · Revision 0.5 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-19-26 10:33):** MR-Q5, whether a member who does not mentor gets a chapter Google mailbox, and so which review statuses they pass through.
+- **Question last asked (12-19-26 10:29):** MR-Q5, whether a member who does not mentor gets a chapter Google mailbox, and so which review statuses they pass through.
 - **Decided:** MR1 separate form; MR2 public page; MR3 what the form asks; MR4 the Mentor Administration Team reviews members in Mentor Administration.
 - **Open:** mailbox and statuses; the team a member's sign-in starts on; a change of type later; a new chapter's first people; cost; the rewrite of the deployment guide's stage 14.
 - **Next question:** MR-Q5, awaiting Doug's answer.
@@ -68,4 +68,4 @@ To be written.
 | 0.2 | 12-19-26 10:17 | Claude (Claude Code) | Ruling MR1; question MR-Q2 asked. |
 | 0.3 | 12-19-26 10:27 | Claude (Claude Code) | Ruling MR2; question MR-Q3 asked. |
 | 0.4 | 12-19-26 10:29 | Claude (Claude Code) | Ruling MR3, fact F13; question MR-Q4 asked. |
-| 0.5 | 12-19-26 10:33 | Claude (Claude Code) | Ruling MR4; question MR-Q5 asked. |
+| 0.5 | 12-19-26 10:29 | Claude (Claude Code) | Ruling MR4; question MR-Q5 asked. |
