@@ -162,6 +162,18 @@
     return st;
   }
 
+  /* The member's own summary of what is sent (#122, sitting of 12-19-26: a
+   * Search box holding "copper" read "None"). A search box's words travel
+   * as state.searches, apart from the other values, so they are counted
+   * here too; the summary names how many, never the words. */
+  function filledLine(state) {
+    var n = (state.fields || []).length, s = (state.searches || []).length;
+    var parts = [];
+    if (n) parts.push(n + (n === 1 ? " value" : " values"));
+    if (s) parts.push(s + (s === 1 ? " search" : " searches"));
+    return parts.length ? parts.join(" and ") + ", as shown on the page" : "None";
+  }
+
   /* Which form, exactly (#121, CS10 widened 12-13-26): the form or pop-up
    * open, the fields changed since the page drew them (by label only; their
    * values are already in pageState), the field that last had the cursor,
@@ -416,8 +428,7 @@
      ["The screen", [state.tab ? "Tab: " + state.tab : "", state.dialog ? "Pop-up: " + state.dialog : "",
        state.selected ? "Selected row" : "", state.sort ? "Sorted by " + state.sort : "", "Window " + state.window]
        .filter(Boolean).join("; ")],
-     ["What is filled in on the page", (state.fields || []).length
-       ? state.fields.length + ((state.fields.length === 1) ? " value, as shown on the page" : " values, as shown on the page") : "None"],
+     ["What is filled in on the page", filledLine(state)],
      ["Recent requests in this tab", requests.length ? String(requests.length) : "None"],
      ["Recent problems in this tab", failures.length ? failures.length + (failures.length === 1 ? " problem" : " problems") : "None"]]
       .concat(detail ? [
@@ -556,5 +567,5 @@
     return dlg;
   }
 
-  window.CBMReport = { open: open, setCapture: function (fn) { capture = fn; } };
+  window.CBMReport = { open: open, setCapture: function (fn) { capture = fn; }, filledLine: filledLine };
 })();
