@@ -1,6 +1,6 @@
 # feedback/ — feedback surveys
 
-Last Updated: 12-14-26 02:55 · Revision 2.1
+Last Updated: 12-19-26 10:40 · Revision 2.2
 
 Feedback surveys are the second survey purpose on the survey engine. The
 rulings are BE29 to BE33 in `prds/business-evaluation-plan.md`. This package
@@ -82,6 +82,15 @@ Claude Code loads this file only when a session works in this folder.
      be drawn inside Mentor Administration and Submission Admin; not built
      yet. Until then they keep the Feedback tabs, the follow-up alerts, the
      Reminders row and the two panels below.
+   - **Who receives the page's three tables** (rulings AA3 and AA7,
+     12-19-26, topic 124; ruling 133): each declares what its lines name
+     (`MetricSpec.names`) and `analytics/named.py` decides, wherever the
+     table is drawn. *By mentor* names mentors: the Analytics team, CRM
+     administrators and *Mentor Administration teams*. *By event* names
+     events: the Analytics team, CRM administrators and *Event
+     Administration teams*. *Open follow-ups* is a work list, not a
+     ranking: whoever may see the page. Every other viewer has the two
+     rankings withheld. A panel's Visible to can only narrow this.
    - Two panels on the mentor's record tab (Mentor Administration's
      Analytics tab), for staff only. Unchanged by the 12-13-26 ruling.
    - Survey Responses in the metric builder.
@@ -200,3 +209,4 @@ A local copy for review: `scripts/dev/feedback_send_preview.py`.
 | 1.4 | 12-13-26 21:14 | Claude (Claude Code) | Decision 8: the Mentor Administration and Marketing Admin teams no longer open Analytics for the Feedback page (Doug's ruling of 12-13-26 (option C)). |
 | 2.0 | 12-14-26 02:45 | Claude (Claude Code) | Asking for feedback by hand rebuilt under rulings FS1 to FS8 (`prds/feedback-send-plan.md`): the new section; decision 3's two screens; the quiet period's lines on a send by hand and a reminder. |
 | 2.1 | 12-14-26 02:55 | Claude (Claude Code) | Ruling FS9: the closing survey replaces an open survey, sent first and closed after. |
+| 2.2 | 12-19-26 10:40 | Claude (Claude Code, helper 124-named-code-tables) | Decision 8: who receives the Feedback page's *By mentor*, *By event* and *Open follow-ups* tables, declared on each metric and decided in `analytics/named.py` (rulings AA3 and AA7, topic 124). |

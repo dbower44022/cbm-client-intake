@@ -6,7 +6,13 @@ over time, built from Survey Response records.
   (Doug's ruling 12-13-26, option C: the Mentor Administration and Marketing
   Admin teams no longer open Analytics for it). The by-mentor and by-event
   tables keep their panel visibility, which names those teams for the day
-  the page is drawn inside their own applications. System metrics
+  the page is drawn inside their own applications. The three tables declare
+  what their lines name (``MetricSpec.names``, rulings AA3 and AA7, topic
+  124), and ``analytics/named.py`` decides who receives them wherever they
+  are drawn: *By mentor* names mentors (the Analytics team, administrators
+  and *Mentor Administration teams*), *By event* names events (the same,
+  with *Event Administration teams*), and *Open follow-ups* is a work list
+  (whoever may see the page). System metrics
   compute under the org-wide key (the gates are the boundary) and are cached
   hourly, as the other system sweeps are.
 * **The mentor's record tab** in Mentor Administration (staff only) gains the
@@ -27,6 +33,9 @@ from typing import Any, Optional
 
 from . import crm
 from .registry import (
+    NAMES_EVENTS,
+    NAMES_MENTORS,
+    NAMES_WORK_LIST,
     SWITCHED_METRICS,
     SHAPE_ROWS,
     SHAPE_SCALAR,
@@ -195,7 +204,8 @@ def _group_rows(recs: list[dict[str, Any]], id_field: str, name_field: str
 @metric(key="feedback_by_mentor", name="Feedback by mentor", shape=SHAPE_ROWS,
         source=SRC_COMPUTED, default_viz=VIZ_TABLE, cache_mode="cached", time_aware=True,
         description=("Mentoring and evaluation feedback by the engagement's mentor when it "
-                     "was sent: responses, average, net promoter score and low scores."))
+                     "was sent: responses, average, net promoter score and low scores."),
+        names=NAMES_MENTORS)
 async def _feedback_by_mentor(ctx: MetricContext):
     reason = await _ready(ctx)
     if reason:
@@ -216,7 +226,8 @@ async def _feedback_by_mentor(ctx: MetricContext):
 
 @metric(key="feedback_by_event", name="Feedback by event", shape=SHAPE_ROWS,
         source=SRC_COMPUTED, default_viz=VIZ_TABLE, cache_mode="cached", time_aware=True,
-        description="Event feedback by event: responses, average and net promoter score.")
+        description="Event feedback by event: responses, average and net promoter score.",
+        names=NAMES_EVENTS)
 async def _feedback_by_event(ctx: MetricContext):
     reason = await _ready(ctx)
     if reason:
@@ -240,7 +251,8 @@ async def _feedback_by_event(ctx: MetricContext):
 
 @metric(key="feedback_open_follow_ups", name="Open follow-ups", shape=SHAPE_ROWS,
         source=SRC_COMPUTED, default_viz=VIZ_TABLE, cache_mode="live",
-        description="Responses flagged for follow-up and not yet marked done, oldest first.")
+        description="Responses flagged for follow-up and not yet marked done, oldest first.",
+        names=NAMES_WORK_LIST)
 async def _feedback_open_follow_ups(ctx: MetricContext):
     reason = await _ready(ctx)
     if reason:

@@ -37,6 +37,23 @@ panel whose Visible to leaves the member out (UI-38: a panel never shows an
 empty box). A panel's Visible to cannot widen this: it only narrows. The
 Analytics team and administrators are decided first, so their pages read no
 metadata for this.
+
+**A figure written in code declares what its lines name** (rulings AA3 and
+AA7, 12-19-26, topic 124): ``MetricSpec.names``, one of
+``registry.NAMES_KINDS``. A declaration is the whole answer for its figure;
+with none, a code figure names nothing and a builder metric is judged by its
+definition, as above. Who receives a declared figure:
+
+- the Analytics team and CRM administrators, always;
+- a figure that names mentors (``mentors``): also the teams in *Mentor
+  Administration teams* (``MENTOR_ADMIN_ALLOWED_TEAMS``), "a ranking is shown
+  to the team that administers what it ranks";
+- one that names events (``events``): also the teams in *Event
+  Administration teams* (``EVENTS_ALLOWED_TEAMS``);
+- a work list (``work-list``), records waiting for work, which is not a
+  ranking: whoever may see the page it is on;
+- one that names people (``people``), or a value this module does not know:
+  nobody else (fail closed), as ruling 133 has it.
 """
 from __future__ import annotations
 
@@ -44,6 +61,8 @@ import logging
 from typing import Any, Optional
 
 from assignments.auth import is_member
+
+from .registry import NAMES_EVENTS, NAMES_MENTORS, NAMES_NOTHING, NAMES_WORK_LIST
 
 log = logging.getLogger(__name__)
 
@@ -93,9 +112,18 @@ async def field_names_people(espo: Any, entity: Optional[str], field: str) -> bo
     return spec.get("type") not in NOT_NAMING_TYPES
 
 
+def declared(spec: Optional[Any]) -> str:
+    """What a metric declares its lines name (``MetricSpec.names``); empty
+    when it declares nothing."""
+    return str(getattr(spec, "names", NAMES_NOTHING) or NAMES_NOTHING)
+
+
 async def names_people(spec: Optional[Any], espo: Any = None) -> bool:
-    """Whether a metric's labels name people or records: a ranking, or a
-    breakdown grouped (by either of its fields) by a field that names."""
+    """Whether a metric's labels name people or records: a figure that
+    declares it does (a work list included), a ranking, or a breakdown
+    grouped (by either of its fields) by a field that names."""
+    if declared(spec):
+        return True
     row, agg = _aggregation(spec)
     kind = agg.get("kind")
     if kind == RANK:
@@ -123,4 +151,16 @@ async def withheld(user: dict, settings: Any, spec: Optional[Any], espo: Any = N
     withheld from anyone outside the Analytics team (fail closed)."""
     if may_see_named(user, settings):
         return False
+    kind = declared(spec)
+    if kind == NAMES_WORK_LIST:
+        # Records waiting for work are not a ranking (AA7): the page's own
+        # gate and the panel's Visible to decide, as for any panel.
+        return False
+    if kind == NAMES_MENTORS:
+        return not is_member(user, list(settings.mentor_admin_allowed_teams_list))
+    if kind == NAMES_EVENTS:
+        return not is_member(user, list(settings.events_allowed_teams_list))
+    if kind:
+        # ``people``, or a declaration this module does not know: fail closed.
+        return True
     return await names_people(spec, espo)
