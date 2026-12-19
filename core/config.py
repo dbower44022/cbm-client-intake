@@ -1425,6 +1425,13 @@ class Settings(BaseSettings):
     analytics_agent_monthly_budget: float = 25.0
     # The model it answers with. Empty: the training help model.
     analytics_agent_model: str = ""
+    # Figures shown inside a team's own application (rulings AA1, AA2 and
+    # AA4, topic 124; analytics/hosts.py): the Feedback page in Mentor
+    # Administration and Submission Admin, the Ambassador Program page in
+    # Ambassador Review, each under that application's team gate. Off, every
+    # hosted endpoint answers 404 and the hosts leave their button out. Read
+    # per request.
+    hosted_figures: bool = False
 
     @property
     def analytics_agent_full_teams_list(self) -> list[str]:

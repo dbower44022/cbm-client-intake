@@ -1,0 +1,28 @@
+/* An Analytics system page drawn inside a team's own application
+ * (frontend/shared/hosted-page.js; topic 124). The panels themselves are
+ * charts.css's (.an__grid, .an-panel); this sheet lays out the controls above
+ * them. Colours are tokens only (UI-6). No width cap (UI-4). */
+
+.hp__controls { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.hp__label { font-size: var(--cbm-text-sm, 0.85rem); color: var(--cbm-slate-700, #556); }
+.hp__controls select,
+.hp__controls input[type=date],
+.hp__fbar select {
+  padding: 0.4rem 0.6rem; border: 1px solid var(--cbm-border, #d8dee6);
+  border-radius: var(--cbm-radius, 8px); background: var(--cbm-white, #fff);
+  font: inherit; min-height: var(--cbm-button-height, 36px);
+}
+.hp__custom, .hp__compare { display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.hp__custom[hidden], .hp__compare[hidden], .hp__fbar[hidden], .hp__msg[hidden], .hp__note[hidden] { display: none; }
+.hp__spacer { flex: 1 1 auto; }
+
+.hp__fbar { display: flex; align-items: flex-end; gap: 0.75rem; flex-wrap: wrap; margin: -0.25rem 0 1rem;
+  padding: 0.6rem 0.8rem; background: var(--cbm-line, #f3f5f8); border-radius: var(--cbm-radius, 8px); }
+.hp__fitem { display: flex; flex-direction: column; gap: 0.2rem; font-size: var(--cbm-text-sm, 0.85rem);
+  color: var(--cbm-slate-700, #556); }
+
+.hp__note { margin: 0 0 0.75rem; font-size: var(--cbm-text-sm, 0.85rem); color: var(--cbm-text-muted, #556); }
+.hp__msg { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 1rem; }
+.hp__fail { margin: 0; color: var(--cbm-text, #1f2937); }
+
+.hp__dialog { border: 1px solid var(--cbm-border, #d8dee6); border-radius: var(--cbm-radius, 8px); padding: 1rem 1.25rem; }

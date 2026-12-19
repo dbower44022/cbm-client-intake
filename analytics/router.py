@@ -347,6 +347,18 @@ async def _render(
         raise HTTPException(status_code=404, detail="Analytics page not found.")
     if not _can_view_page(user, page, settings):
         raise HTTPException(status_code=403, detail="You don't have access to this analytics page.")
+    return await _compute_page(page, user, settings, request, range_key, frm, to,
+                               force=force, compare=compare)
+
+
+async def _compute_page(
+    page: PageSpec, user: dict, settings: Settings, request: Request, range_key, frm, to, *,
+    force: bool, compare: Optional[str] = None,
+) -> dict:
+    """A system page as this member sees it, once its gate has passed: the
+    Analytics application's own and a hosted page's (topic 124) alike."""
+    store = _store(request)
+    key = page.key
     time_range = build_time_range(
         range_key or page.default_range, custom_from=frm, custom_to=to,
         fiscal_first_month=fiscal_month(settings),
@@ -376,6 +388,98 @@ async def _render(
     except Exception as exc:  # noqa: BLE001 — per-metric errors are already handled inside
         log.warning("analytics render failed for %s: %s", key, exc)
         raise HTTPException(status_code=502, detail="Could not load analytics — try again.")
+
+
+# =============================================================================
+# Hosted pages (Doug's rulings AA1, AA2 and AA4, 12-19-26, topic 124): a
+# system page drawn inside a team's own application, under that
+# application's team gate (analytics/hosts.py). The Analytics view team is
+# never consulted, so opening /analytics is unchanged.
+# =============================================================================
+_PAGE_NOT_FOUND = "Analytics page not found."
+
+
+def _hosted_gate(request: Request, host_key: str, page_key: str):
+    """The member and the host, once the host's own gate has passed. Off
+    (``HOSTED_FIGURES``), an unknown host, or a page that host does not show
+    all answer 404 in the words of an unknown page; a member outside the
+    host's team gets 403 naming the team (UI-29)."""
+    from . import hosts
+
+    settings = get_settings()
+    if not settings.hosted_figures:
+        raise HTTPException(status_code=404, detail=_PAGE_NOT_FOUND)
+    host = hosts.host_for(host_key, page_key)
+    if host is None:
+        raise HTTPException(status_code=404, detail=_PAGE_NOT_FOUND)
+    user = current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    teams = host.teams(settings)
+    if not is_member(user, teams):
+        raise HTTPException(
+            status_code=403,
+            detail=(f"{host.title} in {host.app} are for {auth.team_requirement(teams)}. "
+                    "Ask a staff administrator if you need it."),
+        )
+    return user, settings, host
+
+
+async def _hosted_page(request: Request, host_key: str, page_key: str):
+    """(user, settings, host, page) for a hosted page. The page is resolved
+    as in the application (a customised built-in included); its own switch
+    off answers 404, and its own team gate, where an author set one, still
+    narrows."""
+    user, settings, host = _hosted_gate(request, host_key, page_key)
+    page = await _resolve_page(page_key, _store(request))
+    if page is None or page.scope != "system" or page_switched_off(page, settings):
+        raise HTTPException(status_code=404, detail=_PAGE_NOT_FOUND)
+    if page.team_gate and not is_member(user, list(page.team_gate)):
+        raise HTTPException(status_code=403, detail="You don't have access to this analytics page.")
+    return user, settings, host, page
+
+
+async def _hosted_render(host_key: str, page_key: str, request: Request, range_key, frm, to,
+                         *, force: bool, compare: Optional[str]) -> dict:
+    user, settings, host, page = await _hosted_page(request, host_key, page_key)
+    body = await _compute_page(page, user, settings, request, range_key, frm, to,
+                               force=force, compare=compare)
+    body["host"] = {"key": host.key, "app": host.app, "title": host.title}
+    body["crmUrl"] = settings.espo_base_url
+    # Drill-down and the downloads are the analytics upgrade's (AU5, AU6),
+    # offered here exactly as the application offers them.
+    body["upgrade"] = bool(settings.analytics_upgrade)
+    return body
+
+
+@router.get("/hosted/{host}/{page}")
+async def hosted_view(
+    host: str,
+    page: str,
+    request: Request,
+    range_key: Optional[str] = Query(None, alias="range"),
+    frm: Optional[str] = Query(None, alias="from"),
+    to: Optional[str] = Query(None),
+    compare: Optional[str] = Query(None),
+) -> dict:
+    """A system page inside a team's own application (topic 124)."""
+    return await _hosted_render(host, page, request, range_key, frm, to,
+                                force=False, compare=compare)
+
+
+@router.post("/hosted/{host}/{page}/refresh")
+async def hosted_refresh(
+    host: str,
+    page: str,
+    request: Request,
+    range_key: Optional[str] = Query(None, alias="range"),
+    frm: Optional[str] = Query(None, alias="from"),
+    to: Optional[str] = Query(None),
+    compare: Optional[str] = Query(None),
+) -> dict:
+    """Recompute a hosted page now, as Refresh does in the application."""
+    return await _hosted_render(host, page, request, range_key, frm, to,
+                                force=True, compare=compare)
 
 
 def _opens_analytics(user: dict, settings: Settings) -> bool:
@@ -1440,6 +1544,7 @@ class DrillIn(BaseModel):
     frm: Optional[str] = Field(None, alias="from")
     to: Optional[str] = None
     record: Optional[dict] = None          # {"entity", "id"} on a record tab
+    host: Optional[str] = None             # a hosted page's host (topic 124, analytics/hosts.py)
     offset: int = 0
     filters: Optional[dict] = None         # {filter key: value}, the page's filter bar (AU7)
 
@@ -1463,7 +1568,11 @@ async def _drill_context(body: DrillIn, request: Request):
     _upgrade_on()
     store = _store(request)
     record = None
-    if body.record:
+    if body.host:
+        # A hosted page (topic 124): gated exactly as the page itself, by the
+        # host's team; the Analytics view team is never consulted.
+        user, settings, _host, page = await _hosted_page(request, body.host, body.page)
+    elif body.record:
         user = _signed_in(request)
         entity, rid = str(body.record.get("entity") or ""), str(body.record.get("id") or "")
         if entity not in _BUILDER_ENTITY_SET or not rid:

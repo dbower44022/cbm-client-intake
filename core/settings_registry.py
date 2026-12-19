@@ -1036,6 +1036,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "Once spent, the pane says the agent is unavailable until the first of the month."),
     _s("analytics_agent_model", GROUP_FEATURES, "Analytics agent model",
        help="The Claude model the Analytics agent answers with. Empty: the training help model."),
+    _s("hosted_figures", GROUP_FEATURES, "Figures in team applications", kind="bool",
+       help="Feedback figures in Mentor Administration and Submission Admin, and Program "
+            "figures in Ambassador Review: the Analytics page drawn inside each team's own "
+            "application, for the team that opens it, without opening Analytics. Off, the "
+            "buttons are not shown."),
     _s("portal_events_window_days", GROUP_FEATURES, "Portal calendar window", kind="int",
        unit="days",
        help="How many days ahead the rail lists in full; events beyond fold behind "
