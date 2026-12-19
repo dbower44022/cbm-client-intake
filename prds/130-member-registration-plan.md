@@ -1,10 +1,10 @@
 # 130 — Member registration: a way in for members who do not mentor
 
-Last Updated: 12-19-26 10:31 · Revision 0.6 — change log at the end.
+Last Updated: 12-19-26 10:30 · Revision 0.6 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-19-26 10:31):** MR-Q6, which team a member's sign-in is created on.
+- **Question last asked (12-19-26 10:30):** MR-Q6, which team a member's sign-in is created on.
 - **Decided:** MR1 separate form; MR2 public page; MR3 what the form asks; MR4 Mentor Administration reviews; MR5 a member gets a chapter mailbox through the same two stages as a mentor.
 - **Open:** the team at provisioning; a change of type later; a new chapter's first people; cost; the rewrite of the deployment guide's stage 14.
 - **Next question:** MR-Q6, awaiting Doug's answer.
@@ -76,4 +76,4 @@ To be written.
 | 0.3 | 12-19-26 10:27 | Claude (Claude Code) | Ruling MR2; question MR-Q3 asked. |
 | 0.4 | 12-19-26 10:29 | Claude (Claude Code) | Ruling MR3, fact F13; question MR-Q4 asked. |
 | 0.5 | 12-19-26 10:29 | Claude (Claude Code) | Ruling MR4; question MR-Q5 asked. |
-| 0.6 | 12-19-26 10:31 | Claude (Claude Code) | Ruling MR5, facts F14 and F15; question MR-Q6 asked. |
+| 0.6 | 12-19-26 10:30 | Claude (Claude Code) | Ruling MR5, facts F14 and F15; question MR-Q6 asked. |
