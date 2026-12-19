@@ -1,13 +1,13 @@
 # Plan 132 — how chapter leaders learn what changed (release notes)
 
-Last Updated: 12-18-26 23:35 · Revision 0.7 — change log at the end.
+Last Updated: 12-18-26 23:36 · Revision 0.8 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** RN-Q7 — what happens to the two drafted weeks, and to the weeks that pass before the build is live.
-- **Decided:** RN1 — nobody is sent the notes; they are published in Help under Release notes. RN2 — every signed-in member reads the executive notes; the technical notes are for one team and CRM administrators. RN3 — that team is the System Management Team. RN4 — the notes are kept on the central services system and each chapter's Help reads them from there. RN5 — the coordinator drafts both notes on Monday; Doug reviews; the coordinator publishes each on Doug's yes. RN6 — What's new stays; Release notes is a separate section of Help.
-- **Still open:** the drafted weeks and the gap (RN-Q7); what a chapter not connected to central services shows.
-- **Next question:** RN-Q7, waiting for Doug's answer.
+- **Question last asked:** RN-Q7, answered (RN7). Writing the chosen design and the tasks.
+- **Decided:** RN1 — nobody is sent the notes; they are published in Help under Release notes. RN2 — every signed-in member reads the executive notes; the technical notes are for one team and CRM administrators. RN3 — that team is the System Management Team. RN4 — the notes are kept on the central services system and each chapter's Help reads them from there. RN5 — the coordinator drafts both notes on Monday; Doug reviews; the coordinator publishes each on Doug's yes. RN6 — What's new stays; Release notes is a separate section of Help. RN7 — the weekly routine starts now; every week from 11-30-26 is published after Doug's review once the build is live.
+- **Still open:** nothing Doug must rule; the remaining choices are build choices, announced in the plan.
+- **Next step:** write the chosen design and the tasks for the coordinator.
 
 ## The problem, in Doug's words
 
@@ -39,11 +39,13 @@ Last Updated: 12-18-26 23:35 · Revision 0.7 — change log at the end.
 - **RN4 (12-18-26).** Doug, answering RN-Q4 (A in the repository, B on the central services system, C on the documentation site): "b". The notes are published once on the central services system; each chapter's application fetches them over its existing connection, so a note can be read everywhere as soon as it is published and corrected the same way. Accepted costs: new work on the central system and the chapter side; a chapter not connected to central services sees no notes.
 - **RN5 (12-18-26).** Doug, answering RN-Q5: "a". The coordinator drafts the executive and technical notes on Monday, after Sunday night's deployment; Doug reviews them; the coordinator publishes each note on Doug's yes. Nothing is published without it. Accepted cost: a week with no notes when Doug cannot review.
 - **RN6 (12-18-26).** Doug, answering RN-Q6 (A keep both, B Release notes replaces What's new, C a summary list inside each note): "a". Help keeps What's new, fed by `frontend/shared/whats-new.json`, as the short list of changes members will notice; Release notes is added as a separate section. UI-30 gains Release notes beside What's new; nothing in What's new changes. Accepted cost: two places describe changes and must be kept in step.
+- **RN7 (12-18-26).** Doug, answering RN-Q7 (A publish the two drafts at go-live, B publish nothing from before the build, C start the weekly routine now): "c". From Monday 12-21-26 the coordinator drafts each week's two notes on Monday and keeps them in `release-notes/` until the build is live. The two drafted weeks are brought into line with RN2 (written for every member, not only chapter leaders) and their "not recorded" items are read on the live systems. At go-live, after Doug's review, every week from 11-30-26 is published. Accepted cost: a larger first review.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-18-26 23:36 | Claude (Claude Code) | RN7 recorded. |
 | 0.7 | 12-18-26 23:35 | Claude (Claude Code) | RN6 recorded; RN-Q7 asked. |
 | 0.6 | 12-18-26 01:09 | Claude (Claude Code) | RN5 recorded; RN-Q6 asked. |
 | 0.5 | 12-18-26 01:08 | Claude (Claude Code) | RN4 recorded; the central connection noted as a fact; RN-Q5 asked. |
