@@ -5,6 +5,82 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.505.0] — 2026-12-19
+
+Members see: nothing. (Decided by reading the code, not by signing in;
+see "How this was decided" below.)
+
+Two merges already on `main` under the 0.504.0 label also belong to this
+release's account: a training course's step picture enlarges on click
+(topic 145, `feat/145-picture-enlarge`) and the CRM database probe logs
+its verdict (topic 141, `fix/141-probe-log`). Both were pushed after
+0.504.0 was cut; neither is a new version.
+
+What is new, every part behind a switch that is off by default:
+
+- **Figures inside a team's own application** (`HOSTED_FIGURES`, topic
+  124, rulings AA1 to AA7): the Feedback page in Mentor Administration
+  and Submission Admin and the Ambassador Program page in Ambassador
+  Review, drawn by the shared `hosted-page.js` under each application's
+  own team gate. Off, the endpoints answer 404 and the buttons stay
+  hidden. The figure tables now declare what their lines name
+  (`MetricSpec.names`): *By mentor* also goes to the Mentor
+  Administration teams, *By event* to the Event Administration teams,
+  *Open follow-ups* to whoever may see the page; the Analytics team and
+  administrators are decided first and see what they saw before.
+- **The member form** at `/member/` (`MEMBER_REGISTRATION`, topic 130):
+  a public form for a person who joins without mentoring, a Member
+  candidate in Mentor Administration, the lead source *Member
+  application*. Off, `/member/` answers 404 and the volunteer form's
+  "Join as a member instead" line stays hidden.
+- **Courses**: the course import (`scripts/import_courses_to_central.py`)
+  now sees the switches set in System Settings, not only the
+  environment (topic 145).
+- **Server administration** (topic 141): the firewall part can write the
+  route back to the application's network; the probe's log line.
+- **The defect report's Send button** (topic 122, Doug 12-19-26): after
+  Send the button reads "Sent, reference XXXXXXXX ✓", or "Saved, waiting
+  to send" when the central system has not answered, and the form stays
+  open until Close; pressing the button again says why nothing happens.
+  Send now waits up to 6 seconds for the first try to reach the central
+  system. This is the one change on a path that is not behind a switch
+  of its own (see below).
+- Documents: the plans for topics 124 and 130, `UI-STANDARDS.md` UI-18's
+  exception for the report's reference, the Association's nightly reset
+  and the new training baseline (topic 142), `CLAUDE.md` lines for the
+  member form.
+
+How this was decided: the form is opened only from Help's *Report a
+defect* and *Request an enhancement*, and only where
+`reporting.delivery.can_report` holds: `CENTRAL_REPORTING` on, a stored
+link to the central system with a token, a matching address and an API
+version that offers reports. `CENTRAL_REPORTING` is off by default, and
+Help's pop-up needs `UI_HEADER` and `UI_HELP` (also off by default).
+Doug ruled at stop 6 (12-13-26) not to switch the shared header on at
+Cleveland, and OPEN-ITEMS #114/#116 record that Cleveland's members file
+reports only once those are on. Cleveland's production `/healthz` (read
+12-19-26, version 0.504.0, database ok, backlog 0) does not show these
+settings and its settings were not read (no sign-in). So "nothing" is
+inferred from the defaults and those records, not verified; if
+Cleveland has `CENTRAL_REPORTING`, `UI_HEADER` and `UI_HELP` on, its
+members would see the new Send button words and the form staying open.
+The named-tables rule changes no current viewer: only the three Feedback
+tables declare names, Feedback is behind `FEEDBACK_SURVEYS`, and
+Analytics is opened only by the Analytics team and administrators, who
+are unchanged.
+
+Checked: the full suite on the merged tree, 8448 passed and 72 skipped
+(`uv run pytest -q -n auto`, 211 s); each merged branch's own targeted
+tests; the root `CLAUDE.md` is 78,658 characters (limit 80,000).
+
+Owed: live checks on the Association (switch on `HOSTED_FIGURES` and
+`MEMBER_REGISTRATION`, sign in as a real non-admin in each team); the
+course import on the Association's test central system (topic 145, step
+1); topic 130's CRM plan file `scripts/plans/member-application-options.json`
+applied to a CRM, dry run first; Doug's reviews of the hosted Feedback
+and Ambassador pages, the member form and the defect report's button;
+the Cleveland setting read named above.
+
 ## [0.504.0] — 2026-12-19
 
 Members see: on a narrow screen a training course's step now shows in
