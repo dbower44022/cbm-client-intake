@@ -42,9 +42,11 @@ the help text.
 
 Owed: the topic 141 live check at the Association, with Doug's go: the
 counts of three lists unchanged, a campaign build unchanged, one list of
-each link kind by preview, then the switch off again. Topic 130 task 3
-(the administrators script) is being built; Doug ruled (130.8) that the
-list of administrators stays in a private file, never in the repository.
+each link kind by preview, then the switch off again. Topic 130 task 3,
+the administrators script (`scripts/accounts/make_admins.py`), is in this
+release too: it makes each agreed administrator account from a private
+list on Doug's computer, never kept in the repository (ruling 130.8); its
+dry run on the Association is owed.
 
 ## [0.505.0] — 2026-12-19
 
