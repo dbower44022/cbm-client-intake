@@ -126,7 +126,8 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Doug's go:** "145.6: go for step 1 on the Association's test central system: switch on, dry run, import."
 - **Saved copies and undo:** Off at System Settings, or *Reset to deployment value* (false). Screenshots `/home/doug/.cache/cbm-tester/shots/20261219-1122*.png`.
 - **What could silently undo it:** a reset of the setting; the nightly reset keeps `app_setting`.
-- **Next:** the import after 0.505.0 is live.
+- **Import done 12-19-26 18:31 to 18:34** on 0.505.0: 9 courses imported, 2 test courses left out; a second dry run reports all 9 held. The import cannot be undone from a screen; no chapter reads the courses while `COURSES_FROM_CENTRAL` is off.
+- **Next:** the History tab's line read by the tester; step 3.1 in the sitting of 12-20-26.
 - **Safe to leave as it is: yes.** No chapter fetches courses while `COURSES_FROM_CENTRAL` is off.
 
 **142 · The hold test: the Association's nightly reset held for 12-20-26**
