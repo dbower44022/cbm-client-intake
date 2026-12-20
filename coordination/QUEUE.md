@@ -175,8 +175,8 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 3.12 | 12-20-26 01:55 | Claude (Claude Code, coordinator) | Release 0.506.0: 141's list engine and 130's four account scripts released. |
 | 3.13 | 12-20-26 05:31 | Claude (Claude Code, coordinator) | The tester sitting of 12-20-26: 142 hold test passed, 145 step 3.1 passed, 125 fault found, 122/129/133 partial. |
+| 3.12 | 12-20-26 01:55 | Claude (Claude Code, coordinator) | Release 0.506.0: 141's list engine and 130's four account scripts released. |
 | 3.11 | 12-20-26 01:51 | Claude (Claude Code, coordinator) | Answer 130.8 recorded: the administrators list stays in a private file; task 3 started. |
 | 3.10 | 12-19-26 10:52 | Claude (Claude Code, coordinator) | 115.5 read back from the page: it closes the topic, it does not remove the access; 115 closed. 124 task 3 merged. |
 | 3.9 | 12-19-26 10:50 | Claude (Claude Code, coordinator) | Answers from Your list 7.36 recorded: 145.6, 141.6, 142.10, 142.11, 115.5, 122.5. |
