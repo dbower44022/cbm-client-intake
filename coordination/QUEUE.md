@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-19-26 10:52 · Revision 3.10 — change log at the end.
+Last Updated: 12-20-26 01:51 · Revision 3.11 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -93,6 +93,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 130.4 | (No pick; Doug opened the registration design session, which ended in plan 1.0 with D1 to D8 approved.) | 12-19-26 10:45 | Done: handed over as 130.6. |
 | 130.5 | "130: the agreed administrators are in my note." with four entries (the Association's support administrator and technical person, Boston's and Cleveland's technical persons) | 12-19-26 18:32 | Kept privately in `~/.config/cbm-admins/administrators-130.yaml`, never in this public repository. Two follow-ups asked: one address's spelling (130.7) and where the list is kept (130.8). |
 | 130.7 | "130.7: use doug.bower@mentorsassociation.org; Allen Ingram is right" (typed in the terminal; the address is his own, not either offered text) | 12-19-26 18:44 | The private list corrected. 130.8 still open. |
+| 130.8 | "130.8: keep the list off GitHub, in a private file on my computer." | 12-20-26 01:50 | The list stays in `~/.config/cbm-admins/administrators-130.yaml`; helper 130-admin-script started 01:52 to build task 3 (the administrators script) reading that private file. |
 | 130.6 | "130-member-registration is ready" | 12-19-26 10:45 | Design merged into `release-0.505.0`; task 1 queued behind 124's task 3 (shared settings files). |
 | 131.1 | 131: the values I have are in my note. (Counties served: Cuyahoga, Lake, Portage, Medina; Postal address: 345 N. Main St, Chagrin Falls, Ohio 44022; the other three lines blank) | 12-17-26 23:52 | Counties and postal address set at System Settings 12-18-26 00:03. The blank values asked again as 131.3. |
 | 131.2 | 131: the values I have are in my note. (the same note again) | 12-18-26 00:05 | Nothing more to set; the same values were already in. |
@@ -174,6 +175,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 3.11 | 12-20-26 01:51 | Claude (Claude Code, coordinator) | Answer 130.8 recorded: the administrators list stays in a private file; task 3 started. |
 | 3.10 | 12-19-26 10:52 | Claude (Claude Code, coordinator) | 115.5 read back from the page: it closes the topic, it does not remove the access; 115 closed. 124 task 3 merged. |
 | 3.9 | 12-19-26 10:50 | Claude (Claude Code, coordinator) | Answers from Your list 7.36 recorded: 145.6, 141.6, 142.10, 142.11, 115.5, 122.5. |
 | 3.8 | 12-19-26 10:45 | Claude (Claude Code, coordinator) | 130's registration design handed over (130.6) and merged; 130.4 closed; 124 task 2 merged, task 3 started. |
