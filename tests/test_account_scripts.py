@@ -524,3 +524,209 @@ def test_config_admin_main_prints_no_password(tmp_path, capsys, caplog, monkeypa
     captured = capsys.readouterr()
     for secret in (ADMIN_PW, minted):
         assert secret not in captured.out + captured.err and secret not in caplog.text
+
+# === task 4: the per-team test users (make_test_users.py) =========================
+
+from scripts.accounts import make_test_users as mtu  # noqa: E402
+
+TEAMS = {"Client Administration Team": "t-ca", "Mentor Administration Team": "t-ma",
+         "Partner Management Team": "t-pm", "Sponsor Management Team": "t-sm",
+         "Marketing Admin Team": "t-mk", "Analytics Admin Team": "t-an",
+         "Mentor Team": "t-mt", "Other Team": "t-x"}
+
+
+class FakeFullCRM:
+    """A CRM of Users, Teams, Contacts and mentor profiles, with every write kept."""
+
+    def __init__(self):
+        self.records = {"User": {}, "Contact": {}, "CMentorProfile": {},
+                        "Team": {tid: {"id": tid, "name": n} for n, tid in TEAMS.items()}}
+        self.writes: list[tuple] = []
+        self.created_passwords: list[str] = []
+        self._n = 0
+
+    async def app_user(self):
+        return {"user": {"userName": "crm.config", "type": "admin"}}
+
+    async def list(self, entity, *, where=None, select=None, max_size=50, **_):
+        rows = list(self.records[entity].values())
+        for clause in where or []:
+            a, v = clause["attribute"], clause["value"]
+            rows = [r for r in rows if (str(r.get(a) or "").lower() == v.lower()
+                                        if a == "userName" else r.get(a) == v)]
+        return {"total": len(rows), "list": [dict(r) for r in rows[:max_size]]}
+
+    async def get(self, entity, rid, select=None):
+        return dict(self.records[entity][rid])
+
+    async def create(self, entity, payload):
+        self._n += 1
+        rid = f"{entity.lower()}-{self._n}"
+        rec = {k: v for k, v in payload.items() if not k.startswith("password")}
+        if entity == "User":
+            self.created_passwords.append(payload["password"])
+        self.records[entity][rid] = {"id": rid, **rec}
+        self.writes.append(("create", entity, rid))
+        return {"id": rid}
+
+    async def update(self, entity, rid, payload):
+        self.records[entity][rid].update(payload)
+        self.writes.append(("update", entity, rid, dict(payload)))
+        return dict(self.records[entity][rid])
+
+
+def _run_mtu(tmp_path, crm, *flags, slug="demo"):
+    values = _values(tmp_path, slug=slug) if not (tmp_path / f"{slug}-values.yaml").exists() \
+        else tmp_path / f"{slug}-values.yaml"
+    env = tmp_path / "demo.env"
+    if not env.exists():
+        env = _env(tmp_path)
+    args = mtu.parse_args(["--values", str(values), "--env-file", str(env), *flags])
+    out = io.StringIO()
+    code = asyncio.run(mtu.run(args, sign_in=_signer(crm, []), out=out))
+    return code, out.getvalue(), env
+
+
+def _users(crm):
+    return {u["userName"]: u for u in crm.records["User"].values()}
+
+
+def test_test_users_dry_run_plans_seven_and_writes_nothing(tmp_path):
+    crm = FakeFullCRM()
+    code, text, env = _run_mtu(tmp_path, crm)
+    assert code == c.EXIT_WORK
+    assert crm.writes == []
+    assert "TEST_CLIENTADMIN_PASS" not in c.credential_keys(env)
+    for role in ("clientadmin", "mentoradmin", "partner", "funder", "marketing",
+                 "analytics", "mentor"):
+        assert f"would    create User demo.test.{role}" in text
+    assert "would    create CMentorProfile Test Mentor demo" in text
+    assert "would    create Contact Test Mentor demo" in text
+
+
+def test_test_users_apply_makes_seven_one_team_each_and_the_mentor_records(tmp_path, capsys):
+    crm = FakeFullCRM()
+    code, text, env = _run_mtu(tmp_path, crm, "--apply")
+    assert code == c.EXIT_OK, text
+    users = _users(crm)
+    assert len(users) == 7
+    for u in mtu.TEST_USERS:
+        rec = users[f"demo.test.{u.role}"]
+        assert rec["type"] == "regular" and rec["isActive"] is True
+        assert rec["teamsIds"] == [TEAMS[u.team]]
+        assert "emailAddress" not in rec
+    held = c.read_credential_file(env)
+    assert [held[u.env_key] for u in mtu.TEST_USERS] == crm.created_passwords
+    (profile,) = crm.records["CMentorProfile"].values()
+    mentor = users["demo.test.mentor"]
+    assert profile["name"] == "Test Mentor demo"
+    assert profile["assignedUserId"] == mentor["id"] and profile["assignedUsersIds"] == [mentor["id"]]
+    assert (profile["mentorType"], profile["mentorStatus"], profile["acceptingNewClients"]) == \
+        ("Mentor", "Active", True)
+    assert "cbmEmail" not in profile
+    (contact,) = crm.records["Contact"].values()
+    assert profile["contactRecordId"] == contact["id"]
+    assert contact["cContactType"] == ["Mentor"]
+    printed = text + capsys.readouterr().out
+    for pw in crm.created_passwords:
+        assert pw not in printed
+
+
+def test_test_users_rerun_changes_nothing(tmp_path):
+    crm = FakeFullCRM()
+    _run_mtu(tmp_path, crm, "--apply")
+    before = len(crm.writes)
+    for flags in ((), ("--apply",)):
+        code, text, _ = _run_mtu(tmp_path, crm, *flags)
+        assert code == c.EXIT_OK, text
+        assert "Dry run: nothing to do." in text or "Done: 0 change(s)" in text
+    assert len(crm.writes) == before
+
+
+def test_test_users_differing_user_is_reported_and_left(tmp_path):
+    crm = FakeFullCRM()
+    crm.records["User"]["u9"] = {"id": "u9", "userName": "demo.test.partner", "type": "admin",
+                                 "isActive": True, "teamsIds": ["t-pm", "t-x"]}
+    code, text, _ = _run_mtu(tmp_path, crm, "--apply")
+    assert code == c.EXIT_WORK
+    assert "differs  User demo.test.partner" in text
+    assert "type is 'admin'" in text and "wanted only Partner Management Team" in text
+    assert ("update", "User", "u9") not in [w[:3] for w in crm.writes]
+    assert crm.records["User"]["u9"]["type"] == "admin"
+
+
+def test_test_users_deactivate_then_reactivate_returns_the_same_state(tmp_path):
+    crm = FakeFullCRM()
+    _run_mtu(tmp_path, crm, "--apply")
+    snapshot = {e: {k: dict(v) for k, v in recs.items()} for e, recs in crm.records.items()}
+    code, text, _ = _run_mtu(tmp_path, crm, "--deactivate")
+    assert code == c.EXIT_WORK and all(u["isActive"] for u in _users(crm).values())
+    code, text, _ = _run_mtu(tmp_path, crm, "--deactivate", "--apply")
+    assert code == c.EXIT_OK, text
+    assert not any(u["isActive"] for u in _users(crm).values())
+    (profile,) = crm.records["CMentorProfile"].values()
+    assert profile["mentorStatus"] == "Inactive"
+    code, text, _ = _run_mtu(tmp_path, crm)
+    assert code == c.EXIT_WORK and "--reactivate" in text
+    assert _run_mtu(tmp_path, crm, "--reactivate", "--apply")[0] == c.EXIT_OK
+    assert crm.records == snapshot
+    assert _run_mtu(tmp_path, crm, "--reactivate")[0] == c.EXIT_OK
+
+
+def test_test_users_deactivate_and_reactivate_together_is_refused():
+    with pytest.raises(SystemExit):
+        mtu.parse_args(["--values", "v", "--deactivate", "--reactivate"])
+
+
+def test_test_users_missing_team_fails_that_user_only(tmp_path):
+    crm = FakeFullCRM()
+    del crm.records["Team"]["t-an"]
+    code, text, _ = _run_mtu(tmp_path, crm, "--apply")
+    assert code == c.EXIT_REFUSED
+    assert "FAILED   User demo.test.analytics: the CRM has no team named" in text
+    assert len(_users(crm)) == 6
+
+
+def test_test_users_password_already_held_is_reused_not_reminted(tmp_path):
+    crm = FakeFullCRM()
+    env = _env(tmp_path, extra="TEST_FUNDER_PASS=Held-pw-from-a-stopped-run-9Z\n")
+    code, text, _ = _run_mtu(tmp_path, crm, "--apply")
+    assert code == c.EXIT_OK, text
+    assert "Held-pw-from-a-stopped-run-9Z" in crm.created_passwords
+    assert "Held-pw-from-a-stopped-run-9Z" not in text
+    assert "already held" in text
+
+
+def test_test_users_create_failure_hides_the_password_and_keeps_it(tmp_path):
+    from core.espo import EspoError
+
+    crm = FakeFullCRM()
+
+    async def refusing(entity, payload):
+        raise EspoError(f"400 bad password {payload.get('password')}")
+    crm.create = refusing
+    code, text, env = _run_mtu(tmp_path, crm, "--apply")
+    assert code == c.EXIT_REFUSED
+    held = c.read_credential_file(env)
+    for u in mtu.TEST_USERS:
+        assert held[u.env_key] not in text
+    assert "used on the next run" in text
+
+
+def test_test_users_at_the_association_go_to_the_tester_file(tmp_path, monkeypatch):
+    import json
+
+    tester = tmp_path / "tester-credentials.json"
+    tester.write_text(json.dumps({"joe.mentor@bma.test": "keep-me-1X"}), encoding="utf-8")
+    os.chmod(tester, 0o600)
+    monkeypatch.setenv("CBM_TESTER_CREDENTIALS", str(tester))
+    crm = FakeFullCRM()
+    code, text, env = _run_mtu(tmp_path, crm, "--apply", slug="bma")
+    assert code == c.EXIT_OK, text
+    data = json.loads(tester.read_text(encoding="utf-8"))
+    assert data["joe.mentor@bma.test"] == "keep-me-1X"
+    assert [data[f"bma.test.{u.role}"] for u in mtu.TEST_USERS] == crm.created_passwords
+    assert not any(k.startswith("TEST_") for k in c.credential_keys(env))
+    assert stat.S_IMODE(tester.stat().st_mode) == 0o600
+    for pw in crm.created_passwords:
+        assert pw not in text
