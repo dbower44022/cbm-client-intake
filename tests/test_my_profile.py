@@ -565,3 +565,142 @@ def test_the_preview_serves_the_sample_members_through_the_real_rules():
         session = c.get("/api/portal/session").json()
         assert session["myProfile"]["url"] == "/mentorprofile/"
         assert all(a["url"] != "/mentorprofile/" for a in session["apps"])
+
+
+# --- #125: a member whose role has no CMentorProfile grant -----------------------------------------
+# My Profile has no team gate (MP7). A member on, say, the Sponsor Management
+# Team alone must still find, read and save their own profile: the CMentorProfile
+# calls the role refuses are made again under the organization-wide key, and
+# nothing else is (service.OwnProfileClient).
+
+class NoProfileGrant(Crm):
+    """A member's role that refuses every CMentorProfile call."""
+
+    def __init__(self, **kw):
+        super().__init__(forbid={"CMentorProfile", "read:CMentorProfile"}, **kw)
+        self.downloads = []
+
+    async def list(self, entity, **kw):
+        raise EspoError(f"GET {entity} failed: HTTP 403 {{}}")
+
+    async def metadata(self, key):
+        return None if key.startswith("entityDefs.CMentorProfile") else await super().metadata(key)
+
+    async def upload_attachment(self, **kw):
+        if kw.get("related_type") == "CMentorProfile":
+            raise EspoError("upload attachment failed: HTTP 403 {}")
+        return await super().upload_attachment(**kw)
+
+    async def download_attachment(self, attachment_id):
+        raise EspoError(f"GET Attachment/file/{attachment_id} failed: HTTP 403 {{}}")
+
+
+def _with_key(member, **kw):
+    key = Crm(**kw)
+    key.records = member.records  # one CRM, two identities
+    key.profiles = member.profiles
+    return service.OwnProfileClient(member, key=key), key
+
+
+class NoKey:
+    """Fails the test if anything asks the organization key."""
+
+    def __getattr__(self, name):
+        raise AssertionError(f"the key was used for {name}")
+
+
+@pytest.mark.asyncio
+async def test_a_member_whose_role_cannot_read_profiles_still_gets_and_saves_their_own():
+    member = NoProfileGrant()
+    client, key = _with_key(member)
+    result = await service.get_own_profile(client, "u1")
+    assert (result["profileFound"], result["kind"]) == (True, "mentor")
+    assert result["record"]["description"] == "Gardening."
+    assert result["record"]["cSpouseName"] == "Sam"  # the Contact is read as the member
+    assert ("Contact", "c1") in member.reads
+    spec = await service.own_fields(client, "u1")
+    assert "description" in {f["name"] for f in spec}
+    assert (await service.field_options(client, spec))  # options came under the key
+
+    saved = await service.update_own_profile(client, "u1", {
+        "description": "Chess.", "cSpouseName": "Robin",
+        # smuggled: administrative fields and another record's id
+        "mentorStatus": "Active", "cbmEmail": "x@example.com", "id": "other",
+        "contactRecordId": "c-victim"})
+    assert key.updates == [("CMentorProfile", "m1", {"description": "Chess."})]
+    assert member.updates == [("Contact", "c1", {"cSpouseName": "Robin"})]  # Contact stays the member's
+    assert saved["record"]["description"] == "Chess." and client.used_key
+
+    out = await service.set_own_photo(client, "u1", filename="a.png", content_type="image/png",
+                                      data_base64="aGk=")
+    assert out == {"profilePhotoId": "att1"}
+    assert key.uploads[0]["related_type"] == "CMentorProfile"
+    assert key.updates[-1] == ("CMentorProfile", "m1", {"profilePhotoId": "att1"})
+    assert await service.get_own_photo(client, "u1") == (b"PNG", "image/png")
+    assert await service.clear_own_photo(client, "u1") is False
+    assert key.updates[-1] == ("CMentorProfile", "m1", {"profilePhotoId": None})
+
+
+@pytest.mark.asyncio
+async def test_a_sign_in_with_no_record_and_no_profile_grant_gets_the_mp5_page():
+    member = NoProfileGrant(profile=False)
+    client, _key = _with_key(member, profile=False)
+    result = await service.get_own_profile(client, "u1")
+    assert (result["profileFound"], result["kind"], result["source"]) == (False, "signin", "contact")
+    assert "ambiguous" not in result
+
+
+@pytest.mark.asyncio
+async def test_a_member_with_the_grant_is_never_escalated():
+    crm = Crm()
+    client = service.OwnProfileClient(crm, key=NoKey())
+    await service.get_own_profile(client, "u1")
+    await service.update_own_profile(client, "u1", {"description": "Chess."})
+    await service.set_own_photo(client, "u1", filename="a.png", content_type="image/png",
+                                data_base64="aGk=")
+    assert await service.get_own_photo(client, "u1") == (b"PNG", "image/png")
+    assert crm.updates[0] == ("CMentorProfile", "m1", {"description": "Chess."})
+    assert not client.used_key
+
+
+@pytest.mark.asyncio
+async def test_only_a_refused_profile_call_goes_to_the_key():
+    """A Contact or User refusal is the member's grant to make; a refusal with
+    no key configured (dry run, no API key) is still the CRM's answer."""
+    client = service.OwnProfileClient(Crm(forbid={"Contact"}), key=NoKey())
+    with pytest.raises(EspoError):
+        await service.update_own_profile(client, "u1", {"cSpouseName": "Robin"})
+    with pytest.raises(EspoError):  # an attachment the page names is never read under the key
+        await service.OwnProfileClient(NoProfileGrant(), key=NoKey()).download_attachment("a1")
+    dry = Settings(espo_dry_run=True)
+    with pytest.raises(EspoError):
+        await service.get_own_profile(service.OwnProfileClient(NoProfileGrant(), dry), "u1")
+
+
+def test_my_profile_opens_for_a_member_on_no_mentoring_team(monkeypatch):
+    """Sally Sponsor on the Association (12-20-26): Sponsor Management Team
+    only, and the page answered 403 "missing read access to CMentorProfile"."""
+    monkeypatch.setenv("SESSION_SECRET", "test-secret")
+    monkeypatch.setenv("ESPO_DRY_RUN", "false")
+    monkeypatch.setenv("ESPO_API_KEY", "k")
+    get_settings.cache_clear()
+    sally = {"userId": "u1", "userName": "sally", "name": "Sally Sponsor", "isAdmin": False,
+             "token": "t", "teams": ["Sponsor Management Team"], "roles": []}
+    member = NoProfileGrant()
+    key = Crm()
+    key.records, key.profiles = member.records, member.profiles
+    monkeypatch.setattr("mentorprofile.router.current_user", lambda request, key=None: sally)
+    monkeypatch.setattr("mentorprofile.router.client_for", lambda settings, user: member)
+    monkeypatch.setattr("assignments.stamps.system_client", lambda settings: key)
+    monkeypatch.setattr(service, "heal_own_contact_stamp", _no_heal)
+    with TestClient(create_app([info_request.SPEC])) as c:
+        r = c.get("/mentorprofile/api/profile")
+        assert r.status_code == 200 and r.json()["kind"] == "mentor"
+        assert c.get("/mentorprofile/api/fields").status_code == 200
+        r = c.put("/mentorprofile/api/profile", json={"changes": {"description": "Chess."}})
+        assert r.status_code == 200 and r.json()["record"]["description"] == "Chess."
+    assert key.updates == [("CMentorProfile", "m1", {"description": "Chess."})]
+
+
+async def _no_heal(*a, **kw):
+    return None

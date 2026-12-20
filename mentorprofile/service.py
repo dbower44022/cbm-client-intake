@@ -99,6 +99,83 @@ class ProfileClient(Protocol):
     async def download_attachment(self, attachment_id: str) -> tuple[bytes, str]: ...
 
 
+class OwnProfileClient:
+    """The member's own client, for My Profile (#125, option A): every call
+    runs as the member, but a ``CMentorProfile`` call the member's role
+    refuses (HTTP 403) is made again under the organization-wide key.
+
+    My Profile has no team gate (MP7), so a member whose teams' roles have no
+    ``CMentorProfile`` grant (a funder manager on the Sponsor Management Team
+    alone) must still find, read and save their own profile. Safe because
+    this module is the only caller and asks for nothing but the member's own
+    record: the profile is found from the session's user id (the list is
+    matched in Python, never on an id from the page), ``PROFILE_FIELDS`` stays
+    the save's whitelist, and Contact, User and attachment reads stay the
+    member's own. A member whose role has the grant is never escalated, so the
+    CRM still records them as the modifier."""
+
+    def __init__(self, member: Any, settings: Any = None, key: Any = None) -> None:
+        self._member, self._settings, self._key = member, settings, key
+        self.used_key = False  # a write went under the key (the router logs it)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._member, name)
+
+    def _key_client(self) -> Any:
+        if self._key is None:
+            s = self._settings
+            if s is None or s.espo_dry_run or not s.espo_api_key:
+                return None
+            from assignments import stamps  # lazy — keeps import graphs simple
+            self._key = stamps.system_client(s)
+        return self._key
+
+    async def _either(self, entity: Optional[str], call: Any, *, write: bool = False) -> Any:
+        try:
+            return await call(self._member)
+        except EspoError as exc:
+            key = self._key_client() if entity == MENTOR_PROFILE and is_forbidden(exc) else None
+            if key is None:
+                raise
+            log.info("own %s %s refused to the member; using the organization key: %s",
+                     MENTOR_PROFILE, "write" if write else "read", exc)
+            result = await call(key)
+            self.used_key = self.used_key or write
+            return result
+
+    async def list(self, entity: str, **kwargs: Any) -> dict[str, Any]:
+        return await self._either(entity, lambda c: c.list(entity, **kwargs))
+
+    async def get(self, entity: str, record_id: str, select: str | None = None) -> dict[str, Any]:
+        return await self._either(entity, lambda c: c.get(entity, record_id, select=select))
+
+    async def update(self, entity: str, record_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return await self._either(entity, lambda c: c.update(entity, record_id, payload), write=True)
+
+    async def metadata(self, key: str) -> Any:
+        """A role with no ``CMentorProfile`` access may be sent no field
+        definitions for it; the page's options then come under the key."""
+        found = await self._member.metadata(key)
+        if found or not key.startswith(f"entityDefs.{MENTOR_PROFILE}."):
+            return found
+        other = self._key_client()
+        return await other.metadata(key) if other is not None else found
+
+    async def upload_attachment(self, **kwargs: Any) -> str:
+        related = kwargs.get("related_type")
+        return await self._either(related, lambda c: c.upload_attachment(**kwargs), write=True)
+
+    async def download_own(self, attachment_id: str) -> tuple[bytes, str]:
+        """The member's own profile photo, whose id was read from their own
+        record. Never used for an attachment id the page sends."""
+        return await self._either(MENTOR_PROFILE, lambda c: c.download_attachment(attachment_id))
+
+
+def own_client(member: Any, settings: Any = None) -> OwnProfileClient:
+    """My Profile's client for this request (see :class:`OwnProfileClient`)."""
+    return member if isinstance(member, OwnProfileClient) else OwnProfileClient(member, settings)
+
+
 # What a field's ``seen`` line says (ruling MP6): the field is shown to fellow
 # members on the directory's member profile page (``directory.service.
 # mentor_profile``). The page puts the line under the field, never under a
@@ -823,6 +900,8 @@ async def get_own_photo(client: ProfileClient, user_id: str) -> Optional[tuple[b
         attachment_id = rec.get(f"{PHOTO_FIELD}Id")
     if not attachment_id:
         return None
+    if profile_id and isinstance(client, OwnProfileClient):
+        return await client.download_own(attachment_id)
     return await client.download_attachment(attachment_id)
 
 
