@@ -1,6 +1,6 @@
 # The training sandbox — nightly reset runbook
 
-Last Updated: 12-19-26 10:55 · Revision 1.8 — change log at the end.
+Last Updated: 12-20-26 01:50 · Revision 1.9 — change log at the end.
 
 crm-test does three jobs now: it is the **pre-production review gate**, the
 **training sandbox**, and the **release-test environment**. This document is
@@ -386,6 +386,22 @@ ssh -i ~/.ssh/crm-bma root@104.131.180.52 'tail -40 /var/log/cbm-sandbox-reset.l
 
 **Switching it off.** The CRM half: remove the line from root's crontab (the crontab before the line was added is `/root/crontab.before-142-arm-2026-12-19-0405`). The application half: set `SANDBOX_NIGHTLY_RESET` to false on the worker, by a specification built from the live one (`~/.config/cbm-bma/bma-intake-spec.before-142-arm-2026-12-19.yaml` is the specification before it was armed). For a few nights, use the hold instead. Neither destroys the baseline, so switching it on again needs no capture.
 
+**`crm.config` is remade by script, never by hand** (#130, task 2;
+`scripts/accounts/make_config_admin.py`). After a restore, its sign-in fails;
+the script then signs in as the CRM installer's administrator, which `bma.env`
+must hold under `ESPO_INSTALL_ADMIN_USER` and `ESPO_INSTALL_ADMIN_PASS`, makes
+`crm.config` again with a new password and writes that password over
+`ESPO_ADMIN_PASS`. The password is never printed. Dry run first; `--apply`
+needs Doug's go:
+
+```bash
+uv run python scripts/accounts/make_config_admin.py --values prds/chapter-network/chapters/bma-values.yaml
+```
+
+A dry run that reports `ok       User crm.config` and "nothing to do" means
+nothing needs remaking. Without the two installer keys in `bma.env`, the
+script stops and says so; nothing is changed.
+
 ## Containment — assume somebody saves
 
 Doug's ruling 2026-08-21: nobody is supposed to save anything during training,
@@ -447,6 +463,7 @@ than by default.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.9 | 12-20-26 01:50 | Claude (Claude Code, helper 130 task 2) | A restore that removes `crm.config`: remake it with `scripts/accounts/make_config_admin.py`, never by hand; the installer's administrator keys it needs (#130). |
 | 1.8 | 12-19-26 10:55 | Claude (Claude Code, helper 142-baseline-docs) | Topic 142, task 7. *A second training system* rewritten: the Association's system is reset every night (the CRM at 09:00 UTC with the date shift, the applications' record tables at 10:00 UTC), the hold in System Settings and the hold file, the date shift, when a baseline is captured (D4), the baseline's true dates (12-08-26 02:46 UTC, then 12-18-26 04:54 UTC; revision 1.7 named 12-06-26), a sign-in's password returning each night, restoring by hand and switching it off. *The two halves*: both halves accept the Association's CRM too. |
 | 1.7 | 12-06-26 10:55 | Claude (Claude Code) | The Association's baseline re-captured 12-06-26 after a restore and the remake of its setup work; a restore removes sign-ins made after the capture. |
 | 1.6 | 11-17-26 02:05 | Claude (Claude Code) | The Association's addresses and sign-ins moved to `bma.test` (ruling 79); the mentor directory seeder; the re-capture owed, and the two scripts to rerun after any restore until then. |
