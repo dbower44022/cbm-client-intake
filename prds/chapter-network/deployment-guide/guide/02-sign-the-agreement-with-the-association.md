@@ -1,7 +1,7 @@
 # Stage 2 — Sign the agreement with the Association
 
-**Version:** 0.5  
-**Last Updated:** 11-07-26 15:21  
+**Version:** 0.6  
+**Last Updated:** 12-20-26 01:51  
 **Generated from** `steps/stage-02.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -165,7 +165,7 @@ Everything after this stage involves one organization spending money and holding
    - Google Workspace: an administrator account of the Association's own. Created in step 4.6.
    - The video meeting account (Zoom), if there is one: an administrator. Granted in step 5.5.
    - The chapter's vault (Proton Pass): a member of the Operations vault only, never the Board vault. Granted in step 2.7.
-   - The CRM: an administrator account of the Association's own, for support. Created in steps 9.3 and 9.7. The chapter's own technical person holds an administrator account too (step 14.3).
+   - The CRM: an administrator account of the Association's own, for support, and one for the chapter's own technical person. Both are made by script in step 14.3, from a private list of names and chapter email addresses kept on the Association's computer, never in the repository (Doug's ruling 130.8).
 2. Write in the rule: the chapter holds ultimate authority over its own technology, including its own CRM administrator accounts (Association ruling 1). The Association supports the chapter's own technical person, and works directly on the chapter's system only when that person is unavailable. Chapter staff hold ordinary accounts.
 3. Write in the other half of the rule: the chapter can always get in through the server it owns, and can withdraw the Association's access to any account at any time, by removing its members.
 
@@ -293,6 +293,7 @@ Everything after this stage involves one organization spending money and holding
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 12-20-26 01:51 | Step 2.4's access schedule: the Association's support administrator account on the CRM is made in step 14.3 by script, with the chapter's technical person's, not in steps 9.3 and 9.7 (topic 130). The agreed administrators' names and addresses are a private file, never the repository (Doug's ruling 130.8, 12-20-26). |
 | 0.5 | 11-07-26 15:21 | Corrected while the Business Mentors Association is set up as a chapter (plan association-setup-plan.md, approved by Doug 11-07-26): "the central support organization" is now "the Association", and "the central committee" is "the central technical committee". Step 2.3 becomes "Accept the one-application rule", rewritten to Association ruling 3. The stage summary, step 2.1's failure and step 2.4's access schedule no longer say the Association holds the only CRM administrator accounts (Association ruling 1). |
 | 0.4 | 09-23-26 20:40 | References to stage 9 follow its renumbering from twenty steps to nine (stage 9 version 0.11). |
 | 0.3 | 09-23-26 13:54 | Manual DNS added (Doug, 09-23-26): the cost sheet and the access schedule name the chapter's own DNS provider when it keeps one instead of moving to Cloudflare. |

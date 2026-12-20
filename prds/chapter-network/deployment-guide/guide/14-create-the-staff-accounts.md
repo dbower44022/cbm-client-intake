@@ -1,7 +1,7 @@
 # Stage 14 — Create the staff accounts
 
-**Version:** 0.4  
-**Last Updated:** 11-07-26 15:21  
+**Version:** 0.5  
+**Last Updated:** 12-20-26 01:51  
 **Generated from** `steps/stage-14.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -115,7 +115,7 @@ Each member of the chapter's staff needs their own account to use the applicatio
 
 **Why:** The chapter holds ultimate authority over its own technology (Association ruling 1), so its own technical person needs an administrator account, and nobody else should hold one who is not on the agreed list.
 
-**Who:** The chapter and the Association — the Association creates the chapter's administrator account; the chapter's technical person signs in with it
+**Who:** The chapter and the Association — the Association makes the chapter's administrator account by script; the chapter's technical person sets its password
 
 **Finish first:**
 
@@ -126,18 +126,33 @@ Each member of the chapter's staff needs their own account to use the applicatio
 
 **Do this:**
 
-1. In the CRM, open Administration, then Users, and filter the list by Type equal to Admin.
+1. Write the agreed administrators into a private file on the computer that runs the scripts, never into the repository. The repository is public, so names and email addresses are kept off GitHub (Doug's ruling 130.8). The file is ~/.config/cbm-admins/administrators-SHORT-LABEL.yaml, one per chapter, and holds no passwords. It names each agreed administrator by role. An example with invented values is at the top of scripts/accounts/make_admins.py. Write in it:
+   - A line technical_person: and below it, each indented by two spaces, a line name: with the chapter's technical person's full name and a line email: with their chapter email address.
+   - A line support_administrator: and below it the same two lines for the Association's support administrator.
+
+   *You should see:* The file lists the chapter's technical person and the Association's support administrator, as agreed in step 2.4.
+2. Make the file readable by you only. Type the line below and press Enter:
+   - chmod 600 ~/.config/cbm-admins/administrators-SHORT-LABEL.yaml
+3. Go to the client intake software's folder. Type the line below and press Enter:
+   - cd ~/Dropbox/Projects/cbm-client-intake
+4. Run the script without changing anything, to see what it would do. Type the line below and press Enter:
+   - uv run python scripts/accounts/make_admins.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml --admins ~/.config/cbm-admins/administrators-SHORT-LABEL.yaml
+
    *You should see:*
 
-   - The Association's own administrator account (step 9.7)
-   - The account the applications use to create logins
-2. If the chapter's technical person has no administrator account yet, create one the same way as the staff accounts in step 14.2, with their chapter address, and set Type to Admin. The exact label of the Type list has not been checked for this guide.
-3. The chapter's technical person signs in with the new account and sets their own password.
-4. If any other account is an administrator and is not on the access schedule agreed in step 2.4, ask the chapter whether it should be. Change it to Regular only if the chapter says so.
+   - One line per agreed administrator: ok when the person already has an account, would create when they do not
+   - One line, starting differs, for each other Admin account on the CRM that is not on the agreed list. The CRM's installer account admin, the configuration administrator crm.config and the provisioning account SHORT-LABEL.provision are not listed.
+5. Make the missing accounts. Type the line below and press Enter:
+   - uv run python scripts/accounts/make_admins.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml --admins ~/.config/cbm-admins/administrators-SHORT-LABEL.yaml --apply
+
+   *You should see:* Each missing administrator reported made: type Admin, active, the chapter email address as user name and email, no team, no role and no password.
+6. The chapter's technical person opens https://APP-ADDRESS/, chooses Forgot your password?, enters their chapter email address, and sets their own password from the email the CRM sends. Nobody else ever knows it.
+   *You should see:* The technical person signs in to the applications with their new password.
+7. For each account the script listed as differs and not on the agreed list, ask the chapter whether it should be an administrator. The script never changes one. Change it to Regular in User Administration only if the chapter says so.
 
 **Done when:** The administrator accounts are the agreed ones: the chapter's own technical person's, the Association's own, and the account the applications use to create logins. Chapter staff hold ordinary accounts.
 
-**How to check:** The list of administrators holds those three and nothing the chapter has not agreed.
+**How to check:** Run without --apply, the script reports every agreed administrator ok and lists no other Admin account the chapter has not agreed.
 
 **If it didn't work:** Stop, and ask the Association before going on.
 
@@ -176,6 +191,7 @@ Each member of the chapter's staff needs their own account to use the applicatio
 
 | Version | Date | Change |
 |---|---|---|
+| 0.5 | 12-20-26 01:51 | Step 14.3 makes the agreed administrator accounts by script, scripts/accounts/make_admins.py, dry run first, never in the CRM's Users screen (topic 130: no account is made by hand). The agreed list is a private file on the computer that runs the script, ~/.config/cbm-admins/administrators-SHORT-LABEL.yaml, never the repository (Doug's ruling 130.8, 12-20-26). The technical person sets their own password through Forgot your password?. The script flags every other administrator account and changes none. |
 | 0.4 | 11-07-26 15:21 | Corrected while the Business Mentors Association is set up as a chapter (plan association-setup-plan.md, approved by Doug 11-07-26): "the central support organization" is now "the Association", and "the central committee" is "the central technical committee". Step 14.3 becomes "Confirm the administrator accounts are the agreed ones" (Association ruling 1): the chapter's own technical person holds an administrator account. The stage summary follows. |
 | 0.3 | 09-23-26 20:40 | References to stage 9 follow its renumbering from twenty steps to nine (stage 9 version 0.11). |
 | 0.2 | 09-19-26 00:15 | Every action made precise (Doug, 09-19-26): the seven team names as written, the exact user fields to fill in, the administrator filter, and the Auth Log check. Unchecked EspoCRM labels are marked as unchecked. |
