@@ -411,8 +411,8 @@ class SimpleSettings:
 
 # --- nothing calls the new modules yet (the plan, task 2: "Switch") ------------
 
-def test_nothing_in_the_application_calls_the_new_modules_yet():
-    allowed = {"campaigns/list_fields.py", "campaigns/audience_sql.py", "scripts/compare_list_engines.py",
+def test_only_the_list_engine_calls_the_new_modules():
+    allowed = {"campaigns/audience.py", "campaigns/list_fields.py", "campaigns/audience_sql.py", "scripts/compare_list_engines.py",
                "setup/verify.py"}       # System Settings checks the setting's names on Save
     hits = []
     for path in ROOT.rglob("*.py"):

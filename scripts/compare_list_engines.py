@@ -164,7 +164,7 @@ async def compare_all(client: Any, store: Any, settings: Any, *, only: Optional[
                       now: Optional[datetime] = None, say=_say) -> int:
     """Every list of ``store``, both ways. Returns the exit code (0 or 1)."""
     now = now or datetime.now(timezone.utc)
-    old_cat = await audience.catalogue(client, settings)
+    old_cat = await audience.catalogue(client, settings, direct=False)
     new_cat = list_fields.Catalogue(client, settings)
     rows = [r for r in await store.all_lists() if not only or r["id"] == only]
     if only and not rows:
