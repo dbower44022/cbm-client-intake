@@ -1,22 +1,22 @@
 # Coordinator handover
 
-Last Updated: 12-19-26 11:20 · Revision 9.1 — change log at the end.
+Last Updated: 12-20-26 02:05 · Revision 9.2 — change log at the end.
 
 What is in flight, for a new coordinator. State only: the queue and Doug's answers are `coordination/QUEUE.md`; the rules are `coordination/coordinator.md`. To start a new coordinator, open a terminal on Doug's desktop computer (host name doug-System-Product-Name), type `cd ~/Dropbox/Projects/cbm-client-intake`, then `claude`, and paste: `Role: coordinator. Read coordination/coordinator.md and carry on.`
 
-## State at 12-19-26 10:17
+## State at 12-20-26 02:05
 
-**Live:** 0.504.0 on the Association's system and on Cleveland's production (`/healthz` read 10:16 by the coordinator). `origin/main` (`b60984e3`) also carries two merges after 0.504.0 with no version change: 145's picture enlarges on click (`8ad7c00a`) and 141's probe logs its verdict (`5cbbeb29`); a push to `main` deploys them under the 0.504.0 label, so the next release's changelog names them. Chapters on `release`: v0.461.0. Next version: 0.504.1 (repair) / 0.505.0 (feature). Next open-item number: 146. Every entry under "Live changes" is safe to leave.
+**Live:** 0.506.0 on the Association's system and on Cleveland's production (`/healthz` read 02:01, worker backlog 0). It carries 141's list engine (dark, `CAMPAIGN_LIST_QUERY`) and 130's four account scripts. Chapters on `release`: v0.461.0. Next version: 0.506.1 (repair) / 0.507.0 (feature). Next open-item number: 146. Every entry under "Live changes" is safe to leave.
 
-**Releases of 12-19-26:** 0.503.9 (#115: the session access script sends field rules as an object); 0.504.0 (145's eight tasks dark; 134's step 7.1; the sitting's repairs: the defect report counts searches, the empty Contact type chip gone, the "Please check" pop-up on a test system, the session form's labels tied to their boxes; 132's notes routine; answer receipts).
+**Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 7.50. Open questions by fixed ID: 133.9 (release the four small repairs on `fix/133-small-faults-1219`; members see them), 122.8 (go for one test defect report in the sitting of 12-20-26), 130.9 (go to make the Association's support administrator by script), 000.5 (first chapter release date; recommended Monday 01-04-27), 131.3. Every answer is under "Answers" in `QUEUE.md`.
 
-**Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 7.30 or later (the coordinator's reading; live version `1797693419-a60a` at 10:17). Open questions there, by fixed ID: 141.6 (go for a route on the Association's CRM server), 115.5 (close Cleveland's funder session access), 122.5 (show the defect report's reference after sending), 142.10 (first morning good; go for the hold test), 130.4, 130.5, 131.3, 124.2. Every answer Doug has given is under "Answers" in `QUEUE.md`; check there before asking anything (*Answer receipts* rule 5).
+**Dropbox checkout:** `main` = `origin/main` (`ea787b26`) plus local coordination commits. Untracked: `scripts/export_client_contacts.py` (on purpose).
 
-**Dropbox checkout:** `main` = `origin/main` (`b60984e3`). Untracked: `scripts/export_client_contacts.py` (on purpose).
+**Branches and worktrees** (under `~/work`): `fix/133-small-faults-1219` (four repairs, waits on 133.9); `docs/sitting-12-20` (the sitting plan, `coordination/kickoff/tester-sitting-12-20-26.md`, commit `f2b6a591`); design worktrees `design/136` to `design/142` (merged).
 
-**Branches and worktrees** (under `~/work`):
-- `feat/130-account-scripts-common` (`fc9795e2`), `feat/130-account-scripts-test-users` (`211f0df5`), `feat/130-account-scripts-config-admin` (`3210d551`): topic 130's tasks 1, 4 and 2, built and tested, not merged. Release with task 5, or on their own.
-- Design worktrees: `design/124-analytics-access`, `design/130-member-registration` (both not merged into `main`), and `design/136` to `design/142` (merged).
+**This morning:** a one-shot wake-up in the coordinator session at 05:17 starts the sitting of 12-20-26 (dies if the session closes; a new coordinator starts it by hand after 10:00 UTC). Step 0 is the coordinator's: the two reset logs for 142's hold test.
+
+**130's administrators script, trial run on the Association 02:02 (read only):** would make the support administrator (Doug Bower); the technical person's account exists as a regular user, not an administrator, left as it is; one other administrator flagged, at bma.test (Tester Admin, expected). Apply waits on 130.9.
 
 **Test accounts:** Tester Admin and Tess Tester; passwords in `~/.config/cbm-bma/tester-credentials.json` (never read by a session).
 
@@ -155,6 +155,7 @@ The handover holds state only; every rule is in `coordination/coordinator.md`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 9.2 | 12-20-26 02:05 | Claude (Claude Code, coordinator) | State rewritten after release 0.506.0: open questions, branches, the sitting of 12-20-26, 130's trial run. Topic-by-topic lines below the state are as of 12-19-26 except 130 and 141 (in QUEUE.md). |
 | 9.1 | 12-19-26 11:20 | Claude (Claude Code, coordinator) | Live changes, 141: the route (141.6) added, with copies and undo. |
 | 9.0 | 12-19-26 10:17 | Claude (Claude Code, helper 000-handover) | Rewritten for a fresh coordinator after releases 0.503.9 and 0.504.0 and the sitting of 12-19-26: Your list at revision 7.30 or later with its open IDs; Live changes gain 115 and 140 on Cleveland's production and the release-name setting removed; 142's first nightly reset passed; 141's cause found and the cloud firewall id recorded; topic-by-topic lines and the next sitting's owed checks. |
 | 8.0 | 12-18-26 23:14 | Claude (Claude Code, helper for the coordinator) | Rewritten after releases 0.503.4 to 0.503.7 and rulings PI6 to PI9: Your list at revision 7.7; waiting branches and Doug's items listed; Live changes gain 142 tasks 6a and 6b and 115's grant; 141 updated (all six settings, password saved); 142 proof passed. |
