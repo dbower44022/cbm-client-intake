@@ -8,12 +8,15 @@ a local socket; run them from the repository folder:
     uv run python scripts/tester/browser.py start --as joe.mentor@bma.test
     uv run python scripts/tester/browser.py open /mentorsessions
     uv run python scripts/tester/browser.py click "Save"
+    uv run python scripts/tester/browser.py click "Acme Partners" --role link
     uv run python scripts/tester/browser.py fill "Subject" "A test note"
     uv run python scripts/tester/browser.py choose "Status" "Completed"
     uv run python scripts/tester/browser.py wait "Saved"
     uv run python scripts/tester/browser.py press Escape
     uv run python scripts/tester/browser.py scroll "Login faults" --to end
     uv run python scripts/tester/browser.py attrs "Save"
+    uv run python scripts/tester/browser.py width 900
+    uv run python scripts/tester/browser.py drag "Resize the Name column" --by 120
     uv run python scripts/tester/browser.py text
     uv run python scripts/tester/browser.py shot home-page
     uv run python scripts/tester/browser.py as kitty.cat@bma.test
@@ -24,7 +27,15 @@ a local socket; run them from the repository folder:
 ``--base-url http://localhost:8000`` (a local copy); the default is the
 Association's applications. ``click`` and ``fill`` take ``--nth N`` when more
 than one thing on the page matches; ``shot`` takes ``--full`` for the whole
-page. Screenshots go to ``~/.cache/cbm-tester/shots/``.
+page. ``click`` and ``attrs`` take ``--role`` (button, link, tab, menuitem,
+option, field or text) to look for that kind of thing only; without it buttons
+are tried first, then links, tabs, menu items, options, fields and text.
+
+``click`` brings its target into view and lets the page hear that scroll before
+pressing (the application's menus close on any scroll). A button that opens a
+menu (``aria-haspopup`` or ``aria-expanded``) is checked afterwards: the answer
+says ``menuOpen``, and when the first press left the menu shut the button is
+pressed once more and ``retried`` says so. Screenshots go to ``~/.cache/cbm-tester/shots/``.
 
 ``press`` takes a Playwright key name (``Escape``, ``Enter``, ``Tab``,
 ``Shift+Tab``, ``ArrowDown``) and presses it on whatever has the focus.
@@ -37,6 +48,16 @@ button, link or field is drawn and whether it can act: its tag, ``disabled``,
 ``aria-disabled``, ``hidden``, and its computed opacity, cursor and
 pointer-events; never a value or what was typed in it. ``scroll`` and
 ``attrs`` take ``--nth`` too.
+
+``width`` sets the page's width in pixels (320 to 3840; the height stays at
+900) and reports the width the page then sees; it lasts until ``stop``, a
+change of sign-in included. ``drag`` presses the mouse on a thing named as
+``click`` names it (``--nth``), moves in ``--steps`` (10) small moves and lets
+go: ``--by N`` pixels to the right (negative goes left; ``--dy N`` down), or
+``--to <thing>`` onto another thing (``--to-nth``). A grid column's edge is
+named by its label, "Resize the <heading> column". The answer gives the points
+pressed and let go, and, when the thing is in a column heading, the heading's
+width before and after.
 
 A click that opens a new tab moves the tester into that tab: the step's
 answer says ``newTab`` with its address and ``previousTab`` with the one it
@@ -174,6 +195,7 @@ class Server:
         self.idle = idle_minutes * 60
         self._pw = sync_playwright().start()
         self._browser = self._pw.chromium.launch(headless=not headed)
+        self.viewport = {"width": 1440, "height": 900}   # ``width`` changes it
         self._context = None
         self.page = None
         self.signed_in_as = ""
@@ -295,7 +317,7 @@ class Server:
         self.page = None
         self.signed_in_as = self.name_shown = ""
 
-        context = self._browser.new_context(viewport={"width": 1440, "height": 900})
+        context = self._browser.new_context(viewport=dict(self.viewport))
         context.route("**/*", self._guard)
         page = context.new_page()
         page.on("dialog", self._dialog)
@@ -347,9 +369,26 @@ class Server:
             out["status"] = resp.status
         return out
 
-    def _target(self, text: str, nth: int | None):
-        """A button, link, tab, field or text, matched the way ``click`` matches."""
+    # What ``--role`` may name, and how each is found.
+    ROLES = ("button", "link", "tab", "menuitem", "option", "field", "text")
+
+    def _target(self, text: str, nth: int | None, role: str | None = None):
+        """A button, link, tab, field or text, matched the way ``click`` matches.
+
+        Without ``role`` the kinds are tried in order, buttons first. With it
+        only that kind is looked for, so a link that has a button's name (a
+        partner's name beside a Company button) can still be reached."""
         p = self.page
+        if role:
+            if role not in self.ROLES:
+                raise ToolError(f"--role takes one of: {', '.join(self.ROLES)}.")
+            if role == "field":
+                kinds = [p.get_by_label(text, exact=True), p.get_by_label(text)]
+            elif role == "text":
+                kinds = [p.get_by_text(text, exact=True), p.get_by_text(text)]
+            else:
+                kinds = [p.get_by_role(role, name=text, exact=True), p.get_by_role(role, name=text)]
+            return self._one(kinds, f'the {role} "{text}"', nth)
         return self._one([
             p.get_by_role("button", name=text, exact=True),
             p.get_by_role("link", name=text, exact=True),
@@ -363,10 +402,39 @@ class Server:
             p.get_by_text(text),
         ], f'"{text}"', nth)
 
-    def click(self, text: str, nth: int | None) -> dict[str, Any]:
+    # Two animation frames: a scroll made before them has sent its scroll
+    # event by the time they end.
+    _TWO_FRAMES_JS = ("() => new Promise(r => requestAnimationFrame("
+                      "() => requestAnimationFrame(() => r(true))))")
+
+    # A button that opens a menu says so (aria-haspopup or aria-expanded); the
+    # answer is whether it says it is open.
+    _MENU_STATE_JS = (
+        "e => (e.hasAttribute('aria-haspopup') || e.hasAttribute('aria-expanded'))"
+        " ? (e.getAttribute('aria-expanded') || 'false') : null")
+
+    def _ready(self, target) -> None:
+        """Bring the target into view and let the page hear about it first.
+
+        The application's menus close on any scroll (``sessions/frontend/app.js``
+        ``uiMenuButton``, ``frontend/shared/contact-details.js``). A click on a
+        button below the fold scrolled it into view and pressed it at once; the
+        scroll event arrived a frame later and shut the menu the click had just
+        opened, so the first press "opened nothing" and the second, with the
+        button already in view, worked (12-19-26 sitting)."""
+        try:
+            target.scroll_into_view_if_needed(timeout=FIND_TIMEOUT_MS)
+            self.page.evaluate(self._TWO_FRAMES_JS)
+            self.page.wait_for_timeout(50)
+        except Exception:
+            pass   # the click itself will say what is wrong
+
+    def click(self, text: str, nth: int | None, role: str | None = None) -> dict[str, Any]:
         self._need_page()
-        target = self._target(text, nth)
+        target = self._target(text, nth, role)
         self._opened = []
+        self._ready(target)
+        menu_before = target.evaluate(self._MENU_STATE_JS)
         new_tab = target.evaluate(
             "e => { const a = e.closest('a[target], form[target]');"
             " return !!a && !['', '_self', '_parent', '_top'].includes(a.target); }")
@@ -379,10 +447,32 @@ class Server:
         else:
             target.click()
         self._settle()
+        out: dict[str, Any] = {"clicked": text}
+        if role:
+            out["role"] = role
+        if menu_before is not None and menu_before != "true":
+            # It opens a menu: check it did, and press once more if not.
+            self.page.evaluate(self._TWO_FRAMES_JS)
+            state = self._menu_state(target)
+            if state != "true":
+                self._ready(target)
+                target.click()
+                self._settle()
+                self.page.evaluate(self._TWO_FRAMES_JS)
+                state = self._menu_state(target)
+                out["retried"] = ("the menu did not open on the first press; pressed once more, "
+                                  + ("and it opened" if state == "true" else "and it is still shut"))
+            out["menuOpen"] = state == "true"
         if not self._opened:
             self.page.wait_for_timeout(250)   # a script's window.open gets its turn
         moved = self._follow_new_tab()
-        return {"clicked": text, **moved, **self._where()}
+        return {**out, **moved, **self._where()}
+
+    def _menu_state(self, target) -> str | None:
+        try:
+            return target.evaluate(self._MENU_STATE_JS)
+        except Exception:
+            return None   # the page redrew the button
 
     # Keys allowed while a password box has the focus: none of them types.
     SAFE_IN_PASSWORD_BOX = frozenset({"tab", "shift+tab", "escape"})
@@ -464,10 +554,10 @@ class Server:
             out["atEnd"] = out["scrollTop"] + out["clientHeight"] >= out["scrollHeight"] - 1
         return {**out, **self._where()}
 
-    def attrs(self, text: str, nth: int | None) -> dict[str, Any]:
+    def attrs(self, text: str, nth: int | None, role: str | None = None) -> dict[str, Any]:
         """How a thing is drawn and whether it can act; never its value."""
         self._need_page()
-        target = self._target(text, nth)
+        target = self._target(text, nth, role)
         info = target.evaluate(
             "e => { const st = getComputedStyle(e);"
             " return {tag: e.tagName.toLowerCase(),"
@@ -476,6 +566,70 @@ class Server:
             " hidden: !!e.hidden, opacity: st.opacity, cursor: st.cursor,"
             " pointerEvents: st.pointerEvents}; }")
         return {"attrs": text, **info, **self._where()}
+
+    MIN_WIDTH, MAX_WIDTH = 320, 3840
+
+    def width(self, pixels: Any) -> dict[str, Any]:
+        """The page's width in pixels; the height stays as it is."""
+        self._need_page()
+        try:
+            px = int(pixels)
+        except (TypeError, ValueError):
+            raise ToolError("Give the width in pixels, such as: width 900") from None
+        if not self.MIN_WIDTH <= px <= self.MAX_WIDTH:
+            raise ToolError(f"The width must be {self.MIN_WIDTH} to {self.MAX_WIDTH} pixels.")
+        self.viewport = {"width": px, "height": self.viewport["height"]}
+        self.page.set_viewport_size(dict(self.viewport))
+        self.page.wait_for_timeout(300)   # a page's own resize handler gets its turn
+        self._settle()
+        seen = self.page.evaluate("() => ({innerWidth: window.innerWidth,"
+                                  " innerHeight: window.innerHeight})")
+        return {"width": px, **seen, **self._where()}
+
+    # The width of the column heading that holds an element, or null.
+    _HEADING_WIDTH_JS = (
+        "e => { const th = e.closest('th'); if (!th) return null;"
+        " return Math.round(th.getBoundingClientRect().width); }")
+
+    def drag(self, text: str, nth: int | None, by: float | None, dy: float | None,
+             to: str | None, to_nth: int | None, steps: int | None) -> dict[str, Any]:
+        """A real mouse: pressed on one thing, moved in steps, let go elsewhere."""
+        self._need_page()
+        if (by is None and dy is None) == (to is None):
+            raise ToolError("Give --by (and or --dy) pixels, or --to <thing>; one of the two.")
+        steps = 10 if steps is None else int(steps)
+        if not 1 <= steps <= 200:
+            raise ToolError("--steps must be 1 to 200.")
+        source = self._target(text, nth)
+        source.scroll_into_view_if_needed()
+        box = source.bounding_box()
+        if not box:
+            raise ToolError(f'"{text}" has no place on the page to press.')
+        x0, y0 = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        if to is not None:
+            dest = self._target(to, to_nth).bounding_box()
+            if not dest:
+                raise ToolError(f'"{to}" has no place on the page to let go on.')
+            x1, y1 = dest["x"] + dest["width"] / 2, dest["y"] + dest["height"] / 2
+        else:
+            x1, y1 = x0 + (by or 0), y0 + (dy or 0)
+        before = source.evaluate(self._HEADING_WIDTH_JS)
+        mouse = self.page.mouse
+        mouse.move(x0, y0)
+        mouse.down()
+        mouse.move(x1, y1, steps=steps)
+        mouse.up()
+        self.page.wait_for_timeout(300)   # a save on let-go gets its turn
+        self._settle()
+        out: dict[str, Any] = {"dragged": text, "from": [round(x0), round(y0)],
+                               "to": [round(x1), round(y1)]}
+        if before is not None:
+            try:
+                after = source.evaluate(self._HEADING_WIDTH_JS)
+            except Exception:
+                after = None   # the page redrew the heading
+            out.update({"headingWidthBefore": before, "headingWidthAfter": after})
+        return {**out, **self._where()}
 
     def _field(self, label: str, nth: int | None):
         p = self.page
@@ -565,13 +719,18 @@ class Server:
         if cmd == "open":
             return self.open(req.get("where", ""))
         if cmd == "click":
-            return self.click(req.get("text", ""), nth)
+            return self.click(req.get("text", ""), nth, req.get("role"))
         if cmd == "press":
             return self.press(req.get("key", ""))
         if cmd == "scroll":
             return self.scroll(req.get("target", ""), req.get("by"), req.get("to"), nth)
         if cmd == "attrs":
-            return self.attrs(req.get("text", ""), nth)
+            return self.attrs(req.get("text", ""), nth, req.get("role"))
+        if cmd == "width":
+            return self.width(req.get("pixels"))
+        if cmd == "drag":
+            return self.drag(req.get("text", ""), nth, req.get("by"), req.get("dy"),
+                             req.get("to"), req.get("to_nth"), req.get("steps"))
         if cmd == "fill":
             return self.fill(req.get("label", ""), req.get("value", ""), nth)
         if cmd == "choose":
@@ -782,6 +941,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("click", help="click a button, link, tab or text")
     p.add_argument("text")
     p.add_argument("--nth", type=int)
+    p.add_argument("--role", choices=Server.ROLES,
+                   help="look only for this kind of thing (default: buttons first, then links, …)")
     p = sub.add_parser("press", help="press a key (Escape, Enter, Tab…) on what has the focus")
     p.add_argument("key")
     p = sub.add_parser("scroll", help="scroll a part of the page, or the page, and report where")
@@ -793,6 +954,18 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("attrs", help="tag, disabled, aria-disabled, hidden, opacity, cursor")
     p.add_argument("text")
     p.add_argument("--nth", type=int)
+    p.add_argument("--role", choices=Server.ROLES)
+    p = sub.add_parser("width", help="set the page's width in pixels (the height stays)")
+    p.add_argument("pixels", type=int)
+    p = sub.add_parser("drag", help="drag with the mouse from a thing, by pixels or onto a thing")
+    p.add_argument("text")
+    p.add_argument("--nth", type=int)
+    where = p.add_mutually_exclusive_group(required=True)
+    where.add_argument("--by", type=float, help="pixels to the right; negative goes left")
+    where.add_argument("--to", help="a thing to let go on, named as click names it")
+    p.add_argument("--dy", type=float, help="pixels down; negative goes up (with --by)")
+    p.add_argument("--to-nth", dest="to_nth", type=int)
+    p.add_argument("--steps", type=int, help="small moves between press and let go (10)")
     p = sub.add_parser("fill", help="type into a field named by its label (never a password box)")
     p.add_argument("label")
     p.add_argument("value")

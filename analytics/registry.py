@@ -180,6 +180,18 @@ def unavailable(shape: str, message: str) -> MetricResult:
     return MetricResult(shape, None, error=message)
 
 
+# --- what a figure's lines name (rulings 133, AA3 and AA7) ------------------
+# A figure written in code declares what its lines name on its MetricSpec;
+# ``analytics/named.py`` decides who receives it. Nothing declared: the lines
+# name nothing (a builder metric is still judged by its definition).
+NAMES_NOTHING = ""
+NAMES_PEOPLE = "people"        # names people: the Analytics team only (133)
+NAMES_MENTORS = "mentors"      # also Mentor Administration teams (AA3, AA7)
+NAMES_EVENTS = "events"        # also Event Administration teams (AA7)
+NAMES_WORK_LIST = "work-list"  # records waiting for work, not a ranking (AA7)
+NAMES_KINDS = (NAMES_NOTHING, NAMES_PEOPLE, NAMES_MENTORS, NAMES_EVENTS, NAMES_WORK_LIST)
+
+
 # --- metric registry ---------------------------------------------------------
 @dataclass
 class MetricSpec:
@@ -201,6 +213,10 @@ class MetricSpec:
     # The stored row a builder metric runs (set by ``builder.builder_spec``);
     # the drill-down reads its records from it (AU5).
     definition_row: Optional[dict] = None
+    # What this figure's lines name (``NAMES_KINDS``): nothing, people, the
+    # records of a kind (mentors, events), or a work list. Read only by
+    # ``analytics/named.py`` (rulings 133, AA3 and AA7).
+    names: str = NAMES_NOTHING
 
     def drill_row(self) -> Optional[dict]:
         """The builder row whose records lie behind this metric's figure: its

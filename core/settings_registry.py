@@ -690,6 +690,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="A volunteer application from someone who already has a mentor profile is "
             "held in Submission Admin, not delivered: staff make a second profile "
             "anyway or discard it. Off: every application makes a new profile."),
+    _s("member_registration", GROUP_FEATURES, "Member registration form", kind="bool",
+       help="The public form at /member/ for a person who joins without mentoring "
+            "clients: they accept the terms of use, the privacy policy and the code "
+            "of conduct, and arrive in Mentor Administration as a Member candidate. "
+            "Off, the form answers 404 and the volunteer form does not link to it."),
     # member_add was retired 12-14-26 with Mentor Administration's Add a
     # member (Doug: every member joins through the registration form).
     _s("login_integrity_check", GROUP_FEATURES, "Daily login integrity check", kind="bool",
@@ -770,6 +775,24 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "opens Central services, and the worker runs only the central jobs. Honoured only "
             "with Central services on and the CRM in dry run, so a chapter with a CRM is never "
             "shut out by it."),
+    _s("central_courses", GROUP_FEATURES, "Central services — courses",
+       kind="bool",
+       help="This central system holds the training courses: chapters fetch the published "
+            "courses from it, and the People page offers the Trainer and Course approver roles. "
+            "Off, chapters are answered Not found and keep serving their own copy, and the two "
+            "roles are neither offered nor in force."),
+    _s("course_review_monthly_budget", GROUP_FEATURES, "Central services — course review monthly budget",
+       kind="float", unit="$",
+       help="What Review this draft, in the course editor, may spend on this system's Anthropic "
+            "key in a calendar month. 0 turns the review off, and the button says so. Once the "
+            "month's reviews reach it, the button says the budget is spent until the first of "
+            "the month."),
+    _s("course_review_cost_ceiling", GROUP_FEATURES, "Central services — course review cost ceiling",
+       kind="float", unit="$",
+       help="What one review of a course draft may cost at most. A course too long to review "
+            "within it is refused before anything is sent to Claude."),
+    _s("course_review_model", GROUP_FEATURES, "Central services — course review model",
+       help="The Claude model that reviews a course draft."),
     _s("report_detail", GROUP_FEATURES, "Central services — more detail in a report",
        kind="bool",
        help="A report made from Help also carries what the member did in the tab, the form that "
@@ -962,6 +985,13 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="The course ids this deployment does not offer, separated by commas, "
             "such as evaluation-demo. A hidden course is not listed and its page "
             "answers Not found."),
+    _s("courses_from_central", GROUP_FEATURES, "Training courses — from the central system",
+       kind="bool", component="both",
+       help="The training courses come from the central system: the worker fetches the "
+            "published courses when it checks in and keeps them in this application's "
+            "database, and the course pages show them. Needs this chapter's connection to "
+            "central services. Off, or while the central system cannot offer courses, the "
+            "courses this release carries are shown; a trainee's ticks are kept either way."),
     _s("training_help", GROUP_FEATURES, "Training help", kind="bool",
        help="I need help on every step of a training course: a question goes to Claude, "
             "which reads the step, the course, its guides and the training system's "
@@ -1011,6 +1041,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "Once spent, the pane says the agent is unavailable until the first of the month."),
     _s("analytics_agent_model", GROUP_FEATURES, "Analytics agent model",
        help="The Claude model the Analytics agent answers with. Empty: the training help model."),
+    _s("hosted_figures", GROUP_FEATURES, "Figures in team applications", kind="bool",
+       help="Feedback figures in Mentor Administration and Submission Admin, and Program "
+            "figures in Ambassador Review: the Analytics page drawn inside each team's own "
+            "application, for the team that opens it, without opening Analytics. Off, the "
+            "buttons are not shown."),
     _s("portal_events_window_days", GROUP_FEATURES, "Portal calendar window", kind="int",
        unit="days",
        help="How many days ahead the rail lists in full; events beyond fold behind "
@@ -1535,8 +1570,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="The key behind Gmail, Calendar, Drive and Directory. Checked for shape "
             "before it is stored; whether domain-wide delegation has been granted "
             "cannot be seen from here."),
-    _s("anthropic_api_key", GROUP_INTEGRATIONS, "Anthropic API key", component="worker",
-       help="AI conversation summaries only."),
+    _s("anthropic_api_key", GROUP_INTEGRATIONS, "Anthropic API key", component="both",
+       help="The key every Claude feature on this system uses. The worker reads it for "
+            "conversation summaries, lead research and the evaluation analysis. The web "
+            "process reads it for training help (I need help), the mentor match, the "
+            "Analytics agent, the help assistant in Help and, on a central system, Review "
+            "this draft in the course editor."),
     _s("zoom_account_id", GROUP_INTEGRATIONS, "Zoom Webinars account ID (separate account only)",
        component="both"),
     _s("zoom_client_id", GROUP_INTEGRATIONS, "Zoom Webinars client ID (separate account only)",

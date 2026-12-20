@@ -13,6 +13,7 @@ SSH and nothing is copied to the server; the plan file gives each line.
     python3 crm_db_reader.py user --apply
     python3 crm_db_reader.py firewall --private-address 10.0.0.5 --admit 10.0.0.0/20
     python3 crm_db_reader.py firewall --private-address 10.0.0.5 --admit 10.0.0.0/20 --apply
+    python3 crm_db_reader.py firewall --private-address 10.0.0.5 --admit 10.0.0.0/20 --route-via 10.0.0.1 --route-dev eth1
     python3 crm_db_reader.py port --private-address 10.0.0.5
     python3 crm_db_reader.py port --private-address 10.0.0.5 --apply
     python3 crm_db_reader.py undo-port | undo-firewall | undo-user   [--apply]
@@ -40,6 +41,11 @@ WHAT EACH PART DOES
               across a restart by a small service. Docker publishes ports
               around the server's own firewall (ufw), so the rule lives in
               Docker's own chain (DOCKER-USER). Run BEFORE ``port``.
+              With ``--route-via`` and ``--route-dev`` (both or neither) the
+              script ends with ``ip route replace <admit> via <gateway> dev
+              <device>``, for a server with no route back to the admitted
+              network (#141, go 141.6). Last, so the rules are in place even
+              if the route fails.
 ``port``      Publishes the database's port on the server's PRIVATE address
               only, from the CRM's OWN ``docker-compose.yml``: four lines
               between this script's two marker lines, under the database's
@@ -480,10 +486,27 @@ def admitted(value: str) -> str:
 # the firewall rule
 # --------------------------------------------------------------------------
 
-def firewall_script(address: str, admit: str) -> str:
+def route_gateway(value: str) -> str:
+    try:
+        gateway = ipaddress.ip_address(value)
+    except ValueError:
+        raise Stop(f"{value} is not an address (--route-via).")
+    if gateway.version != 4 or not gateway.is_private:
+        raise Stop(f"REFUSING: the route's gateway {value} is not a private address.")
+    return str(gateway)
+
+
+def route_device(value: str) -> str:
+    if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,15}", value):
+        raise Stop(f"{value} is not a network device name (--route-dev).")
+    return value
+
+
+def firewall_script(address: str, admit: str, route_via: str | None = None,
+                    route_dev: str | None = None) -> str:
     match = (f"-p tcp -m conntrack --ctorigdst {address} --ctorigdstport {DB_PORT} "
              f"--ctdir ORIGINAL -m comment --comment {RULE_COMMENT}")
-    return f"""#!/bin/sh
+    script = f"""#!/bin/sh
 # {MARK}
 # Admits {admit} to the CRM database's port on {address} and drops everyone
 # else. Matches only connections first addressed to {address}:{DB_PORT}, so
@@ -495,6 +518,12 @@ done
 iptables -I DOCKER-USER 1 {match} -j DROP
 iptables -I DOCKER-USER 1 -s {admit} {match} -j RETURN
 """
+    if route_via and route_dev:
+        script += f"""# This server has no route back to {admit}, so answers would be lost.
+# Last, so the rules above are in place even if this line fails.
+ip route replace {admit} via {route_via} dev {route_dev}
+"""
+    return script
 
 
 def firewall_unit() -> str:
@@ -523,8 +552,14 @@ def firewall_rules() -> list[str]:
 def cmd_firewall(args: argparse.Namespace) -> None:
     address = private_address(args.private_address)
     admit = admitted(args.admit)
-    script = firewall_script(address, admit)
+    if bool(args.route_via) != bool(args.route_dev):
+        raise Stop("--route-via and --route-dev go together: give both or neither.")
+    via = route_gateway(args.route_via) if args.route_via else None
+    dev = route_device(args.route_dev) if args.route_dev else None
+    script = firewall_script(address, admit, via, dev)
     say(f"Rule: admit {admit} to {address}:{DB_PORT}; drop everyone else for that address and port.")
+    if via:
+        say(f"Route: {admit} via {via} dev {dev}, the script's last line.")
     say(f"Kept across a restart by {FIREWALL_UNIT} running {FIREWALL_SCRIPT}.")
     say("Rules in force now:")
     for line in firewall_rules() or ["  (none)"]:
@@ -1005,6 +1040,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("firewall")
     p.add_argument("--private-address", required=True)
     p.add_argument("--admit", required=True, help="the application's private address or range")
+    p.add_argument("--route-via", help="gateway for a route to the admitted range (with --route-dev)")
+    p.add_argument("--route-dev", help="device for that route (with --route-via)")
     p.add_argument("--apply", action="store_true")
     p.set_defaults(run=cmd_firewall)
     p = sub.add_parser("port")

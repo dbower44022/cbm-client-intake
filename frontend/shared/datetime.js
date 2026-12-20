@@ -20,7 +20,22 @@
  *     var stamp = CBMDateTime.read(el);                    // "YYYY-MM-DD HH:MM:SS" UTC, or null
  *
  * Options: `value` (CRM UTC stamp), `busyFetch` (see below), `startHour` /
- * `endHour` to widen the grid, `placeholder`.
+ * `endHour` to widen the grid, `placeholder`, `label` (the field's name, for
+ * the spoken names and the message; found from the field's <label> when left
+ * out).
+ *
+ * A HALF-FILLED CONTROL IS NEVER SAVED SILENTLY (#133, fault S3b, UI-28). A
+ * date without a time cannot be stored as a date-and-time, and no default
+ * time is invented: `read()` returns null for it, so every save path calls
+ *     CBMDateTime.check(form)   // -> [messages]; empty means go ahead
+ * first and refuses the save when it is not empty. `check` shows each
+ * problem under its control, in words, and puts the cursor in the first.
+ * The control also shows the message when the member leaves it half-filled.
+ * Clearing the date clears the time; Delete or "Clear time" clears the time.
+ *
+ * Keyboard (UI-34): the time box opens its grid with Enter, Space or the
+ * down arrow; Tab moves through the slots; Escape closes the grid and
+ * returns to the time box.
  *
  * `busyFetch(dateStr) -> Promise<[{start, end, summary}]>` is optional. When
  * given, slots overlapping something already on the user's calendar are tinted
@@ -80,8 +95,65 @@
 
   function closeAll(except) {
     Array.prototype.forEach.call(document.querySelectorAll(".cbm-dt__pop.open"), function (p) {
-      if (p !== except) p.classList.remove("open");
+      if (p !== except) {
+        p.classList.remove("open");
+        var t = p.parentNode && p.parentNode.querySelector(".cbm-dt__time");
+        if (t) t.setAttribute("aria-expanded", "false");
+      }
     });
+  }
+
+  /* The field's name as the member sees it: the `label` option, else the
+     text of the <label> (or the first <span>) that heads the control's field,
+     without a "Required" marker. Empty when nothing names it. */
+  function labelOf(wrap) {
+    if (wrap._cbmLabel) return wrap._cbmLabel;
+    if (wrap.dataset && wrap.dataset.label) return wrap.dataset.label;
+    var lab = null;
+    if (wrap.id && window.CSS && CSS.escape) lab = document.querySelector('label[for="' + CSS.escape(wrap.id) + '"]');
+    var p = wrap.parentNode;
+    for (var i = 0; !lab && p && i < 3; i++, p = p.parentNode) {
+      for (var c = p.firstElementChild; c; c = c.nextElementSibling) {
+        if (c.contains(wrap)) break;
+        if (c.tagName === "LABEL" || (c.tagName === "SPAN" && c.parentNode === wrap.parentNode)) { lab = c; break; }
+      }
+    }
+    if (!lab) return "";
+    var text = "";
+    Array.prototype.forEach.call(lab.childNodes, function (n) { if (n.nodeType === 3) text += n.nodeValue; });
+    text = text.replace(/\s+/g, " ").replace(/[:*]\s*$/, "").trim();
+    return text || (lab.textContent || "").replace(/\s+/g, " ").replace(/\s*Required\s*$/, "").trim();
+  }
+
+  /* What is wrong with a control, in words, or "" when it is empty or whole. */
+  function problemOf(wrap) {
+    var dateEl = wrap.querySelector(".cbm-dt__date");
+    var timeEl = wrap.querySelector(".cbm-dt__time");
+    if (!dateEl || !timeEl) return "";
+    var hasDate = !!dateEl.value, hasTime = !!String(timeEl.value || "").trim();
+    var name = labelOf(wrap);
+    if (dateEl.validity && dateEl.validity.badInput) {
+      return name ? "Enter a whole date for " + name + "." : "Enter a whole date.";
+    }
+    if (hasDate && !hasTime) {
+      return name ? "Choose a time for " + name + ", or clear its date." : "Choose a time, or clear the date.";
+    }
+    if (hasTime && !hasDate) {
+      return name ? "Choose a date for " + name + ", or clear its time." : "Choose a date, or clear the time.";
+    }
+    return "";
+  }
+
+  /* Show (or clear) the problem under the control. Returns the message. */
+  function showProblem(wrap) {
+    var why = problemOf(wrap);
+    var msg = wrap.querySelector(".cbm-dt__msg");
+    if (msg) { msg.textContent = why; msg.hidden = !why; }
+    wrap.classList.toggle("cbm-dt-invalid", !!why);
+    Array.prototype.forEach.call(wrap.querySelectorAll(".cbm-dt__date, .cbm-dt__time"), function (i) {
+      if (why) i.setAttribute("aria-invalid", "true"); else i.removeAttribute("aria-invalid");
+    });
+    return why;
   }
   document.addEventListener("click", function () { closeAll(null); });
   // Escape closes an open time grid (UI-34); inside a pop-up it closes only
@@ -96,6 +168,7 @@
 
     var wrap = document.createElement("div");
     wrap.className = "cbm-dt";
+    if (opts.label) wrap._cbmLabel = String(opts.label);
     var initial = parseCrmStamp(opts.value);
 
     var dateEl = document.createElement("input");
@@ -113,6 +186,12 @@
     timeEl.className = "cbm-dt__time";
     timeEl.readOnly = true;
     timeEl.placeholder = opts.placeholder || "Time";
+    // Spoken names (UI-34): the placeholder is not a label. Refined from the
+    // field's own label once the control is on the page (see focusin).
+    dateEl.setAttribute("aria-label", opts.label ? opts.label + " date" : "Date");
+    timeEl.setAttribute("aria-label", opts.label ? opts.label + " time" : "Time");
+    timeEl.setAttribute("aria-haspopup", "true");
+    timeEl.setAttribute("aria-expanded", "false");
     if (initial) timeEl.value = formatTime(initial.getHours(), initial.getMinutes());
 
     var pop = document.createElement("div");
@@ -174,11 +253,7 @@
         var b = document.createElement("button");
         b.type = "button";
         b.textContent = t;
-        b.addEventListener("click", function () {
-          timeEl.value = t;
-          pop.classList.remove("open");
-          timeEl.dispatchEvent(new Event("input", { bubbles: true }));
-        });
+        b.addEventListener("click", function () { choose(t); });
         grid.appendChild(b);
       });
     pop.appendChild(grid);
@@ -195,25 +270,37 @@
     var other = document.createElement("input");
     other.type = "text";
     other.placeholder = "e.g. 2:45 PM";
+    other.setAttribute("aria-label", "Other time");
     other.addEventListener("keydown", function (e) {
       if (e.key !== "Enter") return;
       e.preventDefault();
       var t = parseTime(other.value);
       if (!t) { other.classList.add("cbm-dt__bad"); return; }
       other.classList.remove("cbm-dt__bad");
-      timeEl.value = formatTime(t.h, t.m);
-      pop.classList.remove("open");
-      timeEl.dispatchEvent(new Event("input", { bubbles: true }));
+      choose(formatTime(t.h, t.m));
     });
     other.addEventListener("input", function () { other.classList.remove("cbm-dt__bad"); });
-    foot.appendChild(span); foot.appendChild(other);
+    // A time chosen by mistake can be taken back with the mouse too.
+    var clearTime = document.createElement("button");
+    clearTime.type = "button";
+    clearTime.className = "cbm-dt__clear";
+    clearTime.textContent = "Clear time";
+    clearTime.addEventListener("click", function () { choose(""); });
+    foot.appendChild(span); foot.appendChild(other); foot.appendChild(clearTime);
     pop.appendChild(foot);
 
-    timeEl.addEventListener("click", function (e) {
-      e.stopPropagation();
-      closeAll(pop);
-      var opening = !pop.classList.contains("open");
+    function choose(text) {
+      timeEl.value = text;
+      setOpen(false);
+      timeEl.focus();
+      timeEl.dispatchEvent(new Event("input", { bubbles: true }));
+      if (wrap.classList.contains("cbm-dt-invalid")) showProblem(wrap);
+    }
+
+    function setOpen(opening) {
+      if (opening) closeAll(pop);
       pop.classList.toggle("open", opening);
+      timeEl.setAttribute("aria-expanded", opening ? "true" : "false");
       if (opening) {
         Array.prototype.forEach.call(pop.querySelectorAll(".cbm-dt__grid button"), function (b) {
           b.classList.toggle("sel", b.textContent === timeEl.value);
@@ -221,14 +308,76 @@
         other.value = "";
         markConflicts();
       }
+    }
+
+    timeEl.addEventListener("click", function (e) {
+      e.stopPropagation();
+      setOpen(!pop.classList.contains("open"));
+    });
+    // The time box by keyboard (UI-34): Enter, Space or the down arrow open
+    // the grid with the cursor on the chosen slot (else the first); Delete
+    // and Backspace clear the time.
+    timeEl.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(true);
+        var first = pop.querySelector(".cbm-dt__grid button.sel") || pop.querySelector(".cbm-dt__grid button");
+        if (first) first.focus();
+      } else if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        if (timeEl.value) choose("");
+      }
+    });
+    // Escape inside the grid closes it and returns to the time box; it never
+    // reaches a pop-up around the control (UI-18: Escape there is Cancel).
+    pop.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+      timeEl.focus();
     });
     dateEl.addEventListener("change", function () {
+      // Clearing the date clears the field: a time with no date means nothing.
+      if (!dateEl.value && !(dateEl.validity && dateEl.validity.badInput) && timeEl.value) {
+        timeEl.value = "";
+        timeEl.dispatchEvent(new Event("input", { bubbles: true }));
+      }
       if (pop.classList.contains("open")) markConflicts();
+      if (wrap.classList.contains("cbm-dt-invalid")) showProblem(wrap);
     });
     pop.addEventListener("click", function (e) { e.stopPropagation(); });
 
+    var msg = document.createElement("p");
+    msg.className = "cbm-dt__msg";
+    msg.setAttribute("role", "alert");
+    // A field's own message stays under its field (UI-28); the pop-up
+    // bridge (dialog.js) leaves it alone.
+    msg.setAttribute("data-cbm-inline", "");
+    msg.hidden = true;
+
+    // Checked when the member leaves the control (UI-28), never while they
+    // move between its date box, its time box and its slots.
+    wrap.addEventListener("focusout", function (e) {
+      if (e.relatedTarget && wrap.contains(e.relatedTarget)) return;
+      setTimeout(function () {
+        if (wrap.contains(document.activeElement) || pop.classList.contains("open")) return;
+        showProblem(wrap);
+      }, 0);
+    });
+    wrap.addEventListener("focusin", function () {
+      var name = labelOf(wrap);
+      if (name) {
+        dateEl.setAttribute("aria-label", name + " date");
+        timeEl.setAttribute("aria-label", name + " time");
+        var shownBox = wrap.querySelector(".cbm-date__box");   // datefield.js
+        if (shownBox) shownBox.setAttribute("aria-label", name + " date");
+      }
+    });
+
     tw.appendChild(timeEl); tw.appendChild(pop);
-    wrap.appendChild(dateEl); wrap.appendChild(tw);
+    wrap.appendChild(dateEl); wrap.appendChild(tw); wrap.appendChild(msg);
 
     wrap.getValue = function () { return CBMDateTime.read(wrap); };
     wrap.setValue = function (crmStamp) {
@@ -236,12 +385,46 @@
       dateEl.value = d
         ? d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) : "";
       timeEl.value = d ? formatTime(d.getHours(), d.getMinutes()) : "";
+      showProblem(wrap);
     };
     return wrap;
   };
 
+  /* The problem with one control in words, or "" when it is empty or whole. */
+  CBMDateTime.problem = function (el) {
+    return el && el.classList && el.classList.contains("cbm-dt") ? problemOf(el) : "";
+  };
+
+  /* Every half-filled control in `root` (a form, or one control): each shows
+     its problem under it, the first takes the cursor (unless `{focus:
+     false}`), and the messages come back in page order. An empty list means the save may go ahead. */
+  CBMDateTime.check = function (root, options) {
+    if (!root) return [];
+    var moveFocus = !(options && options.focus === false);
+    var all = root.classList && root.classList.contains("cbm-dt")
+      ? [root] : Array.prototype.slice.call(root.querySelectorAll(".cbm-dt"));
+    var out = [], first = null;
+    all.forEach(function (w) {
+      var why = showProblem(w);
+      if (!why) return;
+      out.push(why);
+      if (!first) first = w;
+    });
+    if (first && moveFocus) {
+      var d = first.querySelector(".cbm-dt__date"), t = first.querySelector(".cbm-dt__time");
+      // With the shared date field (datefield.js) the date input is hidden
+      // behind its own text box; the cursor goes to the box.
+      var dBox = first.querySelector(".cbm-date__box") || d;
+      var target = d && d.value && !(d.validity && d.validity.badInput) ? t : dBox;
+      if (first.scrollIntoView) first.scrollIntoView({ block: "center" });
+      if (target && target.focus) target.focus();
+    }
+    return out;
+  };
+
   /* The CRM UTC stamp for a control built by create(), or null when either half
-     is unset. Static so a caller holding only the element (a generic field
+     is unset. Null for a half-filled control too: a save path must call
+     check() first, which refuses it in words (#133). Static so a caller holding only the element (a generic field
      reader, say) does not need the handle create() returned. */
   CBMDateTime.read = function (el) {
     if (!el) return null;

@@ -1,6 +1,6 @@
 # CLAUDE.md — the portal and the home page (`portal/`)
 
-Last Updated: 12-15-26 00:37 · Revision 0.1 — change log at the end.
+Last Updated: 12-18-26 18:27 · Revision 0.3 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the new home page's detail; sign-in and the team gates stay in the root file.
 
@@ -32,7 +32,8 @@ Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules
   member; no panel for a member typed Member or with no mentor profile.
   **Chapter Analytics** is the Analytics engine's home page, shown to every
   signed-in member; a member who cannot open Analytics gets no list of
-  records, drill-down, download or refresh. Where Analytics is off,
+  records, no ranking (it names people; `analytics/named.py`, #133),
+  drill-down, download or refresh. Where Analytics is off,
   `portal/chapter.py` (`GET /api/portal/home/chapter`) stays as the
   fallback. **The header bar is
   sticky and sits in `<body>` beside the view** (v0.352.0), so the footer
@@ -44,8 +45,18 @@ Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules
   `frontend/shared/news.js` also draws the publisher's preview. The CRM
   record types exist on the Association's CRM only.
 
+## Tabs, links and the older home page (moved from the root `CLAUDE.md`, 12-18-26)
+
+- The home page opens each application in a **stable named browser tab**, so
+  re-clicking reuses the tab. Also there: a Documentation link
+  (`DOCS_SITE_URL` → docs.clevelandbusinessmentors.org) and the birthday
+  overlay; the older home page (`HOME_V2` off) keeps its tiles, attention
+  badges and one analytics panel.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-18-26 18:27 | Claude (Claude Code) | Chapter Analytics: no ranking for a member outside the Analytics team (Doug's ruling 12-18-26, #133). |
+| 0.2 | 12-18-26 01:15 | Claude (Claude Code, helper 133) | Section *Tabs, links and the older home page* moved word for word from the root `CLAUDE.md`. Doug's brief for topic 133 (12-18-26): the root file was 81,496 characters, over its 80,000 limit. |
 | 0.1 | 12-15-26 00:37 | Claude (Claude Code) | Moved verbatim from the root `CLAUDE.md` (open item 133, Doug's choice of option A, 12-15-26), which had passed its limit of 80,000 characters. |

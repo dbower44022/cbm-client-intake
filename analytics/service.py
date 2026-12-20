@@ -24,7 +24,7 @@ from assignments.auth import is_member
 
 from typing import Callable
 
-from . import fiscal
+from . import fiscal, named
 from .registry import (
     MetricContext,
     MetricSpec,
@@ -348,6 +348,12 @@ async def render_page(
         if spec is None:
             # The metric was deleted/hidden (or never existed) — drop the panel
             # cleanly rather than showing a broken tile.
+            return None
+        if await named.withheld(user, settings, spec, espo):
+            # A ranking, or a breakdown by a field that names, names people:
+            # only the Analytics team and CRM administrators receive one,
+            # wherever it is drawn (Doug's rulings 12-18-26, #133;
+            # analytics/named.py).
             return None
         ctx = MetricContext(
             settings=settings,

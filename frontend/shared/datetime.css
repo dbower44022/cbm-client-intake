@@ -6,9 +6,12 @@
  * right on a page that hasn't loaded the CBM tokens.
  */
 
-.cbm-dt { display: flex; gap: 8px; }
-.cbm-dt .cbm-dt__date { flex: 1 1 55%; min-width: 0; }
-.cbm-dt .cbm-dt__timewrap { flex: 1 1 45%; min-width: 0; }
+/* Two columns, date then time, in the old 55 to 45 split; a grid rather than
+   a row so the message of a half-filled control (#133) can take a line of its
+   own below both. */
+.cbm-dt { display: grid; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); column-gap: 8px; }
+.cbm-dt .cbm-dt__date { min-width: 0; }
+.cbm-dt .cbm-dt__timewrap { min-width: 0; }
 .cbm-dt__timewrap { position: relative; }
 .cbm-dt__time { width: 100%; cursor: pointer; background: var(--cbm-c-white, #ffffff); }
 
@@ -54,3 +57,21 @@
 .cbm-dt__foot span { font-size: 12px; color: var(--cbm-c-grey-500, #77828f); }
 .cbm-dt__foot input { width: 92px; padding: 5px 7px; font-size: 12.5px; }
 .cbm-dt__foot input.cbm-dt__bad { border-color: var(--cbm-c-red-600-a33c2f, #a33c2f); outline: 1px solid var(--cbm-c-red-600-a33c2f, #a33c2f); }
+
+/* "Clear time" in the grid's foot: a quiet button, so the mouse can take a
+   time back (#133). */
+.cbm-dt__foot .cbm-dt__clear {
+  margin-left: auto; border: 1px solid var(--cbm-c-blue-200-c9d0d8, #c9d0d8); background: var(--cbm-c-white, #ffffff);
+  border-radius: 4px; padding: 5px 8px; font-size: 12.5px; font-family: inherit; color: var(--cbm-navy, #173B60); cursor: pointer;
+}
+.cbm-dt__clear:hover { background: var(--cbm-c-blue-50-f4f6f8, #f4f6f8); }
+
+/* A half-filled control (#133, UI-28): its message under it, in red words,
+   and a red edge on the box that needs the member. The message sits on its
+   own line below the two boxes. */
+.cbm-dt .cbm-dt__msg {
+  grid-column: 1 / -1; margin: 2px 0 0; font-size: 13px; line-height: 1.35;
+  color: var(--cbm-c-red-600-a33c2f, #a33c2f);
+}
+.cbm-dt .cbm-dt__msg[hidden] { display: none; }
+.cbm-dt-invalid [aria-invalid="true"] { border-color: var(--cbm-c-red-600-a33c2f, #a33c2f); }

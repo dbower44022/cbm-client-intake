@@ -381,7 +381,12 @@ def test_the_form_endpoint_saves_then_sends_at_once(monkeypatch):
         "urgency": "can_wait", "page": "/directory/", "app": "Workspace Directories",
         "version": "6.6.6", "screenshot": SHOT})
     assert r.status_code == 200 and r.json()["status"] == "saved", r.text
-    assert run(w.queue.get(r.json()["id"]))["status"] == "delivered"
+    row = run(w.queue.get(r.json()["id"]))
+    assert row["status"] == "delivered"
+    # #122: sent at once, the answer carries the central system's reference,
+    # the one My reports lists, never the chapter's own.
+    assert r.json()["sent"] is True and r.json()["reference"] == row["central_reference"]
+    assert r.json()["reference"] != r.json()["id"][:8].upper()
     [stored] = run(w.reports.list())
     assert stored["kind"] == "idea" and stored["context"]["browser"] == "Edge"
     assert stored["context"]["version"] != "6.6.6"
@@ -391,6 +396,39 @@ def test_the_form_endpoint_saves_then_sends_at_once(monkeypatch):
     monkeypatch.setattr("reporting.router.current_user", lambda request, key=None: None)
     assert anon.post("/reporting/api/reports", json={}).status_code == 401
     assert anon.get("/reporting/api/state").status_code == 401
+
+
+def test_a_slow_central_system_leaves_the_report_saved_and_waiting(monkeypatch):
+    """#122: the Send waits only so long; the try goes on, and the member is
+    told the report is saved, with no central reference yet."""
+    import asyncio
+
+    w = Reports(monkeypatch)
+    _chapter_env(monkeypatch)
+    monkeypatch.setattr("reporting.router.current_user", lambda request, key=None: MARK)
+    monkeypatch.setattr("reporting.router.FIRST_SEND_WAIT_SECONDS", 0.05)
+
+    async def _slow(report_id):
+        await asyncio.sleep(1)
+
+    monkeypatch.setattr("reporting.router._send_now", _slow)
+    client = TestClient(w.app, base_url=BASE)
+    r = client.post("/reporting/api/reports", json={
+        "kind": "problem", "title": "Slow", "happened": "It hung.", "urgency": "can_wait"})
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["status"] == "saved" and j["sent"] is False and j["reference"] == j["id"][:8].upper()
+    assert run(w.queue.get(j["id"]))["status"] == "waiting"
+
+
+def test_the_form_shows_the_reference_on_the_button_and_never_sends_twice():
+    """#122 (Doug, 12-19-26: "show the reference on the button")."""
+    js = (ROOT / "frontend" / "shared" / "reportform.js").read_text()
+    assert '"Sent, reference " + ref' in js and '"Saved, waiting to send"' in js
+    assert "res.j.sent && res.j.reference" in js
+    # The words stay until Close, which the form then names Close.
+    assert 'closeBtn.textContent = "Close"' in js and "setTimeout(function () { d.close(); }" not in js
+    assert "if (done) {" in js and "Follow it under My reports" in js
 
 
 def test_the_readiness_card_counts_the_reports_waiting(monkeypatch):

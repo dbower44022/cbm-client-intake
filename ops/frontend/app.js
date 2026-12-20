@@ -76,6 +76,9 @@
   // A volunteer who already has a mentor profile: "Make a second profile
   // anyway" or Discard — never a bare re-drive, which would hold again.
   var MENTOR_HELD = { held_mentor: 1 };
+  // A held member registration (#130, D4) offers only Discard, with these words.
+  var MEMBER_HELD_ADVICE = "This person already has a member record. Give them a team in Mentor Administration instead.";
+  function memberHeld(r) { return r.status === "held_mentor" && r.form_slug === "member"; }
   // Discard resolves a stuck row that can't be re-driven (e.g. a bad payload).
   var DISCARDABLE = { held_honeypot: 1, held_review: 1, held_duplicate: 1, held_company: 1, held_mentor: 1, needs_attention: 1, retry: 1 };
 
@@ -206,6 +209,38 @@
   });
   $("backBtn").addEventListener("click", function () { stopPresencePoll(); hide($("detailView")); show($("dashView")); loadData(); });
   $("corrBtn").addEventListener("click", showCorrespondence);
+  $("figuresBtn").addEventListener("click", function () { openFigures(); });
+
+  // --- Feedback figures (topic 124, AA4) ---
+  // A page of its own in the same tab (figures.html), whose "← Back to
+  // Submissions" returns to the queue as filtered (UI-30): the filters and
+  // sort are the toolbar's own memory; the search and where the list was
+  // scrolled are kept here for the one return.
+  var RETURN_KEY = "ops.queueReturn";
+  function openFigures() {
+    try {
+      var box = $("queueBar").querySelector(".cbm-bar__searchbox");
+      sessionStorage.setItem(RETURN_KEY, JSON.stringify({
+        search: box ? box.value : "", top: $("gridWrap").scrollTop || 0, y: window.scrollY || 0,
+      }));
+    } catch (e) { /* storage refused: the queue opens at its top */ }
+    location.href = "/ops/figures.html";
+  }
+  function restoreQueue() {
+    var saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(RETURN_KEY) || "null"); sessionStorage.removeItem(RETURN_KEY); }
+    catch (e) { saved = null; }
+    if (!saved) return;
+    var box = $("queueBar").querySelector(".cbm-bar__searchbox");
+    if (box && saved.search) {
+      box.value = saved.search;
+      box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    }
+    setTimeout(function () {
+      if (saved.top) $("gridWrap").scrollTop = saved.top;
+      if (saved.y) window.scrollTo(0, saved.y);
+    }, 0);
+  }
   $("corrBackBtn").addEventListener("click", function () { hide($("corrView")); show($("dashView")); loadData(); });
   $("corrRefreshBtn").addEventListener("click", loadCorrespondence);
   $("corrModalClose").addEventListener("click", closeCorrModal);
@@ -425,7 +460,7 @@
         td.className = "actions";
         if (REDRIVABLE[r.status]) td.appendChild(redriveBtn(r, "notice"));
         if (COMPANY_HELD[r.status]) td.appendChild(companyControl(r, "notice"));
-        if (MENTOR_HELD[r.status]) td.appendChild(mentorProfileControl(r, "notice"));
+        if (MENTOR_HELD[r.status] && !memberHeld(r)) td.appendChild(mentorProfileControl(r, "notice"));
         if (DISCARDABLE[r.status]) td.appendChild(discardControl(r, "notice"));
       } else {
         var v = c.get ? c.get(r) : r[c.key];
@@ -749,7 +784,12 @@
     // Full-size (big=true) so Re-drive / Approve / Discard match the Close button.
     if (REDRIVABLE[current.status]) box.appendChild(redriveBtn(current, "detailNotice", true));
     if (COMPANY_HELD[current.status]) box.appendChild(companyControl(current, "detailNotice", true));
-    if (MENTOR_HELD[current.status]) box.appendChild(mentorProfileControl(current, "detailNotice", true));
+    if (MENTOR_HELD[current.status] && !memberHeld(current)) box.appendChild(mentorProfileControl(current, "detailNotice", true));
+    if (memberHeld(current)) {
+      var advice = document.createElement("p"); advice.className = "closemenu__hint";
+      advice.textContent = MEMBER_HELD_ADVICE;
+      box.appendChild(advice);
+    }
     if (DISCARDABLE[current.status]) box.appendChild(discardControl(current, "detailNotice", true));
   }
 
@@ -1475,11 +1515,15 @@
       $("whoName").textContent = config.name || config.userName;
       show($("userCorner"));
       if (corrAvailable()) show($("corrBtn"));
+      // Feedback figures (topic 124, AA4): the Feedback page in this
+      // application. Left out while the switch or feedback surveys are off.
+      $("figuresBtn").hidden = !config.hostedFigures;
       hide($("msgView")); show($("dashView"));
       // The member's remembered filters are in place before the first draw.
       ensureQueueGrid();
       await subGrid.bar.ready;
       await loadData();
+      restoreQueue();
       // Deep link: alert emails (and any other pointer at one submission) link
       // to ?submission=<id>, which opens that submission's detail directly.
       // openDetail fetches by id, so it works even when the row is filtered

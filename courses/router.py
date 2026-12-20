@@ -30,6 +30,12 @@ answers 200 with ``answered: false`` and words to show, so the button is
 never a dead end. The question and answer are kept by course, revision and
 step, never with the person, and the report reads them back
 (``GET /report/help``).
+
+**A step's picture** (prds/145-course-editor-plan.md, CE8, D8):
+``GET /{course}/pictures/{file}`` serves a file from the course folder's
+``pictures/``, gated as the course page is. Only a picture the course's
+Markdown names is served; any other name answers 404, and the page then
+keeps the picture's description in its place.
 """
 from __future__ import annotations
 
@@ -37,12 +43,13 @@ import logging
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from assignments.auth import current_user, is_member
 from core.config import Settings, get_settings
 
-from . import service
+from . import render, service
 from .catalog import Course
 from .store import course_store
 
@@ -457,6 +464,27 @@ async def ask_help(course_id: str, body: HelpIn, request: Request) -> dict:
         return {"answered": True, "answer": outcome.answer}
     return {"answered": False, "words": ("Help could not answer. Try again in a "
                                          "minute, or ask your trainer.")}
+
+
+#: A picture's content type, by its file's extension (D8: PNG or JPEG).
+PICTURE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+
+
+@router.get("/{course_id}/pictures/{name}")
+async def course_picture(course_id: str, name: str, request: Request) -> FileResponse:
+    """One picture of a course's steps (CE8), from its folder's ``pictures/``.
+    Only a file the course names, by a name the reader accepts; a missing
+    file answers 404 and the page shows the description in its place."""
+    user, settings = _member(request)
+    course = _course(course_id, user, settings)
+    if name not in render.pictures(course.doc):
+        raise HTTPException(status_code=404, detail="That picture is not in this course.")
+    folder = (course.markdown.parent / "pictures").resolve()
+    path = (folder / name).resolve()
+    if path.parent != folder or not path.is_file():
+        raise HTTPException(status_code=404, detail="That picture is not in this course.")
+    return FileResponse(path, media_type=PICTURE_TYPES.get(path.suffix.lower(), "image/png"),
+                        headers={"Cache-Control": "private, max-age=300"})
 
 
 @router.get("/{course_id}/outline")

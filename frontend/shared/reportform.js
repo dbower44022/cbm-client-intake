@@ -162,6 +162,18 @@
     return st;
   }
 
+  /* The member's own summary of what is sent (#122, sitting of 12-19-26: a
+   * Search box holding "copper" read "None"). A search box's words travel
+   * as state.searches, apart from the other values, so they are counted
+   * here too; the summary names how many, never the words. */
+  function filledLine(state) {
+    var n = (state.fields || []).length, s = (state.searches || []).length;
+    var parts = [];
+    if (n) parts.push(n + (n === 1 ? " value" : " values"));
+    if (s) parts.push(s + (s === 1 ? " search" : " searches"));
+    return parts.length ? parts.join(" and ") + ", as shown on the page" : "None";
+  }
+
   /* Which form, exactly (#121, CS10 widened 12-13-26): the form or pop-up
    * open, the fields changed since the page drew them (by label only; their
    * values are already in pageState), the field that last had the cursor,
@@ -416,8 +428,7 @@
      ["The screen", [state.tab ? "Tab: " + state.tab : "", state.dialog ? "Pop-up: " + state.dialog : "",
        state.selected ? "Selected row" : "", state.sort ? "Sorted by " + state.sort : "", "Window " + state.window]
        .filter(Boolean).join("; ")],
-     ["What is filled in on the page", (state.fields || []).length
-       ? state.fields.length + ((state.fields.length === 1) ? " value, as shown on the page" : " values, as shown on the page") : "None"],
+     ["What is filled in on the page", filledLine(state)],
      ["Recent requests in this tab", requests.length ? String(requests.length) : "None"],
      ["Recent problems in this tab", failures.length ? failures.length + (failures.length === 1 ? " problem" : " problems") : "None"]]
       .concat(detail ? [
@@ -472,7 +483,7 @@
       title.value = v.title || ""; urgency.value = v.urgency || "";
       QUESTIONS.forEach(function (q) { fields[q[0]].c.value = v[q[0]] || ""; });
     }
-    var sending = false, done = false;
+    var sending = false, done = false, doneWords = "";
     function keep() { if (!done) writeDraft(typed() ? { at: Date.now(), values: values() } : null); }
     form.addEventListener("input", keep);
     form.addEventListener("change", keep);
@@ -488,6 +499,13 @@
       },
       actions: [{ label: "Send report", main: true, keepOpen: true, run: function (d, b) {
         if (sending) return false;
+        if (done) {
+          // Never sent twice; the press says why (UI-8).
+          d.say(doneWords.indexOf("Sent") === 0
+            ? "This report is sent, " + doneWords.slice(6) + ". Follow it under My reports. Close the form to go back to Help."
+            : "This report is saved. It is sent as soon as the central system answers, and My reports shows its reference. Close the form to go back to Help.");
+          return false;
+        }
         var bad = Object.keys(fields).filter(function (n) { return !check(n); });
         if (bad.length) {
           d.say(bad.length === 1 ? "1 field needs attention." : bad.length + " fields need attention.");
@@ -522,13 +540,19 @@
                 || "The report was not saved. Your typing is kept. Try again in a minute.");
               return false;
             }
-            // Saved in this chapter's database: a success with nothing to
-            // decide shows on the pressed button (UI-18), then the form
-            // closes back to Help. The chapter sends it on (CS20).
+            // A success with nothing to decide shows on the pressed button
+            // (UI-18). Sent, it carries the reference My reports lists (#122,
+            // Doug 12-19-26); saved and waiting, the reference comes once the
+            // central system accepts it (CS20). The button keeps its words and
+            // the form stays open until Close, so the reference can be noted.
             done = true;
             writeDraft(null);
-            window.CBMDialog.done(b, "Saved");
-            setTimeout(function () { d.close(); }, 2000);
+            var ref = res.j && res.j.sent && res.j.reference ? String(res.j.reference) : "";
+            doneWords = ref ? "Sent, reference " + ref : "Saved, waiting to send";
+            b.textContent = doneWords + " \u2713";
+            b.classList.add("cbm-dlg-done");
+            var closeBtn = d.el.querySelector(".cbm-dlg__btn--close");
+            if (closeBtn) closeBtn.textContent = "Close";
             return false;
           }, function () {
             sending = false;
@@ -556,5 +580,5 @@
     return dlg;
   }
 
-  window.CBMReport = { open: open, setCapture: function (fn) { capture = fn; } };
+  window.CBMReport = { open: open, setCapture: function (fn) { capture = fn; }, filledLine: filledLine };
 })();

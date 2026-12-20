@@ -1,6 +1,6 @@
 # Business Evaluation — the training demo
 
-Last Updated: 12-14-26 02:45 · Revision 0.9 — see change log at the end.
+Last Updated: 12-18-26 23:26 · Revision 0.10 — see change log at the end.
 
 A step-by-step demo for training new staff on the evaluation journey. The trainee plays every part in turn: the client, the Client Administration staff member who assigns a mentor, the mentor, and the Mentor Administration staff member who closes a follow-up. It runs on the Business Mentors Association's training system and takes about 90 minutes. The background is in `business-evaluation-guide.md` at the repository root.
 
@@ -345,11 +345,11 @@ We agreed in our first session to start with a simple monthly cash plan before l
 
 ### 7.1 Make the feedback survey
 
-- **Where:** Client Management, *Riverside Candle Co.*, the **Feedback** tab.
-- **Action:** press **Send feedback survey**. Read the pop-up before you press anything else: **To** shows Morgan Reyes with your own email address, **What the client will be asked** lists the survey's questions, and **The email** shows the message exactly as it will be sent. Then press **Send**.
-- **You should see:** the pop-up closes. Under **Surveys sent**, a row for Morgan Reyes reads **Waiting**, with the date the survey stays open until. Within a minute or two the email *How is your mentoring going?* arrives at your own address.
-- **If not:** if the pop-up says the email was not sent, or that email cannot be sent from this system, stop and tell the trainer exactly what it says. Nothing was created, so there is nothing to undo.
-- **What it does:** the survey's link, the email and the record of it are made together when you press Send, and the email goes from the mentor's own mailbox. Opening the pop-up creates nothing. While this survey is waiting, pressing **Send feedback survey** again offers **Send a reminder** in place of a second survey.
+- **Where:** Chrome, a new private window, signed in with the **Mentor Administration** login (Mentor Admin). Open **Mentor Administration** from the home page, find **Joe Mentor** in the roster and open him, then click the **Feedback** tab.
+- **Action:** press **Send feedback survey**. In the pop-up, under **Which survey**, choose **Morgan Reyes** in *Engagement* and leave *Survey* on **Mentoring feedback**. Read the pop-up before you press anything else: **To** shows Morgan Reyes with your own email address, **What the client will be asked** lists the survey's questions, and the email is shown exactly as it will be sent. Then press **Send**.
+- **You should see:** the pop-up closes. Under **Surveys sent**, a row for Morgan Reyes reads **Waiting**, with the date the survey stays open until. Within a few minutes the email *How is your mentoring going?* arrives at your own address, from the organization's shared mailbox.
+- **If not:** if the pop-up says the email was not sent, or that this system has no shared mailbox, stop and tell the trainer exactly what it says. Nothing was created, so there is nothing to undo. If *Engagement* has no **Morgan Reyes**, the engagement is not Joe Mentor's: check step 3.4.
+- **What it does:** in real use the mentor sends this survey from Client Management's Feedback tab, from their own mailbox. The training mentor has no mailbox that can send, so here Mentor Administration sends the same survey from the shared mailbox, as staff can for any mentor. The survey's link, the email and the record of it are made together when you press Send; opening the pop-up creates nothing. The mentor sees the same row under **Surveys sent** on their own Feedback tab.
 
 ### 7.2 Answer it as the client
 
@@ -404,6 +404,7 @@ Called Morgan to apologise for the wait and booked the next session for next wee
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.10 | 12-18-26 23:26 | Claude (Claude Code, helper 134-feedback-send) | Step 7.1 sends the survey as Mentor Administration from the shared mailbox, in place of the mentor's own mailbox, which the training system cannot send from (#134; Doug, 12-17-26: no licensed mailbox). A mentor's send that fails leaves no survey and no link, so step 7.2 needs a real email, and the shared mailbox is the one that sends on the training system (it sends step 2.1's email). Step 7.2 unchanged. No step added or renumbered. Minor revision: still a draft. **Not yet run on the training system.** |
 | 0.9 | 12-14-26 02:45 | Claude (Claude Code) | Steps 7.1 and 7.2 corrected for the rebuilt send (Doug's rulings FS1 to FS8, `prds/feedback-send-plan.md`): **Send feedback survey** opens one pop-up and sends the email itself; the composer no longer opens, and no link is shown to copy. The trainee takes the link from the email in their own inbox. No step added or renumbered. **Not yet run on the training system:** step 7.1 now needs the training mentor's mailbox to send, which the earlier step avoided. Minor revision: still a draft. |
 | 0.8 | 12-13-26 21:14 | Claude (Claude Code) | Step 8.3 needs a sign-in on the Analytics team: only that team opens Analytics now. No step added or renumbered. Minor revision: still a draft. |
 | 0.7 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |

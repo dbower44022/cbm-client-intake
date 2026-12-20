@@ -1,6 +1,6 @@
 # CLAUDE.md — the Workspace Directories (`directory/`)
 
-Last Updated: 12-15-26 03:34 · Revision 0.7 — change log at the end.
+Last Updated: 12-18-26 01:15 · Revision 0.8 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule.
 
@@ -75,10 +75,16 @@ Behind `CONTACT_DETAILS`, and only where the CRM has the Contact Detail record t
   reach-out links. Editing lives in My Profile. Guide:
   `mentor-directory.md`.
 
+## Mentor availability (moved from the root `CLAUDE.md`, 12-18-26)
+
+- Availability is computed under the **org-wide API key** (a peer mentor can't
+  read another's engagements as themselves; it's a non-sensitive aggregate).
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-18-26 01:15 | Claude (Claude Code, helper 133) | Section *Mentor availability* moved word for word from the root `CLAUDE.md`. Doug's brief for topic 133 (12-18-26): the root file was 81,496 characters, over its 80,000 limit. |
 | 0.7 | 12-15-26 03:34 | Claude (Claude Code) | New section *The Contact and Mentor record pages*: two paragraphs moved verbatim from the root `CLAUDE.md`, which had passed its limit of 80,000 characters (open item 133, Doug's choice of option A, 12-15-26). Uncommitted until Doug has reviewed the cut. |
 | 0.6 | 12-15-26 03:25 | Claude (Claude Code) | A contact's emails, phones, postal addresses and companies on the Contact and Company pages, from the engine (#136, task 8). |
 | 0.5 | 12-14-26 02:30 | Claude (Claude Code) | The four grids, the record pages' tables and a company's contacts converted to the grid standard: declared filters, scroll-loading, one version; a staff-only field kept out of the filters. |

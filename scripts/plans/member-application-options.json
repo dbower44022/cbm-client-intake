@@ -1,0 +1,10 @@
+{
+  "name": "member-application-options",
+  "description": "The member form (#130, prds/130-member-registration-plan.md, decision D5): the lead source 'Member application' on CProspect.leadSource, so a member registration's lead records its form (ruling 48), and the receipt form value 'Member Application' on CIntakeSubmission.form (core/receipts._FORM_VALUES). Without them the lead is not written (a warning is logged and the registration is still delivered) and the receipt is written without its form. Additive only. Dry run first: the Association, then Cleveland's production at the Sunday slot, then Boston; crm-test only if it is still running. Each needs Doug's go.",
+  "enumOptions": [
+    {"entity": "CProspect", "field": "leadSource",
+     "add": ["Member application"], "labels": {"Member application": "Member application"}},
+    {"entity": "CIntakeSubmission", "field": "form",
+     "add": ["Member Application"], "labels": {"Member Application": "Member Application"}}
+  ]
+}

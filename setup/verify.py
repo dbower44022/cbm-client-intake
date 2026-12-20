@@ -355,6 +355,10 @@ async def _probe_crm_db(key: str, value: str) -> Result:
     conn = crm_db.connection(candidate)
     found = await crm_db.probe(conn, seconds=8)
     detail = conn.scrub(found.detail)
+    # Written to the web log so a save's verdict can be read afterwards,
+    # whatever the page showed (#141). The detail is scrubbed: no password.
+    log.info("crm-db probe: setting=%s host=%s port=%s answer=%s detail=%s",
+             key, conn.host, conn.port, found.answer, detail)
     if found.answer == crm_db.READ_ONLY:
         return Result(OK, detail)
     if found.answer in (crm_db.CAN_WRITE, crm_db.NOT_ENCRYPTED):

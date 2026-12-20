@@ -56,9 +56,22 @@ SESSION_MINUTES = 120
 #: The central session's key in the signed cookie, beside the chapter's own.
 SESSION_KEY = "central_user"
 
-ROLES = ("administrator", "support", "committee")
+#: The central services roles (CS14).
+SERVICE_ROLES = ("administrator", "support", "committee")
+#: The two course roles (prds/145-course-editor-plan.md D2), offered only while
+#: ``CENTRAL_COURSES`` is on: off, they are neither offered nor in force.
+COURSE_ROLES = ("trainer", "course_approver")
+#: Every role, in the order they are shown.
+ROLES = SERVICE_ROLES + COURSE_ROLES
 ROLE_WORDS = {"administrator": "Administrator", "support": "Support team",
-              "committee": "Committee", "member": "Member"}
+              "committee": "Committee", "trainer": "Trainer",
+              "course_approver": "Course approver", "member": "Member"}
+
+
+def offered(courses: bool) -> tuple[str, ...]:
+    """The roles offered and in force: the course roles only while
+    ``CENTRAL_COURSES`` is on (read per request by the caller)."""
+    return ROLES if courses else SERVICE_ROLES
 
 AGAIN = "Open Central services again from your chapter's application."
 
@@ -146,9 +159,12 @@ async def _administrators(people: Any) -> list[dict[str, Any]]:
 
 
 async def identity(session: Optional[dict[str, Any]], own: Optional[dict[str, Any]],
-                   chapters: Any, people: Any, now: Optional[datetime] = None) -> dict[str, Any]:
+                   chapters: Any, people: Any, now: Optional[datetime] = None,
+                   roles_in_force: tuple[str, ...] = SERVICE_ROLES) -> dict[str, Any]:
     """Who is asking, with the roles they hold now. Raises :class:`Refused`
-    with the words to show; ``expired`` on it says the central session must go."""
+    with the words to show; ``expired`` on it says the central session must go.
+    A role held but not in ``roles_in_force`` (a course role while
+    ``CENTRAL_COURSES`` is off) is left out."""
     when = now or _now()
     bootstrap = bool(own and own.get("isAdmin")) and not await _administrators(people)
     if session and float(session.get("endsAt") or 0) <= when.timestamp():
@@ -165,7 +181,7 @@ async def identity(session: Optional[dict[str, Any]], own: Optional[dict[str, An
             exc.expired = True  # type: ignore[attr-defined]
             raise
         person = await people.get(chapter["id"], session.get("userId") or "") or {}
-        roles = [r for r in person.get("roles") or [] if r in ROLES]
+        roles = [r for r in person.get("roles") or [] if r in roles_in_force]
         if bootstrap and "administrator" not in roles:
             roles.append("administrator")
         return {"via": "chapter", "chapterId": chapter["id"], "chapterName": chapter["name"],
@@ -188,8 +204,9 @@ def role_words(roles: list[str]) -> list[str]:
 # --- the People page -------------------------------------------------------------------------
 
 
-def public_person(p: dict[str, Any], chapter_names: dict[str, str]) -> dict[str, Any]:
-    roles = [r for r in p.get("roles") or [] if r in ROLES]
+def public_person(p: dict[str, Any], chapter_names: dict[str, str],
+                  roles_in_force: tuple[str, ...] = SERVICE_ROLES) -> dict[str, Any]:
+    roles = [r for r in p.get("roles") or [] if r in roles_in_force]
     return {"chapterId": p["chapter_id"], "chapterName": chapter_names.get(p["chapter_id"], ""),
             "userId": p["user_id"], "userName": p.get("user_name") or "",
             "name": p.get("name") or "", "email": p.get("email") or "",
@@ -203,16 +220,25 @@ def _who(p: dict[str, Any]) -> str:
     return p.get("name") or p.get("user_name") or "This person"
 
 
+def _choose(roles: tuple[str, ...]) -> str:
+    words = [ROLE_WORDS[r] for r in roles]
+    return "Choose a role: " + ", ".join(words[:-1]) + " or " + words[-1] + "."
+
+
 async def change_role(people: Any, chapter_id: str, user_id: str, role: str, grant: bool,
-                      actor: str, now: Optional[datetime] = None
+                      actor: str, now: Optional[datetime] = None,
+                      roles_in_force: tuple[str, ...] = SERVICE_ROLES
                       ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Grant or remove one role; the person and ``{"roles": {"from", "to"}}``."""
-    if role not in ROLES:
-        raise ValueError("Choose a role: Administrator, Support team or Committee.")
+    """Grant or remove one role; the person and ``{"roles": {"from", "to"}}``.
+    Only a role in ``roles_in_force`` is granted or removed; a course role held
+    while ``CENTRAL_COURSES`` is off is kept as it is."""
+    if role not in roles_in_force:
+        raise ValueError(_choose(roles_in_force))
     person = await people.get(chapter_id, user_id)
     if not person:
         raise LookupError("This person is not on the people list.")
-    was = [r for r in person["roles"] if r in ROLES]
+    held = [r for r in person["roles"] if r in ROLES]
+    was = [r for r in held if r in roles_in_force]
     if grant:
         if role in was:
             raise ValueError(f"{_who(person)} already holds the {ROLE_WORDS[role]} role.")
@@ -224,5 +250,9 @@ async def change_role(people: Any, chapter_id: str, user_id: str, role: str, gra
             raise ValueError(f"{_who(person)} is the only administrator. Grant the Administrator "
                              "role to someone else first.")
         to = [r for r in was if r != role]
-    await people.set_roles(chapter_id, user_id, to, by=actor, now=now)
+    # A role not in force now is kept as held: switching CENTRAL_COURSES off and
+    # on again loses no one's course role.
+    kept = [r for r in held if r not in roles_in_force]
+    await people.set_roles(chapter_id, user_id, [r for r in ROLES if r in to or r in kept],
+                           by=actor, now=now)
     return await people.get(chapter_id, user_id), {"roles": {"from": was, "to": to}}

@@ -1530,6 +1530,13 @@
       renderRuns([]);
       return;
     }
+    // A redraw keeps what the administrator typed in each Reason box: a Dry
+    // run redraws every card, and an emptied box refused the Apply that
+    // followed it (tester sitting 12-18-26, #142).
+    var typed = {};
+    Array.prototype.forEach.call(document.querySelectorAll("[data-reason]"), function (el) {
+      typed[el.dataset.reason] = el.value;
+    });
     $("jobRows").innerHTML = data.jobs.map(function (j) {
       var actions = j.runnable
         ? '<button type="button" class="cbm-button cbm-button--secondary" data-dry="' + esc(j.key) + '">'
@@ -1541,10 +1548,14 @@
         + (j.mutating ? ' <span class="su__chip su__chip--warn">changes data</span>'
                       : ' <span class="su__chip su__chip--muted">read-only</span>') + "</h3>"
         + "<p>" + esc(j.description) + "</p>"
-        + '<div class="su__jobactions">'
         + (j.runnable && j.mutating
-            ? '<input type="text" class="su__reason" data-reason="' + esc(j.key)
-              + '" placeholder="Reason (required to apply)" />' : "")
+            ? '<div class="su__field su__reasonfield">'
+              + '<label for="jobReason-' + esc(j.key) + '">Reason'
+              + ' <span class="su__req">Required to apply</span></label>'
+              + '<input type="text" class="su__reason" id="jobReason-' + esc(j.key)
+              + '" data-reason="' + esc(j.key) + '" value="' + esc(typed[j.key] || "") + '" />'
+              + "</div>" : "")
+        + '<div class="su__jobactions">'
         + actions + "</div>"
         + '<div class="su__joboutput" data-output="' + esc(j.key) + '"></div>'
         + "</section>";
@@ -1611,10 +1622,39 @@
     }
   }
 
+  // A message from a job's button is a pop-up, never text on the page
+  // (UI-18): the shared pop-up where the page has it, else the page's own.
+  function jobMessage(title, msg, then) {
+    if (window.CBMDialog && CBMDialog.message) {
+      CBMDialog.message({ title: title, text: msg }).then(function () { if (then) then(); });
+      return;
+    }
+    text($("jobMsgTitle"), title);
+    text($("jobMsgText"), msg);
+    jobMsgThen = then || null;
+    $("jobMsgOverlay").hidden = false;
+    $("jobMsgClose").focus();
+  }
+  var jobMsgThen = null;
+  function closeJobMessage() {
+    $("jobMsgOverlay").hidden = true;
+    var then = jobMsgThen;
+    jobMsgThen = null;
+    if (then) then();
+  }
+
   async function runJob(key, apply) {
     var out = document.querySelector('[data-output="' + key + '"]');
     var reasonEl = document.querySelector('[data-reason="' + key + '"]');
     var reason = reasonEl ? reasonEl.value : "";
+    if (apply && reasonEl && !reason.trim()) {
+      jobMessage("The plan was not applied",
+        "Applying a change needs a reason, because the reason is recorded with the run. "
+        + "Type it in the Reason box above the job's buttons, then press Apply the plan again.",
+        function () { reasonEl.focus(); });
+      return;
+    }
+    var before = out.innerHTML;
     out.innerHTML = '<p class="su__hint">Running…</p>';
     try {
       var result = await api("/jobs/" + encodeURIComponent(key) + (apply ? "/apply" : "/dry-run"), {
@@ -1626,7 +1666,8 @@
       out.innerHTML = resultBlock(result);
       await loadJobs();   // restores the block above from lastResult
     } catch (e) {
-      out.innerHTML = '<p class="form-error">' + esc(e.message) + "</p>";
+      out.innerHTML = before;
+      jobMessage(apply ? "The plan was not applied" : "The job did not run", e.message);
     }
   }
 
@@ -1973,8 +2014,10 @@
       if (ev.key !== "Escape") return;
       var open = document.querySelector(".su__menu:not([hidden])");
       if (open) { closeMenus(); var b = open.parentNode.querySelector("[data-menu]"); if (b) b.focus(); return; }
+      if (!$("jobMsgOverlay").hidden) { closeJobMessage(); return; }
       if (state.dialog) closeDialog();
     });
+    $("jobMsgClose").addEventListener("click", closeJobMessage);
     $("reloadBtn").addEventListener("click", boot);
     $("editCancel").addEventListener("click", closeEditor);
     $("editSave").addEventListener("click", saveEdit);

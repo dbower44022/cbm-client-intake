@@ -44,6 +44,12 @@ def _on() -> None:
         raise HTTPException(status_code=404, detail="Central services is not switched on.")
 
 
+def _roles_in_force() -> tuple[str, ...]:
+    """The roles offered and in force now: the course roles only while
+    ``CENTRAL_COURSES`` is on (prds/145-course-editor-plan.md D2), read per request."""
+    return access.offered(get_settings().central_courses)
+
+
 def _people():
     store = people_store(get_settings())
     if store is None:
@@ -57,7 +63,7 @@ async def _identity(request: Request) -> dict:
     _on()
     try:
         return await access.identity(request.session.get(access.SESSION_KEY), current_user(request),
-                                     _store(), _people())
+                                     _store(), _people(), roles_in_force=_roles_in_force())
     except service.Refused as exc:
         if getattr(exc, "expired", False):
             request.session.pop(access.SESSION_KEY, None)
@@ -151,7 +157,10 @@ async def session(request: Request) -> dict:
             # Phase 6 (stop 6a, ruling 1): the member's page offers to claim
             # the administrator role with a code from the deployment's console.
             "claimOffered": who["via"] == "chapter" and await bootstrap.claim_offered(_people()),
-            "codeHours": service.CODE_HOURS, "apiVersion": contract.API_VERSION}
+            "codeHours": service.CODE_HOURS, "apiVersion": contract.API_VERSION,
+            # The Courses tab (prds/145-course-editor-plan.md, task 5): shown
+            # while CENTRAL_COURSES is on, read per request.
+            "coursesOn": bool(get_settings().central_courses)}
 
 
 @router.post("/claim")
@@ -287,14 +296,15 @@ async def mark_left(chapter_id: str, request: Request) -> dict:
 
 async def _people_payload() -> list[dict[str, Any]]:
     names = {c["id"]: c["name"] for c in await _store().list()}
-    return [access.public_person(p, names) for p in await _people().list()]
+    roles = _roles_in_force()
+    return [access.public_person(p, names, roles) for p in await _people().list()]
 
 
 @router.get("/people")
 async def people(request: Request) -> dict:
     await _require_admin(request)
     return {"people": await _people_payload(), "roles": [
-        {"key": r, "label": access.ROLE_WORDS[r]} for r in access.ROLES]}
+        {"key": r, "label": access.ROLE_WORDS[r]} for r in _roles_in_force()]}
 
 
 async def _role(request: Request, chapter_id: str, user_id: str, grant: bool) -> dict:
@@ -303,7 +313,7 @@ async def _role(request: Request, chapter_id: str, user_id: str, grant: bool) ->
     role = str(body.get("role") or "")
     try:
         person, changes = await access.change_role(_people(), chapter_id, user_id, role, grant,
-                                                    _actor(user))
+                                                    _actor(user), roles_in_force=_roles_in_force())
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except ValueError as exc:
@@ -320,7 +330,8 @@ async def _role(request: Request, chapter_id: str, user_id: str, grant: bool) ->
         # no owner, back in the support team's queue.
         released = await triage.hand_over(_reports(), chapter_id, user_id, None, user,
                                           f"{who} no longer holds a support or committee role")
-    return {"person": access.public_person(person, {chapter_id: chapter.get("name") or ""}),
+    return {"person": access.public_person(person, {chapter_id: chapter.get("name") or ""},
+                                           _roles_in_force()),
             "reportsReleased": released}
 
 
@@ -832,3 +843,18 @@ async def chapter_following(request: Request):
         return _versioned(reports=out)
     except service.Refused as exc:
         return _refused(exc)
+
+
+# --- courses (prds/145-course-editor-plan.md, task 3): the chapter API at 1.5 ---------------
+# Mounted here so every route chapters call stays on ``chapter_router``, which
+# the contract test reads. The routes live in ``central/courses/router.py``.
+
+from .courses.router import chapter_router as _courses_chapter_router  # noqa: E402
+
+chapter_router.include_router(_courses_chapter_router)
+
+# The Courses tab's API (prds/145-course-editor-plan.md, task 5): the course
+# editor and the approval screen, under /central/api/courses.
+from .courses.editor_router import router as _courses_editor_router  # noqa: E402
+
+router.include_router(_courses_editor_router)

@@ -5,6 +5,267 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.505.0] — 2026-12-19
+
+Members see: nothing. (Decided by reading the code, not by signing in;
+see "How this was decided" below.)
+
+Two merges already on `main` under the 0.504.0 label also belong to this
+release's account: a training course's step picture enlarges on click
+(topic 145, `feat/145-picture-enlarge`) and the CRM database probe logs
+its verdict (topic 141, `fix/141-probe-log`). Both were pushed after
+0.504.0 was cut; neither is a new version.
+
+What is new, every part behind a switch that is off by default:
+
+- **Figures inside a team's own application** (`HOSTED_FIGURES`, topic
+  124, rulings AA1 to AA7): the Feedback page in Mentor Administration
+  and Submission Admin and the Ambassador Program page in Ambassador
+  Review, drawn by the shared `hosted-page.js` under each application's
+  own team gate. Off, the endpoints answer 404 and the buttons stay
+  hidden. The figure tables now declare what their lines name
+  (`MetricSpec.names`): *By mentor* also goes to the Mentor
+  Administration teams, *By event* to the Event Administration teams,
+  *Open follow-ups* to whoever may see the page; the Analytics team and
+  administrators are decided first and see what they saw before.
+- **The member form** at `/member/` (`MEMBER_REGISTRATION`, topic 130):
+  a public form for a person who joins without mentoring, a Member
+  candidate in Mentor Administration, the lead source *Member
+  application*. Off, `/member/` answers 404 and the volunteer form's
+  "Join as a member instead" line stays hidden.
+- **Courses**: the course import (`scripts/import_courses_to_central.py`)
+  now sees the switches set in System Settings, not only the
+  environment (topic 145).
+- **Server administration** (topic 141): the firewall part can write the
+  route back to the application's network; the probe's log line.
+- **The defect report's Send button** (topic 122, Doug 12-19-26): after
+  Send the button reads "Sent, reference XXXXXXXX ✓", or "Saved, waiting
+  to send" when the central system has not answered, and the form stays
+  open until Close; pressing the button again says why nothing happens.
+  Send now waits up to 6 seconds for the first try to reach the central
+  system. This is the one change on a path that is not behind a switch
+  of its own (see below).
+- Documents: the plans for topics 124 and 130, `UI-STANDARDS.md` UI-18's
+  exception for the report's reference, the Association's nightly reset
+  and the new training baseline (topic 142), `CLAUDE.md` lines for the
+  member form.
+
+How this was decided: the form is opened only from Help's *Report a
+defect* and *Request an enhancement*, and only where
+`reporting.delivery.can_report` holds: `CENTRAL_REPORTING` on, a stored
+link to the central system with a token, a matching address and an API
+version that offers reports. `CENTRAL_REPORTING` is off by default, and
+Help's pop-up needs `UI_HEADER` and `UI_HELP` (also off by default).
+Doug ruled at stop 6 (12-13-26) not to switch the shared header on at
+Cleveland, and OPEN-ITEMS #114/#116 record that Cleveland's members file
+reports only once those are on. Cleveland's production `/healthz` (read
+12-19-26, version 0.504.0, database ok, backlog 0) does not show these
+settings and its settings were not read (no sign-in). So "nothing" is
+inferred from the defaults and those records, not verified; if
+Cleveland has `CENTRAL_REPORTING`, `UI_HEADER` and `UI_HELP` on, its
+members would see the new Send button words and the form staying open.
+The named-tables rule changes no current viewer: only the three Feedback
+tables declare names, Feedback is behind `FEEDBACK_SURVEYS`, and
+Analytics is opened only by the Analytics team and administrators, who
+are unchanged.
+
+Checked: the full suite on the merged tree, 8448 passed and 72 skipped
+(`uv run pytest -q -n auto`, 211 s); each merged branch's own targeted
+tests; the root `CLAUDE.md` is 78,658 characters (limit 80,000).
+
+Owed: live checks on the Association (switch on `HOSTED_FIGURES` and
+`MEMBER_REGISTRATION`, sign in as a real non-admin in each team); the
+course import on the Association's test central system (topic 145, step
+1); topic 130's CRM plan file `scripts/plans/member-application-options.json`
+applied to a CRM, dry run first; Doug's reviews of the hosted Feedback
+and Ambassador pages, the member form and the defect report's button;
+the Cleveland setting read named above.
+
+## [0.504.0] — 2026-12-19
+
+Members see: on a narrow screen a training course's step now shows in
+one column (a fault before); the feedback course's step 7.1 now has
+Mentor Administration send the survey.
+
+Also, from the sitting of 12-19-26: the defect report's "What is filled
+in on the page" counts searches ("1 search, as shown on the page")
+instead of "None"; the empty Contact type chip is gone from Partner
+and Funder Management; on a test system, Send invites with a training
+address shows a "Please check" pop-up naming why no calendar event was
+made.
+
+Everything else is behind switches that are off: the course editor on
+the central system (`CENTRAL_COURSES`; stable step keys, pictures, the
+store and roles, the editor and approval); chapters reading courses
+from the central system (`COURSES_FROM_CENTRAL`); the write-back
+script; release notes for chapter leaders (topic 132: the notes and the
+Monday routine, documents only); answer receipts on Your list
+(process).
+
+Task 6: *Review this draft* in the course editor, Claude's notes on
+each step of a draft. It stays off until a monthly budget is set:
+`COURSE_REVIEW_MONTHLY_BUDGET` (0, the default, turns it off), with
+`COURSE_REVIEW_COST_CEILING` for one review and `COURSE_REVIEW_MODEL`.
+The Publish pop-up now warns, under Minor, that a change of the
+onboarding choice sends even a minor revision to Waiting for approval.
+
+Task 8: the trainer's guide `course-editor-guide.md` (a draft for
+Doug) and `training-courses.md` 4.0, rewritten for courses from the
+central system.
+
+Owed: the live steps in `prds/145-course-editor-central-rollout.md`,
+each with Doug's go; Doug's look at a picture step (145.4) and at the
+editor.
+
+Checked, and owed to Doug's look: the session form's labels are tied to
+their boxes (screen readers); the tester's browser repairs (`click
+--role`, menus opened reliably; `coordination/tester.md` 1.2); the
+sitting of 12-19-26 and its report,
+`coordination/sittings/2026-12-19-report.md`.
+
+## [0.503.9] — 2026-12-19
+
+Members see: nothing.
+
+**fix: the Sponsor Manager Role session access script sends the role's
+field rules as an object** (`#115`).
+`scripts/grant_sponsor_session_access.py` now sends the role's field
+rules as an object. Cleveland's production CRM (EspoCRM 10) refused its
+first apply on 12-19-26 01:44 with "Bad field-level data. Should be
+object." and nothing was written; the fingerprint is unchanged.
+Other role scripts that send data without field rules may meet the same
+refusal on an EspoCRM 10 CRM (not changed; recorded under #115).
+
+**Owed:** a new dry run and the apply on Cleveland's production (#115).
+
+## [0.503.8] — 2026-12-18
+
+Members see: on the built-in pages nothing; a chart staff built
+themselves that breaks figures down by a person or record, or by a typed
+text, email or phone field, is shown only to the Analytics team and
+administrators (Doug's ruling on named rankings, extended to
+breakdowns, #133).
+
+Approved by Doug 12-18-26: "0.503.8: yes, release it."
+
+**fix: a breakdown by a name field follows the ranking rule** (`#133`).
+A breakdown (one field or two) whose field type, read from the CRM's
+metadata, is not an option list, a yes-or-no, a date or a number is
+withheld from anyone outside the Analytics team and CRM administrators,
+wherever it is drawn. It fails closed: an undescribed field, a failed
+read or no CRM counts as naming. One rule, `analytics/named.py`; no
+switch.
+
+**docs:** the tester sitting brief for 12-19-26 is added under
+`coordination/kickoff`.
+
+**tools (members see nothing):** the tester's browser gains `width` and
+`drag` commands (`#144`). `scripts/grant_sponsor_session_access.py`
+gives a CRM's Sponsor Manager Role the Partner Manager Role's session
+access (`#115`); it is a dry run unless told otherwise, and runs next on
+Cleveland's production as a dry run, then is applied with Doug's go.
+Coordinator rule: an answered Your list item is closed at once.
+
+**Checked:** the branch's tests (`tests/test_analytics_named_rankings.py`
+and `tests/test_home_analytics.py`) and the full suite.
+**Owed:** the live check in the tester sitting of 12-19-26.
+
+## [0.503.7] — 2026-12-18
+
+Members see: a date typed without a time is refused on Save with a line
+under the field, for example "Choose a time for Next session, or clear
+its date.", instead of being dropped; the time box opens from the
+keyboard, is named for screen readers and has a Clear time button.
+Administrators: System Settings' Operations keeps a typed reason after a
+dry run, labels the box Reason, and explains a missing reason in a
+pop-up.
+
+Approved by Doug 12-18-26: "0.503.7: yes, release it."
+
+**fix: a date without a time is never dropped** (`#133`, S3b).
+`CBMDateTime.check` and `.problem` refuse a half-filled date and time;
+the callers in sessions, the shared edit form, events and news show the
+line under the field and keep the save from going through.
+
+**fix: Operations' reason box** (`#142`). The typed reason survives a
+dry run, the box is labelled Reason, and a missing reason is explained
+in a pop-up.
+
+**Checked:** the targeted tests, browser checks on a local copy, and
+the full suite.
+**Owed:** the live checks by the tester. The session editor's draft
+autosave still reads a half-filled date as empty (UI-28's draft rule,
+not changed).
+
+## [0.503.6] — 2026-12-18
+
+Members see: nothing new, except that a Funder Management member whose
+role cannot read sessions no longer gets a server error on the funder
+list, and the message on a funder record now names the missing access
+(sessions) correctly.
+
+**fix: funder session access** (`#115`). Every read of the sessions
+metadata now tolerates a record type the CRM does not have, so the
+fields endpoint no longer answers 500. `forbidden_hint` names the
+related record type for a refused relationship list.
+
+**fix: email sync's lead check** (`comms/sync.py`). The answer to
+"does this CRM have the lead's replied field?" was kept under the
+client object's memory address, which a later client can reuse; it is
+now held by the client itself. Found because it failed the full test
+run; predates `#115`.
+
+**docs merged:** Doug's rulings PI6 to PI9 in `coordination/`; topic
+145's approved plan (`prds/145-course-editor-plan.md`); the tester
+sitting of 12-18-26, its report and verdicts.
+
+**Checked:** 675 targeted tests by the helper; the full suite, 8155
+passed.
+**Owed:** the funder record still needs the CRM grant, Doug's choice on
+Your list.
+
+## [0.503.5] — 2026-12-18
+
+**fix: rankings that name people** (`#133`). A ranking names people. Any
+Analytics panel built on the Rank measure is now shown only to the
+Analytics team and CRM administrators, on Chapter Analytics, My Analytics
+and every record's Analytics tab. The server decides, in
+`analytics/named.py`: anyone else gets no ranking panel and no names, and
+the drill-down and the download of a ranking are refused for them too.
+Doug's ruling 12-18-26: "133: only the Analytics team and administrators
+see named rankings." There is no switch.
+
+**Checked:** 13 new tests, 5 of which fail without the fix; the full
+suite; the root `CLAUDE.md` character count.
+**Owed:** the live check on the Association, as an Analytics team member,
+as an administrator and as Joe Mentor; and Doug's question whether a
+breakdown grouped by a name field falls under the same rule.
+
+## [0.503.4] — 2026-12-18
+
+**refactor: unused grid styles removed** (`#129`). `grid.css` loses the
+rules left without an element after the grid script's clean-up. Nothing
+visible changes for a member.
+
+**docs: the filter rule** (`#139`, task 7, wording approved by Doug
+12-18-26). `UI-STANDARDS.md` 0.49, UI-31: a filter that chooses from a
+list takes several values.
+
+**docs: the root CLAUDE.md cut** (`#133`, approved by Doug 12-18-26). The
+root `CLAUDE.md` is under its 80,000-character limit; application detail
+moved to the folder `CLAUDE.md` files (`myemail/`, `portal/`,
+`sessions/` and others). The two-stage provisioning rule stays in the
+root file.
+
+**docs: coordination.** The process fixes A to F (`coordination/`), the
+handover 7.0, and the member-registration kickoff and the account
+scripts' task list (`#130`).
+
+**Checked:** the full suite; the root `CLAUDE.md` character count.
+**Owed:** the grid pages looked at once by the tester, since the styles
+removed are read from the code, not from a screen.
+
+
 ## [0.503.3] — 2026-12-18
 
 **fix: the Marketing Management readiness card counts links** (`#133`).

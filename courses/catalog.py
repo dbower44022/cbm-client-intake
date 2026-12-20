@@ -26,10 +26,17 @@ root (decided at stop 5a, 12-02-26): a guide published on the documentation
 site is read from its repository original.
 
 The revision is read from the Markdown's ``Last Updated`` line only, so it
-has one source. Courses are read once per process, at first use, which is
-start-up in practice; a course reaches a chapter with the release that
-carries it (TR4). A malformed ``course.yaml`` is logged and left out, never
-fatal.
+has one source. The repository's courses are read once per process, at
+first use, which is start-up in practice; a course reaches a chapter with
+the release that carries it (TR4). A malformed ``course.yaml`` is logged and
+left out, never fatal.
+
+**Where the courses come from** (prds/145-course-editor-plan.md CE6, D9,
+task 4): :func:`catalog` serves the central system's published courses,
+fetched into this chapter's database, while ``COURSES_FROM_CENTRAL`` is on
+and ``courses/sync.py`` says the copy may be served; otherwise the
+repository's (:func:`repository`), exactly as before the switch. Both are
+read by :func:`load_course`, so a course is one shape whichever its source.
 """
 from __future__ import annotations
 
@@ -181,8 +188,20 @@ def discover(root: Path = TRAINING_DIR) -> dict[str, Course]:
 
 
 @lru_cache(maxsize=1)
-def catalog() -> dict[str, Course]:
-    """The courses, read once per process."""
+def repository() -> dict[str, Course]:
+    """The repository's courses, read once per process."""
     courses = discover()
     log.info("courses: %d found (%s)", len(courses), ", ".join(courses) or "none")
     return courses
+
+
+def catalog() -> dict[str, Course]:
+    """The courses this application serves now: the central system's while
+    ``COURSES_FROM_CENTRAL`` is on and its copy may be served (read per
+    call), else the repository's."""
+    from core.config import get_settings
+
+    from . import sync
+
+    fetched = sync.served(get_settings())
+    return fetched if fetched is not None else repository()

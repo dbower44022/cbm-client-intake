@@ -1,6 +1,6 @@
 # The grid standard — one toolbar, one filter panel — plan
 
-Last Updated: 12-17-26 12:12 · Revision 1.9 — see the change log at the end.
+Last Updated: 12-19-26 02:26 · Revision 1.10 — see the change log at the end.
 
 **Status: the pilot was accepted by Doug on a local copy (12-14-26: "the pilot is good") and released in v0.471.0. The releases after it, up to v0.474.0, convert the grids marked Done in § 6. A dashboard's ranked list and two-field table are converted on their branch (12-15-26, not yet released), and the home page's dashboard tables are plain lists (ruling GS12). Marketing Management's three old Lists screens are converted on their branch (Doug, 12-17-26: convert them, not retire them; not yet released). The System Settings Integrations tables are left by decision, and the clean-up of `grid.js` is what remains.**
 
@@ -333,6 +333,7 @@ Each was marked easy, medium or hard, with its main obstacle, from the two revie
 
 - Central reports: **Done.** Six labelled filters (Kind, Status, Chapter, Priority, Owner, Target release), applied in the browser; nothing a chapter and the central system say to each other changed.
 - My reports, Across the network: **Done.** Kind and Status, and Following where the central system offers it.
+- Courses (central system, topic 145): **Done.** The Courses tab's grid is on the shared toolbar (`central.courses`), behind `CENTRAL_COURSES`.
 - People, History, Chapters: **Done.** No filter; their Other Actions ▾ is declared to the toolbar.
 
 ### Server Administration, the Ambassador Program, the home page
@@ -365,6 +366,7 @@ When the last grid is converted: remove `filterChips`, `countText`, `multiFilter
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.10 | 12-19-26 02:26 | Claude (Claude Code) | § 6 marks the central system's Courses grid (topic 145) as Done. The clean-up of `grid.js` was not run. |
 | 1.9 | 12-17-26 12:12 | Claude (Claude Code) | Doug's ruling of 12-17-26: the three old Lists screens are converted, not retired. § 6 marks them Done on branch `feat/129-old-lists-grids`, with the decisions made while building; the status line, the suggested order and § 7 say what is left. The clean-up of `grid.js` was not run. |
 | 1.8 | 12-15-26 13:48 | Claude (Claude Code) | Rulings FC1 to FC5 (Doug, 12-15-26, `prds/137-filter-consistency-plan.md`, #137), after he passed them on the Association's system. § 2: GS6 is marked replaced, with what still stands of it and its first wording kept for the record. § 5.2, the recipe: a declaration says what a filter is, never how it looks; the kinds are `several`, `one`, `steps` and `typed`; `kind: "long"`, `wide`, `any` and `many` are gone from the examples and a guard test fails on them; how a filter gets "Not set". § 5.6 names the guard. |
 | 1.7 | 12-15-26 01:13 | Claude (Claude Code) | Ruling GS12 (Doug, 12-15-26 00:59): on the home page a dashboard panel's table is a plain list; elsewhere the ranked list and the two-field table are converted as the rows table was. § 6 Analytics marks both Done on their branch, with the decisions made while building; the suggested order and § 7 say what is left. The clean-up of `grid.js` was not run. |

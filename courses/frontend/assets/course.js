@@ -559,6 +559,101 @@
     }, 300);
   }
 
+  // A step's picture (CE8, D8). The server draws its description in place;
+  // the picture replaces it once it has loaded, with the description as its
+  // alt text, and a missing file leaves the description where it was.
+  function showPictures() {
+    var figs = document.querySelectorAll("#course figure.step-picture[data-picture]");
+    Array.prototype.forEach.call(figs, function (fig) {
+      var img = new Image();
+      img.className = "step-picture-img";
+      img.alt = fig.getAttribute("data-alt") || "";
+      img.onload = function () {
+        var text = fig.querySelector(".step-picture-text");
+        if (text) text.hidden = true;
+        // A click, Enter or Space opens the picture large (#145, Doug 12-19-26).
+        var open = document.createElement("button");
+        open.type = "button";
+        open.className = "step-picture-open";
+        open.appendChild(img);
+        var hint = document.createElement("span");
+        hint.className = "step-picture-hint";
+        hint.textContent = "Click the picture to enlarge it";
+        open.appendChild(hint);
+        open.addEventListener("click", function () { openPicture(open, img, text); });
+        fig.appendChild(open);
+      };
+      img.src = API + "/" + encodeURIComponent(courseId) + "/pictures/" +
+        encodeURIComponent(fig.getAttribute("data-picture"));
+    });
+  }
+
+  // The enlarged picture: a pop-up over the page (UI-18, UI-34). Its name is
+  // the picture's description; Close or Escape closes it, a click outside
+  // does not, and the focus goes back to the picture. A second click of a
+  // double click lands on the pop-up, and an open pop-up is never opened again.
+  var zoom = null;
+  function openPicture(opener, img, text) {
+    if (zoom) return;
+    var box = document.createElement("div");
+    box.className = "tc-zoom";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-labelledby", "tcZoomTitle");
+    var back = document.createElement("div");
+    back.className = "tc-zoom__backdrop";
+    var card = document.createElement("div");
+    card.className = "tc-zoom__card";
+    var title = document.createElement("p");
+    title.className = "tc-zoom__title";
+    title.id = "tcZoomTitle";
+    if (text) {
+      // The description as the server drew it (escaped by courses/render.py).
+      Array.prototype.forEach.call(text.childNodes, function (n) { title.appendChild(n.cloneNode(true)); });
+    } else {
+      title.textContent = img.alt;
+    }
+    var body = document.createElement("div");
+    body.className = "tc-zoom__body";
+    var big = document.createElement("img");
+    big.className = "tc-zoom__img";
+    big.src = img.src;
+    big.alt = img.alt;
+    body.appendChild(big);
+    var foot = document.createElement("div");
+    foot.className = "tc-zoom__foot";
+    var close = document.createElement("button");
+    close.type = "button";
+    close.className = "tc-zoom__close";
+    close.textContent = "Close";
+    foot.appendChild(close);
+    card.appendChild(title);
+    card.appendChild(body);
+    card.appendChild(foot);
+    box.appendChild(back);
+    box.appendChild(card);
+
+    var overflow = document.body.style.overflow;
+    function shut() {
+      if (!zoom) return;
+      document.removeEventListener("keydown", onKey, true);
+      box.parentNode.removeChild(box);
+      document.body.style.overflow = overflow;
+      zoom = null;
+      opener.focus();
+    }
+    function onKey(e) {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); shut(); }
+      else if (e.key === "Tab") { e.preventDefault(); close.focus(); }   // the one control; focus stays in
+    }
+    close.addEventListener("click", shut);
+    document.addEventListener("keydown", onKey, true);
+    document.body.style.overflow = "hidden";
+    document.body.appendChild(box);
+    zoom = box;
+    close.focus();
+  }
+
   function start() {
     if (!courseId) { fail("No course was named in the address."); return; }
     var p = api("/" + encodeURIComponent(courseId)).then(function (d) {
@@ -577,6 +672,7 @@
       }
       $("revisionLine").innerHTML = d.revisionLine;   // escaped server-side by courses/render.py
       $("course").innerHTML = d.html;                   // escaped server-side by courses/render.py
+      showPictures();
       $("notice").hidden = !d.notice;
       $("notice").textContent = d.notice || "";
       steps().forEach(wireStep);

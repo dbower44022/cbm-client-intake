@@ -475,6 +475,11 @@ class Settings(BaseSettings):
     # Submission Admin instead of making a second profile. Off by default;
     # read per delivery, by the worker and the immediate delivery alike.
     volunteer_profile_hold: bool = False
+    # MEMBER_REGISTRATION (#130, prds/130-member-registration-plan.md, D6):
+    # the public member form at /member/ for a person who joins without
+    # mentoring, and the rest of that arc. Off, /member/ answers 404 as an
+    # unknown form. Off by default; read per request.
+    member_registration: bool = False
     # MEMBER_ADD was retired 12-14-26 with Mentor Administration's Add a
     # member (Doug: every member joins through the registration form, where
     # they accept the terms and are reviewed). A deployment that still sets
@@ -575,6 +580,21 @@ class Settings(BaseSettings):
     # CENTRAL_SERVICES on and the CRM in dry run (``central_only_active``), so
     # a chapter with a CRM can never be shut into it by a mistaken switch.
     central_only: bool = False
+    # Courses held on the central system (prds/145-course-editor-plan.md,
+    # task 3): the course store, the chapter API's course endpoints (API 1.5)
+    # and the Trainer and Course approver roles. Off by default, read per
+    # request; off, the endpoints answer 404 and the roles are not offered.
+    central_courses: bool = False
+    # Review this draft in the course editor (prds/145-course-editor-plan.md
+    # CE7, D11; task 6): Claude's notes beside each step, on this central
+    # system's own ANTHROPIC_API_KEY. What it may spend in a calendar month,
+    # in dollars; 0 (the default) turns it off. Read per request.
+    course_review_monthly_budget: float = 0.0
+    # What one review may cost at most, in dollars: a course too long for it
+    # is refused before anything is sent.
+    course_review_cost_ceiling: float = 1.0
+    # The model that reviews.
+    course_review_model: str = "claude-opus-5-5"
     # More in a defect report (#121; CS10 widened 12-13-26, Doug's option B):
     # the trail of what the member did, which form, the console, and what the
     # last 10 requests sent and got back. Off by default; read per request.
@@ -1265,6 +1285,12 @@ class Settings(BaseSettings):
     training_signins: str = ""
     # Course ids this deployment hides (TR8), comma-separated.
     training_hidden_courses: str = ""
+    # Courses from the central system (prds/145-course-editor-plan.md, task 4,
+    # D9): the worker fetches the published courses on its check-in and keeps
+    # them in this application's database, and the course pages serve them.
+    # Off by default, read per request; off, or with no central connection or
+    # a central system that offers no API 1.5, the repository copy is served.
+    courses_from_central: bool = False
     # Who reads the training report, /courses/report (TR5; phase 3).
     # Administrators always pass.
     training_report_allowed_teams: str = "Mentor Administration Team"
@@ -1404,6 +1430,13 @@ class Settings(BaseSettings):
     analytics_agent_monthly_budget: float = 25.0
     # The model it answers with. Empty: the training help model.
     analytics_agent_model: str = ""
+    # Figures shown inside a team's own application (rulings AA1, AA2 and
+    # AA4, topic 124; analytics/hosts.py): the Feedback page in Mentor
+    # Administration and Submission Admin, the Ambassador Program page in
+    # Ambassador Review, each under that application's team gate. Off, every
+    # hosted endpoint answers 404 and the hosts leave their button out. Read
+    # per request.
+    hosted_figures: bool = False
 
     @property
     def analytics_agent_full_teams_list(self) -> list[str]:

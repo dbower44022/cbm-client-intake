@@ -52,6 +52,15 @@ FEATURES: tuple[Feature, ...] = (
              "value Newsletter come from crm-plans/chapter-website.json.",
     ),
     Feature(
+        key="member_registration", name="Member registration form", flag="member_registration",
+        component="web",
+        crm_fields=(("CMentorProfile", "mentorType"),),
+        note="A member who does not mentor registers at /member/ and becomes a Member "
+             "candidate in Mentor Administration. The lead source Member application and "
+             "the receipt form value Member Application come from "
+             "scripts/plans/member-application-options.json.",
+    ),
+    Feature(
         key="form_framing", name="Forms in website frames", flag="form_framing", component="web",
         requires=("website_origins",),
         note="Every website that frames a form must be in Chapter website addresses "

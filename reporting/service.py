@@ -11,7 +11,10 @@ phase 1): enroll once, then check in.
    then every :data:`HANDSHAKE_SECONDS`, carrying this application's version,
    release tag and API version as every request to the central system does
    (:func:`headers`);
-3. records the outcome in words for System Settings' Feature readiness card.
+3. records the outcome in words for System Settings' Feature readiness card;
+4. with ``COURSES_FROM_CENTRAL`` on, asks for the published courses' version
+   on the same check-in and fetches them when it changed
+   (``courses/sync.check_in``; prds/145-course-editor-plan.md D9, task 4).
 
 A token is only ever sent to the address it came from. Answers are read
 tolerantly: a field the central system does not send is treated as absent,
@@ -215,6 +218,14 @@ async def run_once(settings: Any, store: Any, settings_store: Any = None, *, for
             if force or last is None or when - last >= timedelta(seconds=HANDSHAKE_SECONDS):
                 await _handshake(settings, store, link, url, cipher, transport, when)
                 link = await store.get() or {}
+        if getattr(settings, "courses_from_central", False) and link.get("token"):
+            try:
+                from courses import sync as course_sync
+
+                await course_sync.check_in(settings, store, transport=transport, force=force,
+                                           now=when)
+            except Exception:  # noqa: BLE001 — the courses never stop the check-in
+                log.exception("central services: the courses could not be checked")
     return status(settings, link or None)
 
 

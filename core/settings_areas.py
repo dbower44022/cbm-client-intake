@@ -105,12 +105,13 @@ AREAS: tuple[Area, ...] = (
     )),
     Area(AREA_STAFF, (
         _h("Staff and mentor tools",
-           "assignments_enabled home_v2 ui_look ui_popups ui_header ui_grids filter_several ui_pilot ui_sessions ui_courses ui_help member_settings home_no_contact_days home_overdue_sessions signin_guard chapter_news news_digest news_digest_weekday news_digest_hour ambassador_program ambassador_free_mail_domains ambassador_edit_days ambassador_delivery_seconds training_courses training_center training_new_days training_system_url training_signins training_hidden_courses training_help training_help_monthly_budget training_help_model training_system_crm_url training_system_api_key record_quick_add record_history_tab activity_page email_template_editor "
+           "assignments_enabled home_v2 ui_look ui_popups ui_header ui_grids filter_several ui_pilot ui_sessions ui_courses ui_help member_settings home_no_contact_days home_overdue_sessions signin_guard chapter_news news_digest news_digest_weekday news_digest_hour ambassador_program ambassador_free_mail_domains ambassador_edit_days ambassador_delivery_seconds training_courses training_center training_new_days training_system_url training_signins training_hidden_courses courses_from_central training_help training_help_monthly_budget training_help_model training_system_crm_url training_system_api_key record_quick_add record_history_tab activity_page email_template_editor "
            "mentor_preview_shared grants_enabled",
            lead="assignments_enabled"),
         _h("Mentor logins",
            "mentor_provision_users google_directory_check google_create_mailbox "
-           "manager_profile_strict cbm_email_lock login_repair_guards volunteer_profile_hold",
+           "manager_profile_strict cbm_email_lock login_repair_guards volunteer_profile_hold "
+           "member_registration",
            lead="mentor_provision_users"),
         _h("Login integrity check",
            "login_integrity_check integrity_digest integrity_crm_use_report integrity_signin_alert "
@@ -119,7 +120,7 @@ AREAS: tuple[Area, ...] = (
            lead="login_integrity_check"),
         _h("Analytics", "analytics_enabled analytics_refresh_seconds analytics_default_cache_ttl_seconds "
            "analytics_upgrade analytics_fiscal_year_start_month analytics_agent "
-           "analytics_agent_full_teams analytics_agent_monthly_budget analytics_agent_model",
+           "analytics_agent_full_teams analytics_agent_monthly_budget analytics_agent_model hosted_figures",
            lead="analytics_enabled"),
     )),
     Area(AREA_EMAIL, (
@@ -236,7 +237,7 @@ AREAS: tuple[Area, ...] = (
            "server_update_alert_days",
            lead="server_admin"),
         _h("Central services",
-           "central_services central_only central_reporting central_services_url central_enrollment_code report_detail",
+           "central_services central_only central_courses course_review_monthly_budget course_review_cost_ceiling course_review_model central_reporting central_services_url central_enrollment_code report_detail",
            lead="central_services"),
         _h("Training sandbox",
            "sandbox_nightly_reset sandbox_reset_hour sandbox_reset_tz "

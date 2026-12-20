@@ -157,6 +157,9 @@ SOURCE_EVENT_REGISTRATION = "Event registration"
 SOURCE_EMAIL = "Email"
 #: The newsletter signup form (Association ruling 43; crm-plans/chapter-website.json).
 SOURCE_NEWSLETTER = "Newsletter signup"
+#: The member form, for a member who does not mentor (#130, D5;
+#: scripts/plans/member-application-options.json).
+SOURCE_MEMBER = "Member application"
 
 #: The reasons a lead stops being worked (``sideExit``, ruling 50).
 #: Disqualified is a status, not a reason.

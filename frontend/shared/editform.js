@@ -140,6 +140,15 @@
       return rec;
     }
     function check(rec) {
+      // A date and time with one half filled reads as empty; the control
+      // shows its own words under itself, so this field's line stays quiet
+      // and the field still counts as needing attention (#133).
+      if (rec.f.type === "datetime" && window.CBMDateTime && window.CBMDateTime.problem &&
+          rec.c.classList.contains("cbm-edit__dt") && window.CBMDateTime.problem(rec.c)) {
+        window.CBMDateTime.check(rec.c, { focus: false });
+        rec.err.hidden = true;
+        return false;
+      }
       var why = problem(rec.f, read(rec.f, rec.c));
       rec.err.textContent = why;
       rec.err.hidden = !why;
@@ -222,7 +231,8 @@
         if (bad.length) {
           h.say(bad.length === 1 ? "1 field needs attention." : bad.length + " fields need attention.");
           bad[0].c.scrollIntoView({ block: "center" });
-          if (bad[0].c.focus) bad[0].c.focus();
+          if (bad[0].c.classList.contains("cbm-dt")) window.CBMDateTime.check(bad[0].c);
+          else if (bad[0].c.focus) bad[0].c.focus();
           return false;
         }
         var ch = changes();
