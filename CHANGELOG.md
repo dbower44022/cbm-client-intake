@@ -36,8 +36,9 @@ Checked: the full test run on the merged tree (`uv run pytest -q -n auto`);
 the two list-engine guard tests now name the engine as the one caller; a
 merge clash in `SANDBOX-RESET.md` (revision number) and in
 `tests/test_account_scripts.py` (two appended sections) was resolved by
-keeping both sides; the setup-payload fixture lost the setting's retired "Nothing uses
-this switch yet" sentence, as the 141 branch removed it from the help text.
+keeping both sides; the setup-payload fixture lost the setting's retired
+"Nothing uses this switch yet" sentence, as the 141 branch removed it from
+the help text.
 
 Owed: the topic 141 live check at the Association, with Doug's go: the
 counts of three lists unchanged, a campaign build unchanged, one list of
