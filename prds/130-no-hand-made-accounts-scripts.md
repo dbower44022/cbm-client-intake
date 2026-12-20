@@ -1,6 +1,6 @@
 # 130 — Scripts for the accounts that are not members
 
-Last Updated: 12-18-26 01:05 · Revision 0.1 — change log at the end.
+Last Updated: 12-20-26 01:55 · Revision 0.2 — change log at the end.
 
 ## Why this exists
 
@@ -59,19 +59,20 @@ Already scripted, and the patterns every task below follows: `scripts/rehearsal/
    - **Stop for Doug:** his go for `--apply` on each chapter after reading the dry run (none needed at the Association if the dry run reports nothing to do).
 
 3. **Name:** `admins` → branch `feat/130-account-scripts-admins`.
-   - **What it delivers:** the agreed administrator accounts of step 14.3, made by script: the chapter's technical person's and the Association's own support administrator. The agreed list is read from the chapter values file. Each account is made Admin, active, with the person's chapter email address as user name and email, and **no password**; the person sets their own through "Forgot your password?" on the applications' sign-in page. The same run lists every Admin account on the CRM and flags any that is not on the agreed list, the provisioning administrator, `crm.config` or the installer's `admin` (step 14.3's check). It never changes or demotes one it did not make.
+   - **What it delivers:** the agreed administrator accounts of step 14.3, made by script: the chapter's technical person's and the Association's own support administrator. The agreed list is read from a private file on the computer that runs the script, never from the repository (ruling 130.8, below). Each account is made Admin, active, with the person's chapter email address as user name and email, and **no password**; the person sets their own through "Forgot your password?" on the applications' sign-in page. The same run lists every Admin account on the CRM and flags any that is not on the agreed list, the provisioning administrator, `crm.config` or the installer's `admin` (step 14.3's check). It never changes or demotes one it did not make.
    - **Touches:**
      - new `scripts/accounts/make_admins.py`;
      - `tests/test_account_scripts.py`;
-     - the chapter information form: a new entry `administrators` (name and chapter email address of each agreed administrator) in the blank form `prds/chapter-network/chapter-values.md` and in `prds/chapter-network/chapters/bma-values.yaml` and `boston-values.yaml`;
-     - `prds/chapter-network/deployment-guide/steps/placeholders.yaml` if the guide needs a new placeholder.
+     - ~~the chapter information form: a new entry `administrators`~~ withdrawn by ruling 130.8: no name or address goes into a values file, the blank form or a placeholder;
+     - the guide's `stage-14.yaml` step 14.3 and `stage-02.yaml` step 2.4 (moved here from task 5 by the coordinator's brief, 12-20-26), and the rendered pages.
+   - **Ruling 130.8 (Doug, 12-20-26 01:50):** the list of administrators (names and email addresses) is kept off GitHub, in a private file on Doug's computer, one per chapter, because the repository is public. The script takes the file's path with `--admins` (default `~/.config/cbm-admins/administrators-SHORT-LABEL.yaml`, mode 600) and never copies a name or address into the repository, a committed log, a test fixture or a commit message. Tests use invented addresses at example.com.
    - **Depends on:** 1.
    - **Switch:** none, as task 1. Undone by deactivating the account in User Administration.
    - **Changes to a chapter's system:** one Admin user per agreed administrator not yet present. At the Association and Boston the people may already hold accounts made by hand: the dry run reports them, and makes nothing for a person who already has one.
    - **Checks:**
      - tests: no password is set or minted; a person already present (by user name or email) is reported, never duplicated; an Admin not on the list is flagged and left as it is; a rerun changes nothing;
      - live, at the Association: the dry run lists the agreed administrators and the flagged ones; after Doug's go, User Administration shows each new account Active and Admin with no sign-in yet, and "Forgot your password?" sends that person the CRM's reset email (the tester reads it only if the address is a test mailbox; otherwise Doug confirms receipt).
-   - **Decision for the coordinator before the build:** the Association's agreed list. The files do not name the chapter's technical person for the Association, Boston or Cleveland; Doug gives the names and addresses, or the values files already hold them (coordinator to confirm).
+   - **Decision for the coordinator before the build:** the Association's agreed list. The files do not name the chapter's technical person for the Association, Boston or Cleveland; Doug gives the names and addresses, or the values files already hold them (coordinator to confirm). Answered 130.5 (12-19-26) and placed by 130.8: the names are in Doug's private file `~/.config/cbm-admins/administrators-130.yaml`, sections `association`, `boston` and `cleveland`.
    - **Stop for Doug:** the agreed list; his go for `--apply` on each chapter after reading the dry run.
 
 4. **Name:** `test-users` → branch `feat/130-account-scripts-test-users`.
@@ -117,4 +118,5 @@ Already scripted, and the patterns every task below follows: `scripts/rehearsal/
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-20-26 01:55 | Claude (Claude Code, helper 130-no-hand-made-accounts) | Doug's ruling 130.8 recorded in task 3: the agreed administrators are a private file off GitHub, one per chapter, never a values file; the values-file and placeholder entries withdrawn; the guide's steps 14.3 and 2.4 done in task 3. |
 | 0.1 | 12-18-26 01:05 | Claude (Claude Code) | First version, from Doug's ruling of 12-17-26 on topic 130. |

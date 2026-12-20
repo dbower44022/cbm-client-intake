@@ -1,7 +1,7 @@
 stage: 2
 name: Sign the agreement with the Association
-version: "0.5"
-updated: "11-07-26 15:21"
+version: "0.6"
+updated: "12-20-26 01:51"
 why: >-
   Everything after this stage involves one organization spending money and
   holding administrative access inside another organization's accounts. The
@@ -150,7 +150,7 @@ steps:
           - "Google Workspace: an administrator account of the Association's own. Created in step 4.6."
           - "The video meeting account (Zoom), if there is one: an administrator. Granted in step 5.5."
           - "The chapter's vault (Proton Pass): a member of the Operations vault only, never the Board vault. Granted in step 2.7."
-          - "The CRM: an administrator account of the Association's own, for support. Created in steps 9.3 and 9.7. The chapter's own technical person holds an administrator account too (step 14.3)."
+          - "The CRM: an administrator account of the Association's own, for support, and one for the chapter's own technical person. Both are made by script in step 14.3, from a private list of names and chapter email addresses kept on the Association's computer, never in the repository (Doug's ruling 130.8)."
       - do: "Write in the rule: the chapter holds ultimate authority over its own technology, including its own CRM administrator accounts (Association ruling 1). The Association supports the chapter's own technical person, and works directly on the chapter's system only when that person is unavailable. Chapter staff hold ordinary accounts."
       - do: "Write in the other half of the rule: the chapter can always get in through the server it owns, and can withdraw the Association's access to any account at any time, by removing its members."
     done_when: >-
@@ -267,6 +267,10 @@ steps:
     source: 8-Methods-Organization-Domains-Google.md#2.7
 
 changes:
+  - version: "0.6"
+    date: "12-20-26 01:51"
+    change: >-
+      Step 2.4's access schedule: the Association's support administrator account on the CRM is made in step 14.3 by script, with the chapter's technical person's, not in steps 9.3 and 9.7 (topic 130). The agreed administrators' names and addresses are a private file, never the repository (Doug's ruling 130.8, 12-20-26).
   - version: "0.5"
     date: "11-07-26 15:21"
     change: >-
