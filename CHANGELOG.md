@@ -5,6 +5,45 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.506.0] — 2026-12-20
+
+Members see: nothing. (Decided by reading the code: one new engine behind
+a switch that is off, and scripts that no page runs.)
+
+- **The marketing list engine that reads the CRM's database** (topic 141,
+  task 3, `CAMPAIGN_LIST_QUERY`, off by default): where the switch, the
+  newer list screens and the CRM database connection are all on, a
+  "Records matching conditions" group may use any field
+  `campaigns/list_fields.py` offers, its conditions may nest as "all of"
+  and "any of", and the list runs as one query through
+  `campaigns/audience_sql.py`. When the database does not answer, the
+  list is not run and says so (503 on the list routes; a campaign build
+  stops with the same words); nothing falls back to the CRM engine. With
+  the switch off every list runs as before, a new nested group is refused
+  at save, and a saved one keeps and is refused in words when run.
+  `resolve_targets` and every send-time check are unchanged.
+- **The account scripts** (topic 130, scripts only, nothing in the
+  application): `scripts/accounts/common.py` (the shared module: chapter
+  values file, credential file, CRM address guard, administrator
+  sign-in, minted passwords kept secret, dry-run plan);
+  `make_config_admin.py` (the configuration administrator `crm.config`,
+  remade by script after a restore, never by hand; `SANDBOX-RESET.md`
+  revision 1.9); `make_test_users.py` (the seven per-team test users,
+  with `--deactivate` and `--reactivate`). Each is a dry run unless
+  `--apply`; no password is printed.
+
+Checked: the full test run on the merged tree (`uv run pytest -q -n auto`);
+the two list-engine guard tests now name the engine as the one caller; a
+merge clash in `SANDBOX-RESET.md` (revision number) and in
+`tests/test_account_scripts.py` (two appended sections) was resolved by
+keeping both sides; the setup-payload fixture lost the setting's retired "Nothing uses
+this switch yet" sentence, as the 141 branch removed it from the help text.
+
+Owed: the topic 141 live check at the Association, with Doug's go: the
+counts of three lists unchanged, a campaign build unchanged, one list of
+each link kind by preview, then the switch off again. Topic 130 task 3
+waits on Doug's answer 130.8.
+
 ## [0.505.0] — 2026-12-19
 
 Members see: nothing. (Decided by reading the code, not by signing in;

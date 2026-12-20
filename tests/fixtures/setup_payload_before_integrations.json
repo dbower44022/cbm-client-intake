@@ -624,7 +624,7 @@
      "component": "both",
      "editable": true,
      "group": "Features",
-     "help": "Marketing lists built from any field, with conditions inside conditions and columns chosen for each list, read from the CRM's database. Needs the CRM database settings and the Campaign list screens. Read per request: no restart. Nothing uses this switch yet; it is here ahead of the work it will switch on.",
+     "help": "Marketing lists built from any field, with conditions inside conditions and columns chosen for each list, read from the CRM's database. Needs the CRM database settings and the Campaign list screens. Read per request: no restart.",
      "key": "campaign_list_query",
      "kind": "bool",
      "label": "Campaign list query",
