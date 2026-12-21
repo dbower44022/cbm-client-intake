@@ -1,13 +1,13 @@
 # Plan · 149 — Email a new mentor's temporary password to them
 
-Last Updated: 12-21-26 10:58 · Revision 0.5 — change log at the end.
+Last Updated: 12-21-26 11:01 · Revision 0.6 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-21-26 10:58):** what does "Send a new temporary password" do for a mailbox that has no recovery email in Google (one made by hand before the app made mailboxes)? (TP5)
-- **Decided:** TP1, the password is never shown. TP2, a new password goes only to Google's recovery email, never to an administrator account. TP3, the chapter email lock is permanent. TP4, a mentor's own change of personal email in My Profile updates Google's recovery email; a staff change does not, and the action's pop-up warns when the two differ.
-- **Open:** TP5; the email's words; the standing rule's new wording; the switch; the live check.
-- **Next question:** TP5 (above).
+- **Question last asked (12-21-26 11:01):** the two emails' words, from a draft (TP6).
+- **Decided:** TP1 to TP5 (below).
+- **Open:** TP6; then the plan's remaining sections (the standing rule's new wording, the switch, the live check), which follow from the rulings and go to Doug as a draft.
+- **Next question:** TP6 (above).
 
 ## The problem, in Doug's words
 
@@ -40,11 +40,13 @@ Prefix: **TP**.
 - **TP2 (12-21-26 10:51): a new password goes only to the recovery email stored in Google.** Doug chose option A ("a"). The action reads the recovery email from Google, never the CRM's Email field, so an edit in the CRM can never redirect a password; it refuses any account Google marks as an administrator. The first email, at mailbox creation, goes to the same address, because the app sets the recovery email from the Contact at that moment. A mentor whose personal address has since changed needs the recovery email updated in Google first; changing it from the app is left out of this topic.
 - **TP3 (12-21-26 10:55): the chapter email lock is permanent.** Doug chose option A ("a"), after asking for staff to be stopped from changing a member's chapter email in the app, "to try and prevent a situation where the email in the app and in google are different". The `CBM_EMAIL_LOCK` switch is removed and its behaviour applies on every system: once a mentor has a login, Mentor Administration refuses any change to the chapter email; before then a typed address must be on the chapter's domain and held by no login and no other profile. A chapter that has the switch off gets the lock with the release that removes it.
 - **TP4 (12-21-26 10:57): a mentor's own change of personal email updates Google.** Doug chose option B ("b"). When a member changes their personal email in My Profile and has a chapter mailbox, the app also sets that address as the mailbox's recovery email in Google; best-effort, reported and never failing the save. A change made by staff in Mentor Administration never touches Google, so TP2 holds. The action's pop-up says when the record's Email and Google's recovery email differ. This reverses the note in TP2 that changing the recovery email from the app was left out of the topic.
+- **TP5 (12-21-26 10:59): no recovery email in Google means a refusal, after a count.** Doug: "your recommendation". For a mailbox with no recovery email, "Send a new temporary password" refuses and says why; an administrator adds one in Google. Before the build, a read-only count of the mailboxes with no recovery email is made on each chapter's Google Workspace; if it is large, a one-time script that fills them from the records is added as its own task, with Doug's go on each system.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-21-26 11:01 | Claude (Claude Code, design session) | TP5 recorded; TP6 asked. |
 | 0.5 | 12-21-26 10:58 | Claude (Claude Code, design session) | TP4 recorded; TP5 asked. |
 | 0.4 | 12-21-26 10:56 | Claude (Claude Code, design session) | TP3 recorded; TP4 asked. |
 | 0.3 | 12-21-26 10:52 | Claude (Claude Code, design session) | TP2 recorded; facts 12 and 13 added; TP3 asked. |
