@@ -237,6 +237,7 @@ AREAS: tuple[Area, ...] = (
            "server_update_alert_days",
            lead="server_admin"),
         _h("Central services",
+           "release_notes "
            "central_services central_only central_courses course_review_monthly_budget course_review_cost_ceiling course_review_model central_release_notes central_reporting central_services_url central_enrollment_code report_detail",
            lead="central_services"),
         _h("Training sandbox",

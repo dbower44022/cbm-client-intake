@@ -137,3 +137,25 @@ body.cbm-ui-header .tc__bar { top: 56px; }
 
 /* Close on an engagement record's tab: a button like Home, in Home's place. */
 button.cbm-hdr__close { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* Release notes in Help (prds/132-release-notes-plan.md, task 3): one line
+   per week, its name then its notes' buttons; the note itself in its own
+   large pop-up, drawn from its Markdown on the server. */
+.cbm-hdr__notes { list-style: none; margin: 0 0 8px; padding: 0; }
+.cbm-hdr__noteweek { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 0; border-bottom: 1px solid var(--cbm-c-blue-100-e3e8ef, #e3e8ef); }
+.cbm-hdr__noteweekname { font-weight: 600; min-width: 16em; }
+.cbm-hdr__noterow { display: flex; flex-wrap: wrap; gap: 8px; }
+.cbm-hdr__notebody { line-height: 1.5; }
+.cbm-hdr__notebody > p:first-child { color: var(--cbm-c-blue-650, #4b5563); font-size: 13px; }
+.cbm-hdr__notebody h3 { font-size: 18px; margin: 20px 0 6px; color: var(--cbm-c-blue-750-173b60, #173b60); }
+.cbm-hdr__notebody h4 { font-size: 16px; margin: 16px 0 4px; color: var(--cbm-c-blue-750-173b60, #173b60); }
+.cbm-hdr__notebody h5, .cbm-hdr__notebody h6 { font-size: 14px; margin: 12px 0 4px; }
+.cbm-hdr__notebody p { margin: 0 0 10px; }
+.cbm-hdr__notebody ul, .cbm-hdr__notebody ol { margin: 0 0 10px; padding-left: 1.4rem; }
+.cbm-hdr__notebody li { margin: 0 0 4px; }
+.cbm-hdr__notebody code { font-size: 13px; background: var(--cbm-c-blue-0, #f7f9fb); border: 1px solid var(--cbm-c-blue-100-e3e8ef, #e3e8ef); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; }
+.cbm-hdr__notebody pre { overflow: auto; background: var(--cbm-c-blue-0, #f7f9fb); border: 1px solid var(--cbm-c-blue-100-e3e8ef, #e3e8ef); border-radius: 6px; padding: 8px 10px; }
+.cbm-hdr__notebody pre code { border: 0; padding: 0; }
+.cbm-hdr__notebody table { border-collapse: collapse; margin: 0 0 12px; display: block; overflow-x: auto; }
+.cbm-hdr__notebody th, .cbm-hdr__notebody td { border: 1px solid var(--cbm-c-blue-150-c7d6e8, #c7d6e8); padding: 4px 8px; text-align: left; vertical-align: top; font-size: 14px; }
+.cbm-hdr__notebody th { background: var(--cbm-c-blue-100-d6e1ee, #d6e1ee); }

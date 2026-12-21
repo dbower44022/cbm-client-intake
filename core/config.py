@@ -601,6 +601,12 @@ class Settings(BaseSettings):
     # that issues the key. Off by default, read per request; off, both
     # endpoints answer 404 and the console command refuses.
     central_release_notes: bool = False
+    # Release notes in Help (prds/132-release-notes-plan.md, task 3, RN1 to
+    # RN3): every member reads the executive notes, the System Management
+    # Team and CRM administrators the technical ones too, fetched from the
+    # central system. Off by default, read per request; off, Help has no
+    # Release notes section and its endpoints answer 404.
+    release_notes: bool = False
     # More in a defect report (#121; CS10 widened 12-13-26, Doug's option B):
     # the trail of what the member did, which form, the console, and what the
     # last 10 requests sent and got back. Off by default; read per request.

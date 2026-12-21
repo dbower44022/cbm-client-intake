@@ -121,6 +121,60 @@ async def report_state(request: Request) -> dict:
     return {"reports": ok, "myReports": mine, "detail": bool(ok and settings.report_detail)}
 
 
+# --- release notes (prds/132-release-notes-plan.md, task 3) ----------------------------------
+
+
+def _notes_reader(request: Request) -> dict:
+    """The signed-in member, while ``RELEASE_NOTES`` is on; 404 otherwise.
+    The central system alone shows no section (build choice 4)."""
+    user = current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    settings = get_settings()
+    if not settings.release_notes or settings.central_only_active:
+        raise HTTPException(status_code=404, detail="Not found.")
+    return user
+
+
+@router.get("/reporting/api/release-notes")
+async def release_notes(request: Request) -> dict:
+    """The weeks the member may read, newest first (RN2). When the notes
+    cannot be read here, ``state`` says why and ``words`` says it to the
+    member: ``unconnected`` and ``older`` in a sentence (UI-29); a failed
+    read is a 503 in words, which Help shows with Try again."""
+    from . import notes
+
+    user = _notes_reader(request)
+    settings = get_settings()
+    technical = notes.may_read_technical(settings, user)
+    try:
+        listed = await notes.fetch(settings, link_store(settings))
+    except notes.NotShown as exc:
+        if exc.state == "failed":
+            raise HTTPException(status_code=503, detail=str(exc))
+        return {"state": exc.state, "words": str(exc), "weeks": [], "technical": technical}
+    return {"state": "ready", "words": "", "weeks": notes.weeks(listed, technical),
+            "technical": technical}
+
+
+@router.get("/reporting/api/release-notes/{note_id}")
+async def release_note(note_id: str, request: Request) -> dict:
+    """One note, drawn from its Markdown. A technical note asked for by a
+    member outside the gate answers 404 in the missing-note words (RN3)."""
+    from . import notes
+
+    user = _notes_reader(request)
+    settings = get_settings()
+    try:
+        listed = await notes.fetch(settings, link_store(settings))
+    except notes.NotShown as exc:
+        raise HTTPException(status_code=503 if exc.state == "failed" else 409, detail=str(exc))
+    found = notes.find(listed, note_id, notes.may_read_technical(settings, user))
+    if found is None:
+        raise HTTPException(status_code=404, detail=notes.NOT_FOUND)
+    return {"note": notes.page(found)}
+
+
 async def _send_now(report_id: str) -> None:
     settings = get_settings()
     try:
