@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-20-26 23:13 · Revision 1.17
+Last Updated: 12-21-26 01:27 · Revision 1.18
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -250,10 +250,13 @@ The Analytics Feedback page drawn inside Mentor Administration (Doug's rulings A
 
 Behind `TRAINING_MENTORS` (System Settings → Email, off by default), acting only while `SANDBOX_ADDRESS_DOMAIN` is also set (`prds/146-training-mentors-plan.md`, rulings TM1 to TM4). A mentor whose linked Contact's email is on the sandbox domain is a **training mentor**; `core.sandbox_addresses.is_training_mentor` is the one rule, never re-decided here. For a training mentor provisioning makes no Google lookup, create or group step: at Accepted-Provisional the address is reserved as firstname.lastname@ the sandbox domain (unique, through `_reserve_cbm_email(domain=…)`; one already set is kept), stored at once, and the status still moves to Provisional; at Approved or Active the login is created with `sendAccessInfo` false and no password set or shown. The window, Update Mentor Status (`trainingMentor`, mailbox and group status `training`, left out of the banner), the History summaries and User Administration's account view use the TM3 wording word for word; the tests in `tests/test_mentoradmin.py` under *training mentors* pin it. Off, or with the domain empty, every path is as before.
 
+`get_mentor` carries `trainingMentor` (from `core.sandbox_addresses.is_training_mentor`), which the set-up window's title, its banner and its still-working line read (#146).
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.18 | 12-21-26 01:27 | Claude (Claude Code, helper 000-release-0.508.2) | Training mentors: `get_mentor` carries `trainingMentor`, read by the set-up window's title, banner and still-working line (#146). |
 | 1.17 | 12-20-26 23:13 | Claude (Claude Code, helper 146-training-mentors-mentoradmin) | Training mentors: no Google account, no welcome email, the TM3 wording (#146, task 1). |
 | 1.16 | 12-19-26 10:59 | Claude (Claude Code, helper 124-mentoradmin-figures) | Feedback figures: the Feedback page in Mentor Administration (#124, task 4). |
 | 1.15 | 12-15-26 03:25 | Claude (Claude Code) | The linked Contact's emails, phones, postal addresses and companies as lists, from the engine (#136, task 8). |
