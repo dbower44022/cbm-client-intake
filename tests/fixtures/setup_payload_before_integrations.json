@@ -1125,20 +1125,6 @@
     },
     {
      "choices": [],
-     "component": "web",
-     "editable": true,
-     "group": "Features",
-     "help": "In Mentor Administration the CBM email can't be edited once the mentor has a login; it shows the login's user name. Before then a typed address must be on the chapter's mail domain and not already a login or another mentor's address.",
-     "key": "cbm_email_lock",
-     "kind": "bool",
-     "label": "Lock the mentor CBM email",
-     "restart": false,
-     "scopable": true,
-     "secret": false,
-     "unit": ""
-    },
-    {
-     "choices": [],
      "component": "both",
      "editable": true,
      "group": "Features",

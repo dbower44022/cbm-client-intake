@@ -469,12 +469,9 @@ class Settings(BaseSettings):
     # records. Both off by default; read per request (and per worker pass).
     login_repair_guards: bool = False
     manager_profile_strict: bool = False
-    # Step 3 (plan § 4.4): CBM_EMAIL_LOCK — in Mentor Administration the CBM
-    # email is read-only once the mentor has a login (it shows the login's
-    # user name), and before then a typed address must be on the chapter's
-    # mail domain and held by no login and no other mentor profile; saved in
-    # lower case. Off by default; read per request.
-    cbm_email_lock: bool = False
+    # CBM_EMAIL_LOCK was removed by topic 149 (ruling TP3, 12-21-26): the
+    # chapter email lock is permanent in Mentor Administration, with no
+    # switch. A stored override for it is an unknown key and ignored.
     # VOLUNTEER_PROFILE_HOLD (Doug, 12-05-26): a volunteer application from a
     # person who already has a mentor profile (the Contact with that email
     # links one, or a profile's CBM email is that address) is held in

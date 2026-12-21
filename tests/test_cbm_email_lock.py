@@ -1,19 +1,28 @@
 """Mentor login integrity, step 3 (prds/mentor-login-integrity-plan.md § 4.4):
-the CBM email locks once a login exists, and is checked before then."""
+the CBM email locks once a login exists, and is checked before then.
+
+Permanent since topic 149 (ruling TP3, 12-21-26): ``CBM_EMAIL_LOCK`` is
+removed, the lock holds on every system, and a stored override for the old
+switch changes nothing."""
 
 from __future__ import annotations
 
 import pytest
 
-from core import login_guard
+from pathlib import Path
+
+from core import config, login_guard, settings_areas, settings_registry
 from core.config import get_settings
+from core.settings_store import global_overrides, Override
 from mentoradmin import service
 from tests.test_mentoradmin import ProvisionClient
 
 
 @pytest.fixture
-def lock_on(monkeypatch):
-    monkeypatch.setenv("CBM_EMAIL_LOCK", "true")
+def old_switch_off(monkeypatch):
+    """A system where the removed switch is set off, as Cleveland's production
+    and the chapters had it: the lock holds there now too."""
+    monkeypatch.setenv("CBM_EMAIL_LOCK", "false")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
@@ -49,13 +58,14 @@ def _cbm_writes(c):
     return [u[2]["cbmEmail"] for u in c.updates if "cbmEmail" in u[2]]
 
 
-async def test_switch_off_saves_as_before():
+async def test_an_address_off_the_domain_is_refused_with_no_switch(old_switch_off):
     c = _no_login()
-    await service.update_mentor(c, "m1", {"cbmEmail": "Anything@Example.com"})
-    assert _cbm_writes(c) == ["Anything@Example.com"]
+    with pytest.raises(service.MentorAdminError, match="must be an address on @cbmentors.org"):
+        await service.update_mentor(c, "m1", {"cbmEmail": "Anything@Example.com"})
+    assert c.updates == []
 
 
-async def test_with_a_login_the_field_cannot_change(lock_on):
+async def test_with_a_login_the_field_cannot_change(old_switch_off):
     c = Directory(profile={"id": "m1", "name": "Jane Doe", "mentorStatus": "Active",
                            "assignedUserId": "u1", "cbmEmail": "jane.doe@cbmentors.org",
                            "contactRecordId": "c1"})
@@ -64,7 +74,7 @@ async def test_with_a_login_the_field_cannot_change(lock_on):
     assert c.updates == []                                   # nothing written
 
 
-async def test_before_a_login_a_good_address_is_saved_in_lower_case(lock_on):
+async def test_before_a_login_a_good_address_is_saved_in_lower_case():
     c = _no_login()
     await service.update_mentor(c, "m1", {"cbmEmail": " Jane.Doe@CBMentors.org "})
     assert _cbm_writes(c) == ["jane.doe@cbmentors.org"]
@@ -76,20 +86,20 @@ async def test_before_a_login_a_good_address_is_saved_in_lower_case(lock_on):
     ("sam.lee@cbmentors.org", {"other_profiles": {"sam.lee@cbmentors.org": {"id": "m9", "name": "Sam Lee"}}},
      "another mentor profile (Sam Lee)"),
 ])
-async def test_before_a_login_a_bad_address_is_refused(lock_on, address, kwargs, words):
+async def test_before_a_login_a_bad_address_is_refused(address, kwargs, words):
     c = _no_login(**kwargs)
     with pytest.raises(service.MentorAdminError, match=words.replace("(", r"\(").replace(")", r"\)")):
         await service.update_mentor(c, "m1", {"cbmEmail": address})
     assert c.updates == []
 
 
-async def test_the_profiles_own_address_is_not_a_conflict(lock_on):
+async def test_the_profiles_own_address_is_not_a_conflict():
     c = _no_login(other_profiles={"jane.doe@cbmentors.org": {"id": "m1", "name": "Jane Doe"}})
     await service.update_mentor(c, "m1", {"cbmEmail": "jane.doe@cbmentors.org"})
     assert _cbm_writes(c) == ["jane.doe@cbmentors.org"]
 
 
-async def test_a_lookup_that_fails_stores_nothing(lock_on):
+async def test_a_lookup_that_fails_stores_nothing():
     class Down(Directory):
         async def find_one(self, entity, attribute, value, select="id"):
             raise RuntimeError("CRM down")
@@ -100,7 +110,7 @@ async def test_a_lookup_that_fails_stores_nothing(lock_on):
     assert c.updates == []
 
 
-async def test_lock_state_for_the_page(lock_on, monkeypatch):
+async def test_lock_state_for_the_page(monkeypatch):
     with_login = Directory(profile={"id": "m1", "assignedUserId": "u1"})
     monkeypatch.setattr(login_guard, "reader", lambda: with_login)
     assert await service.cbm_email_lock(with_login, "m1") == {
@@ -108,8 +118,8 @@ async def test_lock_state_for_the_page(lock_on, monkeypatch):
     assert await service.cbm_email_lock(_no_login(), "m1") == {"locked": False}
 
 
-async def test_lock_state_is_absent_with_the_switch_off():
-    assert await service.cbm_email_lock(_no_login(), "m1") is None
+async def test_lock_state_is_always_given(old_switch_off):
+    assert await service.cbm_email_lock(_no_login(), "m1") == {"locked": False}
 
 
 def test_the_page_locks_the_field_and_says_why():
@@ -118,8 +128,39 @@ def test_the_page_locks_the_field_and_says_why():
     assert "An administrator changes the login, the Google mailbox and this field together." in js
 
 
-def test_switch_defaults_off_and_is_on_the_setup_page():
-    from core.config import Settings
-    from core.settings_registry import SETTINGS
-    assert Settings().cbm_email_lock is False
-    assert "cbm_email_lock" in {getattr(x, "key", None) for x in SETTINGS}
+def test_the_switch_is_gone():
+    assert not hasattr(config.Settings(_env_file=None), "cbm_email_lock")
+    assert "cbm_email_lock" not in {s.key for s in settings_registry.SETTINGS}
+    assert "cbm_email_lock" not in Path(settings_areas.__file__).read_text()
+    fixture = Path("tests/fixtures/setup_payload_before_integrations.json").read_text()
+    assert "cbm_email_lock" not in fixture and "Lock the mentor CBM email" not in fixture
+    assert not hasattr(service, "cbm_email_lock_on")
+
+
+def test_a_stored_override_for_the_old_switch_is_ignored(monkeypatch):
+    """A row left in ``app_setting`` from before TP3: applied like any other
+    override, it is an unknown key to ``Settings`` (``extra="ignore"``), so
+    the live configuration is unchanged and nothing raises."""
+    get_settings.cache_clear()
+    before = get_settings().model_dump()
+    row = Override(key="cbm_email_lock", value="false")
+    config.apply_overrides(global_overrides({"cbm_email_lock": row}))
+    try:
+        assert get_settings().model_dump() == before
+        assert not hasattr(get_settings(), "cbm_email_lock")
+    finally:
+        config.apply_overrides({})
+        get_settings.cache_clear()
+
+
+async def test_a_stored_override_does_not_unlock(monkeypatch):
+    config.apply_overrides({"cbm_email_lock": "false"})
+    try:
+        c = Directory(profile={"id": "m1", "name": "Jane Doe", "mentorStatus": "Active",
+                               "assignedUserId": "u1", "cbmEmail": "jane.doe@cbmentors.org",
+                               "contactRecordId": "c1"})
+        with pytest.raises(service.MentorAdminError, match="has a login"):
+            await service.update_mentor(c, "m1", {"cbmEmail": "doug.bower@cbmentors.org"})
+        assert c.updates == []
+    finally:
+        config.apply_overrides({})

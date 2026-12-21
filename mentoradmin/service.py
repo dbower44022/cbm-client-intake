@@ -395,19 +395,13 @@ async def _sanitize_enum_changes(
     return warnings
 
 
-def cbm_email_lock_on() -> bool:
-    """``CBM_EMAIL_LOCK`` (plan § 4.4), read per request."""
-    return bool(get_settings().cbm_email_lock)
-
-
-async def cbm_email_lock(client: MentorClient, mentor_id: str) -> Optional[dict[str, Any]]:
-    """The CBM email field's lock state for the detail form, or None when the
-    switch is off: ``{"locked": True, "login": <user name>}`` once the mentor
-    has a login, else ``{"locked": False}``. The user name is read with the
-    key-based account (staff cannot read logins); unreadable, it is None and
-    the page says the field is locked without naming the login."""
-    if not cbm_email_lock_on():
-        return None
+async def cbm_email_lock(client: MentorClient, mentor_id: str) -> dict[str, Any]:
+    """The CBM email field's lock state for the detail form (plan § 4.4; the
+    lock is permanent since topic 149, ruling TP3, with no switch):
+    ``{"locked": True, "login": <user name>}`` once the mentor has a login,
+    else ``{"locked": False}``. The user name is read with the key-based
+    account (staff cannot read logins); unreadable, it is None and the page
+    says the field is locked without naming the login."""
     prof = await client.get(MENTOR_PROFILE, mentor_id,
                             select="assignedUserId,assignedUsersIds")
     uid = assigned_user_id(prof)
@@ -424,7 +418,7 @@ async def cbm_email_lock(client: MentorClient, mentor_id: str) -> Optional[dict[
 
 
 async def _check_cbm_email_change(client: MentorClient, mentor_id: str, value: Any) -> str:
-    """Validate a typed CBM email under ``CBM_EMAIL_LOCK``; return it in lower
+    """Validate a typed CBM email (the permanent lock, TP3); return it in lower
     case, or raise :class:`MentorAdminError` naming the reason. Nothing has
     been written when it raises."""
     prof = await client.get(MENTOR_PROFILE, mentor_id,
@@ -551,7 +545,7 @@ async def update_mentor(
     """
     payload = {k: v for k, v in changes.items() if k in PROFILE_EDIT_NAMES}
     contact_payload = {k: v for k, v in changes.items() if k in CONTACT_NAMES}
-    if "cbmEmail" in payload and cbm_email_lock_on():  # plan § 4.4, before any write
+    if "cbmEmail" in payload:  # plan § 4.4 and TP3, before any write
         payload["cbmEmail"] = await _check_cbm_email_change(client, mentor_id, payload["cbmEmail"])
     warnings = await _sanitize_enum_changes(client, payload)
     warnings += await _sanitize_enum_changes(client, contact_payload)

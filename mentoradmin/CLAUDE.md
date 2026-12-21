@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-21-26 01:27 · Revision 1.18
+Last Updated: 12-21-26 11:30 · Revision 1.19
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -129,10 +129,12 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
   through `core/login_guard.py` — `reconcile_user_links`, provisioning's
   login reuse, the nightly clean-up's Phase A and My Mentor Profile's
   heal-on-access. A new path that copies a login must use it too.
-- **`CBM_EMAIL_LOCK`** (v0.306.0, step 3, off by default): with a login the
-  CBM email field shows the login's user name, read-only; the server refuses
-  a change before any write. Before a login, `_check_cbm_email_change`
-  accepts only a free address on the chapter's domain, in lower case.
+- **The CBM email lock** (v0.306.0, step 3; permanent, with no switch, since
+  topic 149, ruling TP3 — `CBM_EMAIL_LOCK` is removed and a stored override
+  for it is ignored): with a login the CBM email field shows the login's
+  user name, read-only; the server refuses a change before any write.
+  Before a login, `_check_cbm_email_change` accepts only a free address on
+  the chapter's domain, in lower case. Never bring the switch back.
 - **Login faults** (v0.307.0–v0.309.0, step 4): the daily check lives in
   `integrity/` (the worker runs it; `scripts/integrity_report.py` reads
   it). With `INTEGRITY_DIGEST` on, this app shows the **Login faults**
@@ -256,6 +258,7 @@ Behind `TRAINING_MENTORS` (System Settings → Email, off by default), acting on
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.19 | 12-21-26 11:30 | Claude (Claude Code, helper 149-lock) | The CBM email lock is permanent; `CBM_EMAIL_LOCK` removed (#149, task 2, ruling TP3). |
 | 1.18 | 12-21-26 01:27 | Claude (Claude Code, helper 000-release-0.508.2) | Training mentors: `get_mentor` carries `trainingMentor`, read by the set-up window's title, banner and still-working line (#146). |
 | 1.17 | 12-20-26 23:13 | Claude (Claude Code, helper 146-training-mentors-mentoradmin) | Training mentors: no Google account, no welcome email, the TM3 wording (#146, task 1). |
 | 1.16 | 12-19-26 10:59 | Claude (Claude Code, helper 124-mentoradmin-figures) | Feedback figures: the Feedback page in Mentor Administration (#124, task 4). |

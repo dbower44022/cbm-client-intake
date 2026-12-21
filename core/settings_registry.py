@@ -679,11 +679,6 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="A login on several mentor profiles opens only the one Active profile whose "
             "CBM email matches the login. Otherwise Client Management and My "
             "Profile show no records and say why."),
-    _s("cbm_email_lock", GROUP_FEATURES, "Lock the mentor CBM email", kind="bool",
-       help="In Mentor Administration the CBM email can't be edited once the mentor "
-            "has a login; it shows the login's user name. Before then a typed address "
-            "must be on the chapter's mail domain and not already a login or another "
-            "mentor's address."),
     _s("volunteer_profile_hold", GROUP_FEATURES, "Hold repeat volunteer applications",
        kind="bool", component="both",
        help="A volunteer application from someone who already has a mentor profile is "

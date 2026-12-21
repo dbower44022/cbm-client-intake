@@ -687,10 +687,10 @@ async def mentor_detail(mentor_id: str, request: Request) -> dict:
             lock = await service.cbm_email_lock(client, mentor_id)
         except Exception as exc:  # noqa: BLE001 — the record still opens
             log.warning("mentor %s: CBM email lock state unavailable: %s", mentor_id, exc)
-            # Fail closed: the switch is on, so do not offer an editable field.
+            # Fail closed: the lock is permanent (TP3), so do not offer an
+            # editable field.
             lock = {"locked": True, "login": None}
-        if lock is not None:
-            rec["cbmEmailLock"] = lock
+        rec["cbmEmailLock"] = lock
         if get_settings().ui_pilot:
             rec["view"] = await _mentor_view(client, mentor_id, rec)
         # #136, task 8: the linked Contact's emails, phones, postal addresses
