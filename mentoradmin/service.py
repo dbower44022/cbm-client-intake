@@ -19,6 +19,7 @@ from core import contact_detail_lists as detail_lists, contact_details, login_gu
 from core.config import get_settings
 from core.espo import EspoError, EspoTransportError
 from core.phone import to_e164
+from core.sandbox_addresses import is_training_mentor, training_domain
 from core.google_directory import (
     GoogleDirectoryError,
     MailboxStatus,
@@ -754,12 +755,15 @@ async def reconcile_user_links(client: MentorClient, mentor_id: str) -> dict[str
     return changed
 
 
-def cbm_email_for(first: str, last: str) -> str:
-    """Build firstname.lastname@cbmentors.org from a contact's name."""
+def cbm_email_for(first: str, last: str, domain: Optional[str] = None) -> str:
+    """Build firstname.lastname@cbmentors.org from a contact's name.
+
+    ``domain`` replaces the chapter's mentor domain: a training mentor's
+    address is on the Sandbox address domain (topic 146, ruling TM1)."""
     f = re.sub(r"[^a-z0-9]", "", (first or "").lower())
     last_clean = re.sub(r"[^a-z0-9]", "", (last or "").lower())
     local = ".".join(p for p in (f, last_clean) if p) or "mentor"
-    return f"{local}@{cbm_email_domain()}"
+    return f"{local}@{domain or cbm_email_domain()}"
 
 
 def _split_name(name: Optional[str]) -> tuple[str, str]:
@@ -795,6 +799,7 @@ async def _reserve_cbm_email(
     mentor_id: str,
     first: str,
     last: str,
+    domain: Optional[str] = None,
 ) -> str:
     """Pick this mentor's ``firstname.lastname@cbmentors.org`` address, skipping
     one that is demonstrably **someone else's**.
@@ -817,8 +822,11 @@ async def _reserve_cbm_email(
 
     Best-effort by design: a lookup failure (no grant, CRM hiccup) falls back to
     the plain computed address rather than blocking provisioning.
+
+    ``domain``: a training mentor's address is reserved on the Sandbox address
+    domain (topic 146, TM1), unique by the same two checks.
     """
-    base = cbm_email_for(first, last)
+    base = cbm_email_for(first, last, domain)
     for i in range(0, 100):
         candidate = _suffixed(base, i)
         try:
@@ -910,6 +918,11 @@ class MailboxOutcome:
     # What the status window calls the person: "member" for a profile typed
     # Member (never called a mentor, core/member_kinds.py), else "mentor".
     who: str = "mentor"
+    # A training mentor (topic 146): personal email on the Sandbox address
+    # domain while TRAINING_MENTORS is on. No Google account, no group, no
+    # welcome email; ``name`` is how the window names them.
+    training: bool = False
+    name: str = ""
 
     def credentials(self) -> dict[str, Any]:
         """What the browser needs to relay a mailbox THIS run created: the
@@ -933,6 +946,8 @@ class MailboxOutcome:
             out["groupAdded"] = self.group_added
         if self.group_error:
             out["groupError"] = self.group_error
+        if self.training:
+            out["trainingMentor"] = True
         return out
 
 
@@ -987,13 +1002,44 @@ async def provision_mentor_mailbox_steps(
     if not (first or last):
         first, last = _split_name(profile.get("name"))
 
+    # A training mentor (topic 146, TM1): the address is reserved on the
+    # Sandbox address domain, and one already set is kept whatever it holds.
+    training = bool(recovery_email) and is_training_mentor(recovery_email)
     existing_cbm = (profile.get("cbmEmail") or "").strip()
     cbm = existing_cbm or await _reserve_cbm_email(
-        edit_client, admin_client, mentor_id, first, last
+        edit_client, admin_client, mentor_id, first, last,
+        domain=training_domain() if training else None,
     )
     outcome.first, outcome.last = first, last
     outcome.contact_id, outcome.recovery_email = contact_id, recovery_email
     outcome.address, outcome.existing_cbm = cbm, existing_cbm
+
+    if training:
+        # No Google lookup, no create and no group step: Doug's words are
+        # "never creates a Google Workspace mailbox for a mentor whose personal
+        # email is on that domain". The address is stored at once, so the
+        # login stage reads it as this mentor's, exactly as after a mailbox.
+        outcome.training = True
+        outcome.name = (profile.get("name") or f"{first} {last}").strip() or "This mentor"
+        if not existing_cbm:
+            try:
+                await edit_client.update(MENTOR_PROFILE, mentor_id, {"cbmEmail": cbm})
+                outcome.existing_cbm = cbm
+            except EspoError as exc:
+                outcome.blocked = True
+                yield _step(
+                    "mailbox", "error",
+                    f"The address {cbm} could not be saved to the {who}'s record "
+                    f"({exc}). Nothing else was changed. Try again.",
+                )
+                return
+        outcome.confirmed = True
+        yield _step(
+            "mailbox", "done",
+            f"{outcome.name} is a training mentor, so no email account was made. "
+            f"Their mentor address is {cbm}.",
+        )
+        return
 
     if directory is None:
         # No Workspace connection: the login flow carries on (it always has —
@@ -1169,12 +1215,15 @@ async def provision_mentor_email_steps(
     no status left to write. The status advance runs only on a *confirmed*
     account: see :class:`MailboxOutcome`.
     """
-    if directory is None:
-        yield _step(
-            "mailbox", "error",
-            "The Google Workspace connection isn't configured, so an email account "
-            "can't be created. An administrator can set it up in Email Setup.",
-        )
+    no_directory = _step(
+        "mailbox", "error",
+        "The Google Workspace connection isn't configured, so an email account "
+        "can't be created. An administrator can set it up in Email Setup.",
+    )
+    # A training mentor needs no Google connection (topic 146); with the
+    # switch off this refuses exactly as before, before any read.
+    if directory is None and not training_domain():
+        yield no_directory
         return
     outcome = MailboxOutcome()
     async for event in provision_mentor_mailbox_steps(
@@ -1185,6 +1234,9 @@ async def provision_mentor_email_steps(
     ):
         yield event
     if outcome.blocked:
+        return
+    if directory is None and not outcome.training:
+        yield no_directory
         return
 
     advanced = False
@@ -1207,10 +1259,15 @@ async def provision_mentor_email_steps(
     result["statusAdvanced"] = advanced
     if advanced:
         result["mentorStatus"] = STATUS_PROVISIONAL
-    yield {
-        "step": "done", "status": "done",
-        "message": f"The {outcome.who}'s email account is ready", "result": result,
-    }
+    message = f"The {outcome.who}'s email account is ready"
+    if outcome.training:
+        message = f"{outcome.name} is ready as a training mentor, with no email account."
+        # The window shows step lines, not the done event's message, so the
+        # final line is a step of its own; left out when the status was due
+        # to move and did not, which the status line already says.
+        if advanced or not advance_status:
+            yield _step("ready", "done", message)
+    yield {"step": "done", "status": "done", "message": message, "result": result}
 
 
 async def provision_mentor_user_steps(
@@ -1352,7 +1409,10 @@ async def provision_mentor_user_steps(
                 "isActive": True,
                 "teamsIds": [team_id],
                 "defaultTeamId": team_id,
-                "sendAccessInfo": True,  # welcome email; ignored by CRM if unsupported
+                # The CRM's welcome email; ignored by the CRM if unsupported.
+                # Never for a training mentor (topic 146, TM4): nobody reads
+                # an invented address, and no password is set or shown.
+                "sendAccessInfo": not outcome.training,
             }
             if first:
                 user_payload["firstName"] = first
@@ -1453,8 +1513,20 @@ async def provision_mentor_user_steps(
     }
     if recovered:
         result["recovered"] = True
+    training_note = (
+        f" No welcome email was sent, because {outcome.name} is a training mentor."
+        if outcome.training else ""
+    )
     if reused:
         done_msg = f"Linked the existing login {user_name} to the {who}."
+    elif outcome.training and recovered:
+        done_msg = (
+            f"Created the login {user_name} in {team_name}. The CRM answered too "
+            f"slowly, so the login was found by its user name and linked."
+            f"{training_note}"
+        )
+    elif outcome.training:
+        done_msg = f"Created the login {user_name} in {team_name}.{training_note}"
     elif recovered:
         done_msg = (
             f"Created login {user_name} in {team_name}. The CRM answered too "
@@ -1578,8 +1650,17 @@ async def verify_mentor_status(
                 }
 
     email = (rec.get("cbmEmail") or "").strip()
-    if not email:
+    # A training mentor (topic 146) has no Google account by design: no
+    # Directory call, and the row says so rather than "missing".
+    personal = (rec.get("emailAddress") or rec.get("personalEmail") or "").strip()
+    training = bool(personal) and is_training_mentor(personal)
+    if training:
         mailbox: dict[str, Any] = {
+            "status": "training", "email": email or None,
+            "detail": "training mentor, no email account",
+        }
+    elif not email:
+        mailbox = {
             "status": "no-email", "detail": f"no {abbr()} email on the profile",
         }
     elif directory is None:
@@ -1597,8 +1678,10 @@ async def verify_mentor_status(
 
     # All Members group membership — same non-failure contract as the mailbox
     # check: unconfigured or unverifiable reports itself, never sinks the sweep.
-    if not email:
-        group: dict[str, Any] = {"status": "no-email"}
+    if training:
+        group: dict[str, Any] = {"status": "training"}
+    elif not email:
+        group = {"status": "no-email"}
     elif directory is None or not members_group:
         group = {
             "status": "unavailable",
@@ -1634,7 +1717,9 @@ async def verify_mentor_status(
         "needsEmailAccount": (
             mentor_status == STATUS_ACCEPTED_PROVISIONAL
             and mailbox.get("status") != MailboxStatus.EXISTS.value
+            and not training
         ),
+        **({"trainingMentor": True} if training else {}),
         **({"changed": changed} if changed else {}),
     }
 

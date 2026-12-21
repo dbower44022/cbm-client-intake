@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-19-26 10:59 · Revision 1.16
+Last Updated: 12-20-26 23:13 · Revision 1.17
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -246,10 +246,15 @@ The Analytics Feedback page drawn inside Mentor Administration (Doug's rulings A
 - **Back**, "← Back to Mentors", uses the browser's Back where the roster opened the page, else opens the roster. The roster's filters and sort are the toolbar's own memory; its search and scroll are kept in `sessionStorage` (`mentoradmin.rosterReturn`) for the one return (`openFigures` / `restoreRoster` in `app.js`).
 - Local copy: `scripts/dev/hosted_mentoradmin_preview.py`. Tests: `tests/test_hosted_mentoradmin.py`.
 
+## Training mentors (#146, task 1)
+
+Behind `TRAINING_MENTORS` (System Settings → Email, off by default), acting only while `SANDBOX_ADDRESS_DOMAIN` is also set (`prds/146-training-mentors-plan.md`, rulings TM1 to TM4). A mentor whose linked Contact's email is on the sandbox domain is a **training mentor**; `core.sandbox_addresses.is_training_mentor` is the one rule, never re-decided here. For a training mentor provisioning makes no Google lookup, create or group step: at Accepted-Provisional the address is reserved as firstname.lastname@ the sandbox domain (unique, through `_reserve_cbm_email(domain=…)`; one already set is kept), stored at once, and the status still moves to Provisional; at Approved or Active the login is created with `sendAccessInfo` false and no password set or shown. The window, Update Mentor Status (`trainingMentor`, mailbox and group status `training`, left out of the banner), the History summaries and User Administration's account view use the TM3 wording word for word; the tests in `tests/test_mentoradmin.py` under *training mentors* pin it. Off, or with the domain empty, every path is as before.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.17 | 12-20-26 23:13 | Claude (Claude Code, helper 146-training-mentors-mentoradmin) | Training mentors: no Google account, no welcome email, the TM3 wording (#146, task 1). |
 | 1.16 | 12-19-26 10:59 | Claude (Claude Code, helper 124-mentoradmin-figures) | Feedback figures: the Feedback page in Mentor Administration (#124, task 4). |
 | 1.15 | 12-15-26 03:25 | Claude (Claude Code) | The linked Contact's emails, phones, postal addresses and companies as lists, from the engine (#136, task 8). |
 | 1.14 | 12-14-26 21:49 | Claude (Claude Code) | Provisioning: a slow CRM during the login create is checked by user name before it is a failure; every ending of a run that made the mailbox carries its temporary password; a failed existing-login read creates nothing (#118). |

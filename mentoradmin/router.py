@@ -1322,7 +1322,13 @@ async def _log_provision(
     result.pop("tempPassword", None)
     email_only = status in service.EMAIL_STATUSES
     error = outcome.get("error")
-    if email_only:
+    training = bool(result.get("trainingMentor"))  # topic 146: no Google account
+    if email_only and training:
+        action = action_log.ACT_MAILBOX_PROVISIONED
+        what = f"Training mentor {result.get('email') or ''}: no email account made"
+        if result.get("statusAdvanced"):
+            what += f"; status moved to {service.STATUS_PROVISIONAL}"
+    elif email_only:
         action = action_log.ACT_MAILBOX_PROVISIONED
         what = f"Email account {result.get('email') or ''}".strip()
         if result.get("statusAdvanced"):
@@ -1335,6 +1341,8 @@ async def _log_provision(
         action = action_log.ACT_LOGIN_PROVISIONED
         what = f"CRM login {result.get('userName') or result.get('email') or ''}".strip()
         what += " linked" if result.get("reused") else " created"
+        if training and not result.get("reused"):
+            what += " for a training mentor; no welcome email sent"
     summary = f"{what}." if not error else f"{what}{_DID_NOT_COMPLETE}{error}"
     try:
         await action_log.record_action(

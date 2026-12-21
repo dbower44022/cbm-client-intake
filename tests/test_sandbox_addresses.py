@@ -141,3 +141,32 @@ def test_the_demo_links_job_is_allowed_where_a_sandbox_domain_is_set():
         pytest.fail("refused a deployment that names a sandbox address domain")
     except RuntimeError:
         pass  # no database in a test: past the refusal, which is the point
+
+
+# --- training mentors (topic 146, rulings TM1 to TM4) --------------------------
+
+def test_a_training_mentor_needs_the_switch_and_the_domain(monkeypatch):
+    from core.sandbox_addresses import is_training_account, is_training_mentor, training_domain
+
+    on = Settings(_env_file=None, training_mentors=True, sandbox_address_domain="bma.test")
+    assert training_domain(on) == "bma.test"
+    assert is_training_mentor("pat.trainee@bma.test", on)
+    assert is_training_mentor("Pat.Trainee@BMA.test", on)
+    assert is_training_account("pat.trainee@bma.test", on)
+    assert not is_training_mentor("pat@example.org", on)
+    assert not is_training_mentor("", on)
+    # Switch off, or the domain empty: nobody is a training mentor.
+    off = Settings(_env_file=None, training_mentors=False, sandbox_address_domain="bma.test")
+    assert training_domain(off) == "" and not is_training_mentor("pat.trainee@bma.test", off)
+    blank = Settings(_env_file=None, training_mentors=True, sandbox_address_domain="")
+    assert training_domain(blank) == "" and not is_training_mentor("pat.trainee@bma.test", blank)
+
+
+def test_the_training_switch_defaults_off_and_is_on_the_settings_page(no_domain):
+    from core.settings_areas import PLACEMENT
+    from core.settings_registry import SETTINGS
+
+    assert Settings(_env_file=None).training_mentors is False
+    spec = next(s for s in SETTINGS if s.key == "training_mentors")
+    assert spec.group == "Email" and spec.kind == "bool" and spec.component == "both"
+    assert PLACEMENT["training_mentors"] == PLACEMENT["sandbox_address_domain"]

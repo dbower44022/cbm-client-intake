@@ -547,7 +547,14 @@ async def person(client: Any, user_id: str, *, google: Any = None,
         out["mentorProfiles"] = None
         out["mentorError"] = f"The mentor profiles could not be read: {exc}"
 
-    if google is None:
+    from core.sandbox_addresses import is_training_account
+
+    if is_training_account(user_name):
+        # Topic 146: a training mentor's login has no Google account by design,
+        # so Google is not asked and nothing reads as missing.
+        out["mailbox"] = {"state": "training",
+                          "words": "This is a training account, with no email account."}
+    elif google is None:
         out["mailbox"] = {"state": "not-connected",
                           "words": "Google Workspace is not connected on this deployment."}
     elif "@" not in user_name:

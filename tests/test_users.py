@@ -698,3 +698,38 @@ def test_the_lists_have_the_directories_full_height_layout(page, view, bar):
     body = body[:body.index("</section>")]
     assert body.index(f'id="{bar}"') < body.index('class="ua__gridwrap"') < body.index('id="grid"')
     assert '<main class="cbm-container ua">' in html
+
+
+# --- a training account (topic 146) ------------------------------------------------
+
+async def test_a_training_account_reads_as_training_not_as_a_missing_mailbox(monkeypatch):
+    class Google:
+        async def mailbox_status(self, email):
+            raise AssertionError("Google is never asked about a training account")
+
+    monkeypatch.setenv("TRAINING_MENTORS", "true")
+    monkeypatch.setenv("SANDBOX_ADDRESS_DOMAIN", "bma.test")
+    get_settings.cache_clear()
+    try:
+        out = await service.person(Fake(), "u1", google=Google(), faults=None)
+    finally:
+        get_settings.cache_clear()
+    assert out["mailbox"] == {"state": "training",
+                              "words": "This is a training account, with no email account."}
+
+
+async def test_with_the_training_switch_off_the_mailbox_line_is_unchanged(monkeypatch):
+    from core.google_directory import MailboxStatus
+
+    class Google:
+        async def mailbox_status(self, email):
+            return MailboxStatus.MISSING
+
+    monkeypatch.delenv("TRAINING_MENTORS", raising=False)
+    monkeypatch.setenv("SANDBOX_ADDRESS_DOMAIN", "bma.test")
+    get_settings.cache_clear()
+    try:
+        out = await service.person(Fake(), "u1", google=Google(), faults=None)
+    finally:
+        get_settings.cache_clear()
+    assert out["mailbox"]["words"] == "There is no Google Workspace mailbox joe@bma.test."
