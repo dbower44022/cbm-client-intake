@@ -149,6 +149,20 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Proved 12-19-26 16:38 UTC:** the tester re-saved "CRM database user"; the probe answered `read_only` ("Connected, encrypted and read-only. This user can read 175 tables."). **Next:** the comparison report and task 3.
 - **Safe to leave as it is: yes.** Doug's checks, 12-18-26 about 01:10: the port does not answer on the public address; `cbm_reader` is refused a write. The list feature's switch stays off.
 
+**140 · Cleveland's production: Session invitations switched on**
+- **System:** Cleveland's production application, System Settings override `session_invitations`.
+- **What changed:** Off (Default) to On (Override), Reason "140: Doug's go, Decision 4 (12-20-26)", saved 12-20-26 23:20:40 (04:20:40 UTC) in Doug's signed-in Chrome tab; Google Calendar events On by deployment.
+- **Doug's go:** "Decision 4: switch session invitations on at Cleveland now." (000.9)
+- **Undo:** System Settings → Integrations → Google Workspace → Calendar → Session invitations → Reset to deployment value.
+- **What could silently undo it:** a reset of the setting.
+- **Next:** check the Calendar delegation's scopes (the panel lists none for calendar); a real session seen with the new invitation.
+- **Safe to leave as it is: yes.** An hour's log watch saw no error.
+
+**146 · The Association: Training mentors switched on**
+- **System:** the Association's application, System Settings override `training_mentors`, 12-21-26 04:37 UTC, Reason "146: live check after 0.507.0" (standing approval, rule 7).
+- **Undo:** Off, or Reset to deployment value.
+- **Safe to leave as it is: yes.**
+
 The handover holds state only; every rule is in `coordination/coordinator.md`.
 
 ## Change log
