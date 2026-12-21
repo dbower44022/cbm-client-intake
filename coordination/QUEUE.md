@@ -8,6 +8,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
+| 146-training-mentors | Building | Coordinator | Doug, 12-20-26 23:07: "146 is ready" (146.2). Plan 1.0 (`prds/146-training-mentors-plan.md`, rulings TM1 to TM7, three tasks) merged into `main`. Task 1 (Mentor Administration, behind `TRAINING_MENTORS`, off) started 23:08; task 2 (the forms accept a training address) after 1; task 3 (the Mentor Administration course) after 1 and 2 are released and the switch is on at the Association with Doug's go. Members see task 1's sentences and task 3's course (PI6). |
 | 145-course-editor | Waiting on Doug | Doug | All eight tasks released dark in 0.504.0, live on the Association and Cleveland's production since 12-19-26 morning (`CENTRAL_COURSES`, `COURSES_FROM_CENTRAL` off); the picture enlarge-on-click (145.4) is on `main` after 0.504.0. 145.4 and 145.5 answered 09:42. Next: Doug's go for step 1 of `prds/145-course-editor-central-rollout.md` (the Association's test central system: switch on, import dry run, import; the import cannot be undone from a screen) (145.6); then a tester walks the guide there. Step 2 (`bma-central`) only after the chapter release carries 0.504.0 onto `release`. The Business Evaluation demo course's 30 steps missing a line stay owed. **12-19-26 18:34:** step 1 done at the Association (9 courses imported). Next: step 3.1, `COURSES_FROM_CENTRAL` on at the Association with its check (same courses listed, ticks survive), go-and-report under rule 7 (a test system, undone by switching off), in the tester sitting of 12-20-26; step 2 (`bma-central`) needs its runbook and Doug's go. **12-20-26:** step 3.1 passed: `COURSES_FROM_CENTRAL` on at the Association 10:21 UTC, the worker fetched 9 courses, the same 4 listed, ticks unchanged (sitting 12-20-26, report `coordination/sittings/2026-12-20-report.md` on `docs/sitting-12-20`). The History line could not be read: Tester Admin's central role is Member. Next: step 2 (`bma-central`) after the chapter release, with its runbook and Doug's go. |
 | 132-release-notes | Building | Coordinator | Plan 1.0 handed over by Doug 12-18-26 ("132 is ready"; `prds/132-release-notes-plan.md`, rulings RN1 to RN7, five tasks). Task 4 (the notes routine, documents only) started 12-18-26 per RN7. Tasks 1 to 3 (code, behind `CENTRAL_RELEASE_NOTES` and `RELEASE_NOTES`) held while six or more topics wait on a test or on Doug (PI7), as 145. Task 5 (go-live) after Doug reads the notes in Help. |
 | 144-tester-role | Closed | Coordinator | All four tasks done (to 0.503.1): the tester's browser, Tester Admin, Tess Tester with mail and calendar read, `tester.md` 1.0 approved by Doug. |
@@ -22,7 +23,6 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 146-training-mentors | Ready to design | Doug | Opened 12-20-26 22:45 at Doug's word over PI7 ("Open the training-mentor topic now"). Kickoff `coordination/kickoff/146-training-mentors.md`; Doug opens the design session. The behaviour is already chosen; the session confirms details and writes the plan. |
 
 ## Waiting on Doug
 
@@ -107,6 +107,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 000.8 | "a" (Decision 3: A, the tester sends one survey to Tess Tester's mailbox) | 12-20-26 22:55 | The tester does it after the live check of 0.506.1 ends tonight. |
 | 000.9 | "Decision 4: switch session invitations on at Cleveland now." | 12-20-26 22:58 | Helper 140-cleveland-switch sets Session invitations On at Cleveland's production System Settings in Doug's Chrome, then watches the log for an hour. |
 | 000.10 | "Decision 5: A, close 131; keep the blank values as one open line" | 12-20-26 22:59 | 131 closed; item 148 holds the blank values. |
+| 146.2 | "146 is ready" (typed in the terminal) | 12-20-26 23:07 | Design merged into `main`; task 1 started 23:08. |
 | 130.6 | "130-member-registration is ready" | 12-19-26 10:45 | Design merged into `release-0.505.0`; task 1 queued behind 124's task 3 (shared settings files). |
 | 131.1 | 131: the values I have are in my note. (Counties served: Cuyahoga, Lake, Portage, Medina; Postal address: 345 N. Main St, Chagrin Falls, Ohio 44022; the other three lines blank) | 12-17-26 23:52 | Counties and postal address set at System Settings 12-18-26 00:03. The blank values asked again as 131.3. |
 | 131.2 | 131: the values I have are in my note. (the same note again) | 12-18-26 00:05 | Nothing more to set; the same values were already in. |
