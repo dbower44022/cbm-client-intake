@@ -1,6 +1,6 @@
 # training/ — training material for the CBM applications
 
-Last Updated: 12-19-26 02:41 · Revision 2.13
+Last Updated: 12-21-26 02:31 · Revision 2.14
 
 Detail for the training material: where a course lives, the sandbox it is
 delivered on, the audiences it is written for, the names it must use, and the
@@ -352,11 +352,15 @@ training system*.
 
 What this means for a course:
 
-- **It is not reset nightly.** Its restore runs on demand
-  (`~/.config/cbm-bma/sandbox.sh restore`, Doug's to run), so trainees'
-  records stay until the next restore, and the next trainee sees them. That
-  is why every record a trainee makes carries their initials.
-- **A restore removes everything made since the baseline**, earlier
+- **It is reset every night** (since 12-19-26, topic 142): the CRM is
+  restored to its baseline at 09:00 UTC, with its dates moved forward, and
+  the applications' record tables are emptied at 10:00 UTC. A trainee's
+  records last until that morning, so a course is finished in one sitting,
+  and trainees on the same day see each other's records. That is why every
+  record a trainee makes carries their initials. System Settings → *Hold
+  the nightly reset through* keeps a night; `SANDBOX-RESET.md` § *A second
+  training system* is the runbook.
+- **A reset removes everything made since the baseline**, earlier
   trainees' records included. A course needing records in place names records
   from the baseline (`training/demo-records.md`), never ones a trainee made.
 - **Permanent demo data belongs in the baseline**, through a seeder and a
@@ -436,6 +440,7 @@ sign-in usernames. Do not "helpfully" restore them.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.14 | 12-21-26 02:31 | Claude (Claude Code, helper 146-training-mentors) | § The training system: the Association's system is reset every night since 12-19-26 (topic 142; CRM at 09:00 UTC, the applications' record tables at 10:00 UTC, the hold in System Settings), not restored on demand; "a restore" becomes "a reset" (topic 146, task 3). |
 | 2.13 | 12-19-26 02:41 | Claude (Claude Code, helper 145-course-editor) | Where the staff guide `training-courses.md` is named, the trainer's guide `course-editor-guide.md` is named beside it (topic 145, task 8). Doug, 12-19-26: "Build 145 now!!!" |
 | 2.12 | 12-19-26 02:11 | Claude (Claude Code, helper 145-course-editor) | § Courses served by the application: course folders are written by `scripts/export_courses_from_central.py` at each release, not by hand; the two test courses excepted (topic 145, task 7, CE6). Merged with task 4's 2.11 row below; both sections kept. Doug, 12-19-26: "Build 145 now!!!" |
 | 2.11 | 12-19-26 02:09 | Claude (Claude Code, helper 145-course-editor) | § Courses from the central system: `COURSES_FROM_CENTRAL`, the fetch on the check-in, when the copy is served and when the repository copy is, the test courses, ticks kept (topic 145, task 4, D9, D12, CE6). Doug, 12-19-26: "Build 145 now!!!" |

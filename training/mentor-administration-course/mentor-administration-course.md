@@ -1,6 +1,6 @@
 # Mentor Administration — from applicant to active mentor
 
-Last Updated: 12-21-26 01:48 · Revision 0.1 — see change log at the end.
+Last Updated: 12-21-26 02:31 · Revision 0.2 — see change log at the end.
 
 This course teaches the work of the Mentor Administration Team. You apply as a made-up mentor, find your applicant in the roster, accept, approve and activate them, edit their profile, pause them and bring them back, check every mentor's accounts, and read the record's history. It runs on the training system and takes about 60 minutes.
 
@@ -14,7 +14,7 @@ Every value to type is in its own box with a copy button. Copy it and paste it r
 
 **Step 3.4 will change.** It is written for what a trainee sees today: the setup window names the training mentor's address and makes no account. When the new mentor's temporary password is emailed to their personal address in place of being shown in the window (topic 149, not yet built), step 3.4 and its note are rewritten to match the window.
 
-**Revision 0.1 is a draft.** Every step was written from the live screens of 12-20-26 and 12-21-26 where they were seen; the rest come from the application's code and must be checked in a walk on the training system before 1.0.
+**Revision 0.2 is a draft.** Revision 0.1 was walked in full on the training system on 12-21-26; revision 0.2 corrects the five steps that differed and is walked again before 1.0.
 
 ## Before you start
 
@@ -115,7 +115,7 @@ I ran a small manufacturing business for twenty years and want to help owners pl
 ### 1.5 Submit the application
 
 - **Where:** the private window, the *Become a Mentor* form, step *Review & Submit*.
-- **Action:** in *How did you hear about…?* choose **Other**. In *Have you ever been convicted of a felony?* choose **No**. Tick **I have read and agree to the Code of Conduct, Terms of Use, and Privacy Policy.** Leave the text messages box unticked. Press **Submit Application**.
+- **Action:** in *How did you hear about…?* choose **Other**. In *Have you ever been convicted of a felony?* choose **No**. Tick the box beside **I have read and agree to the Code of Conduct, Terms of Use, and Privacy Policy.** Click the box itself: a click on its words can open the Code of Conduct instead. Leave the text messages box unticked. Press **Submit Application**.
 - **You should see:** *Thank you.*, the words *Your volunteer application has been received*, and a reference number.
 - **If not:** stop and tell the trainer the message shown.
 - **What it does:** creates the applicant's record. It reaches Mentor Administration within about a minute, at the status *Candidate*.
@@ -156,7 +156,7 @@ The roster lists every mentor and member, with their status and how complete the
 Pat Trainee XX
 ```
 
-- **You should see:** one row, *Pat Trainee* followed by your initials, with **Record** *Incomplete*, **Status** *Candidate* and **Type** *Mentor*.
+- **You should see:** a row with *Pat Trainee* followed by your initials, with **Record** *Incomplete*, **Status** *Candidate* and **Type** *Mentor*. Another trainee's row can show too when their name starts the same way, such as *Pat Trainee Two* for the initials TW. Use the row with your own full name and the status *Candidate*.
 - **If not:** wait a minute and press **Refresh**. If the row is still missing after three minutes, stop and tell the trainer.
 - **What it does:** narrows the roster to the rows that match what you typed. The search reads every column, and each mentor's expertise.
 
@@ -172,11 +172,24 @@ Pat Trainee XX
 
 - **Where:** Mentor Administration, the toolbar.
 - **Action:** press **Clear**, the button beside **Filter**.
-- **You should see:** the toolbar no longer names a filter. Your search stays in the search box, so your row still shows.
+- **You should see:** the toolbar no longer names a filter, the search box is empty, and the grid shows every mentor, with their count in the toolbar. This is the roster's starting view.
 - **If not:** press **Filter** and untick **Candidate**.
-- **What it does:** returns the roster to every status. Your applicant's status changes in the next sections, so a Candidate filter would hide them.
+- **What it does:** returns the roster to every status and every mentor. Your applicant's status changes in the next sections, so a Candidate filter would hide them.
 
-### 2.6 Open your applicant
+### 2.6 Search for your applicant again
+
+- **Where:** Mentor Administration, the toolbar, the search box that reads *Search every column*.
+- **Action:** paste the text below into the search box, then replace XX with your initials.
+
+```
+Pat Trainee XX
+```
+
+- **You should see:** your row, *Pat Trainee* followed by your initials, with **Status** *Candidate*. If another trainee's row shows too, use the row with your own full name.
+- **If not:** stop and tell the trainer what the grid shows.
+- **What it does:** brings your applicant back to the top of the roster, so you can open them.
+
+### 2.7 Open your applicant
 
 - **Where:** Mentor Administration, your row, the **Mentor** column.
 - **Action:** click your applicant's name.
@@ -218,7 +231,7 @@ Accepting an applicant moves them to *Accepted-Provisional*. The application the
 
 - **Where:** the pop-up *This record is still incomplete*.
 - **Action:** press **Save anyway**.
-- **You should see:** a green line above the record, *Saved. Setting up a training mentor…*, and then a window titled *Setting up a training mentor* with three ticked lines. The first says your applicant *is a training mentor, so no email account was made*, and gives *Their mentor address*, such as pat.traineedb@bma.test. The second reads *Status set to Provisional*. The third says your applicant *is ready as a training mentor, with no email account.*
+- **You should see:** a green line above the record, *Saved. Setting up a training mentor…*, and then a window titled *Setting up a training mentor*. Its three ticked lines can take about 10 seconds to appear. The first says your applicant *is a training mentor, so no email account was made*, and gives *Their mentor address*, such as pat.traineedb@bma.test. The second reads *Status set to Provisional*. The third says your applicant *is ready as a training mentor, with no email account.*
 - **If not:** stop and tell the trainer every line the window shows.
 - **What it does:** saves the status and sets up the mentor. For a real applicant, this window creates their chapter email account and shows its temporary password, which you give to the new mentor; they change it when they first sign in. Your applicant is a training mentor, so no account is made and no password is shown.
 
@@ -403,8 +416,8 @@ Sailing on Lake Erie, and coaching youth soccer.
 
 - **Where:** your mentor's record, the **Details** tab.
 - **Action:** read the top of the record and the section **Expertise**.
-- **You should see:** your text about sailing at the top of the record, beside the contact details, and **Years of experience** reading 20 under **Expertise**.
-- **If not:** press **← Back to list**, open your mentor again, and read the record once more. If the values are still missing, stop and tell the trainer.
+- **You should see:** *Personal interests* and your text about sailing at the top right of the record, and **Years of experience** reading 20 under **Expertise**.
+- **If not:** stop and tell the trainer what the record shows.
 - **What it does:** confirms the save.
 
 **Checkpoint:** type the Years of experience your mentor's record shows.
@@ -463,7 +476,7 @@ Away for a family matter; back next month.
 - **Where:** your mentor's record, the **Details** tab, the section **Mentoring now**.
 - **Action:** read **Status** and **Status notes**.
 - **You should see:** **Status** reads *Paused*, and **Status notes** holds your note.
-- **If not:** press **← Back to list**, open your mentor again, and read the section once more. If it still differs, stop and tell the trainer.
+- **If not:** stop and tell the trainer what the section shows.
 - **What it does:** confirms the pause. A paused mentor is left out of the mentors Client Administration offers for a new client.
 
 ### 7.7 Start editing again
@@ -601,4 +614,5 @@ Every change made to a mentor in the applications is kept on the record's **Hist
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-21-26 02:31 | Claude (Claude Code, helper 146-training-mentors) | Corrected after the walk of 12-21-26 (T-12-21-6). The search for your applicant can show another trainee whose name starts the same way: use the row with your own full name and Candidate. Clear also empties the search box and shows every mentor, so a new step 2.6 searches again and opening the applicant is now 2.7 (a draft, so the renumbering loses no one's ticks). The record shows saved values at once since release 0.508.3, so 6.8 and 7.6 no longer send you back to the list to reopen it. Tick the terms box itself, not its words (1.5); the setup window's lines can take about 10 seconds to appear (3.4). Still a draft. |
 | 0.1 | 12-21-26 01:48 | Claude (Claude Code, helper 146-training-mentors) | First draft, for Doug's review: apply as a training mentor, find the applicant in the roster, accept, approve and activate them, edit the profile, pause and return to Active, check every mentor's accounts and read the History tab (prds/146-training-mentors-plan.md, rulings TM5 and TM7). Step 3.4 is written for what a trainee sees today and changes when topic 149 emails the temporary password. Draft: the steps not yet seen live are walked on the training system before 1.0. |
