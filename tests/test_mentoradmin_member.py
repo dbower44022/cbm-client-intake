@@ -262,8 +262,8 @@ console.log(JSON.stringify([personWord({mentorType: "Member"}), personWord({ment
   personWord({}), personWord(null)]));"""))
     assert out == ["member", "mentor", "mentor", "mentor"]
     assert "Setting up the mentor's" not in js and "The mentor's mailbox" not in js
-    assert '"Saved. Setting up the " + personWord(current)' in js
-    assert 'h.textContent = "Setting up the " + who' in js
+    assert '"Saved. Setting up " + setupWords(personWord(current), what' in js
+    assert 'h.textContent = "Setting up " + setupWords(who, what' in js
 
 
 # --- the connection in use is named, never skipped or hidden (#118, option A) --
@@ -348,6 +348,7 @@ def test_close_stays_live_while_the_run_works_and_says_why():
     js = _page_script()
     code = js[js.index("  function buildProvisionModal("):js.index("  function escapeHtml(s)")]
     assert "closeBtn.disabled" not in code
+    code = js[js.index("  function setupWords("):js.index("  function rebaseline()")] + code
     out = json.loads(_node("""
 function El(tag) { this.tagName = tag; this.children = []; this.hidden = false; this.textContent = "";
   this.listeners = {}; this.removed = false; this.attrs = {}; }

@@ -2663,3 +2663,80 @@ def test_the_sweep_page_reads_training_in_both_columns():
     js = (Path(__file__).resolve().parent.parent / "mentoradmin/frontend/app.js").read_text()
     assert 'mb.status === "training") return verifyNote("training mentor, no email account")' in js
     assert 'g.status === "training") return verifyNote("training mentor")' in js
+
+
+# --- the set-up window's title for a training mentor (topic 146, answer 146.3) --
+
+def _trainee_record_client():
+    return ContactClient(
+        record={"id": "m1", "name": "Pat Trainee", "contactRecordId": "c1",
+                "mentorStatus": service.STATUS_ACCEPTED_PROVISIONAL},
+        contact={"firstName": "Pat", "lastName": "Trainee",
+                 "emailAddress": "pat.trainee@bma.test"},
+    )
+
+
+@pytest.mark.asyncio
+async def test_get_mentor_says_a_training_mentor_is_one(training_on):
+    rec = await service.get_mentor(_trainee_record_client(), "m1", metrics=None)
+    assert rec["trainingMentor"] is True
+
+
+@pytest.mark.asyncio
+async def test_get_mentor_says_nothing_for_an_ordinary_mentor(training_on):
+    client = ContactClient(
+        record={"id": "m1", "name": "Jane Mentor", "contactRecordId": "c1"},
+        contact={"emailAddress": "jane@example.com"},
+    )
+    rec = await service.get_mentor(client, "m1", metrics=None)
+    assert "trainingMentor" not in rec
+
+
+@pytest.mark.asyncio
+async def test_get_mentor_says_nothing_with_the_switch_off(monkeypatch):
+    monkeypatch.delenv("TRAINING_MENTORS", raising=False)
+    monkeypatch.setenv("SANDBOX_ADDRESS_DOMAIN", TRAINING_DOMAIN)
+    get_settings.cache_clear()
+    try:
+        rec = await service.get_mentor(_trainee_record_client(), "m1", metrics=None)
+    finally:
+        get_settings.cache_clear()
+    assert "trainingMentor" not in rec
+
+
+def _setup_words(*calls):
+    import json
+    import shutil
+    import subprocess
+    from pathlib import Path
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    js = (Path(__file__).resolve().parent.parent / "mentoradmin/frontend/app.js").read_text()
+    fn = js[js.index("  function setupWords("):js.index("  function rebaseline(")]
+    script = fn + "console.log(JSON.stringify(" + json.dumps(list(calls)) + \
+        ".map(function (c) { return setupWords(c[0], c[1], c[2]); })));"
+    out = subprocess.run([node, "-e", script], capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+def test_the_window_title_names_a_training_mentor_and_nothing_else():
+    assert _setup_words(
+        ["mentor", "email account", True], ["mentor", "login", True],
+        ["member", "login", True],
+        ["mentor", "email account", False], ["mentor", "login", False],
+        ["member", "email account", False], ["mentor", None, False],
+    ) == [
+        "a training mentor", "a training mentor's login", "a training member's login",
+        "the mentor's email account", "the mentor's login",
+        "the member's email account", "the mentor's login",
+    ]
+
+
+def test_the_title_banner_and_busy_line_share_the_one_wording():
+    from pathlib import Path
+    js = (Path(__file__).resolve().parent.parent / "mentoradmin/frontend/app.js").read_text()
+    assert '"Saved. Setting up " + setupWords(personWord(current), what, current.trainingMentor)' in js
+    assert 'h.textContent = "Setting up " + setupWords(who, what, training);' in js
+    assert '"Still setting up " + setupWords(who, what, training)' in js
+    assert "Setting up the \" + who" not in js
