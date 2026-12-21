@@ -23,6 +23,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
+| 149-temp-password-email | Ready to design | Doug | Opened 12-20-26 23:33 at Doug's word over PI7 ("Open the temporary-password topic now."). Kickoff `coordination/kickoff/149-temp-password-email.md`; Doug opens the design session. Topic 146's course (task 3, section 3.4) assumes it. |
 
 ## Waiting on Doug
 
@@ -55,8 +56,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 Ranked; the top idea starts when a topic closes (PI7).
 
-1. Email a new mentor's temporary password to them (Doug, 12-20-26 23:32, held by PI7; ranked first because topic 146's Mentor Administration course, section 3.4, is written assuming it): when Mentor Administration creates a new mentor's Google Workspace mailbox, email the temporary password straight to the mentor's personal email address (the one set as the mailbox's recovery email), sent from the shared mailbox, instead of showing it in the status window for staff to copy and pass on; the status window says the password was emailed and to which address, and an email to an address on the sandbox address domain is stopped by the existing sandbox guard. Doug asked for this in chat on 12-20-26. Note for its design: it changes the standing rule in the root CLAUDE.md that a mailbox's temporary password is relayed by a human.
-2. Generate Your list from QUEUE.md (PI9): QUEUE.md gains the fields the page shows (status, waiting on, next step, expected date, Doug's questions with their answer choices), and a script builds the page at every change; HANDOVER.md points to the queue for status.
+1. Generate Your list from QUEUE.md (PI9): QUEUE.md gains the fields the page shows (status, waiting on, next step, expected date, Doug's questions with their answer choices), and a script builds the page at every change; HANDOVER.md points to the queue for status.
 
 ## Answers
 
@@ -111,6 +111,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 146.2 | "146 is ready" (typed in the terminal) | 12-20-26 23:07 | Design merged into `main`; task 1 started 23:08. |
 | 000.11 | "Decision 6: start 132's code tasks now." | 12-20-26 23:08 | PI7 overridden for 132. Task 1 (the central store) starts when 146's task 1 finishes, because both touch `core/config.py` and `core/settings_registry.py`; then tasks 2 and 3. |
 | 140.17 | "140.17: signed in to Cleveland's production." | 12-20-26 23:10 | Helper 140-cleveland-switch run again: Session invitations On at Cleveland's System Settings (Decision 4, 000.9), then an hour's log watch. |
+| 000.12 | "Open the temporary-password topic now." | 12-20-26 23:33 | Opened as 149-temp-password-email, Ready to design; kickoff written. |
 | 130.6 | "130-member-registration is ready" | 12-19-26 10:45 | Design merged into `release-0.505.0`; task 1 queued behind 124's task 3 (shared settings files). |
 | 131.1 | 131: the values I have are in my note. (Counties served: Cuyahoga, Lake, Portage, Medina; Postal address: 345 N. Main St, Chagrin Falls, Ohio 44022; the other three lines blank) | 12-17-26 23:52 | Counties and postal address set at System Settings 12-18-26 00:03. The blank values asked again as 131.3. |
 | 131.2 | 131: the values I have are in my note. (the same note again) | 12-18-26 00:05 | Nothing more to set; the same values were already in. |
