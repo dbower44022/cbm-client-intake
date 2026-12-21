@@ -18,7 +18,7 @@ Members see: nothing.
   Association with its switches on only in System Settings.
 
 Checked: the full test run on the merged tree (`uv run pytest -q -n
-auto`); a new test file covers the helper.
+auto`); four new tests in `tests/test_central_release_notes.py`.
 
 Owed: `publish-key` run at the Association.
 
