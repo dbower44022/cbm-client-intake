@@ -5,6 +5,42 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.507.0] — 2026-12-20
+
+Members see: nothing. Everything is behind switches that are off.
+
+- **Training mentors get no Google account and no welcome email** (topic
+  146, tasks 1 and 2; rulings TM1 to TM4, TM6), behind `TRAINING_MENTORS`
+  (System Settings → Email), acting only while `SANDBOX_ADDRESS_DOMAIN`
+  is set. A mentor whose Contact email is on the sandbox domain is a
+  training mentor (`core.sandbox_addresses.is_training_mentor`): Mentor
+  Administration's provisioning skips the Google lookup, create and group
+  steps, reserves the address as firstname.lastname@ the sandbox domain
+  and still moves the status to Provisional; the Approved or Active login
+  is created with no access email (`sendAccessInfo` false). Mentor
+  Administration's status window, Update Mentor Status and History, and
+  User Administration's account view, say so in the TM3 wording. The
+  volunteer and member forms accept an address on the sandbox domain
+  through one shared check, `core/forms.RegistrationEmail` (ruling TM6);
+  every other reserved name is still refused and the other public forms
+  are unchanged.
+- **The central system holds the weekly release notes** (topic 132, task
+  1; ruling RN4), behind `CENTRAL_RELEASE_NOTES`, read per request. One
+  note per week and kind in `central_release_note`, published with a
+  publishing key whose hash alone is kept (`central_publish_key`, issued
+  by `python -m central.bootstrap publish-key`), and served to enrolled
+  chapters through the chapter API's `release_notes` endpoint (API 1.6).
+  Publishing the same week and kind again replaces the note and keeps its
+  first publication time. Off, both endpoints answer 404 and the console
+  command refuses. Migration `0073_central_release_notes`; both tables are
+  kept by the sandbox reset.
+
+Checked: the full test run on the merged tree (`uv run pytest -q -n
+auto`); the three branches merged with no conflict.
+
+Owed: 146's live check on the Association once `TRAINING_MENTORS` is on
+there, with Doug's look; 132's live check at go-live.
+
 ## [0.506.2] — 2026-12-20
 
 Members see: nothing. CRM administrators see, in System Settings → Feature
