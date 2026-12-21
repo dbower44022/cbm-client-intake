@@ -5,6 +5,42 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.508.0] — 2026-12-20
+
+Members see: nothing. Everything is behind switches that are off.
+
+- **A script publishes the weekly release notes to a central system**
+  (topic 132, task 2): `scripts/publish_release_notes.py` compares
+  `release-notes/` with a central system and lists each note as new,
+  changed or same, and any note held only there. A dry run by default,
+  exiting 1 on a difference; `--apply` publishes every new or changed
+  note, `--publish <file>` one note. Week and kind come from the file
+  name, the title from the first heading, the revision from the Last
+  Updated line. The publishing keys are read, never printed, from one
+  file outside git, `~/.config/cbm-central/publish.env`;
+  `release-notes/README.md` describes it.
+- **Help gains Release notes** (topic 132, task 3; rulings RN1 to RN7),
+  behind `RELEASE_NOTES` (System Settings → Central services), read per
+  request. Below What's new, which is unchanged, each published week
+  offers the executive note to every signed-in member and the technical
+  note to the System Management Team and CRM administrators. The chapter
+  reads the notes from its central system (`release_notes`, API 1.6),
+  keeps the list ten minutes per process and gives the browser only what
+  the member may read; a technical note asked for by anyone else answers
+  404 in the missing-note words. A note is drawn from its Markdown by the
+  new `core/note_render.py` into whitelisted tags that `header.js` builds
+  node by node, and opens in place of Help with Back to Help and Close.
+  Off, the section is absent and both endpoints answer 404. Local copy:
+  `scripts/dev/release_notes_help_preview.py`.
+- **`UI-STANDARDS.md` 0.52**: UI-30's Help gains Release notes.
+
+Checked: the full test run on the merged tree (`uv run pytest -q -n
+auto`); the two branches merged with no conflict.
+
+Owed: Doug's stop before go-live (task 5): he opens Help on the
+Association as a non-administrator and as a System Management Team member
+and reads one week.
+
 ## [0.507.0] — 2026-12-20
 
 Members see: nothing. Everything is behind switches that are off.
