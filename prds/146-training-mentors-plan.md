@@ -1,6 +1,6 @@
 # 146 — Training mentors get no Google mailbox and no welcome email
 
-Last Updated: 12-20-26 22:54 · Revision 0.2 — change log at the end.
+Last Updated: 12-20-26 22:52 · Revision 0.2 — change log at the end.
 
 ## Where we stopped
 
@@ -30,12 +30,12 @@ Read in the code at origin/main 18d29f71 on 12-20-26, by a read-only helper and 
 
 ## Rulings
 
-- **TM1 — a training mentor's CBM address is on the sandbox domain.** Doug, 12-20-26 22:53: "a" (option A of: the sandbox domain; the usual CBM domain with no mailbox; no CBM address). The address builder makes firstname.lastname@ the sandbox domain (`pat.trainee@bma.test`), the profile's CBM address holds it, and the login made at Approved or Active takes it as its user name and email. Every trace of a trainee stays on the invented domain, where the existing guard already works.
+- **TM1 — a training mentor's CBM address is on the sandbox domain.** Doug, 12-20-26 22:52: "a" (option A of: the sandbox domain; the usual CBM domain with no mailbox; no CBM address). The address builder makes firstname.lastname@ the sandbox domain (`pat.trainee@bma.test`), the profile's CBM address holds it, and the login made at Approved or Active takes it as its user name and email. Every trace of a trainee stays on the invented domain, where the existing guard already works.
 - **The trigger (announced, follows from Doug's words).** A mentor is a training mentor when the Sandbox address domain is set and the Contact's email (`Contact.emailAddress`, which `CMentorProfile.personalEmail` mirrors) is on it. A training mentor whose CBM address is already set keeps it, and no Google lookup or create is made for them whatever it holds: Doug's words are "never creates a Google Workspace mailbox for a mentor whose personal email is on that domain".
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.2 | 12-20-26 22:54 | Claude (Claude Code, design session) | TM1 recorded; the trigger announced; next question TM2. |
+| 0.2 | 12-20-26 22:52 | Claude (Claude Code, design session) | TM1 recorded; the trigger announced; next question TM2. |
 | 0.1 | 12-20-26 22:51 | Claude (Claude Code, design session) | First version: problem, facts, first question. |
