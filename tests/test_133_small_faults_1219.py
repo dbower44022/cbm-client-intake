@@ -120,8 +120,13 @@ def test_the_nightly_sandbox_wipe_on_one_part_only_is_named():
     web = Settings(sandbox_nightly_reset=False)
     worker = {**worker_switches.snapshot(web), "sandbox_nightly_reset": True}
     [row] = worker_switches.mismatches(web, worker)
+    # Only the worker reads the switch, so this difference is expected (#133,
+    # 12-21-26: the wording follows tests/test_133_readiness_mismatch.py).
+    assert row["expected"] is True
     assert worker_switches.words(row) == (
-        "Nightly sandbox wipe is off for the web part and on for the worker.")
+        "Nightly sandbox wipe is on for the worker, which runs it. Only the worker "
+        "reads this switch, so off for the web part is expected; System Settings "
+        "shows the web part's value.")
 
 
 def test_every_panel_grid_packs_with_no_hole():

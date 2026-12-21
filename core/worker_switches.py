@@ -34,6 +34,16 @@ SWITCHES: tuple[tuple[str, str], ...] = (
 )
 LABELS = dict(SWITCHES)
 
+#: Switches only the worker reads (their System Settings entry says
+#: ``component="worker"``; a test keeps the two in step). The web part's value
+#: of such a switch is never used, so the worker on and the web part off is the
+#: normal case, not a fault (#133: on the Association ``SANDBOX_NIGHTLY_RESET``
+#: is set on the worker component alone, by design). The worker off and the web
+#: part on is still a fault: the page then says on while nothing runs.
+WORKER_ONLY: frozenset[str] = frozenset({
+    "events_reminders", "events_attendance", "sandbox_nightly_reset",
+})
+
 
 def _value(settings: Any, key: str) -> bool:
     if key == "ops_mailbox":
@@ -69,13 +79,26 @@ def mismatches(web: Any, worker: Optional[dict[str, Any]]) -> list[dict[str, Any
             continue
         mine, theirs = _value(web, key), bool(worker[key])
         if mine != theirs:
-            out.append({"key": key, "label": label, "web": mine, "worker": theirs})
+            out.append({"key": key, "label": label, "web": mine, "worker": theirs,
+                        "expected": key in WORKER_ONLY and theirs and not mine})
     return out
 
 
 def words(row: dict[str, Any]) -> str:
-    """'Events & Webinars is on for the web part and off for the worker.'"""
+    """'Events & Webinars is on for the web part and off for the worker.'
+
+    A switch only the worker reads says so: the worker on is named as
+    expected, the worker off as the reason it does not run."""
     def on(v: bool) -> str:
         return "on" if v else "off"
-    return (f"{row['label']} is {on(row['web'])} for the web part and "
+    label = row["label"]
+    if row["key"] in WORKER_ONLY:
+        if row["worker"] and not row["web"]:
+            return (f"{label} is on for the worker, which runs it. Only the worker "
+                    "reads this switch, so off for the web part is expected; "
+                    "System Settings shows the web part's value.")
+        if row["web"] and not row["worker"]:
+            return (f"{label} is on for the web part and off for the worker. Only "
+                    "the worker runs it, so it is not running.")
+    return (f"{label} is {on(row['web'])} for the web part and "
             f"{on(row['worker'])} for the worker.")
