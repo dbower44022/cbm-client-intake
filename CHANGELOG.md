@@ -5,6 +5,25 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.508.3] — 2026-12-21
+
+Members see: in Mentor Administration, after Save in the Edit pop-up the
+record shows the saved values at once (it showed the old ones for a few
+seconds); Back to list right after a save no longer opens a false "Discard
+unsaved changes?" listing every field, some by their CRM names; a long
+pop-up on that page scrolls with its buttons in reach. Repairs of faults
+found in the Mentor Administration course walk of 12-21-26 (#146).
+
+- **Causes** (#146): the save's answer had no View screen, so the page
+  kept the old values until a second read arrived; and View cells carrying
+  `data-field` inside `#editForm` were treated as form fields, so each got
+  a baseline it never matched.
+
+Checked: new tests in `tests/test_146_mentoradmin_after_save.py`; the full
+test run on the merged tree (`uv run pytest -q -n auto`).
+
+Owed: the three repairs seen live on the Association.
+
 ## [0.508.2] — 2026-12-21
 
 Members see: nothing at Cleveland's production (training mentors are off
