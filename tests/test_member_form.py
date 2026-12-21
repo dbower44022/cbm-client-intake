@@ -111,9 +111,41 @@ def test_the_form_asks_no_mentoring_question():
 
 
 def test_a_test_domain_address_is_refused():
-    """Every public form refuses a .test address (the training addresses)."""
+    """With TRAINING_MENTORS off (the default), the form refuses a .test address."""
     with pytest.raises(ValidationError):
         _sub(email="pat@bma.test", confirm_email="pat@bma.test")
+
+
+@pytest.fixture
+def training(monkeypatch):
+    def _set(switch: bool, domain: str) -> None:
+        monkeypatch.setenv("TRAINING_MENTORS", "true" if switch else "false")
+        monkeypatch.setenv("SANDBOX_ADDRESS_DOMAIN", domain)
+        get_settings.cache_clear()
+    yield _set
+    monkeypatch.delenv("TRAINING_MENTORS", raising=False)
+    monkeypatch.delenv("SANDBOX_ADDRESS_DOMAIN", raising=False)
+    get_settings.cache_clear()
+
+
+def test_a_training_address_is_accepted_with_the_switch_on_and_the_domain_set(training):
+    """Topic 146, TM6: a trainee registers with an address on the training domain."""
+    training(True, "bma.test")
+    sub = _sub(email="pat.trainee@bma.test", confirm_email="pat.trainee@bma.test")
+    assert sub.email == "pat.trainee@bma.test"
+
+
+@pytest.mark.parametrize("switch,domain", [(False, "bma.test"), (True, "")])
+def test_a_training_address_is_refused_with_the_switch_off_or_the_domain_empty(training, switch, domain):
+    training(switch, domain)
+    with pytest.raises(ValidationError):
+        _sub(email="pat.trainee@bma.test", confirm_email="pat.trainee@bma.test")
+
+
+def test_another_test_address_is_refused_with_the_switch_on(training):
+    training(True, "bma.test")
+    with pytest.raises(ValidationError):
+        _sub(email="someone@other.test", confirm_email="someone@other.test")
 
 
 # --- the records (D5, MR9) --------------------------------------------------------------

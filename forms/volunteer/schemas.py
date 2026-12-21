@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from typing import ClassVar, Optional
 
-from pydantic import BaseModel, EmailStr, Field, model_validator
+from pydantic import BaseModel, Field, model_validator
 
-from core.forms import BaseSubmission
+from core.forms import BaseSubmission, RegistrationEmail
 
 # Policy (Doug, 2026-07-06): a non-required field must never block a
 # submission over an unrecognized enumerated value — accept the string and let
@@ -55,8 +55,8 @@ class VolunteerApplication(BaseSubmission):
     middle_initial: Optional[str] = Field(default=None, max_length=1)
     last_name: str = Field(min_length=1, max_length=100)
     preferred_name: Optional[str] = None
-    email: EmailStr
-    confirm_email: EmailStr
+    email: RegistrationEmail
+    confirm_email: RegistrationEmail
     street: Optional[str] = None
     zip_code: str = Field(min_length=1, max_length=10)
     phone: str = Field(min_length=1, max_length=40)

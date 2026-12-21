@@ -11,9 +11,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Awaitable, Callable, Optional
+import re
+from typing import Annotated, Awaitable, Callable, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, WithJsonSchema
+from pydantic.networks import validate_email
+from pydantic_core import PydanticCustomError
 
 from .espo import EspoApi
 
@@ -44,6 +47,48 @@ class BaseSubmission(BaseModel):
     # and written on the lead. Called "button placement" here because
     # "placement" already names the qualification ladder.
     button_placement: Optional[str] = Field(default=None, max_length=64)
+
+
+# --- The registration forms' email (topic 146, ruling TM6) -------------------
+#
+# The volunteer and member forms make a mentor profile, so a trainee applies
+# through them with an invented address on the Sandbox address domain
+# (``pat.trainee@bma.test``). Pydantic's ``EmailStr`` refuses every reserved
+# name (``.test``, ``.invalid``, ``.local``, ``.localhost`` and others), so this one
+# check accepts such an address ONLY when it is on that domain and
+# ``TRAINING_MENTORS`` is on (``core.sandbox_addresses.training_domain``).
+# Everything else is exactly ``EmailStr``: same normalising, same refusal and
+# message. The settings are read at VALIDATION time, not when the schema is
+# built at import, so a change at System Settings applies to the next
+# submission. The other public forms keep plain ``EmailStr``.
+
+_HOST_LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+
+
+def _registration_email(value: str) -> str:
+    try:
+        return validate_email(value)[1]
+    except PydanticCustomError:
+        from .sandbox_addresses import is_sandbox_address, training_domain
+
+        domain = training_domain()
+        if not domain or not is_sandbox_address(value, domain):
+            raise
+        local, _, host = value.strip().rpartition("@")
+        host = host.lower()
+        if not all(_HOST_LABEL.match(label) for label in host.split(".")):
+            raise
+        # The local part is checked exactly as EmailStr checks it, against a
+        # stand-in host: only the reserved host is being let through.
+        checked = validate_email(f"{local}@example.com")[1]
+        return f"{checked.rpartition('@')[0]}@{host}"
+
+
+RegistrationEmail = Annotated[
+    str,
+    AfterValidator(_registration_email),
+    WithJsonSchema({"type": "string", "format": "email"}),
+]
 
 
 # An orchestrator turns a validated submission into created EspoCRM record ids.

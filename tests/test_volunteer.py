@@ -197,3 +197,79 @@ async def test_unsupported_resume_type_rejected():
                 "data_base64": "AAAA",
             }
         )
+
+
+# --- training addresses (topic 146, ruling TM6) ----------------------------------------
+
+from pydantic import ValidationError
+
+from core.config import get_settings
+from forms.client_intake.schemas import IntakeSubmission
+from forms.info_request.schemas import InfoRequest
+from forms.partner.schemas import PartnerApplication
+from forms.sponsor.schemas import SponsorApplication
+
+TRAINEE = "pat.trainee@bma.test"
+
+
+@pytest.fixture
+def training(monkeypatch):
+    """Sets the switch and the domain; yields a function to change them."""
+    def _set(switch: bool, domain: str) -> None:
+        monkeypatch.setenv("TRAINING_MENTORS", "true" if switch else "false")
+        monkeypatch.setenv("SANDBOX_ADDRESS_DOMAIN", domain)
+        get_settings.cache_clear()
+    yield _set
+    monkeypatch.delenv("TRAINING_MENTORS", raising=False)
+    monkeypatch.delenv("SANDBOX_ADDRESS_DOMAIN", raising=False)
+    get_settings.cache_clear()
+
+
+def test_a_training_address_is_accepted_with_the_switch_on_and_the_domain_set(training):
+    training(True, "bma.test")
+    app = _application(email="Pat.Trainee@BMA.test", confirm_email=TRAINEE)
+    assert app.email == "Pat.Trainee@bma.test"     # host lower-cased, as EmailStr does
+    assert app.confirm_email == TRAINEE
+
+
+@pytest.mark.parametrize("switch,domain", [(False, "bma.test"), (True, ""), (False, "")])
+def test_a_training_address_is_refused_with_the_switch_off_or_the_domain_empty(training, switch, domain):
+    training(switch, domain)
+    with pytest.raises(ValidationError, match="special-use or reserved"):
+        _application(email=TRAINEE, confirm_email=TRAINEE)
+
+
+@pytest.mark.parametrize("address", ["someone@other.test", "pat@bma.local",
+                                     "pat@bma.invalid", "pat@localhost"])
+def test_a_reserved_name_off_the_training_domain_is_still_refused(training, address):
+    training(True, "bma.test")
+    with pytest.raises(ValidationError):
+        _application(email=address, confirm_email=address)
+
+
+@pytest.mark.parametrize("address", ["not an address@bma.test", "pat@bad_host.bma.test", "@bma.test"])
+def test_a_malformed_training_address_is_refused(training, address):
+    training(True, "bma.test")
+    with pytest.raises(ValidationError):
+        _application(email=address, confirm_email=address)
+
+
+def test_the_settings_are_read_when_the_form_is_validated_not_at_import(training):
+    training(False, "bma.test")
+    with pytest.raises(ValidationError):
+        _application(email=TRAINEE, confirm_email=TRAINEE)
+    training(True, "bma.test")
+    assert _application(email=TRAINEE, confirm_email=TRAINEE).email == TRAINEE
+
+
+def test_an_ordinary_address_is_unchanged(training):
+    training(True, "bma.test")
+    assert _application(email="Pat@Example.COM", confirm_email="pat@example.com").email == "Pat@example.com"
+
+
+@pytest.mark.parametrize("model", [IntakeSubmission, InfoRequest, PartnerApplication, SponsorApplication])
+def test_the_other_four_forms_still_refuse_a_training_address(training, model):
+    training(True, "bma.test")
+    with pytest.raises(ValidationError) as err:
+        model.model_validate({"email": TRAINEE})
+    assert any(e["loc"] == ("email",) and "special-use" in e["msg"] for e in err.value.errors())
