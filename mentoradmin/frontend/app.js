@@ -625,6 +625,14 @@
     return s;
   }
 
+  // A plain reading with no tick or cross: nothing is wrong and nothing is owed.
+  function verifyNote(text) {
+    var s = document.createElement("span");
+    s.className = "verify-na";
+    s.textContent = text;
+    return s;
+  }
+
   function userCell(row) {
     if (row.error) return verifyMark(false, "check failed: " + row.error);
     var u = row.user || {};
@@ -639,6 +647,8 @@
     if (row.error) return document.createTextNode("—");
     var mb = row.mailbox || {};
     if (mb.status === "exists") return verifyMark(true, mb.email);
+    // A training mentor has no email account by design (topic 146, TM3).
+    if (mb.status === "training") return verifyNote("training mentor, no email account");
     if (mb.status === "missing") return verifyMark(false, "no mailbox for " + mb.email);
     if (mb.status === "no-email") return verifyMark(false, "no {{abbr}} email on the profile");
     if (mb.status === "unavailable") {
@@ -654,6 +664,7 @@
     if (row.error) return document.createTextNode("—");
     var g = row.group || {};
     if (g.status === "member") return verifyMark(true, "in " + g.group);
+    if (g.status === "training") return verifyNote("training mentor");
     if (g.status === "missing") return verifyMark(false, "not in " + g.group);
     if (g.status === "no-email") return document.createTextNode("—");
     if (g.status === "unavailable") {

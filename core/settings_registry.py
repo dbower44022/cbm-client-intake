@@ -1201,6 +1201,13 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "bma.test. Nothing is ever sent to, shared with, "
             "added to a group as, or put on a mailing list as an address on it. "
             "Blank on a system with no training data."),
+    _s("training_mentors", GROUP_EMAIL, "Training mentors have no email account", kind="bool",
+       component="both",
+       help="On: a mentor whose personal email is on the Sandbox address domain is a "
+            "training mentor. Mentor Administration makes no Google Workspace account "
+            "for them, gives them an address on that domain, and creates their CRM "
+            "login without a welcome email. Acts only while the Sandbox address domain "
+            "is set. Read per request."),
     _s("ops_reply_template", GROUP_EMAIL, "Canned reply template"),
     _s("ops_inbound_seconds", GROUP_EMAIL, "Inbound poll", kind="int", unit="s",
        component="worker", help="0 turns inbound capture off."),

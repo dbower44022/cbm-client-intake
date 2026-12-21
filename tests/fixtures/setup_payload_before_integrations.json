@@ -3127,6 +3127,20 @@
     },
     {
      "choices": [],
+     "component": "both",
+     "editable": true,
+     "group": "Email",
+     "help": "On: a mentor whose personal email is on the Sandbox address domain is a training mentor. Mentor Administration makes no Google Workspace account for them, gives them an address on that domain, and creates their CRM login without a welcome email. Acts only while the Sandbox address domain is set. Read per request.",
+     "key": "training_mentors",
+     "kind": "bool",
+     "label": "Training mentors have no email account",
+     "restart": false,
+     "scopable": false,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "web",
      "editable": true,
      "group": "Email",

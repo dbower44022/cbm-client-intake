@@ -66,3 +66,41 @@ def refusal(address: str, domain: Optional[str] = None) -> str:
     return (f"{address} is an invented training address (on {domain}), and this system "
             f"never sends to, shares with or lists one. System Settings → Email → "
             f"Sandbox address domain.")
+
+
+# --- Training mentors (topic 146, rulings TM1 to TM4) -------------------------
+#
+# A mentor is a TRAINING mentor when the switch ``TRAINING_MENTORS`` is on, the
+# Sandbox address domain is set, and the mentor's personal email (the linked
+# Contact's ``emailAddress``, which ``CMentorProfile.personalEmail`` mirrors)
+# is on that domain. Mentor Administration then makes no Google mailbox for
+# them, gives them firstname.lastname@ the sandbox domain, and creates their CRM
+# login with no welcome email. Off, or with the domain empty, nothing changes.
+# One rule for every caller: Mentor Administration's provisioning and status
+# sweep, and User Administration's account view.
+
+
+def training_domain(settings: Optional[object] = None) -> str:
+    """The sandbox domain while ``TRAINING_MENTORS`` is on, else ``""``."""
+    if settings is None:
+        from .config import get_settings
+
+        settings = get_settings()
+    if not getattr(settings, "training_mentors", False):
+        return ""
+    return sandbox_domain(settings)
+
+
+def is_training_mentor(personal_email: str, settings: Optional[object] = None) -> bool:
+    """True when ``personal_email`` makes its mentor a training mentor: the
+    switch is on, the Sandbox address domain is set, and the address is on it."""
+    domain = training_domain(settings)
+    return bool(domain) and is_sandbox_address(personal_email, domain)
+
+
+def is_training_account(address: str, settings: Optional[object] = None) -> bool:
+    """True when a login or mentor address is a training one: on the sandbox
+    domain while ``TRAINING_MENTORS`` is on. Same test as
+    :func:`is_training_mentor`, named for the caller that holds a login's user
+    name rather than a personal email."""
+    return is_training_mentor(address, settings)

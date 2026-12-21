@@ -346,6 +346,12 @@ class Settings(BaseSettings):
     # sends mail to, shares a Drive folder with, adds to a Google group, or
     # pushes to the mailing service an address on it. EMPTY = no effect.
     sandbox_address_domain: str = ""
+    # Topic 146 (rulings TM1 to TM4): a mentor whose Contact email is on the
+    # sandbox address domain is a TRAINING mentor. Mentor Administration makes
+    # no Google mailbox for them, gives them firstname.lastname@ the sandbox
+    # domain, and creates their CRM login with no welcome email. Acts only
+    # while sandbox_address_domain is also set (core/sandbox_addresses.py).
+    training_mentors: bool = False
     alert_check_seconds: int = 300          # how often the worker evaluates thresholds
     # WEB-side worker-liveness watch (2026-07-23): the web process checks the
     # worker's heartbeat row and alerts (email/webhook, same channels) when it

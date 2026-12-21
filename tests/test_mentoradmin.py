@@ -2458,3 +2458,208 @@ def test_an_ordinary_save_reads_no_history(monkeypatch):
         assert c.put("/mentoradmin/api/mentors/m1",
                      json={"changes": {"acceptingNewClients": True}}).status_code == 200
     assert len(history) == 1
+
+
+# --- training mentors (topic 146, rulings TM1 to TM4) --------------------------
+# With TRAINING_MENTORS on and the Sandbox address domain set, a mentor whose
+# personal email is on that domain gets no Google account, an address on the
+# domain, a login with no welcome email, and the TM3 wording. Off, or with the
+# domain empty, every path is unchanged (the tests above, run with neither set).
+
+TRAINING_DOMAIN = "bma.test"
+
+
+@pytest.fixture
+def training_on(monkeypatch):
+    monkeypatch.setenv("TRAINING_MENTORS", "true")
+    monkeypatch.setenv("SANDBOX_ADDRESS_DOMAIN", TRAINING_DOMAIN)
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+class NoGoogle:
+    """A directory any call to which fails the test: a training mentor is never
+    looked up, created or added to a group in Google Workspace."""
+
+    def __getattr__(self, name):
+        async def refuse(*args, **kwargs):
+            raise AssertionError(f"Google Workspace was asked: {name}")
+        return refuse
+
+
+def _trainee(status=service.STATUS_ACCEPTED_PROVISIONAL, *, existing_users=frozenset(), **kw):
+    profile = {
+        "id": "m1", "name": "Pat Trainee", "mentorStatus": status,
+        "assignedUserId": None, "cbmEmail": "", "contactRecordId": "c1",
+    }
+    profile.update(kw)
+    return ProvisionClient(
+        profile=profile,
+        contact={"id": "c1", "firstName": "Pat", "lastName": "Trainee",
+                 "emailAddress": "pat.trainee@bma.test"},
+        existing_users=existing_users,
+    )
+
+
+def _lines(events):
+    return [e["message"] for e in events if e.get("step") != "done"]
+
+
+async def test_training_mentor_at_accepted_provisional_gets_no_google_account(training_on):
+    c = _trainee()
+    events = await _drain(service.provision_mentor_email_steps(
+        c, "m1", admin_client=c, directory=NoGoogle(), create_mailbox=True,
+        members_group=GROUP, poll_seconds=1, poll_timeout=5, sleep=_noop_sleep,
+    ))
+    assert c.profile["cbmEmail"] == "pat.trainee@bma.test"
+    assert _status_writes(c) == [service.STATUS_PROVISIONAL]
+    assert c.created == []
+    assert _lines(events) == [
+        "Pat Trainee is a training mentor, so no email account was made. "
+        "Their mentor address is pat.trainee@bma.test.",
+        "Setting the status to Provisional…",
+        "Status set to Provisional",
+        "Pat Trainee is ready as a training mentor, with no email account.",
+    ]
+    final = events[-1]
+    assert final["step"] == "done"
+    assert final["message"] == "Pat Trainee is ready as a training mentor, with no email account."
+    assert final["result"]["trainingMentor"] is True
+    assert final["result"]["statusAdvanced"] is True
+    assert "tempPassword" not in final["result"] and "groupAdded" not in final["result"]
+
+
+async def test_training_mentor_needs_no_google_connection(training_on):
+    c = _trainee()
+    events = await _drain(service.provision_mentor_email_steps(
+        c, "m1", admin_client=c, directory=None, sleep=_noop_sleep,
+    ))
+    assert _status_writes(c) == [service.STATUS_PROVISIONAL]
+    assert events[-1]["result"]["trainingMentor"] is True
+
+
+async def test_an_ordinary_mentor_with_the_switch_on_still_needs_google(training_on):
+    c = _provisional_client()  # Jane Doe, no email on the training domain
+    events = await _drain(service.provision_mentor_email_steps(c, "m1", admin_client=c, directory=None))
+    assert events[-1]["status"] == "error" and "isn't configured" in events[-1]["message"]
+    assert c.updates == []
+
+
+async def test_training_address_is_unique_on_the_training_domain(training_on):
+    c = _trainee(existing_users=frozenset({"pat.trainee@bma.test"}))
+    await _drain(service.provision_mentor_email_steps(
+        c, "m1", admin_client=c, directory=NoGoogle(), sleep=_noop_sleep,
+    ))
+    assert c.profile["cbmEmail"] == "pat.trainee2@bma.test"
+
+
+async def test_training_mentor_keeps_an_address_already_set(training_on):
+    c = _trainee(cbmEmail="pat.t@cbmentors.org")
+    events = await _drain(service.provision_mentor_email_steps(
+        c, "m1", admin_client=c, directory=NoGoogle(), sleep=_noop_sleep,
+    ))
+    assert not [u for u in c.updates if "cbmEmail" in u[2]]
+    assert "Their mentor address is pat.t@cbmentors.org." in _lines(events)[0]
+
+
+async def test_training_mentor_at_approved_gets_a_login_with_no_welcome_email(training_on):
+    c = _trainee(service.STATUS_APPROVED)
+    events = await _drain(service.provision_mentor_user_steps(
+        c, c, "m1", team_name="Mentor Team", directory=NoGoogle(), create_mailbox=True,
+        members_group=GROUP, sleep=_noop_sleep,
+    ))
+    (entity, payload), = c.created
+    assert entity == "User"
+    assert payload["userName"] == "pat.trainee@bma.test"
+    assert payload["emailAddress"] == "pat.trainee@bma.test"
+    assert payload["sendAccessInfo"] is False
+    assert "password" not in payload
+    assert _status_writes(c) == []  # the login stage never writes the status
+    login = [e["message"] for e in events if e.get("step") == "login" and e["status"] == "done"]
+    assert login == ["Created the login pat.trainee@bma.test in Mentor Team. No welcome email "
+                     "was sent, because Pat Trainee is a training mentor."]
+    assert events[-1]["result"]["trainingMentor"] is True
+    assert "tempPassword" not in events[-1]["result"]
+
+
+async def test_inline_save_at_active_provisions_a_training_mentor_the_same_way(training_on):
+    c = _trainee(service.STATUS_APPROVED)
+    result = await service.update_mentor(
+        c, "m1", {"mentorStatus": "Active"}, team_name="Mentor Team",
+        admin_client_factory=_afactory(c), directory=NoGoogle(),
+    )
+    assert result["provision"]["ok"] is True
+    assert c.created[0][1]["sendAccessInfo"] is False
+
+
+async def test_with_the_switch_off_a_training_address_is_an_ordinary_mentor(monkeypatch):
+    monkeypatch.delenv("TRAINING_MENTORS", raising=False)
+    monkeypatch.setenv("SANDBOX_ADDRESS_DOMAIN", TRAINING_DOMAIN)
+    get_settings.cache_clear()
+    from core.google_directory import MailboxStatus
+    c = _trainee(service.STATUS_APPROVED)
+    events = await _drain(service.provision_mentor_user_steps(
+        c, c, "m1", team_name="Mentor Team", directory=FakeDirectory(MailboxStatus.EXISTS),
+    ))
+    get_settings.cache_clear()
+    assert c.created[0][1]["userName"] == "pat.trainee@cbmentors.org"
+    assert c.created[0][1]["sendAccessInfo"] is True
+    assert "trainingMentor" not in events[-1]["result"]
+
+
+async def test_with_the_domain_empty_the_switch_alone_changes_nothing(monkeypatch):
+    monkeypatch.setenv("TRAINING_MENTORS", "true")
+    monkeypatch.delenv("SANDBOX_ADDRESS_DOMAIN", raising=False)
+    get_settings.cache_clear()
+    c = _trainee()
+    events = await _drain(service.provision_mentor_email_steps(c, "m1", admin_client=c, directory=None))
+    get_settings.cache_clear()
+    assert events[-1]["status"] == "error" and c.updates == []
+
+
+async def test_status_sweep_reads_a_training_mentor_as_training(training_on):
+    c = _trainee()
+    row = await service.verify_mentor_status(
+        c, "m1", directory=NoGoogle(), members_group=GROUP, metrics=None)
+    assert row["mailbox"]["status"] == "training"
+    assert row["group"] == {"status": "training"}
+    assert row["needsEmailAccount"] is False  # left out of the banner
+    assert row["trainingMentor"] is True
+
+
+async def test_status_sweep_with_the_switch_off_flags_the_same_mentor(monkeypatch):
+    monkeypatch.delenv("TRAINING_MENTORS", raising=False)
+    monkeypatch.setenv("SANDBOX_ADDRESS_DOMAIN", TRAINING_DOMAIN)
+    get_settings.cache_clear()
+    c = _trainee()
+    row = await service.verify_mentor_status(c, "m1", metrics=None)
+    get_settings.cache_clear()
+    assert row["needsEmailAccount"] is True and "trainingMentor" not in row
+
+
+def test_the_history_summaries_for_a_training_mentor(monkeypatch):
+    import asyncio
+    from mentoradmin import router as r
+    rows = _capture_history(monkeypatch)
+    asyncio.run(r._log_provision(object(), _USER, "m1", service.STATUS_ACCEPTED_PROVISIONAL, {
+        "result": {"email": "pat.trainee@bma.test", "trainingMentor": True,
+                   "statusAdvanced": True, "mentorStatus": "Provisional"}}))
+    asyncio.run(r._log_provision(object(), _USER, "m1", service.STATUS_APPROVED, {
+        "result": {"email": "pat.trainee@bma.test", "userName": "pat.trainee@bma.test",
+                   "trainingMentor": True, "reused": False, "userId": "u9"}}))
+    assert [(x["category"], x["action"], x["summary"], x["outcome"]) for x in rows] == [
+        ("Provisioning", "Mailbox Provisioned",
+         "Training mentor pat.trainee@bma.test: no email account made; status moved to Provisional.",
+         "Success"),
+        ("Provisioning", "Login Provisioned",
+         "CRM login pat.trainee@bma.test created for a training mentor; no welcome email sent.",
+         "Success"),
+    ]
+
+
+def test_the_sweep_page_reads_training_in_both_columns():
+    from pathlib import Path
+    js = (Path(__file__).resolve().parent.parent / "mentoradmin/frontend/app.js").read_text()
+    assert 'mb.status === "training") return verifyNote("training mentor, no email account")' in js
+    assert 'g.status === "training") return verifyNote("training mentor")' in js
