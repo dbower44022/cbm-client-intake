@@ -24,10 +24,11 @@ banner and the still-working line to match; Doug's answer 146.3.
 
 Checked: the full test run on the merged tree (`uv run pytest -q -n
 auto`); new tests in `tests/test_mentoradmin.py` and
-`tests/test_mentoradmin_member.py`; the window seen live on the
-Association.
+`tests/test_mentoradmin_member.py`; screenshots of the window at 600
+and 1440 pixels in a local copy.
 
-Owed: `publish-key` run at the Association (from 0.508.1).
+Owed: the window seen live on the Association; `publish-key` run at the
+Association (from 0.508.1).
 
 ## [0.508.1] — 2026-12-21
 
