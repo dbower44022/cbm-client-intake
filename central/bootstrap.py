@@ -23,6 +23,14 @@ Typing the code there makes them Administrator.
 sends it with every publish. Only its hash is stored; a new key replaces the
 old. It refuses while ``CENTRAL_RELEASE_NOTES`` is off.
 
+Every command reads the switches as the running application reads them: the
+deployment's environment with the System Settings overrides installed over
+it, by :func:`load_stored_settings` (``core.boot_overrides.load_at_boot``, the
+function ``create_app`` calls). When the stored settings cannot be read, the
+command says so and goes on with the environment's values (#132, 12-21-26:
+``publish-key`` refused at the Association, where both switches were on only
+at System Settings).
+
 The same ``admin-code`` is the way back in when the only administrator's
 chapter account is gone (decided in phase 6, announced at stop 6b). Holding
 the console means holding the Association's DigitalOcean account, which can
@@ -49,6 +57,37 @@ ADMIN_CODE_HOURS = 72
 #: The name the console's actions carry in the history.
 CONSOLE = "The deployment's console"
 CATEGORY = "People"
+
+
+def load_stored_settings(out=sys.stdout) -> str:
+    """Install the System Settings overrides over the environment, as the
+    running application does at boot, and say which values are in force.
+
+    Uses ``core.boot_overrides.load_at_boot``, the function ``create_app``
+    calls, so a switch turned on at System Settings counts in a console
+    command exactly as it does in the application. Every console command of
+    the central system calls this one function (``main`` here and
+    ``scripts/import_courses_to_central.py``). It never raises: an unreadable
+    database leaves the environment's values in force (ruling 6), and the line
+    printed says so. Must run outside an event loop. Returns the outcome."""
+    from core import boot_overrides
+    from core.config import get_settings
+
+    loaded = boot_overrides.load_at_boot(get_settings())
+    if loaded.outcome == boot_overrides.BOOT_APPLIED:
+        print(f"Settings: the environment with {len(loaded.applied_keys)} System Settings "
+              "override(s) over it, as the running application has them.", file=out)
+    elif loaded.outcome == boot_overrides.BOOT_NONE:
+        print("Settings: System Settings holds no override, so the environment's values are "
+              "in force, as in the running application.", file=out)
+    elif loaded.outcome == boot_overrides.BOOT_FAILED:
+        print("Settings: the System Settings overrides could not be read "
+              f"({loaded.detail}), so this uses the environment's values only. A switch "
+              "turned on at System Settings is not seen.", file=out)
+    else:
+        print("Settings: the environment's values only (no database, or SETTINGS_OVERRIDES is "
+              "off), as in the running application.", file=out)
+    return loaded.outcome
 
 
 def _now() -> datetime:
@@ -201,16 +240,18 @@ def parser() -> argparse.ArgumentParser:
     return p
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: Optional[list[str]] = None, out=None) -> int:
+    out = out or sys.stdout
     args = parser().parse_args(argv)
+    load_stored_settings(out)
 
     async def go() -> int:
         from core.store import dispose_shared_engines
 
         try:
-            return await _run(args)
+            return await _run(args, out=out)
         except (LookupError, ValueError) as exc:
-            print(str(exc), file=sys.stdout)
+            print(str(exc), file=out)
             return 1
         finally:
             await dispose_shared_engines()
