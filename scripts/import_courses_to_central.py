@@ -36,38 +36,9 @@ from typing import Optional
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from central.bootstrap import CONSOLE  # noqa: E402
+from central.bootstrap import CONSOLE, load_stored_settings  # noqa: E402
 from central.courses import service  # noqa: E402
 from courses.catalog import TRAINING_DIR  # noqa: E402
-
-
-def load_stored_settings(out=sys.stdout) -> str:
-    """Install the System Settings overrides over the environment, as the
-    running application does at boot, and say which values are in force.
-
-    Uses ``core.boot_overrides.load_at_boot``, the function ``create_app``
-    calls, so a switch turned on at System Settings counts here exactly as it
-    does in the application. It never raises: an unreadable database leaves
-    the environment's values in force (ruling 6), and the line printed says
-    so. Must run outside an event loop. Returns the outcome."""
-    from core import boot_overrides
-    from core.config import get_settings
-
-    loaded = boot_overrides.load_at_boot(get_settings())
-    if loaded.outcome == boot_overrides.BOOT_APPLIED:
-        print(f"Settings: the environment with {len(loaded.applied_keys)} System Settings "
-              "override(s) over it, as the running application has them.", file=out)
-    elif loaded.outcome == boot_overrides.BOOT_NONE:
-        print("Settings: System Settings holds no override, so the environment's values are "
-              "in force, as in the running application.", file=out)
-    elif loaded.outcome == boot_overrides.BOOT_FAILED:
-        print("Settings: the System Settings overrides could not be read "
-              f"({loaded.detail}), so this uses the environment's values only. A switch "
-              "turned on at System Settings is not seen.", file=out)
-    else:
-        print("Settings: the environment's values only (no database, or SETTINGS_OVERRIDES is "
-              "off), as in the running application.", file=out)
-    return loaded.outcome
 
 
 async def run(apply: bool, root: Path = TRAINING_DIR, out=sys.stdout,

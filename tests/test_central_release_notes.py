@@ -161,6 +161,94 @@ def test_the_console_command_prints_a_key_once_and_keeps_only_its_hash(monkeypat
     assert c.publish(key).status_code == 200
 
 
+
+# --- the console reads System Settings (#132, 12-21-26) ---------------------------------------
+
+
+class _StoredSettings:
+    """A settings store holding System Settings overrides, or failing to read."""
+
+    def __init__(self, rows=None, fail=False):
+        self.rows, self.fail = rows or {}, fail
+
+    async def load(self):
+        if self.fail:
+            raise OSError("the database refused the connection")
+        return self.rows
+
+    async def dispose(self):
+        pass
+
+
+def _console(monkeypatch, stored, env=()):
+    """The console as a deployment holds it: a database, the switches set only
+    where ``env`` names them, the System Settings rows ``stored`` reads.
+    Returns the memory stores and ``main``'s output for ``publish-key``."""
+    from core import boot_overrides, settings_store
+    from core.config import get_settings
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://nobody@nowhere/none")
+    for name in ("CENTRAL_SERVICES", "CENTRAL_RELEASE_NOTES"):
+        if name in env:
+            monkeypatch.setenv(name, "true")
+        else:
+            monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(settings_store, "make_settings_store", lambda settings: stored)
+    get_settings.cache_clear()
+    boot_overrides.reset()
+    people, notes = MemoryPeopleStore(), MemoryReleaseNoteStore()
+    central_store.use(MemoryChapterStore())
+    central_store.use_people(people)
+    central_store.use_release_notes(notes)
+    out = io.StringIO()
+    try:
+        code = bootstrap.main(["publish-key"], out=out)
+    finally:
+        boot_overrides.reset()
+        central_store.use(None)
+        central_store.use_people(None)
+        central_store.use_release_notes(None)
+    return code, out.getvalue(), notes
+
+
+def test_publish_key_runs_when_the_switches_are_on_only_at_system_settings(monkeypatch):
+    """The fault seen at the Association: both switches on only as overrides,
+    and the console read the environment alone."""
+    from core.settings_store import Override
+
+    code, text, notes = _console(monkeypatch, _StoredSettings({
+        "central_services": Override("central_services", "true"),
+        "central_release_notes": Override("central_release_notes", "true")}))
+    assert code == 0, text
+    assert "2 System Settings override(s)" in text
+    key = text.split("Publishing key: ", 1)[1].split()[0]
+    assert notes.hash == digest(key)
+
+
+def test_publish_key_refuses_when_system_settings_switches_release_notes_off(monkeypatch):
+    from core.settings_store import Override
+
+    code, text, notes = _console(
+        monkeypatch,
+        _StoredSettings({"central_release_notes": Override("central_release_notes", "false")}),
+        env=("CENTRAL_SERVICES", "CENTRAL_RELEASE_NOTES"))
+    assert code == 2 and "CENTRAL_RELEASE_NOTES" in text and "Publishing key" not in text
+    assert notes.hash is None
+
+
+def test_an_unreadable_settings_database_falls_back_to_the_environment(monkeypatch):
+    code, text, notes = _console(monkeypatch, _StoredSettings(fail=True),
+                                 env=("CENTRAL_SERVICES", "CENTRAL_RELEASE_NOTES"))
+    assert "could not be read" in text and "environment's values only" in text
+    assert code == 0 and notes.hash is not None
+
+
+def test_an_unreadable_settings_database_never_counts_an_override_on(monkeypatch):
+    code, text, notes = _console(monkeypatch, _StoredSettings(fail=True))
+    assert "could not be read" in text
+    assert code == 2 and "CENTRAL_SERVICES" in text and notes.hash is None
+
+
 # --- the publishing key ----------------------------------------------------------------------
 
 
