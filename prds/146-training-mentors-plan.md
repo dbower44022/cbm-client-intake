@@ -1,13 +1,13 @@
 # 146 — Training mentors get no Google mailbox and no welcome email
 
-Last Updated: 12-20-26 22:55 · Revision 0.4 — change log at the end.
+Last Updated: 12-20-26 22:57 · Revision 0.5 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (TM4):** whether a trainee must be able to sign in as the training mentor they created (fact 11).
-- **Decided:** TM1 (the CBM address on the sandbox domain), TM2 (its own switch, off by default), TM3 (the wording). Announced, not asked: the trigger.
-- **Open:** TM4; then History, the temporary-password email, the course.
-- **Next question:** TM4.
+- **Question last asked (TM5):** whether the onboarding course is part of this topic or follows it.
+- **Decided:** TM1 to TM4. Announced, not asked: the trigger, the members group, History, the future temporary-password email.
+- **Open:** TM5; then the plan's tasks.
+- **Next question:** TM5.
 
 ## The problem, in Doug's words
 
@@ -38,11 +38,19 @@ Read in the code at origin/main 18d29f71 on 12-20-26, by a read-only helper and 
   - Accepted-Provisional window, in place of the Google lines: "Pat Trainee is a training mentor, so no email account was made. Their mentor address is pat.trainee@bma.test." Then "Status set to Provisional." (unchanged). Final line: "Pat Trainee is ready as a training mentor, with no email account."
   - Approved or Active window, in place of "Created login … and sent a welcome email.": "Created the login pat.trainee@bma.test in Mentor Team. No welcome email was sent, because Pat Trainee is a training mentor." ("Mentor Team" stands for the team the login is created in.)
   - Update Mentor Status: the mailbox column reads "training mentor, no email account"; the mentor is left out of the "have no email account yet" banner; the page's after-save check opens the window once, to advance the status and say why.
+- **TM4 — nobody signs in as a training mentor.** Doug, 12-20-26 22:57: "A" (option A of: the login exists and nobody signs in to it; the application sets a password and shows it once). The login is created with the CRM's welcome email switched off (`sendAccessInfo` false) and no password is set or shown. A course that follows a new mentor into the applications is a later topic.
+
+### Decided and announced, following from the rulings
+
+- **The members group step is skipped** for a training mentor, with no line in the window: the group add already refuses a sandbox address (`core/google_directory.py` 204-209), and there is no account to add. Update Mentor Status's group column reads "training mentor" in place of "not in {group}" (the TM3 wording rule applied to one more column).
+- **History** records the step as today, category `Provisioning`, action `Mailbox Provisioned` at Accepted-Provisional and `Login Provisioned` at Approved or Active, outcome Success, with these summaries: "Training mentor pat.trainee@bma.test: no email account made; status moved to Provisional." and "CRM login pat.trainee@bma.test created for a training mentor; no welcome email sent."
+- **The future temporary-password email** (Doug's fifth behaviour) has no code yet (fact 8). The plan adds a line to `OPEN-ITEMS.md` #107, phases 3-5, that any welcome or password email the application sends must pass `core.sandbox_addresses.is_sandbox_address` before sending, as the four existing guards do. Nothing is built for it now.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-20-26 22:57 | Claude (Claude Code, design session) | TM4 recorded; the group, History and the future email announced; next question TM5. |
 | 0.4 | 12-20-26 22:55 | Claude (Claude Code, design session) | TM3 recorded; fact 11 verified; next question TM4. |
 | 0.3 | 12-20-26 22:53 | Claude (Claude Code, design session) | TM2 recorded; fact 11 (the login's password); next question TM3. |
 | 0.2 | 12-20-26 22:52 | Claude (Claude Code, design session) | TM1 recorded; the trigger announced; next question TM2. |
