@@ -1,6 +1,6 @@
 # The tester
 
-Last Updated: 12-19-26 05:43 · Revision 1.2 — change log at the end.
+Last Updated: 12-20-26 22:44 · Revision 1.3 — change log at the end.
 
 Topic 144-tester-role. Doug's ruling, 12-17-26: testing gets its own role and its own standard. A tester is a session started by the coordinator, like a helper, for testing only. It obeys `coordination/helper.md` in everything this page does not change. The design and Doug's rulings TR1 to TR5 are in `prds/144-tester-role-plan.md`. Approved by Doug, 12-17-26.
 
@@ -74,6 +74,8 @@ The tester never signs in to Google. `scripts/tester/read_mailbox.py` reads Tess
 
 On 12-17-26 the CRM's own welcome email to Tess Tester had not arrived after her approval, while her two Gmail welcome messages had. The inferred cause is that the Association's outgoing CRM mail is blocked (`OPEN-ITEMS.md` #131); it is not verified. Until that item is closed, a check that waits for mail the CRM sends itself reports "did not arrive" as a finding, not as a fault in the application.
 
+**Login faults on the Association** (Doug's answer 142.13, 12-20-26: "keep them as known training faults"): the page lists eleven known faults of the training data (nine demo mentors with no sign-in, two Mentor Team sign-ins with no profile). Read it only after 12:00 UTC (7:00 AM Eastern): the nightly reset empties it at 10:00 UTC and the daily check fills it again at 12:00 UTC, so an empty list before then proves nothing. **The nightly reset restores the CRM's user accounts** from the clean copy: an account made on the Association during the day is gone the next morning unless a new clean copy captured it.
+
 ## Scripts the tester does not run
 
 Three scripts in `scripts/tester/` write a password or change the Association's CRM. A tester runs none of them; it may run each with `--help` only.
@@ -99,6 +101,7 @@ Short, in this order: which checks ran, on which system, as which accounts; each
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-20-26 22:44 | Claude (Claude Code, coordinator) | Login faults on the Association read only after 12:00 UTC; the eleven are known training faults (Doug, 142.13); user accounts are restored nightly. |
 | 1.2 | 12-19-26 05:43 | Claude (Claude Code, coordinator) | `click --role`; menu buttons report `menuOpen` and a retry (found in the sitting of 12-19-26, #144). |
 | 1.1 | 12-18-26 23:42 | Claude (Claude Code, coordinator) | The `width` and `drag` commands (release 0.503.8, #144). |
 | 1.0 | 12-17-26 17:58 | Claude (Claude Code) | Approved by Doug ("tester.md is right; release it and drop the word draft", 12-17-26); no longer a draft. |
