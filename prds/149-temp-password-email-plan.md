@@ -1,13 +1,13 @@
 # Plan · 149 — Email a new mentor's temporary password to them
 
-Last Updated: 12-21-26 01:30 · Revision 0.1 — change log at the end.
+Last Updated: 12-21-26 10:48 · Revision 0.2 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-21-26 01:30):** when the email cannot go out after the mailbox exists (no personal address, no shared mailbox set, Gmail refuses or fails), does the status window fall back to showing the password, or never show it?
-- **Decided:** nothing yet. The behaviour itself is Doug's choice of 12-20-26 and is not reopened.
-- **Open:** the failure path; the email's words; the standing rule's new wording; the switch; the live check.
-- **Next question:** the failure path (above).
+- **Question last asked (12-21-26 10:48):** "Send a new temporary password" can set the password of any account in the chapter's Google Workspace, and Mentor Administration staff can edit the personal email it is sent to. Where does the new password go, and which accounts may the action touch? (TP2)
+- **Decided:** TP1, the password is never shown; a failed email is recovered with a new action, "Send a new temporary password".
+- **Open:** TP2; the email's words; the standing rule's new wording; the switch; the live check.
+- **Next question:** TP2 (above).
 
 ## The problem, in Doug's words
 
@@ -26,14 +26,19 @@ Each verified by reading the file named on 12-21-26, at `origin/main` 1184e05d, 
 7. **Documents that describe the relay today:** `mentor-administration.md` (lines ~84 and ~210) and the chapter deployment guide, `prds/chapter-network/deployment-guide/guide/11-deploy-the-chapter-s-applications.md` (lines ~726–741: "a temporary password shown once. Copy it into the Operations vault", then a sign-in at mail.google.com with it). Verified.
 8. **The standing rule**, in the root `CLAUDE.md` (Mentor Administration) and in `mentoradmin/service.py` and `mentoradmin/router.py` docstrings: "A mailbox create yields a temporary password a human must relay, so no sweep or background job ever creates one — sweeps report only." Verified.
 9. **UI-21** already allows a secret to be shown "only where the member must copy it, once, with its own Copy button". Verified (`UI-STANDARDS.md`).
-10. A Contact made by the volunteer or member form always has an email address, because the form requires one. Inferred; not checked against every path that can make a mentor profile.
+10. **Mentor Administration staff can change the personal email.** `mentoradmin/service.py` `EDITABLE_FIELDS` includes the Contact's `emailAddress`, labelled "Email". Verified.
+11. **The Google permission the mailbox create already uses** (`DIRECTORY_WRITE_SCOPE`, `admin.directory.user`, in `core/google_directory.py`) also allows setting a user's password. Inferred from the permission's name and Google's documentation; not tried against Google.
+12. A Contact made by the volunteer or member form always has an email address, because the form requires one. Inferred; not checked against every path that can make a mentor profile.
 
 ## Rulings
 
-None yet. Prefix: **TP**.
+Prefix: **TP**.
+
+- **TP1 (12-21-26 10:46): the password is never shown to staff.** Doug chose option B ("b"), after asking: "Why do you not favor B? That seems like the better solution?" When the email cannot go (no personal address, no shared mailbox, Gmail refuses or fails), the window says why and points to a new Mentor Administration action, **Send a new temporary password**, which sets a new password in Google and emails it the same way. The action also serves a mentor who lost the email or forgot the password later. Its pop-up says plainly that it replaces the mentor's current password.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-21-26 10:48 | Claude (Claude Code, design session) | TP1 recorded; facts 10 and 11 added; TP2 asked. |
 | 0.1 | 12-21-26 01:30 | Claude (Claude Code, design session) | Skeleton: problem, facts, first question. |
