@@ -1,13 +1,13 @@
 # 146 — Training mentors get no Google mailbox and no welcome email
 
-Last Updated: 12-20-26 22:52 · Revision 0.2 — change log at the end.
+Last Updated: 12-20-26 22:53 · Revision 0.3 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (TM2):** whether the behaviour gets its own feature switch or is switched by the Sandbox address domain setting alone.
-- **Decided:** TM1 (the CBM address on the sandbox domain). Announced, not asked: the trigger (below, "Rulings").
-- **Open:** TM2; then the exact wording, History, Update Mentor Status, the welcome email, the course.
-- **Next question:** TM2.
+- **Question last asked (TM3):** the exact wording of the two status windows and of Update Mentor Status for a training mentor.
+- **Decided:** TM1 (the CBM address on the sandbox domain), TM2 (its own switch, off by default). Announced, not asked: the trigger.
+- **Open:** TM3; then History, whether a trainee must sign in as the new mentor (fact 11), the temporary-password email, the course.
+- **Next question:** TM3.
 
 ## The problem, in Doug's words
 
@@ -26,16 +26,19 @@ Read in the code at origin/main 18d29f71 on 12-20-26, by a read-only helper and 
 7. **No other place creates a mailbox.** `core/google_directory.create_user` is called only by Mentor Administration. The daily login-fault check (`integrity/check.py` 207-211) checks logins, not mailboxes; the readiness card has no per-mentor check; no worker sweep touches mailboxes. Verified by search. User Administration's account view reports "There is no Google Workspace mailbox {user_name}." (`users/service.py` 558).
 8. **The temporary-password email has no item of its own.** `OPEN-ITEMS.md` #118 (the temporary password shown for staff to relay) and #107 phases 3-5 ("the two welcome emails") are the nearest. Inferred: the "planned enhancement" is #107's welcome-email phase.
 9. **There is no Mentor Administration onboarding course in `training/`.** The nearest material is `training/association-training-guide.md` § 5.4, which changes no status. Verified by reading.
+11. **A new login's password reaches the mentor only by the CRM's welcome email.** Verified (`service.py` 1216-1500): the Approved/Active stage sets no password; the temporary password the window shows is the Google mailbox's (#118). With the welcome email stopped, nobody knows a training mentor's sign-in password unless an administrator sets one in User Administration. Inferred consequence, not yet put to Doug.
 10. **Training sign-in names end `@bma.test`** on the Association (`training/association-training-guide.md` 128). Verified by reading the guide; the live value is still "to be confirmed" there.
 
 ## Rulings
 
 - **TM1 — a training mentor's CBM address is on the sandbox domain.** Doug, 12-20-26 22:52: "a" (option A of: the sandbox domain; the usual CBM domain with no mailbox; no CBM address). The address builder makes firstname.lastname@ the sandbox domain (`pat.trainee@bma.test`), the profile's CBM address holds it, and the login made at Approved or Active takes it as its user name and email. Every trace of a trainee stays on the invented domain, where the existing guard already works.
 - **The trigger (announced, follows from Doug's words).** A mentor is a training mentor when the Sandbox address domain is set and the Contact's email (`Contact.emailAddress`, which `CMentorProfile.personalEmail` mirrors) is on it. A training mentor whose CBM address is already set keeps it, and no Google lookup or create is made for them whatever it holds: Doug's words are "never creates a Google Workspace mailbox for a mentor whose personal email is on that domain".
+- **TM2 — its own switch, off by default.** Doug, 12-20-26 22:53: "a" (option A of: its own switch; the Sandbox address domain alone). A new System Settings switch, off by default, turns the behaviour on; it acts only where the Sandbox address domain is also set. Turning it off restores today's behaviour and leaves the four existing sandbox guards untouched. Needs its row in the setup test fixture.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-20-26 22:53 | Claude (Claude Code, design session) | TM2 recorded; fact 11 (the login's password); next question TM3. |
 | 0.2 | 12-20-26 22:52 | Claude (Claude Code, design session) | TM1 recorded; the trigger announced; next question TM2. |
 | 0.1 | 12-20-26 22:51 | Claude (Claude Code, design session) | First version: problem, facts, first question. |
