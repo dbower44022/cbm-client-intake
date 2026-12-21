@@ -5,6 +5,30 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.508.2] — 2026-12-21
+
+Members see: nothing at Cleveland's production (training mentors are off
+there). On the Association, where they are on, a training mentor's set-up
+window reads "Setting up a training mentor" (Accepted-Provisional) or
+"Setting up a training mentor's login" (Approved or Active), with the save
+banner and the still-working line to match; Doug's answer 146.3.
+
+- **Mentor Administration's set-up window names a training mentor in its
+  title, its save banner and its still-working line** (#146):
+  `get_mentor` carries `trainingMentor`, from
+  `core.sandbox_addresses.is_training_mentor`; nothing else about
+  provisioning changes.
+- **This release also carries 0.508.1** (central console commands read
+  System Settings), which was pushed but never deployed by DigitalOcean,
+  so the live systems receive it with this one.
+
+Checked: the full test run on the merged tree (`uv run pytest -q -n
+auto`); new tests in `tests/test_mentoradmin.py` and
+`tests/test_mentoradmin_member.py`; the window seen live on the
+Association.
+
+Owed: `publish-key` run at the Association (from 0.508.1).
+
 ## [0.508.1] — 2026-12-21
 
 Members see: nothing.
