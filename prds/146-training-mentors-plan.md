@@ -1,6 +1,6 @@
 # 146 — Training mentors get no Google mailbox and no welcome email
 
-Last Updated: 12-20-26 22:58 · Revision 0.1 — change log at the end.
+Last Updated: 12-20-26 22:51 · Revision 0.1 — change log at the end.
 
 ## Where we stopped
 
@@ -32,4 +32,4 @@ Read in the code at origin/main 18d29f71 on 12-20-26, by a read-only helper and 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.1 | 12-20-26 22:58 | Claude (Claude Code, design session) | First version: problem, facts, first question. |
+| 0.1 | 12-20-26 22:51 | Claude (Claude Code, design session) | First version: problem, facts, first question. |
