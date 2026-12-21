@@ -142,7 +142,7 @@ def test_every_crm_field_is_placed_or_left_out():
 def test_the_page_uses_the_view_screen():
     app = (ROOT / "mentoradmin" / "frontend" / "app.js").read_text()
     for text in ("CBMView.render(panel, current.view, { onEdit: pilotOpen", 'dbtn.dataset.tab = "__details"',
-                 'foot.appendChild(cancel); foot.appendChild($("saveBtn"));', "if (pilotPop) pilotAfterSave(Object.keys(changes));",
+                 'foot.appendChild(cancel); foot.appendChild($("saveBtn"));', "if (pilotPop) pilotAfterSave(Object.keys(changes), current);",
                  'bar.appendChild($("saveBtn"))'):
         assert text in app, text
     router = (ROOT / "mentoradmin" / "router.py").read_text()

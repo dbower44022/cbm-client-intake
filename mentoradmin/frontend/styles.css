@@ -80,7 +80,13 @@
 .modal-overlay { position: fixed; inset: 0; z-index: 1000; padding: 1rem;
   background: rgba(23, 59, 96, 0.55); display: flex; align-items: center; justify-content: center; }
 .modal-card { background: var(--cbm-white); border-radius: var(--cbm-radius); width: 100%;
-  max-width: 460px; padding: 1.5rem 1.6rem; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.3); }
+  max-width: 460px; padding: 1.5rem 1.6rem; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.3);
+  /* Never taller than the window (UI-18): the title and the buttons stay in
+     view and a long list scrolls between them (#146, a list of 31 fields
+     pushed Keep editing and Discard changes off a 900-pixel window). */
+  max-height: calc(90 * var(--cbm-vh, 1vh)); display: flex; flex-direction: column; }
+.modal-card > button { align-self: flex-start; }
+.modal-card > ul { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 .modal-card h3 { margin: 0 0 0.6rem; color: var(--cbm-navy); font-family: var(--cbm-font-serif); }
 .modal-card p { margin: 0 0 0.6rem; color: var(--cbm-text); }
 .modal-card ul { margin: 0.3rem 0 1.1rem; padding-left: 1.2rem; }

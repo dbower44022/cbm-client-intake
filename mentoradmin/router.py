@@ -1185,6 +1185,15 @@ async def mentor_update(mentor_id: str, body: UpdateIn, request: Request) -> dic
             lock = None
         if lock is not None:
             result["cbmEmailLock"] = lock
+        if settings.ui_pilot:
+            # The View screen as saved, in the save's own answer, so the page
+            # draws the new values at once rather than the old ones until a
+            # second read arrives (#146). Best-effort: without it the page
+            # reads the record again, as before.
+            try:
+                result["view"] = await _mentor_view(client, mentor_id, result)
+            except Exception as exc:  # noqa: BLE001 — the save already succeeded
+                log.warning("mentor %s: View screen after save unavailable: %s", mentor_id, exc)
         return result
     except service.MentorAdminError as exc:
         # e.g. contact fields saved on a mentor with no linked Contact record —
