@@ -5,6 +5,34 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.506.2] — 2026-12-20
+
+Members see: nothing. CRM administrators see, in System Settings → Feature
+readiness, a section "The worker's switches" listing every switch whose web
+and worker values differ; a difference that is expected because only the
+worker reads the switch (the nightly sandbox wipe, events reminders, the
+attendance pull) shows a ✓, the reverse a ✗.
+
+Why: release 0.506.1's readiness line was in the API but never drawn on the
+page. A switch's mismatch line was attached only to a card carrying the same
+switch, no card carries `sandbox_nightly_reset`, and the page script never
+drew `workerSwitchMismatches`. Found in the live check of 12-21-26 03:55 UTC
+(topic 133).
+
+How it works: `setup/readiness.py` adds `workerSwitches` to the readiness
+payload (text, expected, the cards that carry the switch). A switch only the
+worker reads names the worker on and the web part off as expected, and no
+card turns red over it; the web part on and the worker off still reads as a
+fault ("Only the worker runs it, so it is not running."). A test keeps the
+list of worker-only switches in step with the System Settings registry. The
+local copy's canned readiness answer shows both kinds of row.
+
+Checked: the full test run on the merged tree (`uv run pytest -q -n
+auto`); `tests/test_133_readiness_mismatch.py`.
+
+Owed: the section seen live on the Association's System Settings → Feature
+readiness.
+
 ## [0.506.1] — 2026-12-20
 
 Members see:
