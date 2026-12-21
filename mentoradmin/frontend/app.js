@@ -503,15 +503,19 @@
       onConfirm: function () { pilotClose(); openMentor(current.id); },
     });
   }
-  // After a save: the record is read again for its View screen, and the
-  // fields just saved are highlighted for a moment.
-  async function pilotAfterSave(changed) {
+  // After a save: the View screen is drawn from the save's own answer, which
+  // carries it (#146), and the fields just saved are highlighted for a
+  // moment. Only an answer without it means reading the record again.
+  async function pilotAfterSave(changed, saved) {
     if (!pilotPop) return;
     pilotClose();
-    try {
-      var fresh = await api("/mentors/" + encodeURIComponent(current.id));
-      if (fresh && fresh.view) { current.view = fresh.view; current.completeness = fresh.completeness; }
-    } catch (e) { /* the saved values stand; the View screen shows what it had */ }
+    if (saved && saved.view) current.view = saved.view;
+    else {
+      try {
+        var fresh = await api("/mentors/" + encodeURIComponent(current.id));
+        if (fresh && fresh.view) { current.view = fresh.view; current.completeness = fresh.completeness; }
+      } catch (e) { /* the saved values stand; the View screen shows what it had */ }
+    }
     var map = { firstName: "name", lastName: "name", addressStreet: "address", addressCity: "address",
       addressState: "address", addressPostalCode: "address", mentorPauseEndDate: "mentorPauseStartDate",
       totalSessionsLast30Days: "totalLifetimeSessions", termsAccepted: "ethicsAgreementAccepted",
@@ -1798,9 +1802,16 @@
     return el.value;
   }
 
+  // The form's own fields: the boxes buildField made, each carrying its type.
+  // The View screen's cells carry data-field too (viewscreen.js) and are
+  // drawn inside #editForm, so a bare [data-field] would count them as
+  // fields: a save stamped them with a baseline they never match, and the
+  // next Back listed every one, by raw name, as unsaved (#146).
+  function formFields() { return $("editForm").querySelectorAll("[data-field][data-type]"); }
+
   function currentFormValues() {
     var v = {};
-    Array.prototype.forEach.call($("editForm").querySelectorAll("[data-field]"), function (el) {
+    Array.prototype.forEach.call(formFields(), function (el) {
       v[el.dataset.field] = readField(el);
     });
     // A locked CBM email shows the login's user name, not the stored value;
@@ -1887,10 +1898,13 @@
   // Fields the user has changed but not yet saved (readField != render snapshot).
   function unsavedFieldLabels() {
     var labels = [];
-    Array.prototype.forEach.call($("editForm").querySelectorAll("[data-field]"), function (el) {
+    Array.prototype.forEach.call(formFields(), function (el) {
       if (JSON.stringify(readField(el)) !== el.dataset.original) {
+        // A field is named as the form shows it (the Edit pop-up renames a
+        // few), never by its name in the CRM.
+        var lab = el.id ? $("editForm").querySelector('label[for="' + el.id + '"]') : null;
         var spec = fieldSpec.filter(function (f) { return f.name === el.dataset.field; })[0];
-        labels.push(spec ? spec.label : el.dataset.field);
+        labels.push((lab && lab.textContent.trim()) || (spec && spec.label) || "A field without a label");
       }
     });
     if (teamsDirty()) labels.push("Permission teams");
@@ -1953,7 +1967,7 @@
   function rebaseline() {
     // Re-baseline the change snapshots to the just-saved state, so a later edit
     // that reverts a field to its render-time value is still sent.
-    Array.prototype.forEach.call($("editForm").querySelectorAll("[data-field]"), function (el) {
+    Array.prototype.forEach.call(formFields(), function (el) {
       el.dataset.original = JSON.stringify(readField(el));
     });
   }
@@ -1968,7 +1982,7 @@
       rebaseline();
       $("detailName").textContent = current.name || "(unnamed mentor)";
       renderReadonly(current);
-      if (pilotPop) pilotAfterSave(Object.keys(changes));
+      if (pilotPop) pilotAfterSave(Object.keys(changes), current);
       // Non-fatal server-side notes (e.g. a drifted enum value dropped rather
       // than failing the save) — the save succeeded, but the user should know.
       var warn = (current.warnings && current.warnings.length) ? " " + current.warnings.join(" ") : "";
@@ -2179,7 +2193,7 @@
   $("saveBtn").addEventListener("click", function () {
     if (!current) return;
     var changes = {};
-    Array.prototype.forEach.call($("editForm").querySelectorAll("[data-field]"), function (el) {
+    Array.prototype.forEach.call(formFields(), function (el) {
       var cur = readField(el);
       // Only send fields the user actually changed (see buildField snapshot).
       if (JSON.stringify(cur) !== el.dataset.original) changes[el.dataset.field] = cur;
