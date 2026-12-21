@@ -338,3 +338,200 @@ async def test_seeded_client_records_carry_the_mentors_login(monkeypatch):
     assert all(p["assignedUsersIds"] == [p["assignedUserId"]] for p in verdigris)
     # A client waiting for Client Administration belongs to nobody yet.
     assert "assignedUserId" not in by_name[("CClientProfile", "Ember Lane Florists — Client Profile")]
+
+
+# --- the two gaps in the Association's baseline (topic 142, Doug's go 142.12) ---
+#
+# Gap 1: every seeded Scheduled session was dated from the day of the first
+# load (11-21-26), so after the capture of 12-18-26 no client showed a Next
+# session. Gap 2: Halstead Print Works is Active in CLIENTS (Doug's choice,
+# 12-09-26), but the seeder never writes a record it finds, so the CRM kept
+# Assigned.
+
+from datetime import datetime, timedelta, timezone  # noqa: E402
+
+GAP_NOW = datetime(2026, 12, 21, 23, 30, 0, tzinfo=timezone.utc)
+
+
+class GapCrm:
+    """Engagements and sessions, with every clause of a list honoured."""
+
+    def __init__(self) -> None:
+        self.rows: dict[str, dict[str, dict]] = {"CEngagement": {}, "CSession": {}}
+        self.writes: list[tuple] = []
+        self._n = 0
+
+    def add(self, entity: str, **row) -> dict:
+        self._n += 1
+        row.setdefault("id", f"{entity.lower()}-{self._n}")
+        self.rows[entity][row["id"]] = row
+        return row
+
+    async def list(self, entity, select="", where=None, max_size=200, offset=0, **_):
+        rows = list(self.rows.get(entity, {}).values())
+        for clause in where or []:
+            rows = [r for r in rows if r.get(clause["attribute"]) == clause["value"]]
+        return {"list": [dict(r) for r in rows[offset:offset + max_size]], "total": len(rows)}
+
+    async def get(self, entity, record_id, select=""):
+        return dict(self.rows[entity].get(record_id) or {})
+
+    async def update(self, entity, record_id, payload):
+        self.writes.append(("update", entity, record_id, dict(payload)))
+        self.rows[entity][record_id].update(payload)
+        return {}
+
+
+def _gap_crm(seed, *, halstead="Assigned") -> GapCrm:
+    """Every seeded engagement at its listed status (Halstead at ``halstead``),
+    each with sessions as the first load left them: Completed ones in the past
+    and one Scheduled on 11-21-26."""
+    crm = GapCrm()
+    for company, _f, _l, _b, status, count in seed.CLIENTS:
+        eng = crm.add("CEngagement", name=f"{company} — Mentoring",
+                      engagementStatus=halstead if company == "Halstead Print Works" else status)
+        for n in range(count):
+            crm.add("CSession", name=f"2026-10-{10 + n:02d} - {company}", engagementId=eng["id"],
+                    dateStart=f"2026-10-{10 + n:02d} 15:00:00", status="Completed",
+                    sessionType="Client Session")
+        if count:
+            crm.add("CSession", name=f"2026-11-21 - {company}", engagementId=eng["id"],
+                    dateStart="2026-11-21 15:00:00", dateEnd="2026-11-21 16:00:00",
+                    status="Scheduled", sessionType="Client Session")
+    return crm
+
+
+def _scheduled(crm: GapCrm, company: str) -> list[dict]:
+    eng = next(r for r in crm.rows["CEngagement"].values()
+               if r["name"] == f"{company} — Mentoring")
+    return [s for s in crm.rows["CSession"].values()
+            if s["engagementId"] == eng["id"] and s["status"] == "Scheduled"]
+
+
+def test_halstead_print_works_is_listed_active():
+    seed = _load("seed_training_data")
+    row = next(r for r in seed.CLIENTS if r[0] == "Halstead Print Works")
+    assert row[4] == "Active"
+
+
+@pytest.mark.asyncio
+async def test_statuses_converge_to_the_list_and_the_dry_run_writes_nothing(capsys):
+    seed = _load("seed_training_data")
+    crm = _gap_crm(seed)
+
+    await seed.converge_engagement_statuses(seed.Seeder(crm, domain="bma.test", apply=False))
+    out = capsys.readouterr().out
+    assert crm.writes == []
+    assert "would set Halstead Print Works — Mentoring to Active (it reads Assigned)" in out
+    assert out.count("would set") == 1
+    assert f"{len(seed.CLIENTS) - 1} of {len(seed.CLIENTS)} as listed" in out
+
+    await seed.converge_engagement_statuses(seed.Seeder(crm, domain="bma.test", apply=True))
+    assert len(crm.writes) == 1
+    _verb, entity, _id, payload = crm.writes[0]
+    assert entity == "CEngagement" and payload == {"engagementStatus": "Active"}, \
+        "only the status is written"
+
+    crm.writes.clear()
+    await seed.converge_engagement_statuses(seed.Seeder(crm, domain="bma.test", apply=True))
+    assert crm.writes == [], "a second run changes nothing"
+
+
+@pytest.mark.asyncio
+async def test_each_next_session_moves_ahead_once_and_nothing_else_is_touched(capsys):
+    seed = _load("seed_training_data")
+    crm = _gap_crm(seed)
+    with_sessions = [c[0] for c in seed.CLIENTS if c[5]]
+    target = seed.upcoming_start(GAP_NOW)
+
+    await seed.refresh_upcoming_sessions(seed.Seeder(crm, domain="bma.test", apply=False), GAP_NOW)
+    out = capsys.readouterr().out
+    assert crm.writes == []
+    assert out.count("would move") == len(with_sessions)
+    assert "would move Brightline Bakehouse's next session from 2026-11-21 15:00:00" in out
+
+    await seed.refresh_upcoming_sessions(seed.Seeder(crm, domain="bma.test", apply=True), GAP_NOW)
+    assert len(crm.writes) == len(with_sessions)
+    for _verb, entity, _id, payload in crm.writes:
+        assert entity == "CSession"
+        assert set(payload) == {"name", "dateStart", "dateEnd"}, "status and the rest untouched"
+        assert payload["dateStart"] == target.strftime("%Y-%m-%d %H:%M:%S")
+    for company in with_sessions:
+        (session,) = _scheduled(crm, company)
+        assert session["name"] == f"{target:%Y-%m-%d} - {company}"
+        assert session["dateEnd"] == (target + timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S")
+    completed = [s for s in crm.rows["CSession"].values() if s["status"] == "Completed"]
+    assert all(s["dateStart"].startswith("2026-10-") for s in completed)
+
+    crm.writes.clear()
+    later_same_day = GAP_NOW + timedelta(minutes=20)
+    await seed.refresh_upcoming_sessions(
+        seed.Seeder(crm, domain="bma.test", apply=True), later_same_day)
+    assert crm.writes == [], "a second run the same day changes nothing"
+    assert "— current" in capsys.readouterr().out
+
+
+@pytest.mark.asyncio
+async def test_only_the_latest_scheduled_client_session_moves(capsys):
+    seed = _load("seed_training_data")
+    crm = _gap_crm(seed)
+    eng = next(r for r in crm.rows["CEngagement"].values()
+               if r["name"] == "Brightline Bakehouse — Mentoring")
+    older = crm.add("CSession", name="2026-11-07 - Brightline Bakehouse", engagementId=eng["id"],
+                    dateStart="2026-11-07 15:00:00", status="Scheduled",
+                    sessionType="Client Session")
+    other_kind = crm.add("CSession", name="Ambassador visit", engagementId=eng["id"],
+                         dateStart="2026-12-01 15:00:00", status="Scheduled",
+                         sessionType="Ambassador Contact")
+
+    await seed.refresh_upcoming_sessions(seed.Seeder(crm, domain="bma.test", apply=True), GAP_NOW)
+    moved = {w[2] for w in crm.writes}
+    assert older["id"] not in moved and other_kind["id"] not in moved
+    assert crm.rows["CSession"][older["id"]]["dateStart"] == "2026-11-07 15:00:00"
+    assert "Brightline Bakehouse: 1 other Scheduled session(s) left as they are" in \
+        capsys.readouterr().out
+
+
+@pytest.mark.asyncio
+async def test_an_engagement_without_a_scheduled_session_is_reported_not_given_one(capsys):
+    seed = _load("seed_training_data")
+    crm = _gap_crm(seed)
+    for session in _scheduled(crm, "Copperkettle Brewing"):
+        session["status"] = "Completed"
+    before = len(crm.rows["CSession"])
+    await seed.refresh_upcoming_sessions(seed.Seeder(crm, domain="bma.test", apply=True), GAP_NOW)
+    assert len(crm.rows["CSession"]) == before
+    assert "! Copperkettle Brewing: no Scheduled client session to move ahead" in \
+        capsys.readouterr().out
+
+
+def _reset_script():
+    path = ROOT / "scripts" / "sandbox" / "reset_crm_sandbox.py"
+    spec = importlib.util.spec_from_file_location("reset_crm_sandbox_gap", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # type: ignore[union-attr]
+    return module
+
+
+@pytest.mark.parametrize("capture_hour", [0, 4, 9, 15, 23])
+def test_the_next_session_stays_ahead_under_the_nightly_date_shift(capture_hour):
+    """A session made on the capture evening is ahead at every hour of the
+    next twelve weeks, with the reset at 09:00 UTC each morning moving it by
+    the whole weeks since the capture (the reset script's own count)."""
+    seed = _load("seed_training_data")
+    reset = _reset_script()
+    capture = datetime(2026, 12, 21, capture_hour, 50, tzinfo=timezone.utc)
+    session = seed.upcoming_start(capture)
+    stamp = capture.replace(tzinfo=None).strftime(reset.CAPTURED_FORMAT)
+
+    weeks = 0  # until the first reset after the capture, the capture's dates
+    nearest = timedelta(days=365)
+    hour = capture
+    while hour < capture + timedelta(weeks=12):
+        hour += timedelta(hours=1)
+        if hour.hour == 9:  # the scheduled restore, 09:00 UTC
+            weeks = reset.weeks_since(stamp, hour.replace(tzinfo=None))
+        shifted = session + timedelta(weeks=weeks)
+        assert shifted > hour, f"the next session fell behind at {hour}"
+        nearest = min(nearest, shifted - hour)
+    assert nearest >= timedelta(hours=24), "always at least a day ahead"

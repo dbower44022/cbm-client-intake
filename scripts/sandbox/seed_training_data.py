@@ -18,6 +18,10 @@ read-rich, not write-heavy):
 * **Two clients assigned within the last month** (``RECENT_ASSIGNMENTS``), so
   the Assigned-30-days column and the near end of the Last Assigned sort are
   not empty while every other assignment is months old.
+* **One Scheduled session ahead for every client with sessions**
+  (``UPCOMING_DAYS``), moved ahead again on each run by
+  ``refresh_upcoming_sessions``, so the Next session callout shows; and every
+  engagement at the status ``CLIENTS`` names (``converge_engagement_statuses``).
 * **Partners and funders** for those two management tools.
 
 **Containment.**  Every seeded ``cbmEmail`` goes on ``--email-domain``
@@ -450,9 +454,7 @@ async def seed_sessions(
         await s.upsert("CSession", name, payload)
 
     # One upcoming session so the Next-session callout on Overview is alive.
-    upcoming = (now + timedelta(days=9)).replace(
-        hour=15, minute=0, second=0, microsecond=0
-    )
+    upcoming = upcoming_start(now)
     payload = {
         "dateStart": upcoming.strftime(CRM_FMT),
         "dateEnd": (upcoming + timedelta(hours=1)).strftime(CRM_FMT),
@@ -464,6 +466,120 @@ async def seed_sessions(
         payload["assignedUserId"] = users[login]
         payload["assignedUsersIds"] = [users[login]]
     await s.upsert("CSession", f"{upcoming:%Y-%m-%d} - {company}", payload)
+
+
+#: How many days ahead each seeded client's one Scheduled session sits on the
+#: day the seeder runs. The Association's nightly reset (09:00 UTC) moves every
+#: date forward by the whole weeks passed since the capture
+#: (``reset_crm_sandbox.py reset --shift-dates``, ruling AB7 of topic 142), so
+#: the session's distance from today shrinks through each week and grows by
+#: seven days at the first reset after each whole week. Nine keeps it more than
+#: a day ahead at every hour, whatever the capture's hour (proven in
+#: ``tests/test_sandbox_seed_scripts.py``); seven or fewer would let it slip
+#: into the past for part of each week, where it shows as a Reminder "still
+#: marked Scheduled" instead of the Next session callout.
+UPCOMING_DAYS = 9
+
+
+def upcoming_start(now: datetime) -> datetime:
+    """The start of a client's upcoming session: :data:`UPCOMING_DAYS` ahead,
+    15:00 UTC (10 or 11 in the morning in Cleveland)."""
+    return (now + timedelta(days=UPCOMING_DAYS)).replace(
+        hour=15, minute=0, second=0, microsecond=0
+    )
+
+
+async def converge_engagement_statuses(s: Seeder) -> None:
+    """Give each seeded engagement the status :data:`CLIENTS` names.
+
+    :meth:`Seeder.upsert` never writes a record it finds, so a status changed
+    in the list after the record was made never reached the CRM. Halstead
+    Print Works was changed to Active in the list on 12-09-26 (Doug's choice),
+    set by hand on the Association's CRM that day, and lost again when the
+    CRM was restored to the baseline of 12-08-26; the baseline of 12-18-26
+    holds it at Assigned (topic 142, gap 2). This stage writes the listed
+    status over any other, and the dry run names each one it would change.
+    It writes nothing else on the engagement.
+    """
+    as_listed = 0
+    for company, _first, _last, _blurb, status, _sessions in CLIENTS:
+        name = f"{company} — Mentoring"
+        found = await s.find_by_name("CEngagement", name)
+        if not found:
+            print(f"  ! {name}: not created yet — run with --apply first")
+            continue
+        record = await s.client.get("CEngagement", found["id"], select="engagementStatus")
+        stored = record.get("engagementStatus")
+        if stored == status:
+            as_listed += 1
+            continue
+        if not s.apply:
+            print(f"  would set {name} to {status} (it reads {stored or 'nothing'})")
+            continue
+        await s.client.update("CEngagement", found["id"], {"engagementStatus": status})
+        print(f"  {name}: set to {status} (it read {stored or 'nothing'})")
+    print(f"  engagement status: {as_listed} of {len(CLIENTS)} as listed")
+
+
+async def refresh_upcoming_sessions(s: Seeder, now: datetime | None = None) -> None:
+    """Keep each seeded client's Scheduled session :data:`UPCOMING_DAYS` ahead.
+
+    :func:`seed_sessions` dates the upcoming session from the day it first
+    runs and never again (it stops at the engagement's session count). The
+    Association was loaded on 11-12-26, so every one of those sessions is
+    dated 11-21-26, four weeks before the baseline of 12-18-26: no client shows
+    a Next session, and each shows on its mentor's home page as a session
+    "still marked Scheduled" (topic 142, gap 1). The nightly date shift keeps a
+    date's distance from the capture, so the fix is a session ahead on the
+    capture day.
+
+    For each seeded engagement with sessions, the latest Scheduled client
+    session is moved to :func:`upcoming_start` and renamed to its new date, as
+    :func:`seed_sessions` names one. One within half a day of that target is
+    left alone, so a second run the same day writes nothing. Any other
+    Scheduled session is left as it is and named. Nothing is created: an
+    engagement with no Scheduled session is reported.
+    """
+    now = now or datetime.now(timezone.utc)
+    target = upcoming_start(now)
+    for company, _first, _last, _blurb, _status, session_count in CLIENTS:
+        if not session_count:
+            continue
+        name = f"{company} — Mentoring"
+        found = await s.find_by_name("CEngagement", name)
+        if not found:
+            print(f"  ! {name}: not created yet — run with --apply first")
+            continue
+        rows = (await s.client.list(
+            "CSession", select="id,name,dateStart,status,sessionType", max_size=200,
+            where=[{"type": "equals", "attribute": "engagementId", "value": found["id"]},
+                   {"type": "equals", "attribute": "status", "value": "Scheduled"}],
+        )).get("list", [])
+        rows = [r for r in rows if r.get("sessionType") == "Client Session"]
+        if not rows:
+            print(f"  ! {company}: no Scheduled client session to move ahead")
+            continue
+        rows.sort(key=lambda r: r.get("dateStart") or "")
+        session, others = rows[-1], rows[:-1]
+        if others:
+            print(f"  {company}: {len(others)} other Scheduled session(s) left as they are")
+        stored = session.get("dateStart")
+        current = (datetime.strptime(stored, CRM_FMT).replace(tzinfo=timezone.utc)
+                   if stored else None)
+        if current and abs(current - target) <= _RECENT_TOLERANCE:
+            print(f"  {company}: next session {stored} — current")
+            continue
+        if not s.apply:
+            print(f"  would move {company}'s next session from {stored or 'no date'} "
+                  f"to {target:{CRM_FMT}} ({UPCOMING_DAYS} days ahead)")
+            continue
+        await s.client.update("CSession", session["id"], {
+            "name": f"{target:%Y-%m-%d} - {company}",
+            "dateStart": target.strftime(CRM_FMT),
+            "dateEnd": (target + timedelta(hours=1)).strftime(CRM_FMT),
+        })
+        print(f"  {company}: next session moved from {stored or 'no date'} "
+              f"to {target:{CRM_FMT}} ({UPCOMING_DAYS} days ahead)")
 
 
 #: One CEngagement page. EspoCRM refuses a maxSize above recordListMaxSizeLimit
@@ -820,6 +936,8 @@ async def main() -> int:
         await complete_mentors(seeder, profiles, users)
         await complete_roster(seeder, profiles, users)
         await seed_clients(seeder, profiles, users)
+        await converge_engagement_statuses(seeder)
+        await refresh_upcoming_sessions(seeder)
         await refresh_recent_assignments(seeder)
         await stamp_last_assigned(seeder)
         await seed_partners(seeder, profiles)
