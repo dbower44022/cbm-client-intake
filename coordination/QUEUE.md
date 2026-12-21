@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-20-26 22:43 · Revision 3.15 — change log at the end.
+Last Updated: 12-20-26 22:45 · Revision 3.16 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -22,6 +22,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
+| 146-training-mentors | Ready to design | Doug | Opened 12-20-26 22:45 at Doug's word over PI7 ("Open the training-mentor topic now"). Kickoff `coordination/kickoff/146-training-mentors.md`; Doug opens the design session. The behaviour is already chosen; the session confirms details and writes the plan. |
 
 ## Waiting on Doug
 
@@ -55,7 +56,6 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 Ranked; the top idea starts when a topic closes (PI7).
 
 1. Generate Your list from QUEUE.md (PI9): QUEUE.md gains the fields the page shows (status, waiting on, next step, expected date, Doug's questions with their answer choices), and a script builds the page at every change; HANDOVER.md points to the queue for status.
-2. Training mentors get no Google mailbox and no welcome email (Doug, 12-20-26 22:43, held by PI7): on a system whose Sandbox address domain is set, Mentor Administration never creates a Google Workspace mailbox for a mentor whose personal email is on that domain; saving such a mentor at Accepted-Provisional skips the Google lookup and create, says in the status window that no account was made because this is a training mentor, and still moves the mentor to Provisional; a CRM login made for such a mentor at Approved or Active sends no welcome email; Update Mentor Status reports such a mentor as a training mentor, not as a missing mailbox; and when the planned enhancement that emails a new mentor's temporary password exists, its email to a training address is stopped by the existing sandbox guard. Doug chose this in chat on 12-20-26 so the Mentor Administration onboarding course can have each trainee save their own applicant at every stage.
 
 ## Answers
 
@@ -183,6 +183,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 3.16 | 12-20-26 22:45 | Claude (Claude Code, coordinator) | 146-training-mentors opened at Doug's word, Ready to design; removed from Next ideas. |
 | 3.15 | 12-20-26 22:43 | Claude (Claude Code, coordinator) | Next ideas 2: training mentors get no Google mailbox and no welcome email (held by PI7). |
 | 3.14 | 12-20-26 22:40 | Claude (Claude Code, coordinator) | Answers from Your list 7.54 recorded: 125.1, 133.9, 142.12, 142.13, 122.8, 000.5, 130.9. |
 | 3.13 | 12-20-26 05:31 | Claude (Claude Code, coordinator) | The tester sitting of 12-20-26: 142 hold test passed, 145 step 3.1 passed, 125 fault found, 122/129/133 partial. |
