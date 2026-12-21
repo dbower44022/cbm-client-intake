@@ -127,7 +127,7 @@ WINDOW = """<!doctype html>
   var PROV_ICON = { running: "⏳", done: "✓", error: "✗" };
   function escapeHtml(s) { return String(s); }
 __CODE__
-  var m = buildProvisionModal(__WHAT__, "mentor");
+  var m = buildProvisionModal(__WHAT__, "mentor", __TRAINING__);
   __EVENTS__.forEach(function (ev) { m.onEvent(ev); });
   m.finish();
 })();
@@ -137,7 +137,8 @@ __CODE__
 
 def _code() -> str:
     js = (ROOT / "mentoradmin/frontend/app.js").read_text()
-    return js[js.index("  function buildProvisionModal("):js.index("  function escapeHtml(s)")]
+    words = js[js.index("  function setupWords("):js.index("  function rebaseline(")]
+    return words + js[js.index("  function buildProvisionModal("):js.index("  function escapeHtml(s)")]
 
 
 def build():
@@ -162,10 +163,11 @@ def build():
     app = ghp.build()
 
     @app.get("/window", response_class=HTMLResponse)
-    def window(stage: str = "provisional") -> str:
+    def window(stage: str = "provisional", training: int = 1) -> str:
         events = asyncio.run(_events(stage))
         what = "login" if stage == "approved" else "email account"
         return (WINDOW.replace("__CODE__", _code()).replace("__WHAT__", json.dumps(what))
+                .replace("__TRAINING__", json.dumps(bool(training)))
                 .replace("__EVENTS__", json.dumps(events)))
 
     app.mount("/mentoradmin-files", StaticFiles(directory=ROOT / "mentoradmin/frontend"), name="mafiles")

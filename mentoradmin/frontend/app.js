@@ -1940,6 +1940,16 @@
   // never a mentor (core/member_kinds.py); everyone else reads as before.
   function personWord(m) { return m && m.mentorType === "Member" ? "member" : "mentor"; }
 
+  // What a set-up window is setting up, after "Setting up ": "the mentor's
+  // email account" or "the mentor's login"; for a training mentor (topic 146,
+  // answer 146.3), who gets no email account, "a training mentor" or "a
+  // training mentor's login". The server says who is one (trainingMentor).
+  function setupWords(who, what, training) {
+    what = what || "login";
+    if (training) return "a training " + who + (what === "login" ? "'s login" : "");
+    return "the " + who + "'s " + what;
+  }
+
   function rebaseline() {
     // Re-baseline the change snapshots to the just-saved state, so a later edit
     // that reverts a field to its render-time value is still sent.
@@ -1964,7 +1974,7 @@
       var warn = (current.warnings && current.warnings.length) ? " " + current.warnings.join(" ") : "";
       if (needsProvisioning(current)) {
         var what = needsEmailAccount(current) ? "email account" : "login";
-        notice("detailNotice", "Saved. Setting up the " + personWord(current) + "'s " + what + "…" + warn, warn ? "warn" : "success");
+        notice("detailNotice", "Saved. Setting up " + setupWords(personWord(current), what, current.trainingMentor) + "…" + warn, warn ? "warn" : "success");
         startProvision(current.id, what);
       } else if (warn) {
         notice("detailNotice", "Saved, with a note:" + warn, "warn");
@@ -1983,7 +1993,8 @@
   var PROV_ICON = { running: "⏳", done: "✓", error: "✗" };
 
   function startProvision(id, what) {
-    var modal = buildProvisionModal(what, personWord(current && current.id === id ? current : null));
+    var m = current && current.id === id ? current : null;
+    var modal = buildProvisionModal(what, personWord(m), !!(m && m.trainingMentor));
     streamProvision(id, modal.onEvent)
       .catch(function (e) {
         if (e && e.status === 401) { modal.close(); showLogin(); return; }
@@ -2018,13 +2029,13 @@
     }
   }
 
-  function buildProvisionModal(what, who) {
+  function buildProvisionModal(what, who, training) {
     who = who || "mentor";
     var prev = document.getElementById("provModal"); if (prev) prev.remove();
     var overlay = document.createElement("div"); overlay.id = "provModal"; overlay.className = "modal-overlay";
     var card = document.createElement("div"); card.className = "modal-card";
     var h = document.createElement("h3");
-    h.textContent = "Setting up the " + who + "'s " + (what || "login");
+    h.textContent = "Setting up " + setupWords(who, what, training);
     card.appendChild(h);
     var ul = document.createElement("ul"); ul.className = "prov-steps"; card.appendChild(ul);
     var extra = document.createElement("div"); card.appendChild(extra);
@@ -2043,7 +2054,7 @@
       if (current) openMentor(current.id);
     }
     function stillWorking() {
-      busyMsg.textContent = "Still setting up the " + who + "'s " + (what || "login") +
+      busyMsg.textContent = "Still setting up " + setupWords(who, what, training) +
         "… Wait until every step above has finished, then press Close. " +
         "Closing now would lose the result, including any temporary password.";
       busyMsg.hidden = false;

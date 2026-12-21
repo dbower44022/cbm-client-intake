@@ -253,6 +253,11 @@ async def get_mentor(
                 rec[name] = contact.get(name)
         except Exception as exc:
             log.warning("contact info unavailable for mentor %s: %s", mentor_id, exc)
+    # A training mentor (topic 146, answer 146.3): the page names the set-up
+    # window and the save banner from this, before the run starts.
+    personal = (rec.get("emailAddress") or rec.get("personalEmail") or "").strip()
+    if personal and is_training_mentor(personal):
+        rec["trainingMentor"] = True
     if metrics is _METRICS_UNSET:
         try:
             metrics = await mentor_engagement_metrics(client)
