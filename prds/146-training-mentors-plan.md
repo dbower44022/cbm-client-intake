@@ -1,13 +1,13 @@
 # 146 — Training mentors get no Google mailbox and no welcome email
 
-Last Updated: 12-20-26 23:03 · Revision 0.6 — change log at the end.
+Last Updated: 12-20-26 23:04 · Revision 0.7 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (TM6):** where each trainee's own applicant comes from.
-- **Decided:** TM1 to TM5. Announced, not asked: the trigger, the members group, History, the future temporary-password email.
-- **Open:** TM6; then the course's shape and wording, the plan's tasks.
-- **Next question:** TM6.
+- **Question last asked (TM7):** what the course covers: the joining path only, or the whole of Mentor Administration.
+- **Decided:** TM1 to TM6. Announced, not asked: the trigger, the members group, History, the future temporary-password email, which forms accept a training address.
+- **Open:** TM7; then the course's length and checkpoints, the plan's tasks.
+- **Next question:** TM7.
 
 ## The problem, in Doug's words
 
@@ -48,11 +48,20 @@ Read in the code at origin/main 18d29f71 on 12-20-26, by a read-only helper and 
 - **History** records the step as today, category `Provisioning`, action `Mailbox Provisioned` at Accepted-Provisional and `Login Provisioned` at Approved or Active, outcome Success, with these summaries: "Training mentor pat.trainee@bma.test: no email account made; status moved to Provisional." and "CRM login pat.trainee@bma.test created for a training mentor; no welcome email sent."
 - **The future temporary-password email** (Doug's fifth behaviour) has no code yet (fact 8). The plan adds a line to `OPEN-ITEMS.md` #107, phases 3-5, that any welcome or password email the application sends must pass `core.sandbox_addresses.is_sandbox_address` before sending, as the four existing guards do. Nothing is built for it now.
 - **TM5 — this topic also designs and writes the course.** Doug, 12-20-26 23:01: "B" (option B of: the code only, with the course a new topic; this topic also designs the course as its last task). The Mentor Administration onboarding course is the plan's last task; its questions follow TM5.
+- **TM6 — the trainee applies through the registration form with an invented address.** Doug, 12-20-26 23:04: "A" (option A of: the trainee applies through the volunteer form; a fixed set of applicants in the Association's baseline). The form accepts an address on the Sandbox address domain; nothing is added to the baseline; any number of trainees can take the course at once.
+
+### Decided and announced, following from TM6
+
+- **Which forms accept a training address.** The two registration forms that make a mentor profile, the volunteer form and the member form (`/member/`, #130), accept an address on the Sandbox address domain, and only while the TM2 switch is on and the domain is set. Every other reserved name (`.test`, `.example`, `.invalid`, `.localhost` outside the domain) is still refused, and the other four public forms are unchanged. One shared check, so the two forms cannot drift.
+- **Nothing the form sends reaches the address.** The volunteer delivery sends no email of its own (`forms/volunteer/orchestrator.py`, searched for a send, none found); any reply staff send from Submission Admin goes as the shared mailbox, which the existing guard already stops for a sandbox address. Verified by search for the delivery; the guard verified in `core/sandbox_addresses.py`.
+- **The trainee's applicant arrives through delivery**, so the course tells the trainee to wait for it and to use an address no other trainee uses (their own name at the sandbox domain), which keeps clear of the near-duplicate hold and the volunteer profile hold.
+- **The room signs in as the Mentor Administration training person**, `mentor.admin@bma.test` (`training/association-training-guide.md` § 4). The Approved or Active login is created by the provisioning administrator account, as today, so that person needs no new grant. Inferred from fact 2 and `core/admin_client.py`; the live check proves it.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-20-26 23:04 | Claude (Claude Code, design session) | TM6 recorded with its follow-ons; next question TM7. |
 | 0.6 | 12-20-26 23:03 | Claude (Claude Code, design session) | TM5 recorded; facts 12 and 13; next question TM6. |
 | 0.5 | 12-20-26 22:57 | Claude (Claude Code, design session) | TM4 recorded; the group, History and the future email announced; next question TM5. |
 | 0.4 | 12-20-26 22:55 | Claude (Claude Code, design session) | TM3 recorded; fact 11 verified; next question TM4. |
