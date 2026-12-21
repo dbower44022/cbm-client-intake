@@ -9,6 +9,7 @@ run in the deployment's console, breaks that circle:
     python -m central.bootstrap add-chapter --name "Cleveland Business Mentors" --abbreviation CBM
     python -m central.bootstrap issue-code --abbreviation CBM
     python -m central.bootstrap admin-code
+    python -m central.bootstrap publish-key
 
 ``add-chapter`` lists a chapter and prints its enrollment code; ``issue-code``
 prints a new code for a listed chapter; ``admin-code`` prints a one-time
@@ -16,6 +17,11 @@ administrator code. The person who should hold the role opens Central services
 from their chapter's tile, and the member's page offers *Claim the
 administrator role* while no administrator is listed or a code is waiting.
 Typing the code there makes them Administrator.
+
+``publish-key`` prints a new release notes publishing key
+(prds/132-release-notes-plan.md, task 1): the coordinator's publishing script
+sends it with every publish. Only its hash is stored; a new key replaces the
+old. It refuses while ``CENTRAL_RELEASE_NOTES`` is off.
 
 The same ``admin-code`` is the way back in when the only administrator's
 chapter account is gone (decided in phase 6, announced at stop 6b). Holding
@@ -132,6 +138,9 @@ async def _run(args: argparse.Namespace, out=sys.stdout) -> int:
         return 2
     base = (settings.app_base_url or "this deployment's address").rstrip("/")
 
+    if args.command == "publish-key":
+        return await _publish_key(settings, people, out)
+
     if args.command in ("add-chapter", "issue-code"):
         if args.command == "add-chapter":
             body = {"name": args.name, "abbreviation": args.abbreviation, "appUrl": args.app_url or ""}
@@ -160,6 +169,23 @@ async def _run(args: argparse.Namespace, out=sys.stdout) -> int:
     return 0
 
 
+async def _publish_key(settings: Any, people: Any, out) -> int:
+    """``publish-key`` (prds/132-release-notes-plan.md, task 1)."""
+    from . import release_notes
+    from .store import release_note_store
+
+    if not settings.central_release_notes:
+        print("Release notes are switched off on this deployment (CENTRAL_RELEASE_NOTES). Switch "
+              "them on first.", file=out)
+        return 2
+    key = await release_notes.issue_key(release_note_store(settings), people)
+    print(f"Publishing key: {key}", file=out)
+    print("It is shown once and only its hash is kept here; the previous key no longer works. "
+          "Keep it on the coordinator's computer in ~/.config/cbm-central/publish.env, never in "
+          "the repository.", file=out)
+    return 0
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m central.bootstrap",
                                 description="Set up a central system that has no CRM sign-in.")
@@ -171,6 +197,7 @@ def parser() -> argparse.ArgumentParser:
     again = sub.add_parser("issue-code", help="Print a new enrollment code for a listed chapter.")
     again.add_argument("--abbreviation", required=True)
     sub.add_parser("admin-code", help="Print a one-time administrator code.")
+    sub.add_parser("publish-key", help="Print a new release notes publishing key.")
     return p
 
 

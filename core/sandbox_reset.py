@@ -230,6 +230,10 @@ KEEP_TABLES: frozenset[str] = frozenset(
         "central_course_revision",
         "central_course_draft",
         "central_course_picture",
+        # Release notes held on the central system and its publishing key's
+        # hash (prds/132-release-notes-plan.md, task 1). Real, never training data.
+        "central_release_note",
+        "central_publish_key",
         # The central system's published courses as this chapter fetched
         # them (task 4): a copy of real courses, never training data.
         "course_copy",

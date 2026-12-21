@@ -23,6 +23,9 @@ token's (so a revoked chapter is told so, with its status, not "not known").
 - ``central_history`` and ``central_admin_code`` (phase 6): the central
   system's own administrator history, and the one-time administrator codes
   the deployment's console issues, by hash only.
+- ``central_release_note`` and ``central_publish_key`` (prds/132-release-notes-plan.md,
+  task 1): the published release notes, one per week and kind, and the
+  publishing key's hash (``ReleaseNoteStore``).
 
 Real configuration, never training data: the sandbox reset keeps it
 (``core/sandbox_reset.KEEP_TABLES``). One store per process; it borrows the
@@ -689,3 +692,110 @@ def use_reports(store: Optional[Any]) -> None:
     """Tests: serve ``store`` in place of the Postgres one (None restores)."""
     global _reports_override
     _reports_override = store
+
+
+# --- release notes (prds/132-release-notes-plan.md, task 1, RN4) ----------------------------
+
+central_release_note = Table(
+    "central_release_note",
+    metadata,
+    Column("id", String(36), primary_key=True),
+    # The week: its Monday and its Sunday.
+    Column("week_start", Date, nullable=False),
+    Column("week_end", Date, nullable=False),
+    # "executive" (every member) or "technical" (the System Management Team).
+    Column("kind", String(16), nullable=False),
+    Column("title", String(255), nullable=False),
+    # "N.M", from the note's Last Updated line.
+    Column("revision", String(16), nullable=False, server_default=""),
+    Column("markdown", Text, nullable=False),
+    # Kept when the note is published again; ``published_at`` moves.
+    Column("first_published_at", DateTime(timezone=True), nullable=False),
+    Column("published_at", DateTime(timezone=True), nullable=False),
+    UniqueConstraint("week_start", "kind", name="uq_central_release_note"),
+)
+
+central_publish_key = Table(
+    "central_publish_key",
+    metadata,
+    # Always 1: there is one publishing key, and a new one replaces it.
+    Column("id", Integer, primary_key=True),
+    Column("key_hash", String(64), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+
+#: What a publish may change on a note.
+NOTE_TEXT = ("week_end", "title", "revision", "markdown")
+
+
+class ReleaseNoteStore:
+    """Postgres store of the release notes and the publishing key's hash. The
+    in-memory twin for tests is ``tests/test_central_release_notes.MemoryReleaseNoteStore``."""
+
+    def __init__(self, database_url: str) -> None:
+        self._engine = shared_engine(database_url)
+
+    async def list(self) -> list[dict[str, Any]]:
+        t = central_release_note
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(select(t).order_by(t.c.week_start.desc(), t.c.kind))).mappings().all()
+        return [dict(r) for r in rows]
+
+    async def put(self, values: dict[str, Any], now: Optional[datetime] = None
+                  ) -> tuple[dict[str, Any], str]:
+        """Publish one note: ``values`` carries ``week_start``, ``kind`` and
+        :data:`NOTE_TEXT`. Returns the note and ``new``, ``changed`` or
+        ``same``. A note published again keeps its id and first publication
+        time; one whose text is unchanged is not written."""
+        when = now or _now()
+        t = central_release_note
+        async with self._engine.begin() as conn:
+            r = (await conn.execute(select(t).where(
+                t.c.week_start == values["week_start"], t.c.kind == values["kind"]
+            ).with_for_update())).mappings().first()
+            if r is None:
+                row = {"id": str(uuid.uuid4()), "week_start": values["week_start"], "kind": values["kind"],
+                       "first_published_at": when, "published_at": when,
+                       **{k: values[k] for k in NOTE_TEXT}}
+                await conn.execute(t.insert().values(**row))
+                return row, "new"
+            if all(r[k] == values[k] for k in NOTE_TEXT):
+                return dict(r), "same"
+            change = {**{k: values[k] for k in NOTE_TEXT}, "published_at": when}
+            await conn.execute(update(t).where(t.c.id == r["id"]).values(**change))
+            return {**dict(r), **change}, "changed"
+
+    async def key_hash(self) -> Optional[str]:
+        async with self._engine.begin() as conn:
+            r = (await conn.execute(select(central_publish_key.c.key_hash).where(
+                central_publish_key.c.id == 1))).first()
+        return r[0] if r else None
+
+    async def set_key_hash(self, key_hash: str, now: Optional[datetime] = None) -> None:
+        """Keep a new key's hash; the old key stops working at once."""
+        async with self._engine.begin() as conn:
+            await conn.execute(central_publish_key.delete())
+            await conn.execute(central_publish_key.insert().values(
+                id=1, key_hash=key_hash, created_at=now or _now()))
+
+
+_notes: dict[str, ReleaseNoteStore] = {}
+_notes_override: Optional[Any] = None
+
+
+def release_note_store(settings: Settings):
+    """One store per process when a database is configured, else None."""
+    if _notes_override is not None:
+        return _notes_override
+    if not settings.store_enabled:
+        return None
+    store = _notes.get(settings.database_url)
+    if store is None:
+        store = _notes[settings.database_url] = ReleaseNoteStore(settings.database_url)
+    return store
+
+
+def use_release_notes(store: Optional[Any]) -> None:
+    """Tests: serve ``store`` in place of the Postgres one (None restores)."""
+    global _notes_override
+    _notes_override = store

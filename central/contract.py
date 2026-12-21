@@ -24,7 +24,9 @@ MAJORS: tuple[int, ...] = (1,)
 #: 1.5 (prds/145-course-editor-plan.md D12): the published courses
 #: (``courses_version``, ``courses``, ``course_picture``), answered only while
 #: ``CENTRAL_COURSES`` is on (404 otherwise, as for a central system that is off).
-API_VERSION = "1.5"
+#: 1.6 (prds/132-release-notes-plan.md, task 1, RN4): the published release
+#: notes (``release_notes``), answered only while ``CENTRAL_RELEASE_NOTES`` is on.
+API_VERSION = "1.6"
 PREFIX = "/central/api/v1"
 
 #: The headers every chapter request carries (the handshake). Each is optional
@@ -153,6 +155,17 @@ ENDPOINTS: dict[str, dict] = {
         "answers": ("apiVersion", "majors", "picture", "picture.digest", "picture.contentType",
                     "picture.data"),
         "since": "1.5",
+    },
+    # Added in 1.6 (prds/132-release-notes-plan.md, task 1, RN4): every
+    # published release note, executive and technical, with its Markdown. The
+    # chapter's own server decides which a member may read (task 3); a chapter
+    # that finds no 1.6, or a 404 (``CENTRAL_RELEASE_NOTES`` off), shows none.
+    "release_notes": {
+        "method": "POST", "path": PREFIX + "/release-notes",
+        "requires": (),
+        "optional": (),
+        "answers": ("apiVersion", "majors", "notes"),
+        "since": "1.6",
     },
 }
 
