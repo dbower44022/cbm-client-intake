@@ -94,6 +94,24 @@ Plan and rulings: `prds/central-services-plan.md`. The central role is
   `/reporting/api/network` once per form and match the title's words against
   each open summary in the browser; *This is my problem too* posts
   `/reporting/api/reports/{id}/follow` with support.
+- **Release notes in Help (topic 132, task 3, `notes.py`, rulings RN1 to
+  RN3).** Behind `RELEASE_NOTES`, read per request; off, Help has no
+  section and `GET /reporting/api/release-notes` and `…/{id}` answer 404;
+  the central system alone shows none. The notes are read from the central
+  system's `release_notes` (API 1.6, `contract.offers`) and kept ten
+  minutes per process (`notes.CACHE_SECONDS`; a failed read is never kept).
+  **This server decides who reads what**: every member the executive notes,
+  `SYSTEM_MANAGEMENT_ALLOWED_TEAMS` and CRM administrators (`is_member`)
+  the technical ones too; a technical note asked for by anyone else answers
+  404 in `notes.NOT_FOUND`'s words, the same as a missing note. A note is
+  drawn from its Markdown by `core/note_render.py` (no change log, no first
+  heading) and sent as a tree of whitelisted tags and text
+  (`note_render.nodes`) that `header.js` builds node by node: Help never
+  parses HTML (`tests/test_ui_header.py` forbids `innerHTML`). Not
+  connected, or a central system older than 1.6 or with its own switch off:
+  a sentence in words (`notes.UNCONNECTED`, `notes.OLDER`). Tests:
+  `tests/test_release_notes_help.py`; local copy:
+  `scripts/dev/release_notes_help_preview.py`.
 - Tests: `tests/test_central_members.py` (phase 5); `tests/test_central_reports.py` (phase 3); `tests/test_central.py` and `tests/test_central_signin.py` drive
   this side against the central app through `httpx.ASGITransport`;
   `tests/central_fakes.MemoryLinkStore`.

@@ -798,6 +798,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "them here with the publishing key, and chapters fetch them for Help. Off, both "
             "are answered Not found and the console command that issues the publishing key "
             "refuses."),
+    _s("release_notes", GROUP_FEATURES, "Central services — release notes in Help",
+       kind="bool",
+       help="Help gains a Release notes section: every member reads each week's executive "
+            "note, and the System Management team and CRM administrators also read the "
+            "technical note. The notes come from the network's central system. Off, the "
+            "section is not shown."),
     _s("report_detail", GROUP_FEATURES, "Central services — more detail in a report",
        kind="bool",
        help="A report made from Help also carries what the member did in the tab, the form that "

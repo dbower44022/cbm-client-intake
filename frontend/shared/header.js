@@ -13,7 +13,8 @@
  *   data-cbm-menu-item), a line, Help, a line, My Profile, My Settings and
  *   Sign Out.
  * - Help: a large pop-up with the help agent's place, the Documentation and
- *   Training Centers, What's new and About. F1 opens it from any page.
+ *   Training Centers, What's new, Release notes (RELEASE_NOTES, topic 132)
+ *   and About. F1 opens it from any page.
  * - The sign-in: renewed while the member is using the page, allowed to end
  *   after 8 hours without use (UI-33). A request answered 401 opens a sign-in
  *   pop-up over the page; once signed in, the request is sent again and the
@@ -343,6 +344,12 @@
       })
       .catch(function () { list.appendChild(el("li", null, "What's new could not load.")); });
 
+    // Release notes (prds/132-release-notes-plan.md, task 3): below What's
+    // new, which is unchanged (RN6). The server says which weeks and notes
+    // this member may read; a 404 means the switch is off, and the section
+    // is left out (UI-8). The central system alone shows none (build choice 4).
+    if (!(me && me.centralOnly)) releaseNotes(body);
+
     var d = window.CBMDialog.open({
       title: "Help", body: body, close: "Close",
       onClose: function () { if (helpOpen === d) helpOpen = null; },
@@ -351,6 +358,154 @@
       } }],
     });
     helpOpen = d;
+    return d;
+  }
+
+  // --- Release notes in Help (prds/132-release-notes-plan.md, task 3) --------
+  var NOTES_URL = "/reporting/api/release-notes";
+  var NOTES_SHOWN = 8;
+  // "Week of Dec 7 to Dec 13, 2026" in the member's date format (UI-32).
+  function weekWords(start, end) {
+    var F = window.CBMFormat;
+    var choice = F && F.choice ? F.choice() : "short";
+    var a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(start || ""), b = /^(\d{4})-(\d{2})-(\d{2})$/.exec(end || "");
+    if (!a || !b) return "Week of " + (start || "") + " to " + (end || "");
+    var M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    if (choice === "short" || !F) {
+      var first = M[+a[2] - 1] + " " + (+a[3]) + (a[1] !== b[1] ? ", " + a[1] : "");
+      return "Week of " + first + " to " + M[+b[2] - 1] + " " + (+b[3]) + ", " + b[1];
+    }
+    return "Week of " + F.date(start) + " to " + F.date(end);
+  }
+  function releaseNotes(body) {
+    var sec = section("Release notes");
+    sec.classList.add("cbm-hdr__notessec");
+    var box = el("div", "cbm-hdr__notesbox");
+    sec.appendChild(box);
+    function failed() {
+      box.textContent = "";
+      var p = el("p", null, "Release notes could not load.");
+      var again = el("button", "cbm-hdr__helpbtn", "Try again");
+      again.type = "button";
+      again.addEventListener("click", function () { load(); });
+      box.appendChild(p); box.appendChild(again);
+      if (!sec.parentNode) body.appendChild(sec);
+    }
+    function draw(st) {
+      box.textContent = "";
+      if (st.state !== "ready") { box.appendChild(el("p", null, st.words)); return; }
+      var weeks = st.weeks || [];
+      if (!weeks.length) { box.appendChild(el("p", null, "No release notes have been published yet.")); return; }
+      var list = el("ul", "cbm-hdr__notes");
+      box.appendChild(list);
+      weeks.forEach(function (w, i) {
+        var li = el("li", "cbm-hdr__noteweek");
+        if (i >= NOTES_SHOWN) li.hidden = true;
+        li.appendChild(el("span", "cbm-hdr__noteweekname", weekWords(w.weekStart, w.weekEnd)));
+        var row = el("span", "cbm-hdr__noterow");
+        [["executive", "Executive note"], ["technical", "Technical note"]].forEach(function (k) {
+          var n = w[k[0]];
+          if (!n) return;
+          var b = el("button", "cbm-hdr__helpbtn", k[1]);
+          b.type = "button";
+          b.setAttribute("aria-label", k[1] + ", " + weekWords(w.weekStart, w.weekEnd));
+          b.addEventListener("click", function () { fromHelp(function (back) { openNote(n, back); }); });
+          row.appendChild(b);
+        });
+        li.appendChild(row);
+        list.appendChild(li);
+      });
+      if (weeks.length > NOTES_SHOWN) {
+        var more = el("button", "cbm-hdr__helpbtn", "Show earlier weeks");
+        more.type = "button";
+        more.addEventListener("click", function () {
+          list.querySelectorAll("li[hidden]").forEach(function (li) { li.hidden = false; });
+          more.remove();
+        });
+        box.appendChild(more);
+      }
+    }
+    function load() {
+      box.textContent = "";
+      box.appendChild(el("p", null, "Loading…"));
+      var req = realFetch(NOTES_URL, { credentials: "same-origin", headers: { Accept: "application/json" } })
+        .then(function (r) {
+          if (r.status === 404) { if (sec.parentNode) sec.remove(); return null; }
+          if (!r.ok) throw new Error("status " + r.status);
+          return r.json();
+        })
+        .then(function (st) {
+          if (!st) return;
+          if (!sec.parentNode) body.appendChild(sec);
+          draw(st);
+        })
+        .catch(function () { failed(); });
+      if (window.CBMBusy && window.CBMBusy.loading && sec.parentNode) window.CBMBusy.loading(box, req);
+      return req;
+    }
+    load();
+  }
+  // A note arrives as a tree drawn on this application's server from its
+  // Markdown (core/note_render.nodes): a text is a string, an element
+  // [tag, children]. It is built node by node, never parsed as HTML, and a
+  // tag outside the renderer's own list is dropped with its contents.
+  var NOTE_TAGS = { h3: 1, h4: 1, h5: 1, h6: 1, p: 1, ul: 1, ol: 1, li: 1, table: 1, thead: 1, tbody: 1,
+                    tr: 1, th: 1, td: 1, strong: 1, em: 1, code: 1, pre: 1, hr: 1 };
+  function build(parent, items) {
+    (items || []).forEach(function (n) {
+      if (typeof n === "string") { parent.appendChild(document.createTextNode(n)); return; }
+      if (!n || !NOTE_TAGS[n[0]]) return;
+      var e = document.createElement(n[0]);
+      build(e, n[1]);
+      parent.appendChild(e);
+    });
+  }
+  // One note, in place of Help (UI-18, one pop-up at a time), with Back to
+  // Help and Close.
+  function openNote(n, back) {
+    var toHelp = false;
+    var body = el("div", "cbm-hdr__note");
+    body.appendChild(el("p", null, "Loading…"));
+    var d = window.CBMDialog.open({
+      title: n.title || "Release note", body: body, close: "Close",
+      onClose: function () { if (toHelp && back) back(); },
+      actions: [{ label: "Back to Help", run: function () { toHelp = true; } }],
+    });
+    function get() {
+      body.textContent = "";
+      body.appendChild(el("p", null, "Loading…"));
+      return realFetch(NOTES_URL + "/" + encodeURIComponent(n.id), { credentials: "same-origin", headers: { Accept: "application/json" } })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j }; });
+        })
+        .then(function (res) {
+          body.textContent = "";
+          if (res.ok && res.j.note) {
+            var doc = el("div", "cbm-hdr__notebody");
+            build(doc, res.j.note.body || []);
+            body.appendChild(doc);
+            return;
+          }
+          var words = res.status === 404 || res.status === 409 ? (res.j.detail || "This release note does not exist or you do not have access to it.")
+            : "Release notes could not load.";
+          body.appendChild(el("p", null, words));
+          if (res.status !== 404 && res.status !== 409) {
+            var again = el("button", "cbm-hdr__helpbtn", "Try again");
+            again.type = "button";
+            again.addEventListener("click", function () { get(); });
+            body.appendChild(again);
+          }
+        })
+        .catch(function () {
+          body.textContent = "";
+          body.appendChild(el("p", null, "Release notes could not load."));
+          var again = el("button", "cbm-hdr__helpbtn", "Try again");
+          again.type = "button";
+          again.addEventListener("click", function () { get(); });
+          body.appendChild(again);
+        });
+    }
+    get();
     return d;
   }
 

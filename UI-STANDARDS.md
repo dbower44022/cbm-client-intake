@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-19-26 10:56 · Revision 0.51 — see the change log at the end.
+Last Updated: 12-20-26 23:34 · Revision 0.52 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -579,6 +579,7 @@ Build: the header, its menu, the Help pop-up and the designated-tab list are sha
 - links to the **Documentation Center** and the **Training Center**, which open in their own tab
 - **Report a defect** and **Request an enhancement**, each a short form that sends the page, the version, the time and the member along with what the member writes; where they are sent is settled when Help is built
 - **What's new**: a plain-language list of recent changes members will notice, written to UI-27
+- **Release notes**, below What's new, which stays as it is (Doug, 12-18-26, rulings RN1 to RN7, `prds/132-release-notes-plan.md`): each published week, newest first, named by its dates in the member's date format (UI-32), such as "Week of Dec 7 to Dec 13, 2026", with an **Executive note** button for every member and a **Technical note** button for the System Management Team and CRM administrators. A note opens in place of Help as a large pop-up, drawn from its text with its revision line at the top and without its change log, with **Back to Help** and **Close**. Where the chapter is not connected to the network's central services, or its central system does not offer the notes yet, the section says so in one sentence; a failed read says "Release notes could not load." with **Try again**. Switched off, the section is not there (UI-8).
 - **About**: a detailed screen for troubleshooting, showing who is signed in (name, email, teams, training sign-in or not), the software's version and release, the system it is connected to, and the browser, all copyable for support
 
 **My Settings** holds every setting a member has: text size (UI-2), date format, password, notifications and all other personal settings. A member's own details are not among them: name, phone, photo and the rest of what a member says about themselves have one place to edit, **My Profile**, and My Settings carries a link to it (Doug, 12-13-26; `prds/my-profile-plan.md`, ruling MP4, replacing ruling MS2 of the My Settings plan).
@@ -594,7 +595,7 @@ Build: the header, its menu, the Help pop-up and the designated-tab list are sha
 - **Unsaved typing is never lost on Back or Close:** it is kept as a draft or asked about first (UI-28).
 - **The browser tab's title names the record, then the application,** such as "Riverside Bakery · Client Management".
 
-Test: `tests/test_home_header_options.py` (the groups and the two-or-more rule, no Applications button, the narrow drop-down, Log an activity, the avatar's gap, Public pages); `tests/test_ui_header.py` for the menu's order; `tests/test_my_profile.py` for My Profile's place in both menus and its absence from the row.
+Test: `tests/test_release_notes_help.py` for Release notes in Help; `tests/test_home_header_options.py` (the groups and the two-or-more rule, no Applications button, the narrow drop-down, Log an activity, the avatar's gap, Public pages); `tests/test_ui_header.py` for the menu's order; `tests/test_my_profile.py` for My Profile's place in both menus and its absence from the row.
 
 ### UI-31 · Search and filters
 
@@ -832,6 +833,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.52 | 12-20-26 23:34 | Claude (Claude Code, helper 132-release-notes) | UI-30's Help gains **Release notes**, below What's new, which is unchanged (Doug's rulings RN1 to RN7, `prds/132-release-notes-plan.md`, task 3): executive notes for every member, technical notes for the System Management Team and CRM administrators, a note in place of Help with Back to Help and Close, and the sentences when the notes cannot be read. Built behind `RELEASE_NOTES`. Draft for the coordinator to merge. |
 | 0.51 | 12-19-26 10:56 | Claude (Claude Code, coordinator) | UI-18 "Outside this rule": the defect report form keeps its Send success with the reference until Close (Doug, 12-19-26, answer 122.6; topic 122). |
 | 0.50 | 12-19-26 02:26 | Claude (Claude Code) | UI-31's list of built grids gains the central system's Courses grid (topic 145, v0.504.0), on the toolbar with one filter, Status. No rule changed. |
 | 0.49 | 12-18-26 00:51 | Claude (Claude Code) | Doug's rulings FM1 to FM5 (`prds/139-filter-multi-select-plan.md`, #139), task 7's rule text. UI-31: the open form's bullet now reads "tick boxes for a filter that chooses from a list, round buttons with "Any" first for a filter that takes one value"; two new bullets after "Not set": a filter that chooses from a list takes several values, ticked choices meaning "any of these", groups and views included; a filter takes one value only for a Yes or No question, a date or number step, or one choice only, and its declaration names the reason. The FM5 exception in "No box ticked means no filter" is kept word for word. A Built paragraph and the Test line name what tasks 1 to 6 built. No rule number changed. Draft for Doug's reading before it is merged. |
