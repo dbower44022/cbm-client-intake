@@ -5,6 +5,52 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.509.0] — 2026-12-21
+
+Members see: in Mentor Administration at Cleveland's production (the
+Association already has it), a member's chapter email can no longer be
+changed once they have a login, and a typed chapter email is checked first
+(off the chapter's domain, already a login, or another profile's: refused
+with words). Doug's answer 149.3.
+
+- **Chapter email lock is permanent** (#149, task 2, ruling TP3):
+  `CBM_EMAIL_LOCK` is removed from Settings, the registry, the settings
+  areas and the setup fixture; a stored override row for it is an unknown
+  key that Settings ignores. Systems where the switch was off (Cleveland's
+  production, Boston, Lakeside) get the lock with this release. Undo: a
+  release that restores the switch.
+- **Temporary password emailed when a mailbox is made** (#149, task 3,
+  rulings TP1, TP2, TP6), behind `TEMP_PASSWORD_EMAIL` (off; never switch
+  it on before the live check): right after Google accepts a mailbox
+  create, the temporary password is emailed from the shared mailbox to the
+  recovery email just set on the mailbox, and is never streamed to the
+  browser, stored or logged. A new step in the status window says where it
+  went, or in amber why it did not. A failed send never fails the run.
+  Training mentors make no mailbox and are untouched.
+- **Send a new temporary password** (#149, task 4, rulings TP1, TP2, TP4,
+  TP5), behind the same switch: Mentor Administration's record page gains
+  Other Actions ▾ with Send a new temporary password. Its pop-up reads
+  Google first and says where the password would go (with a mismatch line
+  when the record's Email differs from Google's recovery email), or why it
+  cannot be sent. Sending sets a new password in Google, to be changed at
+  next sign-in, and emails it from the shared mailbox to Google's recovery
+  email only. Every press is in the action history.
+  `core/google_directory.py` gains `get_user`, `set_password`,
+  `set_recovery_email` (refuses a sandbox address) and
+  `resolve_google_stored`.
+- **My Profile keeps Google's recovery email in step** (#149, task 4),
+  behind the same switch: a member's own save of a changed personal email
+  sets it as the chapter mailbox's recovery email in Google, best-effort; a
+  failure warns and the save stands. Staff saves never write it.
+
+Checked: new tests in `tests/test_temp_password_email.py`,
+`tests/test_send_new_temp_password.py`, `tests/test_cbm_email_lock.py` and
+`tests/test_my_profile.py`; the full test run on the merged tree
+(`uv run pytest -q -n auto`).
+
+Owed: the live check on the Association with a real mailbox (#149, task
+5); Doug's answers 149.4 and 149.5.
+
 ## [0.508.4] — 2026-12-21
 
 Members see: nothing.

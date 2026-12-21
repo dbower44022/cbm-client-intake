@@ -133,7 +133,7 @@ wheels = [
 
 [[package]]
 name = "cbm-client-intake"
-version = "0.508.4"
+version = "0.509.0"
 source = { virtual = "." }
 dependencies = [
     { name = "aiomysql" },
