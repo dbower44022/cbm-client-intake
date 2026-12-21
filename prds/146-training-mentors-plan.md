@@ -1,13 +1,6 @@
 # 146 — Training mentors get no Google mailbox and no welcome email
 
-Last Updated: 12-20-26 23:04 · Revision 0.7 — change log at the end.
-
-## Where we stopped
-
-- **Question last asked (TM7):** what the course covers: the joining path only, or the whole of Mentor Administration.
-- **Decided:** TM1 to TM6. Announced, not asked: the trigger, the members group, History, the future temporary-password email, which forms accept a training address.
-- **Open:** TM7; then the course's length and checkpoints, the plan's tasks.
-- **Next question:** TM7.
+Last Updated: 12-20-26 23:06 · Revision 1.0 — change log at the end.
 
 ## The problem, in Doug's words
 
@@ -56,11 +49,80 @@ Read in the code at origin/main 18d29f71 on 12-20-26, by a read-only helper and 
 - **Nothing the form sends reaches the address.** The volunteer delivery sends no email of its own (`forms/volunteer/orchestrator.py`, searched for a send, none found); any reply staff send from Submission Admin goes as the shared mailbox, which the existing guard already stops for a sandbox address. Verified by search for the delivery; the guard verified in `core/sandbox_addresses.py`.
 - **The trainee's applicant arrives through delivery**, so the course tells the trainee to wait for it and to use an address no other trainee uses (their own name at the sandbox domain), which keeps clear of the near-duplicate hold and the volunteer profile hold.
 - **The room signs in as the Mentor Administration training person**, `mentor.admin@bma.test` (`training/association-training-guide.md` § 4). The Approved or Active login is created by the provisioning administrator account, as today, so that person needs no new grant. Inferred from fact 2 and `core/admin_client.py`; the live check proves it.
+- **TM7 — the course covers the whole application.** Doug, 12-20-26 23:05: "The whole application, B" (option B of: the joining path only, about 30 minutes; the whole application with the joining path as its core, about 60 minutes). The extra sections reuse the trainee's own mentor: the roster and its filters, editing a profile's fields, pausing the mentor and returning them to Active.
+
+### Decided and announced, following from TM7
+
+- **Where the course is written.** As `training/mentor-administration-course/` (`course.yaml` and Markdown), because the central system does not yet hold courses (topic 145: `CENTRAL_COURSES` off, its import awaiting Doug's go, QUEUE 145.6). If the central system holds courses by the time this task is released, the coordinator copies it in with `scripts/import_courses_to_central.py`, which imports a new folder and leaves every existing course as it is, with Doug's go.
+- **`course.yaml`:** `id: mentor-administration`, `applications: [mentoradmin]`, `teams: [Mentor Administration Team]`, `minutes: 60`, a UI-27 summary ("Take an applicant from application to active mentor, and look after the roster. For Mentor Administration staff.").
+- **No training mentor is published to the website:** the website shows a mentor only with the *Public profile* tick set (`website/content.py` 101-105), the volunteer form never sets it, and the course never ticks it.
+- **User Administration's account view** says "This is a training account, with no email account." in place of "There is no Google Workspace mailbox {user_name}." for an account on the Sandbox address domain while the switch is on (the TM3 rule applied to the one other screen that reports a missing mailbox, fact 7).
+
+## The chosen design
+
+On a system where the new switch **Training mentors have no email account** (`TRAINING_MENTORS`, System Settings → Email, off by default) is on and the Sandbox address domain is set:
+
+1. **A training mentor** is one whose Contact's email is on the Sandbox address domain (`core/sandbox_addresses.is_training_mentor`, one rule for every caller).
+2. **The two registration forms**, volunteer and member, accept an email on the Sandbox address domain; every other reserved name is still refused (TM6).
+3. **Accepted-Provisional:** no Google lookup or create and no group step. A training mentor with no CBM address is given firstname.lastname@ the sandbox domain (TM1), reserved as unique like any CBM address; one who has one keeps it. The status moves to Provisional. The window says the TM3 lines.
+4. **Approved or Active:** the login is created as today, with the CBM address as user name and email, but with `sendAccessInfo` false and no password set or shown (TM4). The window says the TM3 line.
+5. **Update Mentor Status** and the page's after-save check treat a training mentor as TM3 says; the group column reads "training mentor".
+6. **History** records the summaries announced after TM4.
+7. **User Administration's account view** reports a training account as above.
+8. **Any future welcome or password email** the application sends passes the sandbox guard (a line in `OPEN-ITEMS.md` #107).
+9. **The course** `mentor-administration` teaches the whole application on the trainee's own applicant (TM5, TM7).
+
+With the switch off, or the domain empty, every path behaves exactly as today.
+
+## Left out, on purpose
+
+- Signing in as a training mentor; no password is set or shown (TM4). A later topic if a course needs it.
+- A fixed set of applicants in the Association's baseline (TM6, option B).
+- The four public forms that make no mentor profile still refuse a `.test` address.
+- The future temporary-password email itself: only the rule that it passes the guard is recorded (#107).
+- The trainer's guide (`training/association-training-guide.md` § 5.4, topic 138's draft on its own branch) is not edited here; topic 138's owner adds a one-paragraph pointer to the course, as its ruling TG6 does for every application with a course.
+
+## Tasks for the coordinator
+
+1. **Name:** `mentoradmin` (branch `feat/146-training-mentors-mentoradmin`).
+   - **What it delivers:** a Mentor Administration member saves a training mentor at Accepted-Provisional, Approved and Active; no Google account is made, no welcome email is sent, the status still moves to Provisional, and Update Mentor Status, History and User Administration's account view say "training mentor" in the TM3 wording. An administrator turns this on or off in System Settings → Email. Members see this (PI6): new sentences in Mentor Administration's status window and Update Mentor Status, and one in User Administration.
+   - **Touches:** `core/config.py` (`training_mentors: bool = False`), `core/settings_registry.py` (the setting, beside `sandbox_address_domain`, group Email, component both), `tests/fixtures/setup_payload_before_integrations.json` (its row, by text edit), `core/sandbox_addresses.py` (`is_training_mentor`), `mentoradmin/service.py` (`provision_mentor_mailbox_steps`, `provision_mentor_email_steps`, `provision_mentor_user_steps`, `_reserve_cbm_email` and `cbm_email_for`, `verify_mentor_status`, `update_mentor`), `mentoradmin/router.py` (the window's final lines, `_log_provision` summaries), `mentoradmin/frontend/app.js` (Update Mentor Status columns and banner, `needsEmailAccount`), `users/service.py` (the mailbox line at 558), `mentoradmin/CLAUDE.md` (one paragraph), tests in `tests/test_sandbox_addresses.py`, the Mentor Administration provisioning tests and the User Administration service tests.
+   - **Depends on:** nothing.
+   - **Switch:** `TRAINING_MENTORS`, off by default; turning it off restores today's behaviour. It acts only where `SANDBOX_ADDRESS_DOMAIN` is also set.
+   - **Changes to a chapter's system:** none by script. Switching `TRAINING_MENTORS` on at the Association's System Settings needs Doug's go.
+   - **Checks:** tests that, with the switch on and the domain set, a training mentor at Accepted-Provisional calls no directory method, gets `firstname.lastname@<domain>` (unique), reaches Provisional and yields the TM3 lines word for word; at Approved the User payload has `sendAccessInfo` false and the TM3 line; the History summaries as announced; Update Mentor Status's training reading and the banner's omission; User Administration's line; with the switch off or the domain empty, each path is unchanged (the existing tests pass untouched). Live on the Association, after task 2 is released: apply as `pat.trainee@bma.test` through the volunteer form, sign in as `mentor.admin@bma.test`, save the applicant at Accepted-Provisional, Approved and Active, and see the TM3 lines, Provisional, a login with no welcome email, the History rows, and Update Mentor Status's reading; Google Workspace's admin console holds no new account.
+   - **Stop for Doug:** Doug reads the window and Update Mentor Status on the Association with a training applicant, after task 2 is released (the live check above). The coordinator also adds the #107 line (design item 8) to `OPEN-ITEMS.md` when this task is released.
+
+2. **Name:** `forms` (branch `feat/146-training-mentors-forms`).
+   - **What it delivers:** a trainee applies through the volunteer form or the member form with an address on the training domain, and the application arrives in Mentor Administration as a Candidate. Members see nothing new; the public forms look the same.
+   - **Touches:** `core/forms.py` (one shared email check: a reserved name is accepted only when it is on the Sandbox address domain and `TRAINING_MENTORS` is on), `forms/volunteer/schemas.py` and `forms/member/schemas.py` (the `email` and `confirm_email` fields use it), tests for both forms.
+   - **Depends on:** 1 (the switch and `core/sandbox_addresses.py`).
+   - **Switch:** `TRAINING_MENTORS` (task 1); off, both forms refuse a `.test` address as today.
+   - **Changes to a chapter's system:** none.
+   - **Checks:** tests that each form accepts `pat.trainee@bma.test` with the switch on and the domain `bma.test`; refuses it with the switch off or the domain empty; refuses `someone@other.test` with the switch on; the other four forms still refuse a `.test` address. Live on the Association: the volunteer form submitted with `pat.trainee@bma.test` arrives as a Candidate in Mentor Administration.
+   - **Stop for Doug:** no stop of its own; it is read in task 1's live check.
+
+3. **Name:** `course` (branch `feat/146-training-mentors-course`).
+   - **What it delivers:** a new Mentor Administration staff member takes the course *Mentor Administration* (about 60 minutes) on the Association's training system: applies as their own invented applicant, finds and reads them in the roster with its filters, saves them at Accepted-Provisional, Approved and Active, edits their profile's fields, pauses them and returns them to Active, runs Update Mentor Status and reads the History tab, with a typed checkpoint at the end of each section. Members see this (PI6): a new course in the Training center.
+   - **Touches:** `training/mentor-administration-course/course.yaml` and `training/mentor-administration-course/mentor-administration-course.md` (new), written to `training/CLAUDE.md` and UI-26 and UI-27; nothing else.
+   - **Depends on:** 1 and 2 released and `TRAINING_MENTORS` on at the Association, because the steps' *You should see* lines are copied from the live screens.
+   - **Switch:** none of its own; courses are served behind the existing `TRAINING_COURSES`. To withdraw it, the coordinator removes the folder (or unpublishes it in the central system, if it was copied in).
+   - **Changes to a chapter's system:** none by this task. If the central system holds courses by then, copying the course in with `scripts/import_courses_to_central.py` (dry run, then `--apply`) needs Doug's go.
+   - **Checks:** `tests/test_course_governance.py` and `tests/test_courses.py` pass with the new folder. Live: a tester walks every step on the Association in one sitting (the nightly reset removes the applicant), signed in as `mentor.admin@bma.test`, and reports any step whose screen differs from the text.
+   - **Stop for Doug:** Doug reads the course on the Association's Training center after the tester's walk, before it is announced to staff.
+
+### Check of this section
+
+- Every ruling is carried: TM1, TM3 and TM4 by task 1; TM2 by tasks 1 and 2; TM6 by task 2; TM5 and TM7 by task 3.
+- Tasks 1 and 2 share no file (task 2 reads `core/sandbox_addresses.py`, which task 1 writes, hence the dependency); task 3 touches only its own new folder.
+- Every change to a chapter's system is named: the switch at the Association (task 1), the optional import into the central system (task 3).
+- Every task says how it is switched off.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-20-26 23:06 | Claude (Claude Code, design session) | TM7 recorded; the chosen design, what is left out and the tasks for the coordinator written; the Where we stopped section removed. Plan finished. |
 | 0.7 | 12-20-26 23:04 | Claude (Claude Code, design session) | TM6 recorded with its follow-ons; next question TM7. |
 | 0.6 | 12-20-26 23:03 | Claude (Claude Code, design session) | TM5 recorded; facts 12 and 13; next question TM6. |
 | 0.5 | 12-20-26 22:57 | Claude (Claude Code, design session) | TM4 recorded; the group, History and the future email announced; next question TM5. |
