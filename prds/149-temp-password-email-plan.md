@@ -1,13 +1,13 @@
 # Plan · 149 — Email a new mentor's temporary password to them
 
-Last Updated: 12-21-26 10:52 · Revision 0.3 — change log at the end.
+Last Updated: 12-21-26 10:56 · Revision 0.4 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked (12-21-26 10:52):** Doug asked to stop staff changing "a user's chapter email" in the app, so the app and Google cannot differ. Which address is meant, and what keeps the personal email and Google's recovery email in step? (TP3)
-- **Decided:** TP1, the password is never shown. TP2, a new password goes only to the recovery email stored in Google, never to an administrator account.
-- **Open:** TP3; the email's words; the standing rule's new wording; the switch; the live check.
-- **Next question:** TP3 (above).
+- **Question last asked (12-21-26 10:56):** when a mentor's personal email in the app differs from the recovery email in Google, what keeps them in step? (TP4)
+- **Decided:** TP1, the password is never shown. TP2, a new password goes only to Google's recovery email, never to an administrator account. TP3, the chapter email lock becomes permanent.
+- **Open:** TP4; the email's words; the standing rule's new wording; the switch; the live check.
+- **Next question:** TP4 (above).
 
 ## The problem, in Doug's words
 
@@ -38,11 +38,13 @@ Prefix: **TP**.
 
 - **TP1 (12-21-26 10:46): the password is never shown to staff.** Doug chose option B ("b"), after asking: "Why do you not favor B? That seems like the better solution?" When the email cannot go (no personal address, no shared mailbox, Gmail refuses or fails), the window says why and points to a new Mentor Administration action, **Send a new temporary password**, which sets a new password in Google and emails it the same way. The action also serves a mentor who lost the email or forgot the password later. Its pop-up says plainly that it replaces the mentor's current password.
 - **TP2 (12-21-26 10:51): a new password goes only to the recovery email stored in Google.** Doug chose option A ("a"). The action reads the recovery email from Google, never the CRM's Email field, so an edit in the CRM can never redirect a password; it refuses any account Google marks as an administrator. The first email, at mailbox creation, goes to the same address, because the app sets the recovery email from the Contact at that moment. A mentor whose personal address has since changed needs the recovery email updated in Google first; changing it from the app is left out of this topic.
+- **TP3 (12-21-26 10:55): the chapter email lock is permanent.** Doug chose option A ("a"), after asking for staff to be stopped from changing a member's chapter email in the app, "to try and prevent a situation where the email in the app and in google are different". The `CBM_EMAIL_LOCK` switch is removed and its behaviour applies on every system: once a mentor has a login, Mentor Administration refuses any change to the chapter email; before then a typed address must be on the chapter's domain and held by no login and no other profile. A chapter that has the switch off gets the lock with the release that removes it.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-21-26 10:56 | Claude (Claude Code, design session) | TP3 recorded; TP4 asked. |
 | 0.3 | 12-21-26 10:52 | Claude (Claude Code, design session) | TP2 recorded; facts 12 and 13 added; TP3 asked. |
 | 0.2 | 12-21-26 10:48 | Claude (Claude Code, design session) | TP1 recorded; facts 10 and 11 added; TP2 asked. |
 | 0.1 | 12-21-26 01:30 | Claude (Claude Code, design session) | Skeleton: problem, facts, first question. |
