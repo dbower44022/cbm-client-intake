@@ -5,6 +5,23 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.508.1] — 2026-12-21
+
+Members see: nothing.
+
+- **Every `python -m central.bootstrap` console command now applies the
+  stored System Settings overrides before checking a switch**
+  (topic 132; commands add-chapter, issue-code, admin-code and
+  publish-key), through the one helper
+  `central.bootstrap.load_stored_settings`, moved from the course import
+  script. Seen live 12-21-26 00:16, when `publish-key` refused at the
+  Association with its switches on only in System Settings.
+
+Checked: the full test run on the merged tree (`uv run pytest -q -n
+auto`); a new test file covers the helper.
+
+Owed: `publish-key` run at the Association.
+
 ## [0.508.0] — 2026-12-20
 
 Members see: nothing. Everything is behind switches that are off.
