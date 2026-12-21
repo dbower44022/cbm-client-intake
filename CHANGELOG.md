@@ -5,6 +5,29 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.508.4] — 2026-12-21
+
+Members see: nothing.
+
+- **Recovery email count** (#149, task 1):
+  `scripts/count_missing_recovery_email.py`, read only, counts each
+  Workspace's active non-administrator accounts with no recovery email and
+  prints the first ten addresses; it writes nothing. Each production run
+  waits for Doug's go.
+- **Training baseline** (#142): the training seeder keeps one client
+  session ahead for each client, so the Next session callout shows, and
+  puts every engagement at its listed status (Halstead Print Works is
+  Active). The trainer's guide and the demo records follow.
+  `prds/142-association-baseline/second-clean-night-run-sheet.md` is the
+  run sheet for the second clean night (Doug's go 142.12); the new copy is
+  saved on the night of 12-21-26.
+
+Checked: new tests in `tests/test_count_missing_recovery_email.py` and
+`tests/test_sandbox_seed_scripts.py`; the full test run on the merged tree
+(`uv run pytest -q -n auto`).
+
+Owed: the second clean night; the counts.
+
 ## [0.508.3] — 2026-12-21
 
 Members see: in Mentor Administration, after Save in the Edit pop-up the
