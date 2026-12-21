@@ -1,6 +1,6 @@
 # Mentor Administration — from applicant to active mentor
 
-Last Updated: 12-21-26 02:31 · Revision 0.2 — see change log at the end.
+Last Updated: 12-21-26 02:39 · Revision 0.3 — see change log at the end.
 
 This course teaches the work of the Mentor Administration Team. You apply as a made-up mentor, find your applicant in the roster, accept, approve and activate them, edit their profile, pause them and bring them back, check every mentor's accounts, and read the record's history. It runs on the training system and takes about 60 minutes.
 
@@ -14,7 +14,7 @@ Every value to type is in its own box with a copy button. Copy it and paste it r
 
 **Step 3.4 will change.** It is written for what a trainee sees today: the setup window names the training mentor's address and makes no account. When the new mentor's temporary password is emailed to their personal address in place of being shown in the window (topic 149, not yet built), step 3.4 and its note are rewritten to match the window.
 
-**Revision 0.2 is a draft.** Revision 0.1 was walked in full on the training system on 12-21-26; revision 0.2 corrects the five steps that differed and is walked again before 1.0.
+**Revision 0.3 is a draft.** Revision 0.1 was walked in full on the training system on 12-21-26; revisions 0.2 and 0.3 correct what that walk and the re-walk of sections 2, 6 and 7 found. It becomes 1.0 after the trainer reads it.
 
 ## Before you start
 
@@ -231,7 +231,7 @@ Accepting an applicant moves them to *Accepted-Provisional*. The application the
 
 - **Where:** the pop-up *This record is still incomplete*.
 - **Action:** press **Save anyway**.
-- **You should see:** a green line above the record, *Saved. Setting up a training mentor…*, and then a window titled *Setting up a training mentor*. Its three ticked lines can take about 10 seconds to appear. The first says your applicant *is a training mentor, so no email account was made*, and gives *Their mentor address*, such as pat.traineedb@bma.test. The second reads *Status set to Provisional*. The third says your applicant *is ready as a training mentor, with no email account.*
+- **You should see:** a green line above the record, *Saved. Setting up a training mentor…*, and then a window titled *Setting up a training mentor*. Its three ticked lines can take about half a minute to appear. The first says your applicant *is a training mentor, so no email account was made*, and gives *Their mentor address*, such as pat.traineedb@bma.test. The second reads *Status set to Provisional*. The third says your applicant *is ready as a training mentor, with no email account.*
 - **If not:** stop and tell the trainer every line the window shows.
 - **What it does:** saves the status and sets up the mentor. For a real applicant, this window creates their chapter email account and shows its temporary password, which you give to the new mentor; they change it when they first sign in. Your applicant is a training mentor, so no account is made and no password is shown.
 
@@ -277,7 +277,7 @@ Approving a mentor makes their login, so they can sign in to the applications.
 
 - **Where:** the pop-up *This record is still incomplete*.
 - **Action:** press **Save anyway**.
-- **You should see:** a green line above the record, *Saved. Setting up a training mentor's login…*, and a window titled *Setting up a training mentor's login* with two ticked lines. The first repeats that your applicant is a training mentor and gives their mentor address. The second reads *Created the login* followed by the mentor address and *in Mentor Team*, then *No welcome email was sent, because* your applicant *is a training mentor.*
+- **You should see:** a green line above the record, *Saved. Setting up a training mentor's login…*, and a window titled *Setting up a training mentor's login* with two ticked lines, which can take about half a minute to appear. The first repeats that your applicant is a training mentor and gives their mentor address. The second reads *Created the login* followed by the mentor address and *in Mentor Team*, then *No welcome email was sent, because* your applicant *is a training mentor.*
 - **If not:** stop and tell the trainer every line the window shows.
 - **What it does:** creates the mentor's login, with the mentor address as its username. For a real mentor a welcome email goes to that address, telling them how to sign in. A training mentor gets none.
 
@@ -333,7 +333,7 @@ An *Active* mentor can be assigned clients. The login already exists, so this sa
 - **Action:** press **← Back to list**.
 - **You should see:** the roster, with your row. **Status** reads *Active*, and **Mentor Email** shows the mentor address.
 - **If not:** press **Refresh**. If **Status** still does not read *Active*, stop and tell the trainer.
-- **What it does:** returns to the roster. The name at the top of the record can go on showing *Approved* until the record is opened again; the roster shows the saved status.
+- **What it does:** returns to the roster.
 
 **Checkpoint:** type the Status the roster shows for your mentor.
 
@@ -614,5 +614,6 @@ Every change made to a mentor in the applications is kept on the record's **Hist
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-21-26 02:39 | Claude (Claude Code, coordinator) | From the re-walk of 12-21-26 (T-12-21-7): the set-up windows' lines take about half a minute to appear (3.4, 4.4); 5.5 no longer says the header can keep showing Approved, which release 0.508.3 repaired. |
 | 0.2 | 12-21-26 02:31 | Claude (Claude Code, helper 146-training-mentors) | Corrected after the walk of 12-21-26 (T-12-21-6). The search for your applicant can show another trainee whose name starts the same way: use the row with your own full name and Candidate. Clear also empties the search box and shows every mentor, so a new step 2.6 searches again and opening the applicant is now 2.7 (a draft, so the renumbering loses no one's ticks). The record shows saved values at once since release 0.508.3, so 6.8 and 7.6 no longer send you back to the list to reopen it. Tick the terms box itself, not its words (1.5); the setup window's lines can take about 10 seconds to appear (3.4). Still a draft. |
 | 0.1 | 12-21-26 01:48 | Claude (Claude Code, helper 146-training-mentors) | First draft, for Doug's review: apply as a training mentor, find the applicant in the roster, accept, approve and activate them, edit the profile, pause and return to Active, check every mentor's accounts and read the History tab (prds/146-training-mentors-plan.md, rulings TM5 and TM7). Step 3.4 is written for what a trainee sees today and changes when topic 149 emails the temporary password. Draft: the steps not yet seen live are walked on the training system before 1.0. |
