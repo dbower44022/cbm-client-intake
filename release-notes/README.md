@@ -1,6 +1,6 @@
 # Release notes
 
-Last Updated: 12-18-26 23:43 · Revision 0.3
+Last Updated: 12-20-26 23:25 · Revision 0.4
 
 This folder holds the weekly release notes of the applications in this repository, and is the source of every note published (plan `prds/132-release-notes-plan.md`, rulings RN1 to RN7). Each week has two notes. Nobody is sent a note: each is read in Help, under Release notes (RN1).
 
@@ -37,7 +37,19 @@ Until the Help section is live (plan tasks 1 to 3), the notes wait here. At go-l
 
 ## The publishing script
 
-`scripts/publish_release_notes.py` (plan task 2; not yet built) compares this folder with a central system and lists each note as new, changed or the same. It is a dry run by default and exits non-zero on a difference; `--publish <file>` sends one note: its week, kind, title, revision and Markdown, taken from the file's name and text. Its key is the central system's publishing key, read from `~/.config/cbm-central/publish.env` and never printed. A correction is an edit to the file and a second publish; it replaces the published note and keeps its first publication time. The note's change log is not shown in Help.
+`scripts/publish_release_notes.py` (plan task 2) compares this folder with a central system and lists each note as new, changed or the same, and any note held only on the central system. It is a dry run by default and exits 1 on a difference (2 when it cannot do its work). `--apply` publishes every new or changed note; `--publish <file>` sends one note whatever the comparison says. A note's week and kind come from its file name (the second date is the Sunday, in the next year when the week crosses New Year), its title from its first `# ` heading, its revision from the "Revision" on its Last Updated line, and its Markdown is the whole file.
+
+`--target` names the central system: `association` (the Association's application, https://apps.businessmentorsassociation.org, the test central system) or `bma-central` (production, https://central.businessmentorsassociation.org). `--url` gives another address for the same target.
+
+The publishing key. Each central system issues its own key in its deployment's console with `python -m central.bootstrap publish-key`, printed once. Both keys are kept outside git in one file on the coordinator's computer, `~/.config/cbm-central/publish.env`, one line each, `CENTRAL_PUBLISH_KEY_ASSOCIATION=<key>` and `CENTRAL_PUBLISH_KEY_BMA_CENTRAL=<key>`. An environment variable of the same name overrides the file. The script reads the file as data, never through a shell, and never prints a key. A new key issued in the console replaces the old one, so the line must be updated with it.
+
+A correction is an edit to the file and a second publish; it replaces the published note and keeps its first publication time. The note's change log is not shown in Help.
+
+From the repository folder:
+
+- Dry run against the Association: `uv run python scripts/publish_release_notes.py --target association`
+- Publish every new or changed note there: `uv run python scripts/publish_release_notes.py --target association --apply`
+- The same against production: `--target bma-central`, only after Doug's yes (RN5).
 
 ## How the notes were produced
 
@@ -49,6 +61,7 @@ A note on version numbers: several commit subjects carry a version that differs 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-20-26 23:25 | Claude (Claude Code) | The publishing script described as built (plan 132, task 2): `--apply`, `--target`, and the key file's two variables, one per central system |
 | 0.3 | 12-18-26 23:43 | Claude (Claude Code) | Readers per rulings RN2 and RN3; the week of 12-14-26 drafted; the file names, the Monday routine and the publishing script described (plan 132, task 4) |
 | 0.2 | 12-14-26 02:22 | Claude (Claude Code) | One boundary rule for both weeks, with where the line fell on the night of 12-06-26; version ranges and counts corrected; the coordinator's records and the Finger Lakes name noted |
 | 0.1 | 12-14-26 02:16 | Claude (Claude Code) | First draft: the folder's contents, the week boundary rule and how the notes were produced |
