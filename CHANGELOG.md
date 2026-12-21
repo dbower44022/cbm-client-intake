@@ -5,6 +5,49 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.506.1] — 2026-12-20
+
+Members see:
+
+- **My Profile opens for every member, whatever their team** (topic 125,
+  Doug's answer 125.1). A member whose teams' roles cannot read mentor
+  profiles (Sally Sponsor on the Association, Sponsor Management Team
+  only) used to get "Could not load your profile: your CRM role is
+  missing read access to CMentorProfile records"; the page now opens and
+  saves. For those members the CRM's history names the application, not
+  the member, as the modifier of the profile record.
+- **Four small repairs** (topic 133, Doug's answer 133.9):
+  - Saving an Approved or Active mentor who already has a login no longer
+    shows "Saved. Setting up the mentor's login…" in Mentor
+    Administration.
+  - "This month" is said only for a date in the current calendar month,
+    on the View screens and Funder Management's contributions line; an
+    older date under a month reads "less than a month ago".
+  - Administrators: System Settings' feature readiness card names the
+    nightly sandbox wipe when it is on in one part of the application
+    (web or worker) and off in the other.
+  - Analytics, the hosted figures pages, the home page's Chapter
+    Analytics and My Analytics, and a record's Analytics tab fill their
+    rows with no gap at middle widths.
+
+How it works: `mentorprofile/service.OwnProfileClient` runs every call as
+the member and repeats a refused (403) mentor profile list, read, save,
+photo upload or own-photo download under the organization-wide key;
+Contact and User calls never are, the profile is still found from the
+session's user id only, and `PROFILE_FIELDS` stays the save's whitelist.
+Mentor Administration's login check reads `assignedUsersIds` as well as
+`assignedUserId`. `SANDBOX_NIGHTLY_RESET` joins
+`core/worker_switches.SWITCHES`. The panel packing moves onto `.an__grid`
+in the shared charts stylesheet, and the home page's panels step by their
+own width.
+
+Checked: the full test run on the merged tree (`uv run pytest -q -n
+auto`); the three branches merged with no conflict (no file the 133
+branch changed was touched on `main` since it was made).
+
+Owed: the live check as Sally Sponsor on the Association (My Profile
+opens and saves); the four 133 repairs seen live on the Association.
+
 ## [0.506.0] — 2026-12-20
 
 Members see: nothing. (Decided by reading the code: one new engine behind
