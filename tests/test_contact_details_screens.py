@@ -729,8 +729,10 @@ def test_every_screen_uses_the_one_shared_piece_and_no_copy(page):
     assert 'js.src = "/shared/contact-details.js";' in text and 'css.href = "/shared/contact-details.css";' in text
     assert "CBMContactDetails." in text
     # None draws a list, a label list or an action's pop-up of its own.
-    for own in ("cbm-cd__", "Make primary", "No longer used", "Sends from", "Other Actions"):
+    for own in ("cbm-cd__", "Make primary", "No longer used", "Sends from"):
         assert own not in text, own
+    # Mentor Administration's own Other Actions ▾ menu (UI-9, #149 task 4) is not a copy of the contact-details pop-up.
+    assert "Other Actions" not in _added(page), "Other Actions"
 
 
 def test_the_pages_load_the_piece_only_when_needed():
