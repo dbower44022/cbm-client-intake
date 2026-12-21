@@ -20,6 +20,7 @@ from core.config import get_settings
 from core.espo import EspoError, EspoTransportError
 from core.phone import to_e164
 from core.sandbox_addresses import is_training_mentor, training_domain
+from mentoradmin.password_mail import SEND_FAILED, PasswordMailResult
 from core.google_directory import (
     GoogleDirectoryError,
     MailboxStatus,
@@ -55,6 +56,11 @@ class MailboxDirectory(Protocol):
     ) -> None: ...
     async def add_group_member(self, group_email: str, member_email: str) -> None: ...
     async def is_group_member(self, group_email: str, member_email: str) -> Optional[bool]: ...
+
+
+#: Emails a new mailbox's temporary password (``mentoradmin.password_mail.mailer``,
+#: topic 149). Keyword arguments ``to``, ``first_name``, ``address``, ``password``.
+PasswordMailer = Callable[..., Awaitable[PasswordMailResult]]
 
 
 # --- The two provisioning events, and the statuses that trigger them ---------
@@ -536,10 +542,13 @@ async def update_mentor(
     ``provision`` summary rather than failing the save.
 
     The **Accepted-Provisional** event (create the Google account, add it to the
-    All Members group, advance to Provisional) is deliberately NOT run here: it
-    creates a mailbox, and a mailbox create produces a temporary password that a
-    human has to relay, so it belongs to the browser's streaming status window
-    (:func:`provision_mentor_email_steps`). A save straight over the API therefore
+    All Members group, advance to Provisional) is deliberately NOT run here. No
+    sweep or background job ever creates a mailbox: a mailbox is created only
+    from the status window, which a person watches
+    (:func:`provision_mentor_email_steps`). Its temporary password is emailed
+    from the shared mailbox to the recovery email held by Google and is never
+    shown to staff, stored or logged (topic 149, TP1, TP2, with
+    ``TEMP_PASSWORD_EMAIL`` on; off, the window shows it for staff to relay). A save straight over the API therefore
     does nothing Google-side — it cannot create the account whose existence
     ``Provisional`` would be asserting.
     """
@@ -922,23 +931,43 @@ class MailboxOutcome:
     # welcome email; ``name`` is how the window names them.
     training: bool = False
     name: str = ""
+    # Topic 149 (TEMP_PASSWORD_EMAIL on): what became of the email that carried
+    # the temporary password. None when the switch is off or no mailbox was
+    # created. Never holds the password.
+    password_mail: Optional[PasswordMailResult] = None
 
     def credentials(self) -> dict[str, Any]:
-        """What the browser needs to relay a mailbox THIS run created: the
-        address, the temporary password and the recovery address. Empty when no
-        mailbox was created. Every ending of a run that created one carries
-        these (#118), because the password exists nowhere else: the router logs
-        only step, status and message, and the action log strips it."""
+        """What the browser needs about a mailbox THIS run created. Empty when
+        no mailbox was created. Every ending of a run that created one carries
+        these (#118).
+
+        Switch off: the address, the temporary password and the recovery
+        address, for staff to relay; the password exists nowhere else, as the
+        router logs only step, status and message and the action log strips it.
+        Switch on (topic 149, TP1): the password was emailed or not, and it is
+        never here; only where it went, or why it did not."""
         if not self.created:
             return {}
+        if self.password_mail is not None:
+            pm = self.password_mail
+            out: dict[str, Any] = {
+                "email": self.address, "mailboxCreated": True,
+                "recoveryEmail": self.recovery_email, "passwordEmailed": pm.sent,
+            }
+            if pm.sent:
+                out["passwordEmailedTo"] = pm.to
+            else:
+                out["passwordNotEmailed"] = pm.reason(self.who)
+            return out
         return {
             "email": self.address, "mailboxCreated": True,
             "tempPassword": self.temp_password, "recoveryEmail": self.recovery_email,
         }
 
     def result(self) -> dict[str, Any]:
-        """The parts of the outcome the browser needs (temp password included —
-        it is the one credential a human must relay to the mentor)."""
+        """The parts of the outcome the browser needs (with the switch off, the
+        temp password included — staff relay it to the mentor; with
+        TEMP_PASSWORD_EMAIL on, never the password)."""
         out: dict[str, Any] = {"email": self.address}
         out.update(self.credentials())
         if self.group_added is not None:
@@ -963,6 +992,7 @@ async def provision_mentor_mailbox_steps(
     poll_seconds: int = MAILBOX_POLL_SECONDS,
     poll_timeout: int = MAILBOX_POLL_TIMEOUT,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    password_mail: Optional[PasswordMailer] = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """Stage one of provisioning: the mentor's **Google Workspace account** and
     its **All Members group** membership. Yields a status event per step and
@@ -984,6 +1014,13 @@ async def provision_mentor_mailbox_steps(
     serves the email-only flow (Accepted-Provisional) and the login flow
     (Approved/Active), and telling a provisional save that a login's welcome email
     would bounce would be nonsense.
+
+    ``password_mail`` (``TEMP_PASSWORD_EMAIL`` on, topic 149): right after Google
+    accepts a create, and before the wait for the mailbox to go live, the
+    temporary password is emailed with it to the recovery email just set, and
+    leaves the process: it is never yielded, stored or logged. A ``password``
+    step says where it went (done) or why it did not (warning); a failed send
+    never fails the run. None (the switch off) is today's behaviour exactly.
     """
     profile = await edit_client.get(
         MENTOR_PROFILE, mentor_id, select="name,cbmEmail,contactRecordId,mentorType"
@@ -1076,8 +1113,9 @@ async def provision_mentor_mailbox_steps(
             "mailbox", "running",
             f"No email account found — creating a new account for {cbm}{recovery_note}",
         )
-        temp_password = gen_temp_password()
-        outcome.temp_password = temp_password
+        temp_password: Optional[str] = gen_temp_password()
+        if password_mail is None:
+            outcome.temp_password = temp_password
         try:
             await directory.create_user(
                 cbm, first, last,
@@ -1089,6 +1127,17 @@ async def provision_mentor_mailbox_steps(
             yield _step("mailbox", "error", f"Could not create the email account: {exc}")
             return
         outcome.created = True
+        if password_mail is not None:
+            # Topic 149: email it now, then let it go. Never shown, stored or logged.
+            try:
+                mailed = await password_mail(
+                    to=recovery_email, first_name=first, address=cbm, password=temp_password,
+                )
+            except Exception as exc:  # noqa: BLE001 — a failed send never fails the run
+                mailed = PasswordMailResult(False, recovery_email, SEND_FAILED, str(exc))
+            temp_password = None
+            outcome.password_mail = mailed
+            yield _step("password", "done" if mailed.sent else "warning", mailed.line(who))
         yield _step("mailbox", "running", f"Created {cbm} — waiting for it to become active…")
         active = await _mailbox_becomes_active(
             directory, cbm, poll_seconds=poll_seconds, timeout=poll_timeout, sleep=sleep
@@ -1098,12 +1147,13 @@ async def provision_mentor_mailbox_steps(
             # run — not the login, and not the status advance. A re-run finds it
             # EXISTS and finishes the job.
             outcome.blocked = True
-            yield _step(
-                "mailbox", "error",
+            not_active = (
                 f"The mailbox {cbm} was created but is not active yet. Save this "
-                f"{who} again in a few minutes to finish setting them up.",
-                **outcome.credentials(),
+                f"{who} again in a few minutes to finish setting them up."
             )
+            if outcome.password_mail is not None:
+                not_active += " " + outcome.password_mail.line(who)
+            yield _step("mailbox", "error", not_active, **outcome.credentials())
             return
         outcome.confirmed = True
         yield _step("mailbox", "done", f"The mailbox {cbm} is active")
@@ -1204,6 +1254,7 @@ async def provision_mentor_email_steps(
     poll_seconds: int = MAILBOX_POLL_SECONDS,
     poll_timeout: int = MAILBOX_POLL_TIMEOUT,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    password_mail: Optional[PasswordMailer] = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """The **Accepted-Provisional** event: create the mentor's Google Workspace
     account, add it to the All Members group, and advance the record to
@@ -1230,6 +1281,7 @@ async def provision_mentor_email_steps(
         admin_client=admin_client, directory=directory,
         create_mailbox=create_mailbox, members_group=members_group, for_login=False,
         poll_seconds=poll_seconds, poll_timeout=poll_timeout, sleep=sleep,
+        password_mail=password_mail,
     ):
         yield event
     if outcome.blocked:
@@ -1281,6 +1333,7 @@ async def provision_mentor_user_steps(
     poll_seconds: int = MAILBOX_POLL_SECONDS,
     poll_timeout: int = MAILBOX_POLL_TIMEOUT,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    password_mail: Optional[PasswordMailer] = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """The **Approved/Active** event: ensure the mentor's CBM mailbox (stage one,
     :func:`provision_mentor_mailbox_steps`) and then create their EspoCRM
@@ -1296,7 +1349,9 @@ async def provision_mentor_user_steps(
     reads the profile/contact and writes the link. A terminal event has
     ``status`` ``error`` (and stops) or is the final ``{"step":"done", ...,
     "result": {...}}`` carrying the created login (and, if a mailbox was created,
-    the temp password + recovery email to relay to the mentor).
+    the temp password + recovery email to relay to the mentor, or, with
+    ``password_mail`` (``TEMP_PASSWORD_EMAIL``, topic 149), where the emailed
+    password went and never the password).
     """
     outcome = MailboxOutcome()
     async for event in provision_mentor_mailbox_steps(
@@ -1304,6 +1359,7 @@ async def provision_mentor_user_steps(
         admin_client=admin_client, directory=directory,
         create_mailbox=create_mailbox, members_group=members_group, for_login=True,
         poll_seconds=poll_seconds, poll_timeout=poll_timeout, sleep=sleep,
+        password_mail=password_mail,
     ):
         yield event
     if outcome.blocked:
@@ -1587,9 +1643,12 @@ async def verify_mentor_status(
     completeness and self-heals the stored ``recordStatus`` (same write rules as
     a detail view: only on change, never over a manual Duplicate).
 
-    The sweep **reports, it never creates** (Doug's ruling): creating an account
-    produces a temporary password that a human has to relay, so it stays in the
-    per-mentor status window. ``needsEmailAccount`` flags a mentor stranded at
+    The sweep **reports, it never creates** (Doug's ruling). No sweep or
+    background job ever creates a mailbox: a mailbox is created only from the
+    per-mentor status window, which a person watches. Its temporary password is
+    emailed from the shared mailbox to the recovery email held by Google and is
+    never shown to staff, stored or logged (topic 149, TP1, TP2, with
+    ``TEMP_PASSWORD_EMAIL`` on; off, the window shows it for staff to relay). ``needsEmailAccount`` flags a mentor stranded at
     ``Accepted-Provisional`` without an account — exactly the row this sweep
     exists to surface.
 

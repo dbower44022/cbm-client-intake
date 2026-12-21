@@ -2004,7 +2004,9 @@
   }
 
   // --- live provisioning status window (Server-Sent Events) ---
-  var PROV_ICON = { running: "⏳", done: "✓", error: "✗" };
+  // "warning": a step that did not complete but does not stop the run, drawn
+  // amber, such as a temporary password that could not be emailed (topic 149).
+  var PROV_ICON = { running: "⏳", done: "✓", error: "✗", warning: "!" };
 
   function startProvision(id, what) {
     var m = current && current.id === id ? current : null;
@@ -2098,6 +2100,9 @@
       finished = true; busyMsg.hidden = true; closeBtn.focus();
     }
     function showCreds(result) {
+      // With TEMP_PASSWORD_EMAIL on (topic 149) the server never sends the
+      // password, so nothing is shown here: the "password" step line says
+      // where it was emailed, or why it was not.
       if (!result || !result.tempPassword) return;
       var box = document.createElement("div"); box.className = "prov-creds";
       box.innerHTML = "The " + who + "'s mailbox has been created. Give them this temporary password (they'll be asked to change it at first sign-in):<br>" +

@@ -1101,6 +1101,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="Blocks provisioning when a mailbox is confirmed missing. Fails open."),
     _s("google_create_mailbox", GROUP_FEATURES, "Create missing mailboxes", kind="bool",
        help="Needs the read-WRITE Directory scope."),
+    _s("temp_password_email", GROUP_FEATURES, "Email a new mailbox's temporary password",
+       kind="bool",
+       help="On: when Mentor Administration creates a mailbox, its temporary password is "
+            "emailed from the shared mailbox to the recovery email set on it, and never "
+            "shown on screen. Off: the status window shows the password for staff to pass "
+            "on. Read per request."),
     _s("async_delivery", GROUP_FEATURES, "Asynchronous delivery", kind="bool",
        component="both",
        help="Capture returns immediately and the worker delivers with retries. "

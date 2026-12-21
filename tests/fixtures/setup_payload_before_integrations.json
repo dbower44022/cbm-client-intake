@@ -2394,6 +2394,20 @@
     },
     {
      "choices": [],
+     "component": "web",
+     "editable": true,
+     "group": "Features",
+     "help": "On: when Mentor Administration creates a mailbox, its temporary password is emailed from the shared mailbox to the recovery email set on it, and never shown on screen. Off: the status window shows the password for staff to pass on. Read per request.",
+     "key": "temp_password_email",
+     "kind": "bool",
+     "label": "Email a new mailbox's temporary password",
+     "restart": false,
+     "scopable": true,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "both",
      "editable": true,
      "group": "Features",
