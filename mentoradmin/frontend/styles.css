@@ -103,6 +103,7 @@
 .prov-step.is-done .prov-step__icon { color: #2f7a3f; }
 .prov-step.is-error { color: #a23b38; }
 .prov-step.is-error .prov-step__icon { color: var(--cbm-danger); }
+.prov-step.is-warning { color: var(--cbm-marker-amber, #7a4a00); }
 .prov-creds { margin: 0.3rem 0 1rem; padding: 0.75rem 0.9rem; background: #fff6e6;
   border: 1px solid var(--cbm-warning); border-radius: var(--cbm-radius); font-size: var(--cbm-text-sm); }
 /* a press of Close while the run works answers here, in the window's foot */
@@ -290,3 +291,11 @@
 /* The linked Contact's lists (#136, task 8): drawn by /shared/contact-details.js. */
 .ma__cdetails { margin-top: 0.9rem; }
 .ma__cdetails-help { margin: 0.5rem 0 0; font-size: 13px; color: var(--cbm-text-muted, #4B5563); }
+
+/* Send a new temporary password (topic 149): the answer in the pop-up's foot. */
+.ma__other { display: inline-flex; }
+.ma__otherbtn { display: inline-flex; align-items: center; gap: 6px; }
+.ma__newpw { max-width: 560px; }
+.ma__newpw-msg { margin: 0.4rem 0 0.6rem; padding: 0.5rem 0.7rem; border-radius: var(--cbm-radius); font-weight: 600; }
+.ma__newpw-msg.is-success { color: var(--cbm-marker-green, #1f6b3a); background: var(--cbm-tint-green, #eef7f0); }
+.ma__newpw-msg.is-warn { color: var(--cbm-marker-amber, #7a4a00); background: var(--cbm-tint-amber, #fdf5e6); }

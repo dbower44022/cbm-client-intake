@@ -267,8 +267,8 @@ Added 11-05-26 (v0.304.0 to v0.306.0), from the mentor login integrity plan
   provisioning and the nightly clean-up copy a mentor's login only when the
   login is on that one profile and matches its CBM email. Otherwise they
   leave it and log a fault, and provisioning says so in the status window.
-- **The CBM email locks once a login exists** (switch `CBM_EMAIL_LOCK`, off
-  until reviewed). The field then shows the login's user name and can't be
+- **The CBM email locks once a login exists** (on every system, with no
+  switch, since topic 149). The field then shows the login's user name and can't be
   edited. An administrator changes the login, the Google mailbox and the
   field together. Before a login exists, a typed address must be on the
   chapter's mail domain and not already a login or another mentor's

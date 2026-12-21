@@ -35,7 +35,7 @@ from core.gdrive import DriveError
 from core.google_directory import ResolvedGoogle, resolve_google_directory
 from docs import service as docs_service
 
-from . import service
+from . import password_mail, service
 
 router = APIRouter(prefix="/mentoradmin/api", tags=["mentoradmin"])
 log = logging.getLogger("cbm_intake.mentoradmin")
@@ -215,6 +215,9 @@ async def session(request: Request) -> dict:
         # True => the roster's Feedback figures button (topic 124, AA4): the
         # Feedback page drawn here (analytics/hosts.py), under HOSTED_FIGURES.
         "hostedFigures": get_settings().hosted_figures,
+        # True => the record page's Other Actions ▾ with Send a new temporary
+        # password (topic 149, TEMP_PASSWORD_EMAIL). Off: no menu at all.
+        "tempPasswordEmail": get_settings().temp_password_email,
     }
 
 
@@ -242,8 +245,12 @@ async def mentor_status_check(request: Request) -> dict:
     ``unavailable`` until the Google Directory integration (and a group address)
     is configured in Email Setup.
 
-    It **reports only** — nothing is created here, because creating a mailbox
-    yields a temporary password a human has to relay.
+    It **reports only**. No sweep or background job ever creates a mailbox: a
+    mailbox is created only from the status window, which a person watches. Its
+    temporary password is emailed from the shared mailbox to the recovery email
+    held by Google and is never shown to staff, stored or logged (topic 149,
+    TP1, TP2, with ``TEMP_PASSWORD_EMAIL`` on; off, the window shows it for
+    staff to relay).
     """
     user = _require_user(request)
     settings = get_settings()
@@ -687,10 +694,10 @@ async def mentor_detail(mentor_id: str, request: Request) -> dict:
             lock = await service.cbm_email_lock(client, mentor_id)
         except Exception as exc:  # noqa: BLE001 — the record still opens
             log.warning("mentor %s: CBM email lock state unavailable: %s", mentor_id, exc)
-            # Fail closed: the switch is on, so do not offer an editable field.
+            # Fail closed: the lock is permanent (TP3), so do not offer an
+            # editable field.
             lock = {"locked": True, "login": None}
-        if lock is not None:
-            rec["cbmEmailLock"] = lock
+        rec["cbmEmailLock"] = lock
         if get_settings().ui_pilot:
             rec["view"] = await _mentor_view(client, mentor_id, rec)
         # #136, task 8: the linked Contact's emails, phones, postal addresses
@@ -1323,7 +1330,9 @@ async def _log_provision(
     indistinguishable from a hand edit in EspoCRM's history.
 
     **The temporary password is stripped**: it is relayed to the mentor through
-    the browser, never written to a CRM record or a stream note.
+    the browser, never written to a CRM record or a stream note. With
+    ``TEMP_PASSWORD_EMAIL`` on (topic 149) the result never holds it; the entry
+    says where the emailed password went, or why it did not go.
     """
     result = dict(outcome.get("result") or {})
     if result.get("skipped"):
@@ -1352,6 +1361,9 @@ async def _log_provision(
         what += " linked" if result.get("reused") else " created"
         if training and not result.get("reused"):
             what += " for a training mentor; no welcome email sent"
+    mailed = _password_mail_words(outcome, result)
+    if mailed:
+        what += f"; {mailed}"
     summary = f"{what}." if not error else f"{what}{_DID_NOT_COMPLETE}{error}"
     try:
         await action_log.record_action(
@@ -1364,6 +1376,83 @@ async def _log_provision(
         )
     except Exception as exc:  # noqa: BLE001 — history must never break the stream
         log.warning("could not record the provisioning action for %s: %s", mentor_id, exc)
+
+
+def _password_mail_words(outcome: dict[str, Any], result: dict[str, Any]) -> str:
+    """The action log's words for the emailed password (topic 149), never the
+    password: from the done result, or from the step that ended the run."""
+    src = result if "passwordEmailed" in result else (outcome.get("passwordMail") or {})
+    if "passwordEmailed" not in src:
+        return ""
+    if src.get("passwordEmailed"):
+        words = f"Temporary password emailed to {src.get('passwordEmailedTo') or ''}"
+    else:
+        words = f"Temporary password not emailed: {src.get('passwordNotEmailed') or ''}"
+    return words.strip().rstrip(".")
+
+
+# --- Send a new temporary password (topic 149, task 4) -------------------------
+# Rulings TP1, TP2 and TP5. Behind TEMP_PASSWORD_EMAIL, read per request; off,
+# both endpoints answer 404 and the page offers no Other Actions item. The
+# Mentor Administration Team presses it, as it opens the page.
+
+_NEW_PASSWORD_TITLE = "Send a new temporary password"
+_NEW_PASSWORD_OFF = "Sending a new temporary password is not switched on for this chapter."
+
+
+@router.get("/mentors/{mentor_id}/new-password")
+async def new_password_check(mentor_id: str, request: Request) -> dict:
+    """What the pop-up says before anything is done: where the password would
+    go, and the mismatch line, or why it cannot be sent. Changes nothing."""
+    settings = get_settings()
+    user = _require_user(request)
+    if not settings.temp_password_email:
+        raise HTTPException(status_code=404, detail=_NEW_PASSWORD_OFF)
+    client = client_for(settings, user)
+    resolved = await _resolve_google(settings)
+    try:
+        chk = await service.check_new_temp_password(
+            client, mentor_id, directory=resolved.directory, settings=settings)
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not read the mentor")
+    return {"title": _NEW_PASSWORD_TITLE, "canSend": chk.ok,
+            "paragraphs": chk.paragraphs(), "email": chk.address or None,
+            "recoveryEmail": chk.recovery_email, "mismatch": chk.mismatch}
+
+
+@router.post("/mentors/{mentor_id}/new-password")
+async def new_password_send(mentor_id: str, request: Request) -> dict:
+    """Send a new temporary password: re-check, set it in Google, email it to
+    Google's recovery email (Email 2). The answer is the pop-up foot's words,
+    never the password. Every press is in the action history."""
+    settings = get_settings()
+    user = _require_user(request)
+    if not settings.temp_password_email:
+        raise HTTPException(status_code=404, detail=_NEW_PASSWORD_OFF)
+    client = client_for(settings, user)
+    resolved = await _resolve_google(settings)
+    try:
+        result = await service.send_new_temp_password(
+            client, mentor_id, directory=resolved.directory, settings=settings)
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not read the mentor")
+    log_line = result.pop("logLine")
+    log.info("new temporary password for mentor %s by %s: %s",
+             mentor_id, user.get("userName", "?"), log_line)
+    try:
+        await action_log.record_action(
+            client, app="Mentor Administration",
+            category=action_log.CAT_PROVISIONING, action="Temporary Password Sent",
+            parent_type=service.MENTOR_PROFILE, parent_id=mentor_id,
+            summary=f"{log_line.rstrip('.')}.",
+            actor_id=user.get("userId", ""), actor_name=user.get("name", ""),
+            details={"email": result.get("email"), "recoveryEmail": result.get("recoveryEmail"),
+                     "passwordSet": result.get("passwordSet"), "sentTo": result.get("sentTo")},
+            outcome="Success" if result.get("ok") else "Failed",
+        )
+    except Exception as exc:  # noqa: BLE001 — history never breaks the action
+        log.warning("could not record the new temporary password for %s: %s", mentor_id, exc)
+    return result
 
 
 @router.post("/mentors/{mentor_id}/provision")
@@ -1386,6 +1475,9 @@ async def mentor_provision(mentor_id: str, request: Request) -> StreamingRespons
     client = client_for(settings, user)
     factory = _provision_factory(settings)
     resolved = await _resolve_google(settings)
+    # Topic 149: with TEMP_PASSWORD_EMAIL on, a new mailbox's password is
+    # emailed and never streamed. Off: None, today's behaviour exactly.
+    mailer = password_mail.mailer(settings) if settings.temp_password_email else None
 
     def _emit(event: dict) -> str:
         # Server-side record of the highest-privilege flow in the app (mailbox
@@ -1453,6 +1545,7 @@ async def mentor_provision(mentor_id: str, request: Request) -> StreamingRespons
                     # Nothing to advance for a mentor already at Provisional: that
                     # is the recovery run for a missing account, not the event.
                     advance_status=(status == service.STATUS_ACCEPTED_PROVISIONAL),
+                    password_mail=mailer,
                 )
             else:
                 events = service.provision_mentor_user_steps(
@@ -1461,6 +1554,7 @@ async def mentor_provision(mentor_id: str, request: Request) -> StreamingRespons
                     directory=resolved.directory,
                     create_mailbox=resolved.create_enabled,
                     members_group=resolved.members_group,
+                    password_mail=mailer,
                 )
             async for event in events:
                 # Remember the shape of the run for the action log: the final
@@ -1469,6 +1563,12 @@ async def mentor_provision(mentor_id: str, request: Request) -> StreamingRespons
                     outcome["result"] = event.get("result") or {}
                 elif event.get("status") == "error":
                     outcome.setdefault("error", event.get("message"))
+                if "passwordEmailed" in event:  # topic 149: where it went, never the password
+                    outcome["passwordMail"] = {
+                        k: event[k] for k in
+                        ("passwordEmailed", "passwordEmailedTo", "passwordNotEmailed")
+                        if k in event
+                    }
                 yield _emit(event)
         except Exception as exc:  # never leak a raw 500 into the stream
             outcome.setdefault("error", str(exc))

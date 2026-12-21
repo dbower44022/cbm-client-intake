@@ -194,7 +194,39 @@ async def profile_update(body: UpdateIn, request: Request) -> dict:
     changed = result.pop("userChanges", None)
     if changed:
         await _log_own(user, "Own details changed", "changed their own details", {"fields": changed})
+    await _sync_recovery_email(user, result)
     return result
+
+
+async def _sync_recovery_email(user: dict, result: dict) -> None:
+    """Topic 149, TP4: a changed personal email becomes the chapter mailbox's
+    recovery email in Google, behind ``TEMP_PASSWORD_EMAIL``. Best-effort: a
+    failure adds a warning to the save's answer and never fails it. Works for
+    a member whose role cannot read mentor profiles too (#125): the change was
+    found by the save itself, through :class:`service.OwnProfileClient`."""
+    change = result.pop("recoveryEmailChange", None)
+    settings = get_settings()
+    if not change or not settings.temp_password_email:
+        return
+    from core.google_directory import resolve_google_stored
+
+    try:
+        resolved = await resolve_google_stored(settings)
+        outcome, words = await service.sync_recovery_email(
+            settings, change, directory=resolved.directory)
+    except Exception as exc:  # noqa: BLE001 — never fails the save
+        log.warning("recovery email sync for %s failed: %s", user.get("userName"), exc)
+        outcome, words = "failed", service.RECOVERY_EMAIL_WARNING
+    if outcome == "failed":
+        result.setdefault("warnings", []).append(words)
+    elif outcome == "updated":
+        who = user.get("name") or user.get("userName") or ""
+        await action_log.log_action(
+            app=action_log.APP_MENTOR_PROFILE, category=action_log.CAT_PROVISIONING,
+            action="Recovery Email Updated",
+            parent_type=service.MENTOR_PROFILE, parent_id=change.get("profileId") or "",
+            summary=f"{words}.", actor_id=user.get("userId") or "", actor_name=who,
+            details={"email": change.get("cbmEmail"), "recoveryEmail": {"to": change.get("to")}})
 
 
 # --- The member's own emails, phones and postal addresses (#136, task 8) -------

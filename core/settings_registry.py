@@ -679,11 +679,6 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="A login on several mentor profiles opens only the one Active profile whose "
             "CBM email matches the login. Otherwise Client Management and My "
             "Profile show no records and say why."),
-    _s("cbm_email_lock", GROUP_FEATURES, "Lock the mentor CBM email", kind="bool",
-       help="In Mentor Administration the CBM email can't be edited once the mentor "
-            "has a login; it shows the login's user name. Before then a typed address "
-            "must be on the chapter's mail domain and not already a login or another "
-            "mentor's address."),
     _s("volunteer_profile_hold", GROUP_FEATURES, "Hold repeat volunteer applications",
        kind="bool", component="both",
        help="A volunteer application from someone who already has a mentor profile is "
@@ -1106,6 +1101,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="Blocks provisioning when a mailbox is confirmed missing. Fails open."),
     _s("google_create_mailbox", GROUP_FEATURES, "Create missing mailboxes", kind="bool",
        help="Needs the read-WRITE Directory scope."),
+    _s("temp_password_email", GROUP_FEATURES, "Email a new mailbox's temporary password",
+       kind="bool",
+       help="On: when Mentor Administration creates a mailbox, its temporary password is "
+            "emailed from the shared mailbox to the recovery email set on it, and never "
+            "shown on screen. Off: the status window shows the password for staff to pass "
+            "on. Read per request."),
     _s("async_delivery", GROUP_FEATURES, "Asynchronous delivery", kind="bool",
        component="both",
        help="Capture returns immediately and the worker delivers with retries. "

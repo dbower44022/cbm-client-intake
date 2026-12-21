@@ -192,6 +192,90 @@ class GoogleDirectory:
             f"{resp.text[:300]}"
         )
 
+    async def get_user(self, email: str) -> "DirectoryUser":
+        """Read one user's recovery email and administrator flags (topic 149).
+
+        Read with the read-write scope, the one the actions that follow it need,
+        so a missing grant is found before anything is changed. A 404 is
+        ``found=False``; an auth failure or any other answer raises
+        :class:`GoogleDirectoryError` (a write is about to follow, so this must
+        not fail open as :meth:`mailbox_status` does)."""
+        token = await self._access_token(scopes=[DIRECTORY_WRITE_SCOPE])
+        if not token:
+            raise GoogleDirectoryError(
+                "could not authenticate to Google Workspace — check the service "
+                "account and that the read-write Directory scope is authorized for "
+                "domain-wide delegation"
+            )
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout) as client:
+                resp = await client.get(
+                    _USER_URL.format(email=email),
+                    params={"fields": "primaryEmail,recoveryEmail,isAdmin,isDelegatedAdmin"},
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+        except httpx.HTTPError as exc:
+            raise GoogleDirectoryError(f"Google Workspace request failed: {exc}") from exc
+        if resp.status_code == 404:
+            return DirectoryUser(found=False)
+        if resp.status_code != 200:
+            raise GoogleDirectoryError(
+                f"Google Workspace did not answer the user lookup (HTTP {resp.status_code}): "
+                f"{resp.text[:300]}"
+            )
+        data = resp.json() or {}
+        return DirectoryUser(
+            found=True,
+            recovery_email=(data.get("recoveryEmail") or "").strip() or None,
+            is_admin=bool(data.get("isAdmin") or data.get("isDelegatedAdmin")),
+        )
+
+    async def _update_user(self, email: str, body: dict[str, Any], what: str) -> None:
+        """``users.update`` with a partial body. Raises :class:`GoogleDirectoryError`
+        on anything but 200. The body is never put in an error or a log line,
+        because it may hold a password."""
+        token = await self._access_token(scopes=[DIRECTORY_WRITE_SCOPE])
+        if not token:
+            raise GoogleDirectoryError(
+                f"could not authenticate to Google Workspace to {what} — check the "
+                "service account and that the read-write Directory scope is "
+                "authorized for domain-wide delegation"
+            )
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout) as client:
+                resp = await client.put(
+                    _USER_URL.format(email=email), json=body,
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+        except httpx.HTTPError as exc:
+            raise GoogleDirectoryError(f"Google Workspace request failed: {exc}") from exc
+        if resp.status_code == 200:
+            return
+        if resp.status_code == 404:
+            raise GoogleDirectoryError(f"Google has no account for {email}")
+        raise GoogleDirectoryError(
+            f"Google Workspace refused to {what} (HTTP {resp.status_code}): {resp.text[:300]}"
+        )
+
+    async def set_password(self, email: str, temp_password: str) -> None:
+        """Set a new temporary password, with ``changePasswordAtNextLogin``
+        (topic 149, Send a new temporary password)."""
+        await self._update_user(
+            email, {"password": temp_password, "changePasswordAtNextLogin": True},
+            "set the new password",
+        )
+
+    async def set_recovery_email(self, email: str, recovery_email: str) -> None:
+        """Set the user's recovery email (topic 149, TP4: a member's own change
+        of personal email in My Profile). An address on the Sandbox address
+        domain is refused before any call to Google."""
+        from .sandbox_addresses import is_sandbox_address
+
+        if is_sandbox_address(recovery_email):
+            raise GoogleDirectoryError(f"{recovery_email} is a training address")
+        await self._update_user(
+            email, {"recoveryEmail": recovery_email}, "set the recovery email")
+
     async def add_group_member(self, group_email: str, member_email: str) -> None:
         """Add ``member_email`` to the Google Group ``group_email`` as a MEMBER.
 
@@ -286,6 +370,17 @@ class GoogleDirectory:
 
 
 @dataclass
+class DirectoryUser:
+    """What :meth:`GoogleDirectory.get_user` reads: whether the user exists,
+    its recovery email, and whether Google marks it as an administrator
+    (super administrator or delegated administrator)."""
+
+    found: bool
+    recovery_email: Optional[str] = None
+    is_admin: bool = False
+
+
+@dataclass
 class ResolvedGoogle:
     """The effective Google-Workspace integration for a request: the directory
     client (or None when unconfigured) plus which capabilities are switched on.
@@ -318,3 +413,22 @@ def resolve_google_directory(settings: Any, db_config: Optional[dict[str, Any]])
     create = bool(getattr(settings, "google_create_mailbox", False)) and directory is not None
     group = (getattr(settings, "google_members_group", "") or "").strip()
     return ResolvedGoogle(directory, check, create, group)
+
+
+async def resolve_google_stored(settings: Any) -> ResolvedGoogle:
+    """:func:`resolve_google_directory` with the stored Email-Setup config read
+    from the application database (best-effort: a database hiccup falls back
+    to the ``GOOGLE_*`` settings). The same reading Mentor Administration's
+    router does, for a caller outside it (My Profile, topic 149)."""
+    from .app_config import make_app_config_store
+
+    db_config = None
+    store = make_app_config_store(settings)
+    if store is not None:
+        try:
+            db_config = await store.get_google_config()
+        except Exception:  # noqa: BLE001 — DB hiccup: fall back to the env config
+            db_config = None
+        finally:
+            await store.dispose()
+    return resolve_google_directory(settings, db_config)

@@ -469,12 +469,9 @@ class Settings(BaseSettings):
     # records. Both off by default; read per request (and per worker pass).
     login_repair_guards: bool = False
     manager_profile_strict: bool = False
-    # Step 3 (plan § 4.4): CBM_EMAIL_LOCK — in Mentor Administration the CBM
-    # email is read-only once the mentor has a login (it shows the login's
-    # user name), and before then a typed address must be on the chapter's
-    # mail domain and held by no login and no other mentor profile; saved in
-    # lower case. Off by default; read per request.
-    cbm_email_lock: bool = False
+    # CBM_EMAIL_LOCK was removed by topic 149 (ruling TP3, 12-21-26): the
+    # chapter email lock is permanent in Mentor Administration, with no
+    # switch. A stored override for it is an unknown key and ignored.
     # VOLUNTEER_PROFILE_HOLD (Doug, 12-05-26): a volunteer application from a
     # person who already has a mentor profile (the Contact with that email
     # links one, or a profile's CBM email is that address) is held in
@@ -719,6 +716,12 @@ class Settings(BaseSettings):
     # (the pre-existing behavior). Can also be set via the in-app Email Setup
     # screen (DB config takes precedence over these env vars).
     google_create_mailbox: bool = False
+    # Topic 149 (rulings TP1, TP2, TP6): a mailbox Mentor Administration creates
+    # has its temporary password EMAILED from the shared mailbox (ops_mailbox)
+    # to the recovery email set on it, and never shown in the status window.
+    # Off = today's behaviour: the window shows the password for staff to relay.
+    # Read per request.
+    temp_password_email: bool = False
     # The "All Members" Google Group every CBM member belongs to. A mentor's new
     # mailbox is added to it when their account is created (mentor status
     # Accepted-Provisional), so CBM can reach them during the provisional period.

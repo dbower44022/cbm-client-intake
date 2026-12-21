@@ -109,8 +109,8 @@ AREAS: tuple[Area, ...] = (
            "mentor_preview_shared grants_enabled",
            lead="assignments_enabled"),
         _h("Mentor logins",
-           "mentor_provision_users google_directory_check google_create_mailbox "
-           "manager_profile_strict cbm_email_lock login_repair_guards volunteer_profile_hold "
+           "mentor_provision_users google_directory_check google_create_mailbox temp_password_email "
+           "manager_profile_strict login_repair_guards volunteer_profile_hold "
            "member_registration",
            lead="mentor_provision_users"),
         _h("Login integrity check",

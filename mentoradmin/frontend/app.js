@@ -19,6 +19,7 @@
   var feedbackOpen = null;     // ?response=<id>: open that response at once (an alert's link)
   var feedbackPanel = null;
   var ambassadorEnabled = false; // AMBASSADOR_PROGRAM: the read-only Ambassador tab
+  var tempPasswordEmail = false; // TEMP_PASSWORD_EMAIL: Other Actions ▾ with Send a new temporary password (topic 149)
   var historyPanel = null;    // the CBMHistory panel for the open mentor
 
   // Permission-team assignment (Status tab). teamState = the current mentor's
@@ -91,6 +92,8 @@
     // application. Left out while the switch or the page's own is off.
     hostedFigures = !!user.hostedFigures && !!user.feedbackEnabled;
     $("figuresBtn").hidden = !hostedFigures;
+    tempPasswordEmail = !!user.tempPasswordEmail;
+    setupOtherActions();
   }
 
   function notice(elId, text, kind) {
@@ -363,6 +366,8 @@
     // removes: it goes back to the toolbar first.
     var bar = $("backBtn").parentNode.querySelector(".ma__actions");
     if (bar && !bar.contains($("saveBtn"))) bar.appendChild($("saveBtn"));
+    // Other Actions ▾ stays after Save changes (UI-9; topic 149).
+    if (bar && $("maOtherActions")) bar.appendChild($("maOtherActions"));
     renderReadonly(current);
     renderForm(current);
     pilotSetup(current);
@@ -522,6 +527,97 @@
       trainingCompletionDate: "trainingCompleted", duesPaymentDate: "duesStatus", duesRenewalDate: "duesStatus",
       backgroundCheckDate: "backgroundCheckCompleted", departureReason: "departureDate" };
     pilotDraw((changed || []).map(function (n) { return map[n] || n; }));
+  }
+
+  // --- Other Actions ▾ and Send a new temporary password (topic 149) --------
+  // Beside Save changes (UI-9), while TEMP_PASSWORD_EMAIL is on; off, the menu
+  // is left out (UI-8's switched-off exception). The item always opens a
+  // pop-up (UI-10): what the press will do, or why it cannot (UI-8). The
+  // server writes every sentence; the password never reaches the page.
+  function setupOtherActions() {
+    if (!tempPasswordEmail || !window.CBMDropMenu || $("maOtherActions")) return;
+    var d = CBMDropMenu.shell("Other Actions", "maOtherMenu", function (menu) {
+      menu.innerHTML = "";
+      CBMDropMenu.item(d, "Send a new temporary password", function () { openNewPassword(); });
+    }, { wrap: "cbm-drop ma__other", btn: "cbm-button cbm-button--secondary ma__otherbtn",
+         menu: "cbm-drop__menu cbm-drop__menu--right" });
+    d.wrap.id = "maOtherActions";
+    var bar = $("backBtn").parentNode.querySelector(".ma__actions");
+    if (bar) bar.appendChild(d.wrap);
+  }
+
+  async function openNewPassword() {
+    if (!current) return;
+    var id = current.id, check;
+    try {
+      check = await api("/mentors/" + encodeURIComponent(id) + "/new-password");
+    } catch (e) {
+      if (e.status === 401) { showLogin(); return; }
+      newPasswordPopup({ title: "Send a new temporary password", paragraphs: [e.message], canSend: false });
+      return;
+    }
+    newPasswordPopup(check, id);
+  }
+
+  // The pop-up (UI-10, UI-18): the server's words; Send new password (the
+  // main action) and Cancel, rightmost. The answer goes in the foot; after a
+  // success only Close is left, so a second password is never set by mistake.
+  function newPasswordPopup(check, id) {
+    var prev = $("newPwModal"); if (prev) prev.remove();
+    var back = document.activeElement;
+    var overlay = document.createElement("div"); overlay.id = "newPwModal"; overlay.className = "modal-overlay";
+    var card = document.createElement("div"); card.className = "modal-card ma__newpw";
+    card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true");
+    card.setAttribute("aria-labelledby", "newPwTitle");
+    var h = document.createElement("h3"); h.id = "newPwTitle"; h.textContent = check.title || "Send a new temporary password";
+    card.appendChild(h);
+    (check.paragraphs || []).forEach(function (t) {
+      var p = document.createElement("p"); p.textContent = t; card.appendChild(p);
+    });
+    var msg = document.createElement("p"); msg.className = "ma__newpw-msg"; msg.hidden = true;
+    msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite");
+    card.appendChild(msg);
+    var actions = document.createElement("div"); actions.className = "modal-actions";
+    var send = null;
+    var cancel = document.createElement("button"); cancel.type = "button";
+    cancel.className = "cbm-button cbm-button--secondary";
+    cancel.textContent = check.canSend ? "Cancel" : "Close";
+    function close() {
+      overlay.remove(); document.removeEventListener("keydown", onKey, true);
+      if (back && back.focus && back.isConnected) back.focus();
+    }
+    function onKey(e) { if (e.key === "Escape") { e.preventDefault(); close(); } }
+    cancel.addEventListener("click", close);
+    if (check.canSend) {
+      send = document.createElement("button"); send.type = "button"; send.className = "cbm-button";
+      send.textContent = "Send new password";
+      var sending = false;
+      send.addEventListener("click", async function () {
+        if (sending) return;   // one press at a time; the spinner shows it went (UI-1)
+        sending = true;
+        var res;
+        try {
+          res = await api("/mentors/" + encodeURIComponent(id) + "/new-password", { method: "POST" });
+        } catch (e) {
+          if (e.status === 401) { close(); showLogin(); return; }
+          res = { ok: false, passwordSet: false, message: e.message };
+        } finally { sending = false; }
+        msg.textContent = res.message || "";
+        msg.className = "ma__newpw-msg " + (res.ok ? "is-success" : "is-warn");
+        msg.hidden = !msg.textContent;
+        cancel.textContent = "Close";
+        // Sent, or refused with nothing changed: only Close is left. A password
+        // set but not emailed keeps Send new password, which sets another.
+        if (res.ok || !res.passwordSet) send.remove();
+        cancel.focus();
+      });
+      actions.appendChild(send);
+    }
+    actions.appendChild(cancel);
+    card.appendChild(actions);
+    overlay.appendChild(card); document.body.appendChild(overlay);
+    document.addEventListener("keydown", onKey, true);
+    (send || cancel).focus();
   }
 
   // Compact, read-only summary card: status + contact + activity, at a glance.
@@ -2004,7 +2100,9 @@
   }
 
   // --- live provisioning status window (Server-Sent Events) ---
-  var PROV_ICON = { running: "⏳", done: "✓", error: "✗" };
+  // "warning": a step that did not complete but does not stop the run, drawn
+  // amber, such as a temporary password that could not be emailed (topic 149).
+  var PROV_ICON = { running: "⏳", done: "✓", error: "✗", warning: "!" };
 
   function startProvision(id, what) {
     var m = current && current.id === id ? current : null;
@@ -2098,6 +2196,9 @@
       finished = true; busyMsg.hidden = true; closeBtn.focus();
     }
     function showCreds(result) {
+      // With TEMP_PASSWORD_EMAIL on (topic 149) the server never sends the
+      // password, so nothing is shown here: the "password" step line says
+      // where it was emailed, or why it was not.
       if (!result || !result.tempPassword) return;
       var box = document.createElement("div"); box.className = "prov-creds";
       box.innerHTML = "The " + who + "'s mailbox has been created. Give them this temporary password (they'll be asked to change it at first sign-in):<br>" +
