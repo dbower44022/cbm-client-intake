@@ -115,7 +115,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 132.6 | "132.6: go for the four steps on the Association." | 12-21-26 00:06 | Helper 132-association-notes: central release notes on, a publishing key issued, the six notes published (trial run first), Release notes in Help on; the Association only. |
 | 146.3 | "146.3: right; change only the window title for a training mentor." | 12-21-26 01:19 | Helper 146-window-title: the status window's title for a training mentor; then task 3 (the course). |
 | 149.2 | "149 is ready." (typed in the terminal) | 12-21-26 11:29 | Design merged into `main`; tasks 1 and 2 started 11:31. |
-| 149.3 | "149.3: yes, release the lock." | 12-21-26 11:51 | Release 0.509.0 with tasks 2 to 4 (3 and 4 switched off) started. |
+| 149.3 | "149.3: yes, release the lock." | 12-21-26 12:20 | Release 0.509.0 with tasks 2 to 4 (3 and 4 switched off) started. |
 | 130.6 | "130-member-registration is ready" | 12-19-26 10:45 | Design merged into `release-0.505.0`; task 1 queued behind 124's task 3 (shared settings files). |
 | 131.1 | 131: the values I have are in my note. (Counties served: Cuyahoga, Lake, Portage, Medina; Postal address: 345 N. Main St, Chagrin Falls, Ohio 44022; the other three lines blank) | 12-17-26 23:52 | Counties and postal address set at System Settings 12-18-26 00:03. The blank values asked again as 131.3. |
 | 131.2 | 131: the values I have are in my note. (the same note again) | 12-18-26 00:05 | Nothing more to set; the same values were already in. |
