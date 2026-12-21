@@ -1621,6 +1621,167 @@ async def provision_mentor_user(
     return result
 
 
+# --- Send a new temporary password (topic 149, task 4) ------------------------
+# Rulings TP1, TP2 and TP5 (prds/149-temp-password-email-plan.md § Send a new
+# temporary password). The new password goes ONLY to the recovery email Google
+# holds, never to the record's Email, so an edit in the CRM can never redirect
+# it; an account Google marks as an administrator is refused. The password is
+# made, set in Google and emailed, then let go: never returned, stored or
+# logged.
+
+
+@dataclass
+class NewPasswordCheck:
+    """Whether a new temporary password can be sent, read before anything is
+    changed. ``refusal`` is the reason in the pop-up's words when it cannot."""
+
+    refusal: str = ""
+    name: str = ""                       # how the pop-up names the person
+    who: str = "mentor"                  # mentor or member (person_word)
+    first_name: str = ""
+    address: str = ""                    # the chapter email (cbmEmail)
+    recovery_email: Optional[str] = None # Google's recovery email
+    record_email: Optional[str] = None   # the linked Contact's Email
+
+    @property
+    def ok(self) -> bool:
+        return not self.refusal
+
+    @property
+    def mismatch(self) -> bool:
+        """The record's Email differs from Google's recovery email."""
+        rec, goo = (self.record_email or "").strip().lower(), (self.recovery_email or "").strip().lower()
+        return bool(rec and goo and rec != goo)
+
+    def paragraphs(self) -> list[str]:
+        """The pop-up's words before anything is done (plan § Send a new
+        temporary password)."""
+        if not self.ok:
+            return [self.refusal]
+        out = [
+            f"This sets a new temporary password for {self.address} and emails it to "
+            f"{self.recovery_email}, the recovery email held by Google. "
+            f"{_possessive(self.name)} current password stops working at once."
+        ]
+        if self.mismatch:
+            out.append(
+                f"The record's email is {self.record_email}, which is different. The "
+                f"password goes only to the address Google holds. To change that address, "
+                f"{self.name} updates the personal email in My Profile, or an administrator "
+                f"changes the recovery email in Google."
+            )
+        return out
+
+
+def _possessive(name: str) -> str:
+    return f"{name}'" if name.endswith("s") else f"{name}'s"
+
+
+async def check_new_temp_password(
+    client: MentorClient, mentor_id: str, *, directory: Optional[Any], settings: Any,
+) -> NewPasswordCheck:
+    """Steps 1 and 2 of **Send a new temporary password**: read the chapter
+    email from the profile and the user from Google, and say why a password
+    cannot be sent, if it cannot. Changes nothing."""
+    from core.sandbox_addresses import is_sandbox_address, sandbox_domain
+
+    profile = await client.get(
+        MENTOR_PROFILE, mentor_id, select="name,cbmEmail,contactRecordId,mentorType")
+    chk = NewPasswordCheck(who=person_word(profile))
+    first, record_email = "", None
+    contact_id = profile.get("contactRecordId")
+    if contact_id:
+        contact = await client.get("Contact", contact_id, select="firstName,lastName,emailAddress")
+        first = (contact.get("firstName") or "").strip()
+        record_email = (contact.get("emailAddress") or "").strip() or None
+    if not first:
+        first = _split_name(profile.get("name"))[0]
+    chk.first_name, chk.record_email = first, record_email
+    chk.name = first or (profile.get("name") or "").strip() or f"This {chk.who}"
+    cbm = chk.address = (profile.get("cbmEmail") or "").strip().lower()
+
+    # Step 1: no chapter email, or a training mentor (topic 146: no Google account).
+    training = (bool(record_email) and is_training_mentor(record_email, settings)) or (
+        bool(cbm) and is_sandbox_address(cbm, sandbox_domain(settings)))
+    if not cbm or training:
+        chk.refusal = (f"{chk.name} has no chapter email account, so there is no "
+                       f"password to send.")
+        return chk
+    # Step 2: Google's account, its administrator flag and its recovery email.
+    if directory is None:
+        chk.refusal = ("Google Workspace is not connected in Email Setup, so no "
+                       "password can be set. Nothing was changed.")
+        return chk
+    try:
+        guser = await directory.get_user(cbm)
+    except GoogleDirectoryError as exc:
+        chk.refusal = f"Google could not be asked about {cbm}: {exc}. Nothing was changed."
+        return chk
+    if not guser.found:
+        chk.refusal = f"Google has no account for {cbm}."
+        return chk
+    if guser.is_admin:
+        chk.refusal = (f"{cbm} is a Google administrator account. Its password is "
+                       f"changed in Google only.")
+        return chk
+    chk.recovery_email = guser.recovery_email
+    if not guser.recovery_email:
+        chk.refusal = (f"Google holds no recovery email for {cbm}, so no password can be "
+                       f"sent. An administrator adds one in Google, then tries again.")
+        return chk
+    if not (getattr(settings, "ops_mailbox", "") or "").strip():
+        chk.refusal = ("No new password was set: no shared mailbox is set up for "
+                       "sending. An administrator sets one in System Settings, then "
+                       "tries again.")
+        return chk
+    if is_sandbox_address(guser.recovery_email, sandbox_domain(settings)):
+        chk.refusal = (f"No new password was set: {guser.recovery_email}, the recovery "
+                       f"email held by Google, is a training address.")
+        return chk
+    return chk
+
+
+async def send_new_temp_password(
+    client: MentorClient, mentor_id: str, *, directory: Optional[Any], settings: Any,
+    sender: Optional[Any] = None,
+) -> dict[str, Any]:
+    """**Send a new temporary password** (topic 149, task 4): steps 1 to 5.
+
+    Re-reads everything (the pop-up's reading may be stale), then makes a new
+    password, sets it in Google with ``changePasswordAtNextLogin``, and emails
+    it (Email 2) to Google's recovery email. Returns ``ok``, ``passwordSet``,
+    ``sentTo``, ``message`` (the pop-up foot's words) and ``logLine`` (the
+    action log's words); never the password."""
+    from mentoradmin import password_mail
+
+    chk = await check_new_temp_password(client, mentor_id, directory=directory, settings=settings)
+    base = {"email": chk.address or None, "recoveryEmail": chk.recovery_email}
+    if not chk.ok:
+        return {**base, "ok": False, "passwordSet": False, "message": chk.refusal,
+                "logLine": f"New temporary password not sent: {chk.refusal}"}
+    password: Optional[str] = gen_temp_password()
+    try:
+        await directory.set_password(chk.address, password)
+    except GoogleDirectoryError as exc:
+        password = None
+        msg = f"Google did not accept the new password: {exc}. Nothing was changed."
+        return {**base, "ok": False, "passwordSet": False, "message": msg,
+                "logLine": f"New temporary password not sent: {msg}"}
+    mailed = await password_mail.send_new_password(
+        settings, to=chk.recovery_email, first_name=chk.first_name, address=chk.address,
+        password=password, sender=sender)
+    password = None  # let it go: never returned, stored or logged
+    if mailed.sent:
+        return {**base, "ok": True, "passwordSet": True, "sentTo": mailed.to,
+                "message": f"A new temporary password was emailed to {mailed.to}.",
+                "logLine": f"New temporary password emailed to {mailed.to}"}
+    reason = mailed.reason(chk.who).rstrip(".")
+    return {**base, "ok": False, "passwordSet": True,
+            "message": (f"A new password was set, but the email did not go: {reason}. "
+                        f"Press Send new password again once this is fixed."),
+            "logLine": f"New temporary password set, but the email did not go: {reason}"}
+
+
 # --- "Update Mentor Status" — bulk verification sweep -----------------------
 
 async def verify_mentor_status(

@@ -651,7 +651,7 @@ async def update_own_profile(
     if not profile_id:
         return await _update_own_signin(client, user_id, changes, user)
     prof = await client.get(MENTOR_PROFILE, profile_id,
-                            select=f"{member_kinds.FIELD},contactRecordId")
+                            select=f"{member_kinds.FIELD},contactRecordId,cbmEmail")
     allowed = _names(fields_for(kind_of(prof)))
     payload = {k: v for k, v in changes.items() if k in PROFILE_EDIT_NAMES and k in allowed}
     contact_payload = {k: v for k, v in changes.items() if k in CONTACT_NAMES and k in allowed}
@@ -678,6 +678,16 @@ async def update_own_profile(
         # write below under the Mentor Role's own-scope Contact edit.
         await heal_own_contact_stamp(settings, contact_id, user_id, profile_id)
 
+    # Topic 149 (TP4): the personal email as it stood, so a change can be
+    # passed to Google as the chapter mailbox's recovery email after the save.
+    old_email: Optional[str] = None
+    if contact_payload.get("emailAddress"):
+        try:
+            old_email = (await client.get(CONTACT_ENTITY, contact_id, select="emailAddress")
+                         ).get("emailAddress")
+        except EspoError as exc:  # unknown: treated as changed (a rewrite is harmless)
+            log.info("could not read the personal email before the save: %s", exc)
+
     if payload:
         await client.update(MENTOR_PROFILE, profile_id, payload)
     if contact_payload:
@@ -691,7 +701,71 @@ async def update_own_profile(
     result = await get_own_profile(client, user_id)
     if warnings:
         result["warnings"] = warnings
+    new_email = (contact_payload.get("emailAddress") or "").strip()
+    if new_email and new_email.lower() != (old_email or "").strip().lower():
+        # Read by the router, which pops it (TP4); never sent to the page.
+        result["recoveryEmailChange"] = {
+            "profileId": profile_id, "cbmEmail": (prof.get("cbmEmail") or "").strip().lower(),
+            "to": new_email,
+        }
     return result
+
+
+# --- Google's recovery email follows the member's own change (topic 149, TP4) --
+
+#: The save's warning when Google could not be updated (plan § My Profile keeps
+#: Google's recovery email in step).
+RECOVERY_EMAIL_WARNING = (
+    "Your email was saved. Your chapter email account still sends password resets "
+    "to your old address. Save your email again later, or ask an administrator to "
+    "update it in Google."
+)
+
+
+async def sync_recovery_email(
+    settings: Any, change: dict[str, Any], *, directory: Optional[Any],
+) -> tuple[str, str]:
+    """Set the member's new personal email as their chapter mailbox's recovery
+    email in Google, after a My Profile save that changed it (TP4).
+
+    Best-effort and never raises: returns ``(outcome, words)``. ``updated``
+    (``words`` is the action log's line), ``skipped`` (silently: no chapter
+    email, a training mentor, an address on the Sandbox address domain, no
+    Google connection, no Google account, or the address already held) or
+    ``failed`` (``words`` is :data:`RECOVERY_EMAIL_WARNING`). An account Google
+    marks as an administrator is never changed from here (TP2's rule), and
+    the member is warned as for a failure. Staff saves in Mentor
+    Administration never call this."""
+    from core.google_directory import GoogleDirectoryError
+    from core.sandbox_addresses import is_sandbox_address, sandbox_domain
+
+    cbm = (change.get("cbmEmail") or "").strip().lower()
+    new = (change.get("to") or "").strip()
+    if not cbm or not new:
+        return "skipped", ""
+    domain = sandbox_domain(settings)
+    if is_sandbox_address(cbm, domain) or is_sandbox_address(new, domain):
+        return "skipped", ""
+    if directory is None:
+        log.info("recovery email for %s not updated: Google Workspace is not connected", cbm)
+        return "skipped", ""
+    try:
+        guser = await directory.get_user(cbm)
+        if not guser.found:
+            return "skipped", ""
+        if guser.is_admin:
+            log.warning("recovery email for %s not updated: a Google administrator account", cbm)
+            return "failed", RECOVERY_EMAIL_WARNING
+        if (guser.recovery_email or "").strip().lower() == new.lower():
+            return "skipped", ""
+        await directory.set_recovery_email(cbm, new)
+    except GoogleDirectoryError as exc:
+        log.warning("recovery email for %s not updated in Google: %s", cbm, exc)
+        return "failed", RECOVERY_EMAIL_WARNING
+    except Exception as exc:  # noqa: BLE001 — never fails the save
+        log.warning("recovery email for %s not updated in Google: %s", cbm, exc)
+        return "failed", RECOVERY_EMAIL_WARNING
+    return "updated", f"Recovery email for {cbm} updated in Google"
 
 
 async def _through_engine(client: ProfileClient, contact_id: str,

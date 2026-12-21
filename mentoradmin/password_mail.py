@@ -4,7 +4,8 @@ When ``TEMP_PASSWORD_EMAIL`` is on, Mentor Administration never shows a new
 mailbox's temporary password (ruling TP1): it emails it from the shared
 mailbox (``OPS_MAILBOX``) to the recovery email it has just set on the mailbox
 (TP2), in the words of ruling TP6. The words are written here, with no CRM
-template, after ``passwords/mail.py``.
+template, after ``passwords/mail.py``. Email 2 carries a new password set by
+**Send a new temporary password** (task 4), to the recovery email Google holds.
 
 The password is never logged, stored or returned: :func:`send_new_mailbox_password`
 gives back only whether the email went, to whom, and the reason when it did not.
@@ -96,16 +97,35 @@ def compose_new_mailbox(settings: Any, *, first_name: str, address: str,
     return subject, body
 
 
-async def send_new_mailbox_password(
-    settings: Any, *, to: Optional[str], first_name: str, address: str, password: str,
-    sender: Optional[Sender] = None,
-) -> PasswordMailResult:
-    """Email the new mailbox's temporary password to ``to`` from the shared mailbox.
+def compose_new_password(settings: Any, *, first_name: str, address: str,
+                         password: str) -> tuple[str, str]:
+    """Email 2 (ruling TP6): subject and HTML body."""
+    e = html.escape
+    hello = f"Hello {e(first_name)}," if first_name else "Hello,"
+    subject = render_text("A new password for your {{org}} email account", settings)
+    body = (
+        f"<p>{hello}</p>"
+        f"<p>{e(render_text('A new temporary password has been set for your {{org}} email account.', settings))} "
+        f"Your previous password no longer works.</p>"
+        f"<p>Email address: {e(address)}<br>"
+        f"Temporary password: {e(password)}</p>"
+        f"<p>Sign in at https://mail.google.com with these. Google will ask you to choose "
+        f"your own password the first time.</p>"
+        f"<p>If you did not ask for this, reply to this email and tell us.</p>"
+    )
+    return subject, body
+
+
+async def _deliver(settings: Any, *, to: Optional[str], address: str,
+                   compose: Callable[[], tuple[str, str]], sender: Optional[Sender],
+                   what: str) -> PasswordMailResult:
+    """Email a temporary password to ``to`` from the shared mailbox.
 
     Checks, before any send: a recovery address exists, a shared mailbox is set,
     and the address is not on the Sandbox address domain (the Gmail send's own
-    guard is the second net). Any failure of the send becomes a not-sent result
-    with the send's own short reason; nothing here raises.
+    guard is the second net). ``compose`` is called only after the checks. Any
+    failure of the send becomes a not-sent result with the send's own short
+    reason; nothing here raises.
     """
     to = (to or "").strip() or None
     if not to:
@@ -116,13 +136,12 @@ async def send_new_mailbox_password(
 
     if is_sandbox_address(to, sandbox_domain(settings)):
         return PasswordMailResult(False, to, SANDBOX)
-    subject, body = compose_new_mailbox(
-        settings, first_name=first_name, address=address, password=password)
+    subject, body = compose()
     if sender is None:
         from passwords.mail import send_shared as sender
     try:
         await sender(settings, [to], subject, body)
-    except Exception as exc:  # noqa: BLE001 — a failed send never fails the run
+    except Exception as exc:  # noqa: BLE001 — a failed send never fails the caller
         from core.gmail import SandboxAddressRefused
 
         cause: Optional[BaseException] = exc
@@ -131,10 +150,35 @@ async def send_new_mailbox_password(
                 return PasswordMailResult(False, to, SANDBOX)
             cause = cause.__cause__
         # The exception's text only: the body (and so the password) is never in it.
-        log.warning("new mailbox %s: the temporary password email to %s failed: %s",
-                    address, to, exc)
+        log.warning("%s %s: the temporary password email to %s failed: %s",
+                    what, address, to, exc)
         return PasswordMailResult(False, to, SEND_FAILED, str(exc))
     return PasswordMailResult(True, to)
+
+
+async def send_new_mailbox_password(
+    settings: Any, *, to: Optional[str], first_name: str, address: str, password: str,
+    sender: Optional[Sender] = None,
+) -> PasswordMailResult:
+    """Email 1: the new mailbox's temporary password, to ``to``, from the
+    shared mailbox (see :func:`_deliver` for the checks). Never raises."""
+    return await _deliver(
+        settings, to=to, address=address, sender=sender, what="new mailbox",
+        compose=lambda: compose_new_mailbox(
+            settings, first_name=first_name, address=address, password=password))
+
+
+async def send_new_password(
+    settings: Any, *, to: Optional[str], first_name: str, address: str, password: str,
+    sender: Optional[Sender] = None,
+) -> PasswordMailResult:
+    """Email 2: a new temporary password set by **Send a new temporary
+    password**, to Google's recovery email ``to`` (ruling TP2), from the shared
+    mailbox. Never raises."""
+    return await _deliver(
+        settings, to=to, address=address, sender=sender, what="mailbox",
+        compose=lambda: compose_new_password(
+            settings, first_name=first_name, address=address, password=password))
 
 
 def mailer(settings: Any, sender: Optional[Sender] = None):

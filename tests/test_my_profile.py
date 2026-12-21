@@ -704,3 +704,144 @@ def test_my_profile_opens_for_a_member_on_no_mentoring_team(monkeypatch):
 
 async def _no_heal(*a, **kw):
     return None
+
+
+# --- Topic 149, task 4 (TP4): a member's own change of personal email keeps -------
+# Google's recovery email in step, behind TEMP_PASSWORD_EMAIL. Best-effort: a
+# failure warns and the save stands. Staff saves in Mentor Administration never
+# write it (TP2).
+
+class RecoveryDir:
+    def __init__(self, *, recovery="pat@example.com", found=True, admin=False, error=None):
+        from core.google_directory import DirectoryUser
+        self.user = DirectoryUser(found=found, recovery_email=recovery, is_admin=admin)
+        self.error, self.writes = error, []
+
+    async def get_user(self, email):
+        return self.user
+
+    async def set_recovery_email(self, email, recovery):
+        from core.google_directory import GoogleDirectoryError
+        if self.error:
+            raise GoogleDirectoryError(self.error)
+        self.writes.append((email, recovery))
+
+
+def _recovery_app(monkeypatch, crm, gdir, *, on=True, sandbox="", training=False):
+    monkeypatch.setenv("SESSION_SECRET", "test-secret")
+    monkeypatch.setenv("TEMP_PASSWORD_EMAIL", "true" if on else "false")
+    monkeypatch.setenv("SANDBOX_ADDRESS_DOMAIN", sandbox)
+    monkeypatch.setenv("TRAINING_MENTORS", "true" if training else "false")
+    get_settings.cache_clear()
+    pat = {"userId": "u1", "userName": "pat", "name": "Pat Person", "isAdmin": False,
+           "token": "t", "teams": ["Mentor Team"], "roles": []}
+    from core.google_directory import ResolvedGoogle
+
+    async def resolved(settings):
+        return ResolvedGoogle(gdir, True, True, "")
+
+    logged = []
+
+    async def _log(**kw):
+        logged.append(kw)
+        return True
+
+    monkeypatch.setattr("mentorprofile.router.current_user", lambda request, key=None: pat)
+    monkeypatch.setattr("mentorprofile.router.client_for", lambda settings, user: crm)
+    monkeypatch.setattr("core.google_directory.resolve_google_stored", resolved)
+    monkeypatch.setattr("mentorprofile.router.action_log.log_action", _log)
+    monkeypatch.setattr(service, "heal_own_contact_stamp", _no_heal)
+    return logged
+
+
+def _with_cbm(crm, cbm="pat.person@cbmentors.org"):
+    crm.records["CMentorProfile"]["m1"]["cbmEmail"] = cbm
+    return crm
+
+
+def _save_email(monkeypatch, crm, gdir, email="pat.new@example.com", **kw):
+    logged = _recovery_app(monkeypatch, crm, gdir, **kw)
+    with TestClient(create_app([info_request.SPEC])) as c:
+        r = c.put("/mentorprofile/api/profile", json={"changes": {"emailAddress": email}})
+    return r, logged
+
+
+def test_a_changed_personal_email_writes_googles_recovery_email_once(monkeypatch):
+    crm, g = _with_cbm(Crm()), RecoveryDir()
+    r, logged = _save_email(monkeypatch, crm, g)
+    assert r.status_code == 200
+    assert g.writes == [("pat.person@cbmentors.org", "pat.new@example.com")]
+    assert "recoveryEmailChange" not in r.json() and not r.json().get("warnings")
+    assert [x["summary"] for x in logged] == [
+        "Recovery email for pat.person@cbmentors.org updated in Google."]
+    assert logged[0]["actor_name"] == "Pat Person" and logged[0]["parent_id"] == "m1"
+
+
+def test_switch_off_writes_nothing_to_google(monkeypatch):
+    crm, g = _with_cbm(Crm()), RecoveryDir()
+    r, logged = _save_email(monkeypatch, crm, g, on=False)
+    assert r.status_code == 200 and g.writes == [] and logged == []
+
+
+def test_a_save_without_an_email_change_writes_nothing(monkeypatch):
+    crm, g = _with_cbm(Crm()), RecoveryDir()
+    logged = _recovery_app(monkeypatch, crm, g)
+    with TestClient(create_app([info_request.SPEC])) as c:
+        assert c.put("/mentorprofile/api/profile",
+                     json={"changes": {"cSpouseName": "Robin"}}).status_code == 200
+        assert c.put("/mentorprofile/api/profile",
+                     json={"changes": {"emailAddress": "PAT@example.com"}}).status_code == 200
+    assert g.writes == [] and logged == []
+
+
+def test_skipped_silently_with_no_chapter_email_a_training_mentor_or_a_sandbox_address(monkeypatch):
+    g = RecoveryDir()
+    r, _ = _save_email(monkeypatch, Crm(), g)                          # no chapter email
+    assert r.status_code == 200 and not r.json().get("warnings")
+    r, _ = _save_email(monkeypatch, _with_cbm(Crm(), "pat.person@bma.test"), g,
+                       sandbox="bma.test", training=True)               # a training mentor
+    assert r.status_code == 200 and not r.json().get("warnings")
+    r, _ = _save_email(monkeypatch, _with_cbm(Crm()), g, email="pat@bma.test",
+                       sandbox="bma.test")                              # a sandbox address
+    assert r.status_code == 200 and not r.json().get("warnings")
+    assert g.writes == []
+
+
+def test_a_google_failure_warns_and_the_save_stands(monkeypatch):
+    crm, g = _with_cbm(Crm()), RecoveryDir(error="HTTP 503")
+    r, logged = _save_email(monkeypatch, crm, g)
+    assert r.status_code == 200
+    assert crm.records["Contact"]["c1"]["emailAddress"] == "pat.new@example.com"
+    assert r.json()["warnings"] == [service.RECOVERY_EMAIL_WARNING]
+    assert service.RECOVERY_EMAIL_WARNING == (
+        "Your email was saved. Your chapter email account still sends password resets to "
+        "your old address. Save your email again later, or ask an administrator to update "
+        "it in Google.")
+    assert logged == []
+
+
+def test_an_administrator_account_is_never_changed_from_my_profile(monkeypatch):
+    crm, g = _with_cbm(Crm()), RecoveryDir(admin=True)
+    r, _ = _save_email(monkeypatch, crm, g)
+    assert r.status_code == 200 and g.writes == []
+    assert r.json()["warnings"] == [service.RECOVERY_EMAIL_WARNING]
+
+
+def test_the_sync_works_for_a_member_whose_role_cannot_read_profiles(monkeypatch):
+    """#125: the chapter email is read under the organization key."""
+    monkeypatch.setenv("ESPO_DRY_RUN", "false")
+    monkeypatch.setenv("ESPO_API_KEY", "k")
+    member = _with_cbm(NoProfileGrant())
+    key = Crm()
+    key.records, key.profiles = member.records, member.profiles
+    monkeypatch.setattr("assignments.stamps.system_client", lambda settings: key)
+    g = RecoveryDir()
+    r, logged = _save_email(monkeypatch, member, g)
+    assert r.status_code == 200
+    assert g.writes == [("pat.person@cbmentors.org", "pat.new@example.com")]
+    assert len(logged) == 1
+
+
+def test_staff_saves_in_mentor_administration_never_write_googles_recovery_email():
+    for path in (ROOT / "mentoradmin").glob("*.py"):
+        assert "set_recovery_email" not in path.read_text(), path

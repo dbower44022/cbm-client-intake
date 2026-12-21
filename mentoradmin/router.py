@@ -215,6 +215,9 @@ async def session(request: Request) -> dict:
         # True => the roster's Feedback figures button (topic 124, AA4): the
         # Feedback page drawn here (analytics/hosts.py), under HOSTED_FIGURES.
         "hostedFigures": get_settings().hosted_figures,
+        # True => the record page's Other Actions ▾ with Send a new temporary
+        # password (topic 149, TEMP_PASSWORD_EMAIL). Off: no menu at all.
+        "tempPasswordEmail": get_settings().temp_password_email,
     }
 
 
@@ -1386,6 +1389,70 @@ def _password_mail_words(outcome: dict[str, Any], result: dict[str, Any]) -> str
     else:
         words = f"Temporary password not emailed: {src.get('passwordNotEmailed') or ''}"
     return words.strip().rstrip(".")
+
+
+# --- Send a new temporary password (topic 149, task 4) -------------------------
+# Rulings TP1, TP2 and TP5. Behind TEMP_PASSWORD_EMAIL, read per request; off,
+# both endpoints answer 404 and the page offers no Other Actions item. The
+# Mentor Administration Team presses it, as it opens the page.
+
+_NEW_PASSWORD_TITLE = "Send a new temporary password"
+_NEW_PASSWORD_OFF = "Sending a new temporary password is not switched on for this chapter."
+
+
+@router.get("/mentors/{mentor_id}/new-password")
+async def new_password_check(mentor_id: str, request: Request) -> dict:
+    """What the pop-up says before anything is done: where the password would
+    go, and the mismatch line, or why it cannot be sent. Changes nothing."""
+    settings = get_settings()
+    user = _require_user(request)
+    if not settings.temp_password_email:
+        raise HTTPException(status_code=404, detail=_NEW_PASSWORD_OFF)
+    client = client_for(settings, user)
+    resolved = await _resolve_google(settings)
+    try:
+        chk = await service.check_new_temp_password(
+            client, mentor_id, directory=resolved.directory, settings=settings)
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not read the mentor")
+    return {"title": _NEW_PASSWORD_TITLE, "canSend": chk.ok,
+            "paragraphs": chk.paragraphs(), "email": chk.address or None,
+            "recoveryEmail": chk.recovery_email, "mismatch": chk.mismatch}
+
+
+@router.post("/mentors/{mentor_id}/new-password")
+async def new_password_send(mentor_id: str, request: Request) -> dict:
+    """Send a new temporary password: re-check, set it in Google, email it to
+    Google's recovery email (Email 2). The answer is the pop-up foot's words,
+    never the password. Every press is in the action history."""
+    settings = get_settings()
+    user = _require_user(request)
+    if not settings.temp_password_email:
+        raise HTTPException(status_code=404, detail=_NEW_PASSWORD_OFF)
+    client = client_for(settings, user)
+    resolved = await _resolve_google(settings)
+    try:
+        result = await service.send_new_temp_password(
+            client, mentor_id, directory=resolved.directory, settings=settings)
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not read the mentor")
+    log_line = result.pop("logLine")
+    log.info("new temporary password for mentor %s by %s: %s",
+             mentor_id, user.get("userName", "?"), log_line)
+    try:
+        await action_log.record_action(
+            client, app="Mentor Administration",
+            category=action_log.CAT_PROVISIONING, action="Temporary Password Sent",
+            parent_type=service.MENTOR_PROFILE, parent_id=mentor_id,
+            summary=f"{log_line.rstrip('.')}.",
+            actor_id=user.get("userId", ""), actor_name=user.get("name", ""),
+            details={"email": result.get("email"), "recoveryEmail": result.get("recoveryEmail"),
+                     "passwordSet": result.get("passwordSet"), "sentTo": result.get("sentTo")},
+            outcome="Success" if result.get("ok") else "Failed",
+        )
+    except Exception as exc:  # noqa: BLE001 — history never breaks the action
+        log.warning("could not record the new temporary password for %s: %s", mentor_id, exc)
+    return result
 
 
 @router.post("/mentors/{mentor_id}/provision")

@@ -291,3 +291,11 @@
 /* The linked Contact's lists (#136, task 8): drawn by /shared/contact-details.js. */
 .ma__cdetails { margin-top: 0.9rem; }
 .ma__cdetails-help { margin: 0.5rem 0 0; font-size: 13px; color: var(--cbm-text-muted, #4B5563); }
+
+/* Send a new temporary password (topic 149): the answer in the pop-up's foot. */
+.ma__other { display: inline-flex; }
+.ma__otherbtn { display: inline-flex; align-items: center; gap: 6px; }
+.ma__newpw { max-width: 560px; }
+.ma__newpw-msg { margin: 0.4rem 0 0.6rem; padding: 0.5rem 0.7rem; border-radius: var(--cbm-radius); font-weight: 600; }
+.ma__newpw-msg.is-success { color: var(--cbm-marker-green, #1f6b3a); background: var(--cbm-tint-green, #eef7f0); }
+.ma__newpw-msg.is-warn { color: var(--cbm-marker-amber, #7a4a00); background: var(--cbm-tint-amber, #fdf5e6); }
