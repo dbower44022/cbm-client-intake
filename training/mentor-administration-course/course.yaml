@@ -1,0 +1,23 @@
+# Mentor Administration as a course served by the application
+# (prds/146-training-mentors-plan.md, task 3; Doug's rulings TM5 and TM7,
+# 12-20-26: the whole application, with the joining path at its core). Each
+# trainee applies through the volunteer form as their own training mentor,
+# on the Sandbox address domain, so no Google account is made and no welcome
+# email is sent (TRAINING_MENTORS). The revision is read from the Markdown's
+# Last Updated line, never written here.
+#
+# Step 3.4 (the setup window at Accepted-Provisional) is written for what a
+# trainee sees today. It changes when topic 149 (the temporary password
+# emailed to the new mentor's personal address) is built.
+id: mentor-administration
+title: Mentor Administration — from applicant to active mentor
+minutes: 60
+markdown: mentor-administration-course.md
+# The Mentor Administration page (TR3).
+applications: [mentoradmin]
+# The guide the help agent reads (TR11).
+guides: [mentor-administration.md]
+# What it teaches and who it is for (TCG7): the About column and the search.
+summary: "Take an applicant from application to active mentor, and look after the roster. For Mentor Administration staff."
+# The jobs it is for (TCG6). Never access: that follows the applications (TR2).
+teams: [Mentor Administration Team]
