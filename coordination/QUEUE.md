@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-20-26 05:31 · Revision 3.13 — change log at the end.
+Last Updated: 12-20-26 05:39 · Revision 3.14 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -94,6 +94,13 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 130.5 | "130: the agreed administrators are in my note." with four entries (the Association's support administrator and technical person, Boston's and Cleveland's technical persons) | 12-19-26 18:32 | Kept privately in `~/.config/cbm-admins/administrators-130.yaml`, never in this public repository. Two follow-ups asked: one address's spelling (130.7) and where the list is kept (130.8). |
 | 130.7 | "130.7: use doug.bower@mentorsassociation.org; Allen Ingram is right" (typed in the terminal; the address is his own, not either offered text) | 12-19-26 18:44 | The private list corrected. 130.8 still open. |
 | 130.8 | "130.8: keep the list off GitHub, in a private file on my computer." | 12-20-26 01:50 | The list stays in `~/.config/cbm-admins/administrators-130.yaml`; helper 130-admin-script started 01:52 to build task 3 (the administrators script) reading that private file. |
+| 125.1 | "125.1: release the repair." | 12-20-26 05:39 | Release 0.506.1 (repair) with 133.9's four repairs; helper started. |
+| 133.9 | "133.9: yes, release the four repairs." | 12-20-26 05:39 | In release 0.506.1 with 125.1. |
+| 142.12 | "142.12: go for fixing the two gaps and saving a new clean copy on a quiet night." | 12-20-26 05:39 | Helper started on the training-data scripts and the night's run sheet; the night itself one change at a time. |
+| 142.13 | "142.13: keep them as known training faults." | 12-20-26 05:39 | Kept; tester.md tells testers to read Login faults only after 7:00 AM Eastern (12:00 UTC). |
+| 122.8 | "Sitting 12-20: go to send one test defect report." | 12-20-26 05:39 | A tester sends one report on the Association and reads the Send button. |
+| 000.5 | "000.5: first chapter release Monday 01-04-27." | 12-20-26 05:39 | First chapter release Monday 01-04-27; its batch question goes on Your list 12-31-26; every second Monday after. |
+| 130.9 | "130.9: go for making the Association's support administrator by script." | 12-20-26 05:39 | The administrators script run with --apply on the Association, then read back by a dry run. |
 | 130.6 | "130-member-registration is ready" | 12-19-26 10:45 | Design merged into `release-0.505.0`; task 1 queued behind 124's task 3 (shared settings files). |
 | 131.1 | 131: the values I have are in my note. (Counties served: Cuyahoga, Lake, Portage, Medina; Postal address: 345 N. Main St, Chagrin Falls, Ohio 44022; the other three lines blank) | 12-17-26 23:52 | Counties and postal address set at System Settings 12-18-26 00:03. The blank values asked again as 131.3. |
 | 131.2 | 131: the values I have are in my note. (the same note again) | 12-18-26 00:05 | Nothing more to set; the same values were already in. |
@@ -175,6 +182,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 3.14 | 12-20-26 05:39 | Claude (Claude Code, coordinator) | Answers from Your list 7.54 recorded: 125.1, 133.9, 142.12, 142.13, 122.8, 000.5, 130.9. |
 | 3.13 | 12-20-26 05:31 | Claude (Claude Code, coordinator) | The tester sitting of 12-20-26: 142 hold test passed, 145 step 3.1 passed, 125 fault found, 122/129/133 partial. |
 | 3.12 | 12-20-26 01:55 | Claude (Claude Code, coordinator) | Release 0.506.0: 141's list engine and 130's four account scripts released. |
 | 3.11 | 12-20-26 01:51 | Claude (Claude Code, coordinator) | Answer 130.8 recorded: the administrators list stays in a private file; task 3 started. |
