@@ -122,7 +122,7 @@ On **Send new password** the server, in this order:
 
 ### My Profile keeps Google's recovery email in step (TP4)
 
-When a member saves a changed personal email in My Profile, and their profile has a chapter email, the app sets that address as the recovery email of the chapter mailbox in Google, after the CRM save. Best-effort: a failure is logged and never fails the save; the save's response carries a warning, which the page shows in a pop-up (UI-18): "Your email was saved. Your chapter email account still sends password resets to your old address; ask Mentor Administration to update it." A training mentor (no Google account) and a member with no chapter email are skipped silently. An address on the Sandbox address domain is never written to Google. Staff saves in Mentor Administration never call Google for this.
+When a member saves a changed personal email in My Profile, and their profile has a chapter email, the app sets that address as the recovery email of the chapter mailbox in Google, after the CRM save. Best-effort: a failure is logged and never fails the save; the save's response carries a warning, which the page shows in a pop-up (UI-18): "Your email was saved. Your chapter email account still sends password resets to your old address. Save your email again later, or ask an administrator to update it in Google." A training mentor (no Google account) and a member with no chapter email are skipped silently. An address on the Sandbox address domain is never written to Google. Staff saves in Mentor Administration never call Google for this.
 
 ### The chapter email lock (TP3)
 
