@@ -1,6 +1,6 @@
 # 146 — Training mentors get no Google mailbox and no welcome email
 
-Last Updated: 12-20-26 23:04 · Revision 0.6 — change log at the end.
+Last Updated: 12-20-26 23:03 · Revision 0.6 — change log at the end.
 
 ## Where we stopped
 
@@ -47,13 +47,13 @@ Read in the code at origin/main 18d29f71 on 12-20-26, by a read-only helper and 
 - **The members group step is skipped** for a training mentor, with no line in the window: the group add already refuses a sandbox address (`core/google_directory.py` 204-209), and there is no account to add. Update Mentor Status's group column reads "training mentor" in place of "not in {group}" (the TM3 wording rule applied to one more column).
 - **History** records the step as today, category `Provisioning`, action `Mailbox Provisioned` at Accepted-Provisional and `Login Provisioned` at Approved or Active, outcome Success, with these summaries: "Training mentor pat.trainee@bma.test: no email account made; status moved to Provisional." and "CRM login pat.trainee@bma.test created for a training mentor; no welcome email sent."
 - **The future temporary-password email** (Doug's fifth behaviour) has no code yet (fact 8). The plan adds a line to `OPEN-ITEMS.md` #107, phases 3-5, that any welcome or password email the application sends must pass `core.sandbox_addresses.is_sandbox_address` before sending, as the four existing guards do. Nothing is built for it now.
-- **TM5 — this topic also designs and writes the course.** Doug, 12-20-26 23:02: "B" (option B of: the code only, with the course a new topic; this topic also designs the course as its last task). The Mentor Administration onboarding course is the plan's last task; its questions follow TM5.
+- **TM5 — this topic also designs and writes the course.** Doug, 12-20-26 23:01: "B" (option B of: the code only, with the course a new topic; this topic also designs the course as its last task). The Mentor Administration onboarding course is the plan's last task; its questions follow TM5.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.6 | 12-20-26 23:04 | Claude (Claude Code, design session) | TM5 recorded; facts 12 and 13; next question TM6. |
+| 0.6 | 12-20-26 23:03 | Claude (Claude Code, design session) | TM5 recorded; facts 12 and 13; next question TM6. |
 | 0.5 | 12-20-26 22:57 | Claude (Claude Code, design session) | TM4 recorded; the group, History and the future email announced; next question TM5. |
 | 0.4 | 12-20-26 22:55 | Claude (Claude Code, design session) | TM3 recorded; fact 11 verified; next question TM4. |
 | 0.3 | 12-20-26 22:53 | Claude (Claude Code, design session) | TM2 recorded; fact 11 (the login's password); next question TM3. |
