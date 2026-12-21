@@ -455,7 +455,22 @@ def build() -> FastAPI:
 
     @app.get("/setup/api/readiness")
     def setup_readiness():
-        return {"features": [], "worker": {}, "mailing": None, "central": None}
+        # Two worker-switch rows, as the Association showed 12-21-26 (#133):
+        # one expected (a switch only the worker reads), one a fault.
+        return {"features": [], "worker": {}, "mailing": None, "central": None,
+                "crm": "https://crm.example.org", "crmReachable": True,
+                "workerHeartbeatAgeSeconds": 12, "workerStale": False,
+                "workerSwitches": [
+                    {"key": "sandbox_nightly_reset", "label": "Nightly sandbox wipe",
+                     "expected": True, "cards": [],
+                     "text": ("Nightly sandbox wipe is on for the worker, which runs it. "
+                              "Only the worker reads this switch, so off for the web part "
+                              "is expected; System Settings shows the web part's value.")},
+                    {"key": "gmail_sync", "label": "Gmail conversation sync",
+                     "expected": False, "cards": [],
+                     "text": ("Gmail conversation sync is off for the web part and on "
+                              "for the worker.")},
+                ]}
 
     @app.get("/setup/api/website/images")
     def setup_images():

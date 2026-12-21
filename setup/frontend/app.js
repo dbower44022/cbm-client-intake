@@ -1206,6 +1206,21 @@
     return '<span class="su__unknown">?</span>';
   }
 
+  // Every switch the worker runs with differently from the web part, in the
+  // server's own words, whether or not a card below carries it (#133). A
+  // difference that is expected, such as a switch only the worker reads,
+  // takes a tick; any other takes a cross.
+  function renderWorkerSwitches(list) {
+    if (!list || !list.length) return "";
+    var faults = list.filter(function (r) { return !r.expected; }).length;
+    var items = list.map(function (r) {
+      return "<li>" + checkIcon(r.expected ? true : false) + " " + esc(r.text) + "</li>";
+    }).join("");
+    return '<section class="su__feature su__feature--' + (faults ? "blocked" : "ready")
+      + '" id="workerSwitches"><h3>The worker\u2019s switches</h3>'
+      + '<ul class="su__checks">' + items + "</ul></section>";
+  }
+
   async function loadReadiness() {
     var data = await api("/readiness");
     text($("readinessHint"),
@@ -1221,7 +1236,7 @@
             + (data.counts.notUsed ? " (" + data.counts.notUsed + " left out: not used by this chapter)" : "")
           : ""));
 
-    $("readinessRows").innerHTML = data.features.map(function (f) {
+    $("readinessRows").innerHTML = renderWorkerSwitches(data.workerSwitches) + data.features.map(function (f) {
       var checks = f.checks.map(function (c) {
         // A line the application can fix offers a button (event hosting plan
         // § 8 item 3, ruling R2): the first click says exactly what changes,

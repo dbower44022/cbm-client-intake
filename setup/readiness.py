@@ -470,8 +470,11 @@ async def readiness_payload(
         on = bool(getattr(settings, feature.flag, False)) if feature.flag else True
         checks = _requirement_rows(feature, settings) + _crm_rows(feature, crm)
         if feature.flag in mismatched:
+            row = mismatched[feature.flag]
+            row.setdefault("cards", []).append(feature.name)
             checks.append({"kind": "worker", "label": "the worker",
-                           "ok": False, "detail": worker_switches.words(mismatched[feature.flag])})
+                           "ok": True if row["expected"] else False,
+                           "detail": worker_switches.words(row)})
         if feature.key == "central_reporting" and on:
             checks.append(central["check"])
         if feature.key == "mailing":
@@ -517,6 +520,14 @@ async def readiness_payload(
         "mailing": mailing,
         "central": central,
         "workerSwitchMismatches": [worker_switches.words(r) for r in mismatched.values()],
+        # Every difference, drawn on its own at the top of the page, whether or
+        # not a card carries its switch (#133: the nightly sandbox wipe has no
+        # card, so its line reached the API and never the page).
+        "workerSwitches": [
+            {"key": r["key"], "label": r["label"], "text": worker_switches.words(r),
+             "expected": r["expected"], "cards": r.get("cards", [])}
+            for r in mismatched.values()
+        ],
     }
     if settings.integrations_tab:
         _add_integrations(payload, settings)
