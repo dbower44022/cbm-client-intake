@@ -1,6 +1,6 @@
 # The coordinator
 
-Last Updated: 12-19-26 02:06 · Revision 0.20 — change log at the end.
+Last Updated: 12-20-26 22:44 · Revision 0.21 — change log at the end.
 
 ## Before every reply
 
@@ -147,7 +147,7 @@ A push to `main` deploys the Association's system, crm-test and Cleveland's prod
 
 ## Chapter releases
 
-Every second Monday the coordinator cuts the release branch from main for the chapters. Four days before, Your list carries one Needs-you item: the date, and in plain words every change the chapters' members will see. On Doug's yes, a helper releases to each chapter, one at a time, and a tester checks each. Topics no longer plan their own chapter step; the chapter steps already planned in topics 121, 136 and 137 are folded into the first batch. The coordinator proposes the first date on Your list.
+Every second Monday the coordinator cuts the release branch from main for the chapters. Four days before, Your list carries one Needs-you item: the date, and in plain words every change the chapters' members will see. On Doug's yes, a helper releases to each chapter, one at a time, and a tester checks each. Topics no longer plan their own chapter step; the chapter steps already planned in topics 121, 136 and 137 are folded into the first batch. The first chapter release is Monday 01-04-27 (Doug's answer 000.5, 12-20-26: "first chapter release Monday 01-04-27"); its Needs-you item goes on Your list on 12-31-26, and releases follow every second Monday.
 
 ## The Monday release notes
 
@@ -171,6 +171,7 @@ The first reply lists every entry under "Live changes" in `HANDOVER.md` marked "
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.21 | 12-20-26 22:44 | Claude (Claude Code, coordinator) | "Chapter releases": the first date, Monday 01-04-27 (Doug, 000.5). |
 | 0.20 | 12-19-26 02:06 | Claude (Claude Code, coordinator) | "A release": the courses write-back step (topic 145, task 7; ruling CE6). |
 | 0.19 | 12-19-26 01:41 | Claude (Claude Code, helper 000-answer-receipts) | New subsection "Answer receipts" in "Asking Doug" (rules 1 to 5: fixed IDs, ID-keyed prompt lines and picks, the "Answers" record in QUEUE.md written first, the grey Answered line, no re-ask without a new ID). Three lines of "The Your list page" brought into line with it: the fixed id, answering a pasted prompt, an answered item. Rule 7: the training-save sentence replaced by Doug's example, word for word. Doug, 12-18-26: "There is no unique identifier on these items, so how can I check the status of an item?" |
 | 0.18 | 12-19-26 01:37 | Claude (Claude Code, coordinator) | Rule 7: a save on the Association's training data that the nightly reset undoes is go-and-report, never asked (Doug, 12-19-26). |

@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-20-26 22:40 · Revision 3.14 — change log at the end.
+Last Updated: 12-20-26 22:45 · Revision 3.16 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -22,6 +22,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
+| 146-training-mentors | Ready to design | Doug | Opened 12-20-26 22:45 at Doug's word over PI7 ("Open the training-mentor topic now"). Kickoff `coordination/kickoff/146-training-mentors.md`; Doug opens the design session. The behaviour is already chosen; the session confirms details and writes the plan. |
 
 ## Waiting on Doug
 
@@ -39,7 +40,7 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 
 | Topic | State | Held by | Next step |
 |---|---|---|---|
-| 122-test-sitting-faults | Released, check owed | Coordinator | (a) and (b) released; (c) done. Owed: the live check of (a) and (b), in the tester sitting of 12-19-26. **12-20-26:** (a) skipped, no profile with an unfinished login setup; the Send button unchecked, 122.8 not answered (sitting 12-20-26, report `coordination/sittings/2026-12-20-report.md` on `docs/sitting-12-20`). |
+| 122-test-sitting-faults | Released, check owed | Coordinator | (a) and (b) released; (c) done. Owed: the live check of (a) and (b), in the tester sitting of 12-19-26. **12-20-26:** (a) skipped, no profile with an unfinished login setup; the Send button unchecked, 122.8 not answered (sitting 12-20-26, report `coordination/sittings/2026-12-20-report.md` on `docs/sitting-12-20`). **12-20-26 22:42:** (b)'s Send button passed (122.8): "Sent, reference E10B66C4 ✓", the form stays open until Close, listed in My reports; it landed in the Association's own central queue. Owed: (a) only, when a profile with an unfinished login setup exists. |
 | 137-filter-consistency | Released, check owed | Coordinator | Passed on the Association in the tester sitting of 12-18-26. Owed, Doug's only: the screen reader pass (D137) and whether the tester looks at Cleveland's production. The chapters come with the chapter release (PI8). |
 | 129-grid-standard | Released, check owed | Coordinator | Every grid converted but the Integrations tables; the tester sitting of 12-18-26 passed every grid looked at. Owed: the three older Lists screens with `CAMPAIGN_LIST_SCREENS` off for the visit, in the next sitting; Doug's review of the helpers' judgement calls (D129). **12-20-26:** the older Lists index checked with the switch off (Filter, Clear, search; nothing below the grid); the members and versions screens not reached, as the Association has no list (sitting 12-20-26, report `coordination/sittings/2026-12-20-report.md` on `docs/sitting-12-20`). |
 | 135-live-check-faults | Released, check owed | Coordinator | (3) and (4) settled 12-18-26. Owed: (1) the saved column widths (a drag command for the tester's browser first) and (5) loading on scroll, on Settings history, in the next sitting. |
@@ -182,6 +183,8 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 3.16 | 12-20-26 22:45 | Claude (Claude Code, coordinator) | 146-training-mentors opened at Doug's word, Ready to design; removed from Next ideas. |
+| 3.15 | 12-20-26 22:43 | Claude (Claude Code, coordinator) | Next ideas 2: training mentors get no Google mailbox and no welcome email (held by PI7). |
 | 3.14 | 12-20-26 22:40 | Claude (Claude Code, coordinator) | Answers from Your list 7.54 recorded: 125.1, 133.9, 142.12, 142.13, 122.8, 000.5, 130.9. |
 | 3.13 | 12-20-26 05:31 | Claude (Claude Code, coordinator) | The tester sitting of 12-20-26: 142 hold test passed, 145 step 3.1 passed, 125 fault found, 122/129/133 partial. |
 | 3.12 | 12-20-26 01:55 | Claude (Claude Code, coordinator) | Release 0.506.0: 141's list engine and 130's four account scripts released. |
