@@ -163,6 +163,12 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Undo:** Off, or Reset to deployment value.
 - **Safe to leave as it is: yes.**
 
+**132 · The Association: release notes in Help**
+- **What changed:** System Settings overrides `central_release_notes` On (12-21-26 00:16) and `release_notes` On (01:41), Reason "132.6: Doug's go"; a publishing key issued in the web console (its hash kept; the key only in `~/.config/cbm-central/publish.env`); six notes published to the Association's own central system.
+- **Doug's go:** "132.6: go for the four steps on the Association."
+- **Undo:** both switches Off at System Settings; the notes stay in the central store (replaced by publishing again).
+- **Safe to leave as it is: yes.** The nightly reset keeps the notes, the key's hash and the overrides.
+
 The handover holds state only; every rule is in `coordination/coordinator.md`.
 
 ## Change log
