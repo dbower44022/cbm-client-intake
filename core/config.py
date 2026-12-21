@@ -595,6 +595,12 @@ class Settings(BaseSettings):
     course_review_cost_ceiling: float = 1.0
     # The model that reviews.
     course_review_model: str = "claude-opus-5-5"
+    # Release notes held on the central system (prds/132-release-notes-plan.md,
+    # task 1, RN4): the publishing endpoint that takes the publishing key, the
+    # chapter API's release notes endpoint (API 1.6) and the console command
+    # that issues the key. Off by default, read per request; off, both
+    # endpoints answer 404 and the console command refuses.
+    central_release_notes: bool = False
     # More in a defect report (#121; CS10 widened 12-13-26, Doug's option B):
     # the trail of what the member did, which form, the console, and what the
     # last 10 requests sent and got back. Off by default; read per request.

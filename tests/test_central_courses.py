@@ -381,7 +381,7 @@ def test_the_role_words_and_access_lists():
 
 
 def test_the_api_is_at_1_5_and_the_course_endpoints_are_added_there():
-    assert contract.API_VERSION == "1.5"
+    assert contract.parse(contract.API_VERSION) >= (1, 5)
     for name in ("courses_version", "courses", "course_picture"):
         assert contract.ENDPOINTS[name]["since"] == "1.5"
         assert contract.offers("1.5", name) and not contract.offers("1.4", name)
@@ -431,7 +431,7 @@ def test_an_enrolled_chapter_fetches_the_published_set_and_its_pictures(central,
     get_settings.cache_clear()
     assert _post(client, "courses", "not-a-token").status_code == 401
     empty = _post(client, "courses_version", token).json()
-    assert empty["count"] == 0 and empty["apiVersion"] == "1.5"
+    assert empty["count"] == 0 and empty["apiVersion"] == contract.API_VERSION
     _course_with_picture(tmp_path)
     run(courses.import_courses(store, TRAINING, apply=True))
     run(courses.import_courses(store, tmp_path, apply=True))

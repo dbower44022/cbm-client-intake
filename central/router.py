@@ -858,3 +858,72 @@ chapter_router.include_router(_courses_chapter_router)
 from .courses.editor_router import router as _courses_editor_router  # noqa: E402
 
 router.include_router(_courses_editor_router)
+
+
+# --- release notes (prds/132-release-notes-plan.md, task 1, RN4) ----------------------------
+# Behind CENTRAL_RELEASE_NOTES, read per request. The chapter endpoint is on
+# ``chapter_router`` (API 1.6) and needs a chapter token; the publishing
+# endpoints are under /central/api/release-notes and need the publishing key,
+# never a person's session.
+
+from . import release_notes  # noqa: E402
+from .store import release_note_store  # noqa: E402
+
+NOTES_OFF = "Release notes are not switched on at the central system."
+
+
+def _notes_on() -> None:
+    _on()
+    if not get_settings().central_release_notes:
+        raise HTTPException(status_code=404, detail=NOTES_OFF)
+
+
+def _notes():
+    store = release_note_store(get_settings())
+    if store is None:
+        raise HTTPException(status_code=503, detail=(
+            "Central services needs the application database, which this deployment does not have."))
+    return store
+
+
+@chapter_router.post("/release-notes")
+async def chapter_release_notes(request: Request):
+    """Every published release note with its Markdown (API 1.6). The chapter's
+    server decides which of them a member may read."""
+    _notes_on()
+    try:
+        await _chapter_body(request)
+        await service.authenticate(_store(), request.headers.get("authorization", ""), request.headers)
+        return _versioned(notes=await release_notes.listing(_notes()))
+    except service.Refused as exc:
+        return _refused(exc)
+
+
+@router.get("/release-notes")
+async def published_release_notes(request: Request):
+    """Every published note, for the publishing script's comparison. Needs the
+    publishing key."""
+    _notes_on()
+    notes = _notes()
+    try:
+        await release_notes.check_key(notes, request.headers.get("authorization", ""))
+        return _versioned(notes=await release_notes.listing(notes))
+    except service.Refused as exc:
+        return _refused(exc)
+
+
+@router.post("/release-notes")
+async def publish_release_note(request: Request):
+    """Publish one note, or replace the published note of the same week and
+    kind. Needs the publishing key."""
+    _notes_on()
+    notes = _notes()
+    try:
+        await release_notes.check_key(notes, request.headers.get("authorization", ""))
+        body = await _chapter_body(request, release_notes.MAX_BODY_BYTES)
+        answer = await release_notes.publish(notes, _people(), body)
+    except service.Refused as exc:
+        return _refused(exc)
+    log.info("central services: release note %s %s (%s)", answer["note"]["weekStart"],
+             answer["note"]["kind"], answer["result"])
+    return _versioned(**answer)

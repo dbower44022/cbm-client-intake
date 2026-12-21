@@ -205,6 +205,24 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   and the approval screen reads from there whether the version waiting
   was reviewed (`review.covers`). Tests: `tests/test_central_course_review.py`.
 
+- **Release notes (prds/132-release-notes-plan.md, task 1, RN4,
+  `release_notes.py`).** Behind `CENTRAL_RELEASE_NOTES`, read per request;
+  off, both endpoints answer 404 and the console command refuses. One note
+  per week (its Monday and Sunday) and kind (`executive`, `technical`) in
+  `central_release_note`; publishing the same week and kind again replaces
+  the note and keeps its id and first publication time, and the same text
+  again writes nothing (`same`). The coordinator publishes with the
+  **publishing key** (`POST /central/api/release-notes`, and `GET` for the
+  publishing script's comparison), never a person's session; the key is
+  issued by `python -m central.bootstrap publish-key`, printed once, **only
+  its hash is kept** (`central_publish_key`) and a new one replaces the old.
+  Chapters read every note with its Markdown through the chapter API 1.6
+  (`release_notes`, chapter token, a suspended chapter refused): the
+  central system decides nothing about readers, the chapter's server does
+  (task 3). Every publish and key is in the central history, category
+  *Release notes*. Tests: `tests/test_central_release_notes.py` and
+  `tests/test_central_release_notes_store_pg.py`.
+
 ## How the API is versioned
 
 The rule CS2 and CS4 call for. The central deployment tracks `release`; the
@@ -214,7 +232,7 @@ the central system as well as behind it. `central/contract.py` encodes it and
 frozen record `tests/fixtures/central_api_v1.json`.
 
 1. **The major version is in the path**: `/central/api/v1/…`. The minor
-   version (`contract.API_VERSION`, now `1.5`) counts additions inside a
+   version (`contract.API_VERSION`, now `1.6`) counts additions inside a
    major. Every answer carries `apiVersion` and `majors` (the majors served).
 2. **Inside a major, only additions.** A new endpoint, a new optional request
    field or a new answer field raises the minor. A request never needs a field
@@ -246,11 +264,13 @@ frozen record `tests/fixtures/central_api_v1.json`.
 
 - `store.py`: the `central_chapter` table, `central_person` and
   `central_handoff` (`PeopleStore`), and `central_report` with its screenshot
-  (`ReportStore`) and, since phase 4, `central_report_event`; in tests,
+  (`ReportStore`) and, since phase 4, `central_report_event`; since topic
+  132, `central_release_note` and `central_publish_key` (`ReleaseNoteStore`); in tests,
   `tests/central_fakes.MemoryChapterStore`,
   `MemoryPeopleStore` and `MemoryReportStore`.
 - `service.py`: the chapter rules; `access.py`: the hand-off, the session
-  and the roles; `bootstrap.py`: the console command and the claim (phase 6); `reports.py`: a report received, cleaned, and who sees it;
+  and the roles; `bootstrap.py`: the console command and the claim (phase 6), and `publish-key` (topic 132);
+  `release_notes.py`: the release notes' rules and the publishing key (topic 132); `reports.py`: a report received, cleaned, and who sees it;
   `triage.py`: a report's life (phase 4); `contract.py`: the API's contract; `router.py`: the central
   screens' API (`/central/api`), `GET /central/handoff` and the chapter API
   (`/central/api/v1`), which also mounts `courses/router.py`'s course

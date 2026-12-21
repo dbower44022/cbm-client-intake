@@ -792,6 +792,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "within it is refused before anything is sent to Claude."),
     _s("course_review_model", GROUP_FEATURES, "Central services — course review model",
        help="The Claude model that reviews a course draft."),
+    _s("central_release_notes", GROUP_FEATURES, "Central services — release notes",
+       kind="bool",
+       help="This central system holds the weekly release notes: the coordinator publishes "
+            "them here with the publishing key, and chapters fetch them for Help. Off, both "
+            "are answered Not found and the console command that issues the publishing key "
+            "refuses."),
     _s("report_detail", GROUP_FEATURES, "Central services — more detail in a report",
        kind="bool",
        help="A report made from Help also carries what the member did in the tab, the form that "
