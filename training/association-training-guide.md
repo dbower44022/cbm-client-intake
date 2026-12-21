@@ -1,6 +1,6 @@
 # Training sessions and demonstrations on the Association's system
 
-Last Updated: 12-19-26 11:20 · Revision 0.4 — change log at the end.
+Last Updated: 12-20-26 22:47 · Revision 0.5 — change log at the end.
 
 **Draft, for Doug's review (topic 138, task 1; counts revised against the new baseline by topic 142, task 7).** Every line marked *To be confirmed at the live check* is read on the training system, signed in as the training person named, before this guide is used or published. Every "You should see" line is checked at the same time.
 
@@ -282,7 +282,7 @@ Joe Mentor
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** Client Management, the list of clients.
 - **Action:** click **Filter** in the toolbar above the list.
-- **The room should see:** the filters open under the toolbar, with a Status filter; the list shows seven clients: three Active (`Brightline Bakehouse`, `Copperkettle Brewing`, `Fernwood Landscaping`), one Assigned (`Halstead Print Works`), one On-Hold (`Nightjar Studios`) and two Completed (`Marlow Pet Supply`, `Verdigris Ceramics`).
+- **The room should see:** the filters open under the toolbar, with a Status filter; the list shows seven clients: four Active (`Brightline Bakehouse`, `Copperkettle Brewing`, `Fernwood Landscaping`, `Halstead Print Works`), one On-Hold (`Nightjar Studios`) and two Completed (`Marlow Pet Supply`, `Verdigris Ceramics`).
 - **If not:** stop and note what the toolbar shows.
 - **What it does:** shows the shape of a mentor's own list.
 - **Say:** "This is your list. Each client is one engagement, from request to completion."
@@ -294,7 +294,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** Client Management, the list of clients.
 - **Action:** click the row `Brightline Bakehouse — Mentoring`.
-- **The room should see:** the record's **Overview** tab: the facts down one side and the notes. *Owed (topic 142): the baseline holds no session ahead for any client, so no **Next session** callout shows; this line changes when the training data is fixed and the baseline captured again.*
+- **The room should see:** the record's **Overview** tab: the facts down one side, the notes, and the **Next session** callout naming the next meeting, a few days ahead.
 - **If not:** stop and note what opens.
 - **What it does:** opens the richest client record in the training data.
 - **Say:** "Everything about one client hangs off this record."
@@ -304,7 +304,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** `Brightline Bakehouse — Mentoring`, the tab bar.
 - **Action:** click **Sessions**.
-- **The room should see:** eight sessions: seven Completed, and one marked Scheduled whose date has already passed (see the note at step 5.2.2).
+- **The room should see:** eight sessions: seven Completed, and one Scheduled a few days ahead, the meeting the Overview's Next session callout names.
 - **If not:** stop and count what shows.
 - **What it does:** shows the screen mentors spend most time in.
 - **Say:** "Each meeting is a session, with its notes and next steps."
@@ -830,7 +830,7 @@ https://apps.businessmentorsassociation.org/client-intake/
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** Client Management, the list of clients.
 - **Action:** click `Brightline Bakehouse — Mentoring`.
-- **The room should see:** the record's Overview tab. *Owed (topic 142): no **Next session** callout shows until the training data holds a session ahead (step 5.2.2).*
+- **The room should see:** the record's Overview tab, with the **Next session** callout naming a meeting a few days ahead.
 - **If not:** stop and note what opens.
 - **What it does:** moves to a client a few months in.
 - **Say:** "Here is a client a few months in."
@@ -1039,6 +1039,7 @@ If someone asks about an application off the journey's path, open it with the si
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-20-26 22:47 | Claude (Claude Code, helper 142-baseline-gaps) | Topic 142, the two gaps of the baseline of 12-18-26 fixed in the training scripts (Doug's go 142.12): `Halstead Print Works` is Active, so Joe Mentor's seven read four Active, one On-Hold and two Completed (step 5.2.1); every client with sessions has one Scheduled a few days ahead, so Brightline's Overview shows the Next session callout and its eight sessions are seven Completed and one ahead (steps 5.2.2, 5.2.3, Stop 4 step 2). True from the new baseline captured by `prds/142-association-baseline/second-clean-night-run-sheet.md`; until that capture the baseline still holds the old state. |
 | 0.4 | 12-19-26 11:20 | Claude (Claude Code, helper 142-baseline-docs) | Topic 142, task 7: every count read from the baseline captured 12-18-26 04:54 UTC, on the morning after the first nightly reset. The status note is removed and section 8 rewritten for the nightly reset (ruling TG2). Changed: Joe Mentor's seven clients by status; Brightline's sessions (no session ahead) and its thread (six messages, not five); ten mentors offered at Assign; the roster's statuses (19 Active, 3 Approved, one typed Member) and the testers' account; Cuyahoga's five sessions and four referred clients; 10 events; 18 leads; four Ambassador reports; no Chapter News item; the Submission Admin queue emptied nightly. The test records named as "to be removed" are gone. Every warning now names the next morning's reset. |
 | 0.3 | 12-15-26 14:33 | Claude (Claude Code) | Section 4 no longer says a sign-in user name is also the person's email address: the coordinator's read of the Association's CRM on 12-15-26 found Joe Mentor's contact at `j.mentor@bma.test`. Section 4 now states only that each address is typed in the user name box to sign in; the contact's and mentor profile's email addresses are marked for the live check. |
 | 0.2 | 12-15-26 14:32 | Claude (Claude Code) | Section 4 gives each training person's sign-in address beside their name, at Doug's word, 12-15-26 14:31: "In section 4, provide the email addresses for each of the signins in addition to their names. It is redundant, but this assuress they will remember each user/email." This reverses, for section 4 only, the plan's rule of no sign-in address. The addresses sit between two marker comments so the publishing step can leave them out; whether the public documentation site carries them is put to Doug at task 3. Step 2.3 gives Joe Mentor's address too, between the same two marker comments. Still no password. |
