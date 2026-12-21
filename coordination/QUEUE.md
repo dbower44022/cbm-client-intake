@@ -103,6 +103,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 000.5 | "000.5: first chapter release Monday 01-04-27." | 12-20-26 22:40 | First chapter release Monday 01-04-27; its batch question goes on Your list 12-31-26; every second Monday after. |
 | 130.9 | "130.9: go for making the Association's support administrator by script." | 12-20-26 22:40 | The administrators script run with --apply on the Association, then read back by a dry run. |
 | 000.6 | "Decision 1: A, close all six." (typed in the terminal: close 135, 139, 136, 121, 122 and 133) | 12-20-26 22:50 | The six closed; 133's leftovers moved to item 147. |
+| 000.7 | "c" (Decision 2: C, keep 137, 123 and 129 open and list the reviews) | 12-20-26 22:52 | Kept open; helper 000-review-entries finds each review's files and lines for Your list (22:53). |
 | 130.6 | "130-member-registration is ready" | 12-19-26 10:45 | Design merged into `release-0.505.0`; task 1 queued behind 124's task 3 (shared settings files). |
 | 131.1 | 131: the values I have are in my note. (Counties served: Cuyahoga, Lake, Portage, Medina; Postal address: 345 N. Main St, Chagrin Falls, Ohio 44022; the other three lines blank) | 12-17-26 23:52 | Counties and postal address set at System Settings 12-18-26 00:03. The blank values asked again as 131.3. |
 | 131.2 | 131: the values I have are in my note. (the same note again) | 12-18-26 00:05 | Nothing more to set; the same values were already in. |
