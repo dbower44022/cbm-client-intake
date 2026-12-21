@@ -112,6 +112,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 000.11 | "Decision 6: start 132's code tasks now." | 12-20-26 23:08 | PI7 overridden for 132. Task 1 (the central store) starts when 146's task 1 finishes, because both touch `core/config.py` and `core/settings_registry.py`; then tasks 2 and 3. |
 | 140.17 | "140.17: signed in to Cleveland's production." | 12-20-26 23:10 | Helper 140-cleveland-switch run again: Session invitations On at Cleveland's System Settings (Decision 4, 000.9), then an hour's log watch. |
 | 000.12 | "Open the temporary-password topic now." | 12-20-26 23:33 | Opened as 149-temp-password-email, Ready to design; kickoff written. |
+| 132.6 | "132.6: go for the four steps on the Association." | 12-21-26 00:06 | Helper 132-association-notes: central release notes on, a publishing key issued, the six notes published (trial run first), Release notes in Help on; the Association only. |
 | 130.6 | "130-member-registration is ready" | 12-19-26 10:45 | Design merged into `release-0.505.0`; task 1 queued behind 124's task 3 (shared settings files). |
 | 131.1 | 131: the values I have are in my note. (Counties served: Cuyahoga, Lake, Portage, Medina; Postal address: 345 N. Main St, Chagrin Falls, Ohio 44022; the other three lines blank) | 12-17-26 23:52 | Counties and postal address set at System Settings 12-18-26 00:03. The blank values asked again as 131.3. |
 | 131.2 | 131: the values I have are in my note. (the same note again) | 12-18-26 00:05 | Nothing more to set; the same values were already in. |
