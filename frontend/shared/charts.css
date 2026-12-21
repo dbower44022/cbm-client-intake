@@ -68,7 +68,7 @@
 .anc-link:hover { text-decoration: underline; }
 
 /* --- panel grid + card (shared so embedded hosts render the same) ---------- */
-.an__grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1rem; align-items: start; }
+.an__grid { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
 .an-panel {
   grid-column: span var(--span, 4);
   background: var(--cbm-c-white, #ffffff); border: 1px solid var(--cbm-border, #d8dee6);
@@ -89,13 +89,31 @@
 .an-panel__head h3 { margin: 0; font-size: 1rem; color: var(--cbm-navy, #00205B); font-weight: 600; }
 .an-panel__meta { font-size: 0.75rem; color: var(--cbm-slate-700, #889); white-space: nowrap; }
 .an-panel__body { min-height: 2rem; }
-@media (max-width: 900px) {
-  .an__grid { grid-template-columns: repeat(6, 1fr); }
-  .an-panel { grid-column: span min(var(--span, 4), 6); }
+/* Packing (topics 124 and 133). The panels wrap as a row (flex), never in
+ * fixed columns, so a panel left alone on a row grows to the full width and no
+ * row has a hole, on every page that draws panels: Analytics, the hosted
+ * figures pages, the home page's dashboards and a record's Analytics tab.
+ * Fixed columns had two faults:
+ * - Between 561 and 900 pixels the grid dropped to six columns and gave a
+ *   panel min(span, 6) of them, so a span-4 panel took two thirds of a row
+ *   and stood alone with the rest empty.
+ * - A page that leaves a panel out (a hosted copy without By mentor) left
+ *   half a row empty at every wide width.
+ * Wide: each panel's basis is its share of twelve columns with the 1rem gap,
+ * less a hair for rounding, measured on the border box as a grid track is, so
+ * a row whose spans make twelve draws exactly as the twelve columns did. Up
+ * to 900: at most two to a row, a panel wider than eight columns on a row of
+ * its own, and a table never squeezed to half. Up to 560: one to a row.
+ * Anything in the grid that is not a panel (a section heading, an empty-page
+ * line) takes a row of its own. Range syntax, not a width cap (UI-4). */
+.an__grid > .an-panel { box-sizing: border-box; flex: 1 1 calc(var(--span, 4) * (100% + 1rem) / 12 - 1rem - 0.5px); }
+.an__grid > :not(.an-panel) { flex: 0 0 100%; box-sizing: border-box; }
+@media (width <= 900px) {
+  .an__grid > .an-panel { flex-basis: clamp(34%, calc((var(--span, 4) - 8) * 100%), 100%); }
+  .an__grid > .an-panel:has(table) { flex-basis: 100%; }
 }
-@media (max-width: 560px) {
-  .an__grid { grid-template-columns: 1fr; }
-  .an-panel { grid-column: 1 / -1; }
+@media (width <= 560px) {
+  .an__grid > .an-panel { flex-basis: 100%; }
 }
 
 /* renderLines: the legend in a row under a wide chart (Server Administration). */

@@ -321,8 +321,9 @@ def test_the_hosted_panels_pack_with_no_hole_at_any_width():
     (topic 124: at 700 pixels the six-column grid left half of each span-4
     panel's row empty, and a hosted copy that leaves a panel out left half a
     row empty at every width)."""
-    css = (ROOT / "frontend" / "shared" / "hosted-page.css").read_text()
-    assert ".hp__grid.an__grid { display: flex; flex-wrap: wrap;" in css
+    # Since #133 the packing is charts.css's own, for every page with panels.
+    css = (ROOT / "frontend" / "shared" / "charts.css").read_text()
+    assert ".an__grid { display: flex; flex-wrap: wrap;" in css
     assert "box-sizing: border-box; flex: 1 1 calc(var(--span, 4) * (100% + 1rem) / 12" in css
     assert "@media (width <= 900px)" in css and "@media (width <= 560px)" in css
     assert ".an-panel:has(table) { flex-basis: 100%; }" in css

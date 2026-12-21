@@ -344,17 +344,18 @@ body.home2-on .home2 .home2__chapter .portal__event-act { margin-left: auto; }
 .home2__chapter > #analyticsSection { padding-top: 12px; }
 /* The engine's grid follows the width of its panel here, not the window's:
    the main column is narrower than the window, so the shared sheet's
-   window-width steps came too late and a three-column figure overflowed. */
+   window-width steps came too late and a three-column figure overflowed.
+   The panels wrap as charts.css packs them (flex, #133); here the steps are
+   the panel's own width: up to 860 pixels at most two to a row, a panel wider
+   than eight columns or holding a table on its own row; up to 480 one to a row. */
 .home2__chapter { container-type: inline-size; }
-.home2__chapter .an__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
 .home2__chapter .an-panel { min-width: 0; }
 @container (max-width: 860px) {
-  .home2__chapter .an__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .home2__chapter .an-panel { grid-column: span min(var(--span, 4), 6); }
+  .home2__chapter .an__grid > .an-panel { flex-basis: clamp(34%, calc((var(--span, 4) - 8) * 100%), 100%); }
+  .home2__chapter .an__grid > .an-panel:has(table) { flex-basis: 100%; }
 }
 @container (max-width: 480px) {
-  .home2__chapter .an__grid { grid-template-columns: minmax(0, 1fr); }
-  .home2__chapter .an-panel { grid-column: 1 / -1; }
+  .home2__chapter .an__grid > .an-panel { flex-basis: 100%; }
 }
 .home2__again { margin-left: 8px; }
 .home2__partial { border-top: 1px solid var(--cbm-panel-border); font-size: 13px; }

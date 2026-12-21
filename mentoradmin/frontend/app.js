@@ -1912,9 +1912,13 @@
     return m.mentorStatus === "Provisional" && !(m.cbmEmail || "").trim();
   }
 
-  // An Approved/Active mentor with no login User needs one provisioned.
+  // An Approved/Active mentor with no login User needs one provisioned. The
+  // login is assignedUserId on a single-assignee CRM and the first of
+  // assignedUsersIds on one with Multiple Assigned Users, where assignedUserId
+  // reads null (as the server's assigned_user_id reads it; #133, 12-19-26).
   function needsLogin(m) {
-    return (m.mentorStatus === "Approved" || m.mentorStatus === "Active") && !m.assignedUserId;
+    var hasLogin = m.assignedUserId || (m.assignedUsersIds || []).length;
+    return (m.mentorStatus === "Approved" || m.mentorStatus === "Active") && !hasLogin;
   }
 
   function needsProvisioning(m) {
