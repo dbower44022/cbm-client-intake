@@ -1,6 +1,6 @@
 # CLAUDE.md — My Profile (`mentorprofile/`)
 
-Last Updated: 12-15-26 00:37 · Revision 0.1 — change log at the end.
+Last Updated: 12-20-26 05:37 · Revision 0.2 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is My Profile's detail.
 
@@ -32,6 +32,11 @@ deliberately omitted.
   (decision 4.5 of `prds/chapter-website-plan.md`, answered B 11-16-26).
 - **Always "me"** — no record id from the client. Every endpoint resolves the
   caller's own profile server-side via `resolve_manager_profile`.
+- **A member whose role refuses `CMentorProfile` still gets their own** (#125):
+  `service.OwnProfileClient` runs every call as the member and makes a refused
+  (403) `CMentorProfile` list, read, save or photo call again under the
+  organization-wide key; Contact and User calls never are. A member with the
+  grant stays the CRM's modifier; for one without it the CRM names the key.
 - **`PROFILE_FIELDS`** is the layout + whitelist and is deliberately
   **non-administrative**: status/type, compliance, dues, cbmEmail and departure
   are NOT in it, and smuggled changes are dropped. The page has no width cap.
@@ -54,4 +59,5 @@ deliberately omitted.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-20-26 05:37 | Claude (Claude Code, helper 125-my-profile) | The rule for a member whose role refuses `CMentorProfile` (#125, option A). |
 | 0.1 | 12-15-26 00:37 | Claude (Claude Code) | Moved verbatim from the root `CLAUDE.md` (open item 133, Doug's choice of option A, 12-15-26), which had passed its limit of 80,000 characters. |

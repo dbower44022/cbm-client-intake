@@ -8,7 +8,9 @@ endpoint operates on the caller's OWN record — no record id is ever taken from
 the request; the record is resolved server-side from the session's user id,
 and what it may show and save follows the member's own type
 (``service.fields_for``). All reads/writes run as the logged-in user (their
-token), so EspoCRM enforces their ACL.
+token), so EspoCRM enforces their ACL, except that the member's own
+``CMentorProfile`` is found, read and saved under the organization-wide key
+when their role refuses it (#125, ``service.OwnProfileClient``).
 """
 
 from __future__ import annotations
@@ -62,6 +64,14 @@ def _require_user(request: Request) -> dict:
     return user
 
 
+def _own_client(user: dict) -> service.OwnProfileClient:
+    """The member's own client; a ``CMentorProfile`` call their role refuses
+    is made again under the organization-wide key (#125,
+    ``service.OwnProfileClient``). Contact and User calls stay the member's."""
+    settings = get_settings()
+    return service.own_client(client_for(settings, user), settings)
+
+
 def _crm_failure(request: Request, exc: EspoError, message: str) -> HTTPException:
     if session_expired(exc):
         clear_session(request)
@@ -113,7 +123,7 @@ async def fields(request: Request) -> dict:
     """The caller's own editable-field spec + live enum options + required
     flags. The spec follows the member's own type, resolved here."""
     user = _require_user(request)
-    client = client_for(get_settings(), user)
+    client = _own_client(user)
     try:
         spec = await service.own_fields(client, user["userId"])
         return {
@@ -131,7 +141,7 @@ async def fields(request: Request) -> dict:
 @router.get("/profile")
 async def profile(request: Request, background: BackgroundTasks) -> dict:
     user = _require_user(request)
-    client = client_for(get_settings(), user)
+    client = _own_client(user)
     try:
         result = await service.get_own_profile(client, user["userId"], get_settings())
     except EspoError as exc:
@@ -164,7 +174,7 @@ async def _log_own(user: dict, action: str, did: str, details: dict) -> None:
 @router.put("/profile")
 async def profile_update(body: UpdateIn, request: Request) -> dict:
     user = _require_user(request)
-    client = client_for(get_settings(), user)
+    client = _own_client(user)
     try:
         result = await service.update_own_profile(
             client, user["userId"], body.changes, get_settings(), user=user
@@ -174,9 +184,12 @@ async def profile_update(body: UpdateIn, request: Request) -> dict:
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not save your profile")
     # Audit: which fields changed (never the values — they may be PII).
+    # The CRM names the organization key as modifier when the member's role
+    # refused the profile write (#125); this line keeps who it was.
     log.info(
-        "own profile saved by %s (fields: %s)",
+        "own profile saved by %s (fields: %s)%s",
         user["userName"], ", ".join(sorted(body.changes)) or "-",
+        " under the organization key" if getattr(client, "used_key", False) else "",
     )
     changed = result.pop("userChanges", None)
     if changed:
@@ -214,7 +227,7 @@ async def _record_detail(request: Request, user: dict, client, contact_id: str,
 detail_lists.register_routes(
     router, "/contactdetails",
     require_user=_require_user,
-    client_of=lambda request, user: client_for(get_settings(), user),
+    client_of=lambda request, user: _own_client(user),
     crm_failure=_crm_failure, contact_of=_own_contact, record=_record_detail,
     kinds=detail_lists.OWN_KINDS, companies=False)
 
@@ -260,7 +273,7 @@ async def signature_update(body: SignatureIn, request: Request) -> dict:
 @router.post("/photo")
 async def photo_upload(body: PhotoIn, request: Request) -> dict:
     user = _require_user(request)
-    client = client_for(get_settings(), user)
+    client = _own_client(user)
     try:
         result = await service.set_own_photo(
             client,
@@ -285,7 +298,7 @@ async def photo(request: Request) -> Response:
     browser can't reach EspoCRM directly). 404 when no photo is set, so the
     <img> falls back to its placeholder."""
     user = _require_user(request)
-    client = client_for(get_settings(), user)
+    client = _own_client(user)
     try:
         result = await service.get_own_photo(client, user["userId"])
     except service.MentorProfileError:
@@ -317,7 +330,7 @@ async def upload_inline_image(body: InlineImageIn, request: Request) -> dict:
     Attachment on the caller's own profile. `aboutMentor` and the signature
     are deliberately refused — see service.INLINE_IMAGE_FIELDS."""
     user = _require_user(request)
-    client = client_for(get_settings(), user)
+    client = _own_client(user)
     try:
         result = await service.upload_inline_image(
             client, user["userId"],
@@ -357,7 +370,7 @@ async def inline_attachment(attachment_id: str, request: Request) -> Response:
 @router.delete("/photo")
 async def photo_delete(request: Request) -> dict:
     user = _require_user(request)
-    client = client_for(get_settings(), user)
+    client = _own_client(user)
     try:
         signin = await service.clear_own_photo(client, user["userId"], user=user)
     except service.MentorProfileError as exc:
