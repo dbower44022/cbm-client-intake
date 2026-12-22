@@ -6,6 +6,8 @@ found; move resolved items to the bottom with the resolution date.
 
 ## Needs a fix / decision
 
+158. **The Resources feature: its technical design** (12-22-26 13:02; Doug). Requirements RS1 to RS23 at https://claude.ai/artifact/18Th6GoyYNknzFfyjx8RvU; kickoff `coordination/kickoff/158-resources-design.md`. On *Next ideas* (PI7).
+
 157. **Set up the Association for the Submission Admin course** (12-22-26 12:58; Doug). After #156; kickoff `coordination/kickoff/157-submission-admin-course.md`.
 
 156. **Set up the Association for the three Marketing courses** (12-22-26 12:58; Doug). A training Constant Contact account, a training mail domain and inbox, a narrow sending exception, seeded records; kickoff `coordination/kickoff/156-marketing-courses.md`.

@@ -67,6 +67,8 @@ Ranked; the top idea starts when a topic closes (PI7).
 3. 152-training-records (Doug, 12-22-26 12:56): prepared records for three training courses, then a new clean copy. Needs the three course drafts and a clean night. Kickoff `coordination/kickoff/152-training-records.md`.
 4. 155-new-lead-by-hand (Doug, 12-22-26 12:57): a + New lead button in Marketing Management. Doug approves the plan before any building. Kickoff `coordination/kickoff/155-new-lead-by-hand.md`.
 
+5. 158-resources-design (Doug, 12-22-26 13:02): the technical design of the Resources feature; requirements RS1 to RS23 are a Claude doc. A design session with Doug. Kickoff `coordination/kickoff/158-resources-design.md`.
+
 ## Answers
 
 One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Doug, *Answer receipts*). When a combined prompt arrives, every answer is written here first, before any is acted on. Back-filled 12-19-26 from 12-17-26 01:55, when Your list was first published, to 01:43 that night; times are Cleveland local time.
