@@ -10,8 +10,6 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 **The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
 
-**DO NOT PUSH TO MAIN (12-22-26 14:58):** the session "Cleveland feature flags" is adding Chapter News (two record types, 11 fields, 2 links, grants for CustomAppAPIRole; dry run fingerprint `1713fd55b492`) to Cleveland's production CRM on 0.512.1. Doug's words in that session: "Yes make the changes now." No switch is part of it. The hold ends when that session messages that it is done.
-
 **In flight (12-22-26 13:39):** no helper is running. **Release 0.512.0** (154's filter, 153's repairs) is assembled and tested in `~/work/release-0.512.0` (`ede98098`), pushed 12-22-26 14:37 on Doug's 154.1. **Built, waiting on Doug:** 141's columns (`feat/141-list-contact-fields-columns`, 141.11; migration 0075; this session runs the local copy on port 9054), 152's seeder (`feat/152-training-records`, 152.2; not to be merged before it), 130's guide (`docs/130-member-registration-guide`, 130.11), 124's course texts (`docs/124-analytics-access-courses-and-guides`; released only once `HOSTED_FIGURES` is on at the Association), 155's plan (155.1), 156's plan (156.1, and 156.2: whose Constant Contact account the Association is connected to; on "real or not sure", switch *Mailing list sync* and *Campaign list copies* off there). **The sitting of 12-23-26** is planned in `coordination/kickoff/tester-sitting-12-23-26.md` (30 checks, from 10:15 UTC, no push while it runs; its password email check needs 000.15). This session has it scheduled for 5:19 AM; a new coordinator must start it itself. Add to it 154's two lists and 153's repairs once 0.512.0 is live.
 
 **Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 7.97 or later. Open questions: 000.15, 124.5, 130.10, 130.11, 130.12, 141.10, 141.11, 149.8, 150.2, 150.3, 152.2, 153.1, 153.2, 154.1, 155.1, 156.1, 156.2, 158.1 (a personal address for 149's live check; Doug's +demo address, which worked for 134, is the coordinator's suggestion, not yet his answer). Every answer is under "Answers" in `QUEUE.md`.
@@ -207,6 +205,15 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Undo:** the same page, Off or *Reset to deployment value*, one at a time.
 - **What could silently undo it:** a reset of a setting.
 - **Next:** a check as an ordinary member of each team (the tester works only on the Association, so Doug names who); Contact details waits on its conversion's dry run and `OPEN-ITEMS.md` 147 (9); 147 (10), whether mentors see each response's own score, now matters at Cleveland.
+- **Safe to leave as it is: yes.**
+
+**89 · Cleveland's production CRM: Chapter News added, 12-22-26** (by the session "Cleveland feature flags"; its report)
+- **System:** crm.clevelandbusinessmentors.org, from the production web console on 0.512.1.
+- **What changed:** CChapterNews and CChapterNewsReceipt, 11 fields, 2 links (fingerprint `1713fd55b492`); create, read all, edit all on both for CustomAppAPIRole. The dry run after reads everything already correct.
+- **When:** 12-22-26 14:56 to 14:59. **Doug's go:** "Yes make the changes now."
+- **Saved copies and undo:** `~/.config/cbm-cleveland/undo-group3/` (`chapter-news-dry-run.txt`, `chapter-news-apply.txt`, `roles-before-2026-12-22.json`); by hand in Entity Manager, and the role from the saved copy.
+- **What could silently undo it:** a restore from before 14:56; a role import from an older copy.
+- **Next:** the switch, its own question to Doug; `CHAPTER_NEWS`, `NEWS_DIGEST` and `HOME_V2` are off there.
 - **Safe to leave as it is: yes.**
 
 **145 · The Association: courses read from the release again**
