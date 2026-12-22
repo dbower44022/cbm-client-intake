@@ -1,6 +1,6 @@
 # 142 — the second clean night: report of 12-21-26
 
-Last Updated: 12-21-26 23:33 · Revision 0.2 — change log at the end.
+Last Updated: 12-21-26 23:47 · Revision 0.3 — change log at the end.
 
 Topic 142-association-baseline. The run of `prds/142-association-baseline/second-clean-night-run-sheet.md` (revision 0.1) on the Business Mentors Association's training system, under Doug's go 142.12 (12-20-26 22:40). Times are UTC unless marked Eastern.
 
@@ -138,9 +138,55 @@ The four profile fields are the directory seeder's text (`scripts/sandbox/seed_m
 
 Judgement calls in this part: going on past step g4 for the ethics acceptance time, after reading the stored value back; stopping at step g11 although the finding was already in the copy of 12-18-26.
 
+## Resumed at step (h) (Doug's answer 142.15), finished: the new clean copy
+
+Doug, answer 142.15, "a": go on, with Tess Tester's address counted as expected at step g11. Resumed 04:35 UTC; capture 04:44:04 UTC.
+
+**Outcome: done. The new clean copy is `2026-12-22_044404`**, at `/var/lib/cbm-sandbox/golden` on the Association's CRM server. The copy of 12-18-26 (`2026-12-18_045435`) is kept at `/var/lib/cbm-sandbox/golden-12-18-26` for the undo (sheet section 5); the copy of 12-08-26 is still at `/var/lib/cbm-sandbox/golden-12-08-26`.
+
+**How steps h and j were run.** Steps h3 to h5 were typed into the Association's web component console through `doctl apps console … web --context bma`, not the DigitalOcean web page; the commands are the sheet's own. Step h6 and the dry runs of steps j1 and j3 are System Settings jobs; they were run in the same console by a short script that loads the stored settings and calls `setup.jobs.run_dry_run` and `run_apply`, the functions the Operations tab calls, so each run is recorded in the job table as on the page, with the actor "helper 142 (console, Doug's go 142.12)" and the reason "142.12: second clean copy". No browser was used.
+
+**Release notes, before step h4.** `central_release_note` 6, `central_publish_key` 1.
+
+**h3.** 33 tables, `total 100 in 33 tables`; `submission` 0 (the morning's 10:00 UTC half had already emptied it); the rows were `analytics_cache` 36, `audience_list_member` 30, `login_integrity_fault` 11, `campaign_link` 6, `integration_test_run` 6, `audience_list_version` 5, `audience_list` 5, `import_template` 1. `DRY RUN: nothing changed.`
+
+**h4.** The same lines, then `CLEARED: the tables above are empty.` No `REFUSED` or `FAILED`.
+
+**h5.** `total 0 in 33 tables`; `submission` 0. Release notes after the emptying: `central_release_note` 6, `central_publish_key` 1.
+
+**h6.** Dry run: six demo links `would create` (`sbxcard2`, `sbxevnt7`, `sbxtext8`, `sbxweb23`, `sbxmntr4`, `sbxask56`) and the import template "State filing — Ohio Secretary of State" `would create`. Apply: `6 demo links created, 0 already present, 0 skipped. Lead codes: 0 set, 5 present, 0 skipped. Import template: 1 created, 0 present.` The dry run again: `0 to create, 6 present`, the template `already present`. The job's apply does not make the ready-made lists (only the reset's own hook does); the worker re-makes them every five minutes (`campaigns/ready_made.ensure`), and at 04:45 UTC `audience_list` read 5 again.
+
+**i3.** `0 record(s) found, 0 deleted.` Steps i4 and i5 not needed.
+
+**j1.** `Summary: 12 engagement(s) audited, 0 with missing stamps, 4 unassigned skipped, 2 terminal-status skipped; 0 mentor own-Contact(s) missing their User.` Step j2 not needed.
+
+**j3.** Check contact details now: `nothing differs`. Prospect Stale sweep: 0. Lead levels: 0. Partner and funder associations: lists the 8 associations the records imply, without saying how many it would write; the CRM holds 8 `CPartnerAssociation` records, so inferred nothing to write. Lead fit scores: shows how the 9 open leads score; the census shows all 9 already scored under the same rule version `1.d9e2a18b`, by the worker at 02:12:30 UTC after the restore, so inferred nothing to write; the 12-18 copy had no such scores (not read), so the new copy carries them.
+
+**k3.** `purge-deleted: 0 soft-deleted row(s) across 0 table(s)`; the apply `removed 0 row(s)`.
+
+**k4.** `baseline: 127 record tables, 47 config tables, 22 runtime tables excluded`, the same 127 as step c3.
+
+**k5.** Started with `nohup` on the server, as step c4 was (output `/root/142-second-night-k5.out`): `dump: wrote records.sql.gz (116 KiB, 127 tables)`, `config-reference.sql.gz (13 KiB, 47 tables)`, `upload.tar.gz (2671 KiB)`, `baseline: captured at 2026-12-22_044404 -> /var/lib/cbm-sandbox/golden`. No `ERROR`.
+
+**k6.** `status: golden baseline captured 2026-12-22_044404`; `reset: baseline of 2026-12-22_044404, 127 record tables`; no table newer than the baseline; `reset: date shift: 0 whole week(s) since the capture of 2026-12-22_044404`; `DRY RUN — nothing changed.`
+
+**l1.** Census of the new copy, `~/work/142-census-private/second-evening-after`: `CIntakeSubmission` 0, as the sheet requires. `User` 21: the 20 of the copy of 12-18-26 (step a3, after that morning's restore) plus the support administrator. The other totals equal step a3's, except `Note` 594 (587 before; the seeder's and scripts' stream notes, less the 6 receipts' notes) — not a stop.
+
+**l2.** No output: the hold test's marker is not in the new copy.
+
+**What the new copy holds, read from the census of step l1:**
+
+- Halstead Print Works — Mentoring: **Active**.
+- Scheduled client sessions: **12**, all `2026-12-31 15:00`, one each for the twelve clients the sheet names, each named `2026-12-31 - <company>`.
+- The support administrator: Admin, active, created 2026-12-22 02:10:26 UTC.
+- The applications' database (not part of the copy, but what the morning finds): `central_release_note` 6 and `central_publish_key` 1, the same as before step h4; `campaign_link` 6, `import_template` 1, `audience_list` 5, `submission` 0.
+
+**Owed:** the next morning's proof (sheet section 4, after 10:05 UTC); then the coordinator's updates to `SANDBOX-RESET.md` and `training/demo-records.md` (sheet section 4, last paragraph), and the sheet's g2, g4 and g11 expectations corrected for the next night.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-21-26 23:47 | Claude (Claude Code, helper 142-association-baseline) | Resumed at step (h) under 142.15 and finished: steps h to l recorded; the new clean copy `2026-12-22_044404`; the release notes and publish key counted before and after. |
 | 0.2 | 12-21-26 23:33 | Claude (Claude Code, helper 142-association-baseline) | Resumed at step g3 under 142.14; steps g3 to g12 recorded; stopped at step g11 (Tess Tester's real mailbox, already in the copy of 12-18-26); the g4 judgement call on the ethics acceptance time. |
 | 0.1 | 12-21-26 21:16 | Claude (Claude Code, helper 142-association-baseline) | The night's report: steps a3 to g2 run, stopped at g2 (non-date fields in the deepen dry run, an "ask"); no capture; the restore of step c4 retried after a dropped SSH connection. |
