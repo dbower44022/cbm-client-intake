@@ -5,6 +5,18 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.509.1] — 2026-12-21
+
+Members see: a new course in the Training center for the Mentor
+Administration Team, Mentor Administration (about 60 minutes, revision 1.0):
+a trainee applies as their own invented applicant and takes them through
+every stage on the Association's training system. Doug's answer 146.4.
+
+- Walked in full on the Association 12-21-26 and corrected;
+  `training/CLAUDE.md` 2.14 says the Association resets nightly.
+- Owed: nothing for the course; step 3.4 changes when #149's emailed
+  password is switched on.
+
 ## [0.509.0] — 2026-12-21
 
 Members see: in Mentor Administration at Cleveland's production (the
