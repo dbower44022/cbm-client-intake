@@ -1,6 +1,6 @@
 # The coordinator
 
-Last Updated: 12-22-26 12:31 · Revision 0.22 — change log at the end.
+Last Updated: 12-22-26 13:08 · Revision 0.23 — change log at the end.
 
 ## Before every reply
 
@@ -76,7 +76,7 @@ The entry title names the thing in plain words, never only the topic's short nam
 
 **Checking it is current:** at hand-over, the coordinator compares the page with `QUEUE.md` line by line and corrects either one. `HANDOVER.md` records the page's link and its revision.
 
-Not verified: that a coordinator session in Claude Code on Doug's desktop computer can republish this page. The first coordinator to use this section checks it once and reports the result to Doug.
+**After every change, open the page and look** (Doug, 12-22-26: "My list is now showing empty"). Everything below the introduction is drawn by the page's own script, so one misplaced bracket empties the page while the update still reports success. Open the link in a tab of its own in Doug's Chrome and read that the "Needs you" line and the first entry show, before replying "Your list updated". From 09:33 to 13:08 on 12-22-26 the page was empty and nobody had looked.
 
 ### Answer receipts
 
@@ -171,6 +171,7 @@ The first reply lists every entry under "Live changes" in `HANDOVER.md` marked "
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.23 | 12-22-26 13:08 | Claude (Claude Code, coordinator) | "The Your list page": after every change, open the page and look. The unverified note on republishing removed: it works. |
 | 0.22 | 12-22-26 12:31 | Claude (Claude Code, coordinator) | "Courses at a release": stop when a revision goes down; never remove a course that was only never imported; a held course changes only through the editor (topic 145). |
 | 0.21 | 12-20-26 22:44 | Claude (Claude Code, coordinator) | "Chapter releases": the first date, Monday 01-04-27 (Doug, 000.5). |
 | 0.20 | 12-19-26 02:06 | Claude (Claude Code, coordinator) | "A release": the courses write-back step (topic 145, task 7; ruling CE6). |
