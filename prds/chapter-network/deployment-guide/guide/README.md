@@ -32,8 +32,8 @@ The guide takes a new chapter from nothing to a running system. Work through the
    This stage makes sure the chapter's records can be got back after a mistake or a failure, and that a person finds out when the system stops working.
 13. [Put the chapter's pages on its website](13-put-the-chapter-s-pages-on-its-website.md)
    The public learns about the chapter through its website.
-14. [Create the staff accounts](14-create-the-staff-accounts.md)
-   Each member of the chapter's staff needs their own account to use the applications, on the team that opens the pages their job needs.
+14. [Bring in the staff](14-bring-in-the-staff.md)
+   Each member of the chapter's staff needs their own sign-in, on the team that opens the pages their job needs.
 15. [Bring in the chapter's records and create the mentor accounts](15-bring-in-the-chapter-s-records-and-create-the-mentor-accounts.md)
    A chapter arrives with clients, companies, partners, funders and mentors it already knows about.
 16. [Train the chapter's staff](16-train-the-chapter-s-staff.md)

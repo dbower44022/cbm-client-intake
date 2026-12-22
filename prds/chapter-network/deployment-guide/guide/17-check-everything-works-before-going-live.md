@@ -42,7 +42,7 @@ This stage proves the chapter's system works end to end before any real client u
 
 **Finish first:**
 
-- step 14.2 Create the staff accounts
+- step 14.2 Each member of staff registers, and the Association approves them
 - step 15.9 Create the mentor accounts
 
 **Do this:**

@@ -38,7 +38,7 @@ Staff learn the system on invented records before they touch real ones. Training
 
 **Finish first:**
 
-- step 14.2 Create the staff accounts
+- step 14.2 Each member of staff registers, and the Association approves them
 
 > This step has not yet been done on a real chapter. Follow it, and tell the Association anything that differs.
 

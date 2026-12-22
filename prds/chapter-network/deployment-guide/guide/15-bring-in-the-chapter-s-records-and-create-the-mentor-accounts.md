@@ -293,7 +293,7 @@ A chapter arrives with clients, companies, partners, funders and mentors it alre
 
 **Finish first:**
 
-- step 14.2 Create the staff accounts
+- step 14.2 Each member of staff registers, and the Association approves them
 - step 15.7 Check a sample
 
 > This step has not yet been done on a real chapter. Follow it, and tell the Association anything that differs.
