@@ -12,6 +12,8 @@ A read whose list can grow with a chapter's data goes through here:
   results together are the results of the one;
 * :func:`over_parts` runs a read for each part, a few at a time;
 * :func:`list_all` does both and pages, for the plain case;
+* :func:`and_groups` and :func:`fitting` serve a filter long because it has
+  many conditions, not many values (a search of several words);
 * :func:`batches` cuts a list of values that a caller reads batch by batch.
 
 A list with a fixed bound (statuses, record types) needs none of this.
@@ -99,6 +101,40 @@ def split_where(where: Optional[list[dict[str, Any]]]) -> list[list[dict[str, An
     room = min(max(SAFE_LENGTH - (total - size), SAFE_LENGTH // 2), size - 1)
     return [part for piece in _pack(where[at], room)
             for part in split_where([*where[:at], piece, *where[at + 1:]])]
+
+
+def and_groups(where: Iterable[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """``where`` as groups of conditions: a record meets ``where`` exactly when
+    it meets EVERY group. The short conditions ride with every group, so each
+    read stays narrow. A group is short enough unless one condition alone is
+    too long, which :func:`split_where` then cuts."""
+    distinct: list[dict[str, Any]] = []
+    for clause in where:
+        if clause not in distinct:
+            distinct.append(clause)
+    if where_length(distinct) <= SAFE_LENGTH:
+        return [distinct]
+    riders = fitting(distinct, SAFE_LENGTH // 4)
+    groups: list[list[dict[str, Any]]] = []
+    for clause in distinct:
+        if clause in riders:
+            continue
+        if groups and where_length(groups[-1]) + _clause_length(clause) <= SAFE_LENGTH:
+            groups[-1].append(clause)
+        else:
+            groups.append([*riders, clause])
+    return groups
+
+
+def fitting(where: Iterable[dict[str, Any]], room: int = SAFE_LENGTH) -> list[dict[str, Any]]:
+    """As many of the conditions as fit in ``room``, shortest first: one safe
+    filter that every record meeting ``where`` also meets."""
+    out: list[dict[str, Any]] = []
+    for clause in sorted(where, key=_clause_length):
+        if where_length(out) + _clause_length(clause) > room:
+            break
+        out.append(clause)
+    return out
 
 
 def batches(values: Iterable[Any], kind: str = "in", attribute: str = "emailAddress") -> list[list[Any]]:

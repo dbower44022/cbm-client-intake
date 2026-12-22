@@ -13,7 +13,7 @@ import logging
 from datetime import date
 from typing import Any, Optional, Protocol
 
-from core import contact_detail_lists as detail_lists, grid_filters, member_kinds
+from core import contact_detail_lists as detail_lists, grid_filters, long_lists, member_kinds
 from core.espo import EspoError
 from sessions.details import (
     _acl_edit_levels,
@@ -373,6 +373,30 @@ def parse_sort(raw: str, cols: list[dict[str, Any]]) -> list[tuple[str, str]]:
     return out[:SORT_KEYS_MAX]
 
 
+#: The most reads one search may need before it is refused in words.
+SEARCH_READS_MAX = 40
+TOO_LONG = "This search is too long to run. Use fewer or shorter words, then search again."
+
+
+async def _matching_ids(client: DirClient, entity: str, where: list[dict[str, Any]]) -> Optional[set[str]]:
+    """The ids that meet every condition of a filter too long for one web
+    address (#162): each group of conditions is read alone and only the ids
+    in all of them are kept. None when even that is too long."""
+    groups = long_lists.and_groups(where)
+    parts = [p for g in groups for p in long_lists.split_where(g)]
+    if len(parts) > SEARCH_READS_MAX or any(long_lists.where_length(p) > long_lists.SAFE_LENGTH for p in parts):
+        return None
+    found: Optional[set[str]] = None
+    for group in groups:
+        rows = await long_lists.list_all(client, entity, where=group, select="id",
+                                         order_by="createdAt", order="asc")
+        ids = {r["id"] for r in rows}
+        found = ids if found is None else found & ids
+        if not found:
+            break
+    return found or set()
+
+
 async def list_records(
     client: DirClient,
     cfg: DirectoryConfig,
@@ -394,7 +418,12 @@ async def list_records(
     ``SortedList`` endpoint; a CRM without it — or one that refuses a column
     — sorts by the first column only, and ``multiSort`` is then false with
     ``sort`` naming the order actually used. ``order_by``/``order`` is the
-    old one-column form and still works."""
+    old one-column form and still works.
+
+    A search too long for one web address (#162) gives the same rows, order
+    and total by more reads: the matching ids first, then the list itself in
+    the CRM's own order, of which the matching records are kept. One too long
+    even for that comes back empty with ``message`` saying so."""
     meta = _Meta(client, cfg.entity)
     cols = await columns(client, cfg)
     filter_defs = {f["key"]: f["type"] for f in await filters(client, cfg)}
@@ -413,36 +442,61 @@ async def list_records(
     select = await _select(meta, cfg, extra=extra)
     offset = (page - 1) * page_size
 
-    data: Optional[dict[str, Any]] = None
-    multi = len(keys) > 1
     fell_back = False
-    if multi and hasattr(client, "sorted_list"):
-        try:
-            sorted_page = await client.sorted_list(  # type: ignore[attr-defined]
-                cfg.entity, keys, where=where or None, select=select,
-                max_size=page_size, offset=offset,
-            )
-        except EspoError as exc:
-            # A column the endpoint cannot sort (a link, say): one column.
-            log.info("directory %s: several-column sort refused (%s); first column only", cfg.entity, exc)
-            sorted_page = None
-        if sorted_page is not None:
-            counted = await client.list(cfg.entity, select="id", where=where or None, max_size=1)
-            data = {"list": sorted_page.get("list", []), "total": counted.get("total")}
-    if data is None:
+
+    async def read(where: list[dict[str, Any]], size: int, start: int, count: bool = True) -> dict[str, Any]:
+        """One page in the order asked for."""
+        nonlocal keys, fell_back
+        multi = len(keys) > 1
+        if multi and hasattr(client, "sorted_list"):
+            try:
+                sorted_page = await client.sorted_list(  # type: ignore[attr-defined]
+                    cfg.entity, keys, where=where or None, select=select,
+                    max_size=size, offset=start,
+                )
+            except EspoError as exc:
+                # A column the endpoint cannot sort (a link, say): one column.
+                log.info("directory %s: several-column sort refused (%s); first column only", cfg.entity, exc)
+                sorted_page = None
+            if sorted_page is not None:
+                if not count:
+                    return sorted_page
+                counted = await client.list(cfg.entity, select="id", where=where or None, max_size=1)
+                return {"list": sorted_page.get("list", []), "total": counted.get("total")}
         if multi:
             keys = keys[:1]
             fell_back = True
         ob, od = keys[0] if keys else (cfg.default_order, "asc")
-        data = await client.list(
+        return await client.list(
             cfg.entity,
             select=select,
             where=where or None,
-            max_size=page_size,
-            offset=offset,
+            max_size=size,
+            offset=start,
             order_by=ob,
             order=od,
         )
+
+    message = ""
+    if long_lists.where_length(where) <= long_lists.SAFE_LENGTH:
+        data = await read(where, page_size, offset)
+    else:
+        matching = await _matching_ids(client, cfg.entity, where)
+        if matching is None:
+            matching, message = set(), TOO_LONG
+        # Only the CRM knows its own order, so the list is walked in that
+        # order until every matching record has been met.
+        narrowed, left, kept, start = long_lists.fitting(where), set(matching), [], 0
+        while left:
+            batch = (await read(narrowed, long_lists.PAGE, start, count=False)).get("list") or []
+            for r in batch:
+                if r["id"] in left:
+                    left.discard(r["id"])
+                    kept.append(r)
+            if len(batch) < long_lists.PAGE:
+                break
+            start += len(batch)
+        data = {"list": kept[offset:offset + page_size], "total": len(kept)}
     raw = data.get("list", [])
     rows = []
     for r in raw:
@@ -478,6 +532,7 @@ async def list_records(
         "hasMore": offset + len(raw) < total,
         "sort": ",".join(f"{c}:{d}" for c, d in keys),
         "multiSort": not fell_back,
+        "message": message,
     }
 
 
