@@ -24,6 +24,9 @@ body { margin: 0; background: var(--cbm-bg, #f6f7f9); color: var(--cbm-text, #1e
 .cm__panel { background: var(--cbm-surface, #fff); border: 1px solid var(--cbm-border, #d9dee3); border-radius: 8px; padding: 1rem; display: grid; gap: .9rem; }
 .cm__blocked { text-align: center; }
 .cm__controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+/* A row whose list has its label above it: everything sits level with the list. */
+.cm__controls--end { align-items: end; }
+.cm__controls--end .cm__check, .cm__controls--end .cm__link { min-height: 36px; display: inline-flex; align-items: center; }
 .cm__controls select, .cm__controls input[type="search"], .cm__field select, .cm__field input, .cm__field textarea {
   font: inherit; padding: .45rem .6rem; border: 1px solid var(--cbm-border, #c9d1d8); border-radius: 6px; background: var(--cbm-input-bg, #fff); color: inherit; }
 .cm__controls input[type="search"] { min-width: 16rem; }

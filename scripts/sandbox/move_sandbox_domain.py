@@ -24,7 +24,7 @@ a row for each old address, linked to nothing once its owner moves. Nothing
 reads those rows; the mailbox-less old domain stays harmless.
 
 The applications' own setting must move in the same sitting: System Settings
-→ Email → *Sandbox address domain* = ``bma.test``.
+→ Platform → Training sandbox → *Sandbox address domain* = ``bma.test``.
 
 Refuses every CRM but the Association's. Read-only unless ``--apply``. With
 ``--apply --one`` it moves a single Contact and reads it back, to prove the
