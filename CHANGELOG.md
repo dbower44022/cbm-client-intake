@@ -10,7 +10,10 @@ deploy marker on App Platform.
 Members see: on the Partner Management and Funder Management lists, Filter
 gains a Manager group with the choice My partners or My funders. It keeps the
 records that name the person as manager or as an additional manager. It is off
-until picked, and remembered like the list's other filters until cleared.
+until picked, and remembered like the list's other filters until cleared. In
+every application, a menu near an edge of the window opens where all of it can
+be seen; and a funder's History lists contribution, grant and deliverable
+saves from now on.
 
 - **#154, "mine" on the two lists** (Doug, 12-22-26). One change in the shared
   engine; decided on the server through the existing rule that matches a
@@ -19,6 +22,10 @@ until picked, and remembered like the list's other filters until cleared.
   Client Management is unchanged.
 - The two training guides describe it (`training/training-guide.md`,
   `training/association-training-guide.md` 0.8).
+- **#153, faults seen in the test of 12-22-26, repaired:** contribution,
+  grant and deliverable saves are recorded in the action history with old
+  and new values (they never were); every label in the funder forms is tied
+  to its box; menus are placed by one rule in `frontend/shared/dropmenu.js`.
 - For the release notes: the courses "Partner Management — looking after your
   partners" and "Funder Management — looking after your funders" will gain a
   step in section 1 for the new choices.
