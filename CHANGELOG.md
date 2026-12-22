@@ -5,6 +5,22 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.512.4] — 2026-12-22
+
+Members see: nothing new. Where conversation summaries are on, one that could
+not be made is tried again instead of being left as "Uncertain".
+
+- **#163, a repair: a refused summary is no longer marked done.** Any failed
+  request to Anthropic (no credit, a spending limit, a wrong key, a busy
+  moment, an unreadable answer) used to set `summarizedAt`, so the
+  conversation was never tried again. Only a real answer does now. A failure
+  that would hit every conversation stops the pass and waits, longer each
+  time; one conversation's own failure is set aside and tried three times.
+- `scripts/reset_failed_summaries.py` counts the conversations a failure
+  marked; `--apply` puts them back. Run on no system yet.
+- Checked: the full test suite on the merged tree. Owed: the count on
+  Cleveland's production, then Doug's go for `--apply`.
+
 ## [0.512.3] — 2026-12-22
 
 Members see: on a Client, Partner or Funder Management list with many email
