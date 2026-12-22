@@ -328,6 +328,25 @@ def _kept_for(client: Any) -> _Kept:
     return kept
 
 
+class _Described:
+    """The CRM client as ``audience._curated_catalogue`` uses it, with the
+    descriptions and the words answered from a ``Catalogue``. Records are
+    still read from the CRM. (The CRM answers every record's words whatever
+    record is asked for, so one reading of them answers each.)"""
+
+    def __init__(self, catalogue: "Catalogue"):
+        self._catalogue = catalogue
+        self.list = catalogue._client.list
+
+    async def metadata(self, key: str) -> Any:
+        _defs, entity, part = key.split(".")
+        return (await self._catalogue._defs(entity)).get(part)
+
+    async def i18n(self, _scope: str) -> dict[str, Any]:
+        await self._catalogue._labels("Global")
+        return self._catalogue._words or {}
+
+
 # --- reading the CRM's description ------------------------------------------
 
 class Catalogue:
@@ -390,6 +409,11 @@ class Catalogue:
                         seen.add(target)
                         following.append(target)
             level = following
+
+    async def described(self) -> _Described:
+        """This reading, for the code that makes the short field list."""
+        await self._warm()
+        return _Described(self)
 
     async def raw_fields(self, entity: str) -> dict[str, Any]:
         fields = (await self._defs(entity)).get("fields")

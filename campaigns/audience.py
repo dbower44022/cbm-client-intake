@@ -354,12 +354,14 @@ async def catalogue(client, settings: Optional[Settings], *, types: Iterable[str
     ``ready`` has seen a recipe name it. Otherwise today's catalogue.
     ``direct=False`` asks for today's catalogue whatever the switch says."""
     types = list(types)
-    base = await _curated_catalogue(client, settings, types=types)
     if not (direct_reads(settings) if direct is None else direct):
-        return base
+        return await _curated_catalogue(client, settings, types=types)
     from . import list_fields
 
     fields_cat = list_fields.Catalogue(client, settings)
+    # The same short list, made from the descriptions the database engine
+    # reads together and keeps, in place of asking the CRM one by one again.
+    base = await _curated_catalogue(await fields_cat.described(), settings, types=types)
     for t in types:
         kept = []
         for entry in base[t]["fields"]:

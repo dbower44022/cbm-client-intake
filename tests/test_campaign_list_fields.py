@@ -519,3 +519,41 @@ async def test_a_script_reads_the_crm_exactly(keeping, monkeypatch):
         await Catalogue(crm, settings()).resolve("lead", "industry")
         assert crm.asked
     assert list_fields._kept == {}
+
+
+# --- the short field list from the same descriptions ----------------------------
+
+SHORT = ("lead: leadStatus, industry, promotedContact, promotedContact.account.billingAddressCity, score, noSuchField, "
+         "events.eventKind; contact: cContactType, account, emailAddress; "
+         "client: engagementStatus, engagementClient.linkedCompany.cIndustrySector")
+
+
+@pytest.mark.parametrize("setting", ["", SHORT])
+async def test_the_short_field_list_is_the_same_whichever_way_it_is_read(keeping, setting):
+    today, kept = KeptCrm(), KeptCrm()
+    for crm in (today, kept):
+        async def rows(entity, **_kw):
+            return {"list": [{"id": "1", "name": f"One {entity}"}]}
+        crm.list = rows
+    s = settings()
+    s.campaign_list_fields = setting
+    as_today = await audience.catalogue(today, s, direct=False)
+    direct = await audience.catalogue(kept, s, direct=True)
+    assert audience.is_direct(direct) and dict(direct) == as_today
+    assert as_today["lead"]["fields"] and as_today["lead"]["missing"]
+    # And a second request asks the CRM for no description at all.
+    kept.asked.clear()
+    assert dict(await audience.catalogue(kept, s, direct=True)) == as_today
+    assert kept.asked == []
+
+
+async def test_with_the_switch_off_the_short_list_is_read_as_it_always_was(keeping):
+    crm = KeptCrm()
+    crm.list = None
+    s = Settings(campaign_list_fields="lead: leadStatus, promotedContact.firstName; contact: cFunnelStage")
+    for _ in range(2):                      # nothing is kept for it here
+        crm.asked.clear()
+        await audience.catalogue(crm, s, types=["lead", "contact"])
+        assert crm.asked == ["i18n:CProspect", "entityDefs.CProspect.fields", "entityDefs.CProspect.links",
+                             "entityDefs.Contact.fields", "i18n:Contact", "entityDefs.Contact.fields"]
+    assert list_fields._kept == {}
