@@ -157,7 +157,8 @@ def test_the_switch_is_read_only_by_the_list_engine():
     hits = []
     for path in ROOT.rglob("*.py"):
         rel = path.relative_to(ROOT).as_posix()
-        if rel.startswith((".venv/", "tests/")) or rel in (
+        # scripts/dev/: the local copies set the switch; no application code.
+        if rel.startswith((".venv/", "tests/", "scripts/dev/")) or rel in (
                 "core/config.py", "core/settings_registry.py", "core/settings_areas.py"):
             continue
         if "campaign_list_query" in path.read_text(encoding="utf-8", errors="ignore"):
