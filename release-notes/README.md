@@ -11,7 +11,7 @@ This folder holds the weekly release notes of the applications in this repositor
 
 - `2026-11-30-to-12-06-executive.md` and `2026-11-30-to-12-06-technical.md`: Monday 11-30-26 through Sunday 12-06-26, versions v0.364.2 to v0.402.1 (76).
 - `2026-12-07-to-12-13-executive.md` and `2026-12-07-to-12-13-technical.md`: Monday 12-07-26 through Sunday 12-13-26, versions v0.403.0 to v0.471.0 (119).
-- `2026-12-14-to-12-20-executive.md` and `2026-12-14-to-12-20-technical.md`: Monday 12-14-26 through Sunday 12-20-26; a draft, revision 0.1, written 12-18-26 to v0.503.8 (47 versions so far), redrafted on Monday 12-21-26.
+- `2026-12-14-to-12-20-executive.md` and `2026-12-14-to-12-20-technical.md`: Monday 12-14-26 through Sunday 12-20-26, v0.472.0 to v0.508.3 (58 versions; Sunday night's session to 12-21-26 02:40 falls in this week); finished on Monday 12-21-26 at revision 0.2, awaiting Doug's review.
 
 A file is named `YYYY-MM-DD-to-MM-DD-executive.md` or `…-technical.md` by the week's Monday and Sunday. The publishing script reads the week and the kind from the name.
 
