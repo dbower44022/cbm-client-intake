@@ -5,6 +5,21 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.511.1] — 2026-12-22
+
+Members see: in an exported spreadsheet file, a text cell that begins with
+=, +, - or @ shows a leading apostrophe; names, dates, amounts and telephone
+numbers read as before. In the activity and training files, telephone and
+negative numbers lose the apostrophe they used to carry.
+
+- **#151, a repair: spreadsheet exports write text as text.** Every CSV
+  export (leads, a campaign's recipients, a list's members, who attended,
+  the activity page, the training records) writes its lines through one
+  shared rule, `core/csv_safe.py`, with its page-side twin
+  `frontend/shared/csvsafe.js`. A test fails on an export that does not.
+- Checked: the full test suite on the merged tree.
+- Owed: one look at an exported file in a spreadsheet program.
+
 ## [0.511.0] — 2026-12-22
 
 Members see: with the new list builder switched off, Cleveland's marketing
