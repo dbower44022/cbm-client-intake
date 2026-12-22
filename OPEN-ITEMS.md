@@ -6,6 +6,10 @@ found; move resolved items to the bottom with the resolution date.
 
 ## Needs a fix / decision
 
+157. **Set up the Association for the Submission Admin course** (12-22-26 12:58; Doug). After #156; kickoff `coordination/kickoff/157-submission-admin-course.md`.
+
+156. **Set up the Association for the three Marketing courses** (12-22-26 12:58; Doug). A training Constant Contact account, a training mail domain and inbox, a narrow sending exception, seeded records; kickoff `coordination/kickoff/156-marketing-courses.md`.
+
 155. **Enter one lead by hand in Marketing Management** (12-22-26 12:57; Doug). On *Next ideas* (PI7); kickoff `coordination/kickoff/155-new-lead-by-hand.md`.
 
 154. **"My partners" and "My funders" filters on the Partner and Funder Management lists** (12-22-26 12:57; Doug). On *Next ideas* (PI7); kickoff `coordination/kickoff/154-my-partners-filter.md`.
