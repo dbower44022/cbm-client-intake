@@ -1,22 +1,31 @@
 # Coordinator handover
 
-Last Updated: 12-20-26 02:05 · Revision 9.2 — change log at the end.
+Last Updated: 12-22-26 05:20 · Revision 10.0 — change log at the end.
 
 What is in flight, for a new coordinator. State only: the queue and Doug's answers are `coordination/QUEUE.md`; the rules are `coordination/coordinator.md`. To start a new coordinator, open a terminal on Doug's desktop computer (host name doug-System-Product-Name), type `cd ~/Dropbox/Projects/cbm-client-intake`, then `claude`, and paste: `Role: coordinator. Read coordination/coordinator.md and carry on.`
 
-## State at 12-20-26 02:05
+## State at 12-22-26 05:20
 
-**Live:** 0.506.0 on the Association's system and on Cleveland's production (`/healthz` read 02:01, worker backlog 0). It carries 141's list engine (dark, `CAMPAIGN_LIST_QUERY`) and 130's four account scripts. Chapters on `release`: v0.461.0. Next version: 0.506.1 (repair) / 0.507.0 (feature). Next open-item number: 146. Every entry under "Live changes" is safe to leave.
+**Live:** 0.509.2 on the Association's system and on Cleveland's production (read 12-21-26 23:49). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.509.3 (repair) / 0.510.0 (feature). Next open-item number: 150. Every entry under "Live changes" is safe to leave.
 
-**Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 7.50. Open questions by fixed ID: 133.9 (release the four small repairs on `fix/133-small-faults-1219`; members see them), 122.8 (go for one test defect report in the sitting of 12-20-26), 130.9 (go to make the Association's support administrator by script), 000.5 (first chapter release date; recommended Monday 01-04-27), 131.3. Every answer is under "Answers" in `QUEUE.md`.
+**Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 7.87. Open question: 149.8 (a personal address for 149's live check; Doug's +demo address, which worked for 134, is the coordinator's suggestion, not yet his answer). Every answer is under "Answers" in `QUEUE.md`.
 
-**Dropbox checkout:** `main` = `origin/main` (`ea787b26`) plus local coordination commits. Untracked: `scripts/export_client_contacts.py` (on purpose).
+**Dropbox checkout:** `main` ahead of `origin/main` by documents only (142's updates for the new copy, the 12-22 sitting report, coordination notes); pushed at hand-over. Untracked: `scripts/export_client_contacts.py` (on purpose).
 
-**Branches and worktrees** (under `~/work`): `fix/133-small-faults-1219` (four repairs, waits on 133.9); `docs/sitting-12-20` (the sitting plan, `coordination/kickoff/tester-sitting-12-20-26.md`, commit `f2b6a591`); design worktrees `design/136` to `design/142` (merged).
+**Branches and worktrees:** none waiting.
 
-**This morning:** a one-shot wake-up in the coordinator session at 05:17 starts the sitting of 12-20-26 (dies if the session closes; a new coordinator starts it by hand after 10:00 UTC). Step 0 is the coordinator's: the two reset logs for 142's hold test.
+**Closed 12-20 to 12-22:** 121, 122, 123, 125, 129, 131, 133, 134, 135, 136, 137, 139, 146. Leftovers in open items 147 (ten points, several for Doug) and 148 (the Association's blank settings).
 
-**130's administrators script, trial run on the Association 02:02 (read only):** would make the support administrator (Doug Bower); the technical person's account exists as a regular user, not an administrator, left as it is; one other administrator flagged, at bma.test (Tester Admin, expected). Apply waits on 130.9.
+**Topic by topic (open):**
+- **149 temporary password by email:** tasks 1 to 4 live (0.508.4 to 0.509.2), the lock on everywhere, the email and Send a new temporary password switched off (`TEMP_PASSWORD_EMAIL`; never on before the live check). Task 5: the live check on the Association with a real mailbox (go 149.6 given; address owed, 149.8), then the guides, `mentoradmin/CLAUDE.md` and the root CLAUDE.md rule; then the switch per system with Doug's go. Topic 146's course step 3.4 changes when it is switched on.
+- **142 clean baseline:** second clean night done (copy `2026-12-22_044404`), morning proof passed 12-22-26; documents updated. Owed: step 4.4, the first whole week, on 12-28-26 or later; then close.
+- **140 session invitations:** On at Cleveland's production since 12-20-26 23:20; calendar grant confirmed. Closes when a real Cleveland session shows invitationStatus Sent.
+- **132 release notes:** code live; notes in Help on the Association (weeks to 12-14-26 published). Task 5 (go-live at `bma-central` and the chapters) with the chapter release of 01-04-27, each step with Doug's go. Monday routine each week.
+- **145 course editor:** step 2 (`bma-central`) after the chapter release, with its runbook and Doug's go.
+- **141 list engine:** released dark (0.506.0); the live check at the Association (switch on, three lists' counts unchanged, a campaign build unchanged, one list of each link kind, switch off) is go-and-report on a test system; not yet run.
+- **130 no hand-made accounts:** scripts tasks 1 to 4 released; the Association's support administrator made by script and in the clean copy; task 5 and the registration track (tasks 2 to 4) open.
+- **124 analytics access:** task 1's readings (the Association read 12-20-26: Mark Marketing only), task 7, and each system's change with Doug's go.
+- **138 trainer's guide:** its live check, rehearsal and publishing, now that 142's documents are done.
 
 **Test accounts:** Tester Admin and Tess Tester; passwords in `~/.config/cbm-bma/tester-credentials.json` (never read by a session).
 
@@ -181,6 +190,7 @@ The handover holds state only; every rule is in `coordination/coordinator.md`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 10.0 | 12-22-26 05:20 | Claude (Claude Code, coordinator) | Rewritten for a fresh coordinator after releases 0.506.0 to 0.509.2, Doug's walk-through of 12-20-26 (13 topics closed), topics 146 and 149, and the second clean night. Topic-by-topic lines below the open list are older; QUEUE.md is current. |
 | 9.2 | 12-20-26 02:05 | Claude (Claude Code, coordinator) | State rewritten after release 0.506.0: open questions, branches, the sitting of 12-20-26, 130's trial run. Topic-by-topic lines below the state are as of 12-19-26 except 130 and 141 (in QUEUE.md). |
 | 9.1 | 12-19-26 11:20 | Claude (Claude Code, coordinator) | Live changes, 141: the route (141.6) added, with copies and undo. |
 | 9.0 | 12-19-26 10:17 | Claude (Claude Code, helper 000-handover) | Rewritten for a fresh coordinator after releases 0.503.9 and 0.504.0 and the sitting of 12-19-26: Your list at revision 7.30 or later with its open IDs; Live changes gain 115 and 140 on Cleveland's production and the release-name setting removed; 142's first nightly reset passed; 141's cause found and the cloud firewall id recorded; topic-by-topic lines and the next sitting's owed checks. |
