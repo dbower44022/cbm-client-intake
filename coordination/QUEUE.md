@@ -126,6 +126,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 137.1 | "137.1: reads fine." | 12-21-26 20:50 | The screen reader pass passed; topic 137 closed. |
 | 132.7 | "132.7: read; the notes and the section are right." | 12-21-26 21:02 | Doug's stop passed. Next: task 5 (go-live at `bma-central` and the chapters) with the chapter release of 01-04-27, each live step with his go; this Monday's notes finished by helper 132-monday-notes. |
 | 149.7 | "149.7: the address is you+test@example.com" (typed in the terminal) | 12-21-26 21:12 | Read back: this is the example from the coordinator's reply, and example.com receives no mail; the live check needs an address Doug reads. Asked again as 149.8. |
+| 142.14 | "a" (go on past g2; the five fields are expected) | 12-21-26 21:19 | The night resumed at step g3 by the same helper. |
 | 130.6 | "130-member-registration is ready" | 12-19-26 10:45 | Design merged into `release-0.505.0`; task 1 queued behind 124's task 3 (shared settings files). |
 | 131.1 | 131: the values I have are in my note. (Counties served: Cuyahoga, Lake, Portage, Medina; Postal address: 345 N. Main St, Chagrin Falls, Ohio 44022; the other three lines blank) | 12-17-26 23:52 | Counties and postal address set at System Settings 12-18-26 00:03. The blank values asked again as 131.3. |
 | 131.2 | 131: the values I have are in my note. (the same note again) | 12-18-26 00:05 | Nothing more to set; the same values were already in. |
