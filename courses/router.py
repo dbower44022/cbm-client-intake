@@ -222,29 +222,27 @@ def _file_part(text: str) -> str:
 @router.get("/record.csv")
 async def record_download(request: Request, tz: str = ""):
     """The training record as a CSV file, named for the member and the day,
-    each cell written with ``_cell``. ``tz`` is the browser's time zone
+    written with ``core.csv_safe``. ``tz`` is the browser's time zone
     (``Intl``), so the file's dates and times read as the page's do; an
     unknown zone gives UTC, and the column heading names the zone used."""
-    import csv
-    import io
     from datetime import datetime
 
     from fastapi.responses import Response
+
+    from core import csv_safe
 
     user, settings = _record_member(request)
     store = _store(settings)
     rows = service.record(await store.completions(_uid(user)), settings)
     zone, zone_name = _zone(tz.strip())
-    buf = io.StringIO()
-    out = csv.writer(buf)
-    out.writerow(["Course", "Revision", "Attempt", f"Completed ({zone_name})", "Note"])
+    out = [csv_safe.line(["Course", "Revision", "Attempt", f"Completed ({zone_name})", "Note"])]
     for r in rows:
         at = datetime.fromisoformat(r["completedAt"]).astimezone(zone)
-        out.writerow([_cell(x) for x in (r["title"], r["revision"], r["attempt"],
-                                          at.strftime("%m-%d-%y %H:%M"), r["note"])])
+        out.append(csv_safe.line([r["title"], r["revision"], r["attempt"],
+                                  at.strftime("%m-%d-%y %H:%M"), r["note"]]))
     day = datetime.now(zone).strftime("%m-%d-%y")
     name = f"training-record-{_file_part(_name(user))}-{day}.csv"
-    return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
+    return Response("".join(out), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}"',
                              "Cache-Control": "no-store"})
 
@@ -326,38 +324,30 @@ async def report_answers(request: Request, course: str, user: str) -> dict:
     return service.person_answers(c, progress, completions)
 
 
-def _cell(value: Any) -> str:
-    """A CSV cell that a spreadsheet will not read as a formula."""
-    text = str(value or "")
-    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
-
-
 @router.get("/report/download")
 async def report_download(request: Request, course: str, state: list[str] = Query(default_factory=list)):
     """The grid as a CSV file (Doug's option B at stop 3a, 11-21-26): the
     statuses only, never the checkpoint answers. ``state``, given once per
     status, keeps the rows of the Status filter the page shows; with none,
     every row."""
-    import csv
-    import io
     from datetime import datetime, timezone
 
     from fastapi.responses import Response
+
+    from core import csv_safe
 
     _, settings = _reporter(request)
     data = await _report(course, settings)
     wanted = {s for s in state if s}
     rows = [r for r in data["people"] if not wanted or r["state"] in wanted]
-    buf = io.StringIO()
-    out = csv.writer(buf)
-    out.writerow(["Name", "Teams", "Status", "Revision completed", "Completed on",
-                  "Last activity", "Note"])
+    out = [csv_safe.line(["Name", "Teams", "Status", "Revision completed", "Completed on",
+                          "Last activity", "Note"])]
     for r in rows:
-        out.writerow([_cell(x) for x in (r["name"], ", ".join(r["teams"]), r["words"],
-                                          r["revision"], r["completedOn"], r["last"], r["note"])])
+        out.append(csv_safe.line([r["name"], ", ".join(r["teams"]), r["words"],
+                                  r["revision"], r["completedOn"], r["last"], r["note"]]))
     day = datetime.now(timezone.utc).strftime("%m-%d-%y")
     name = f"training-{data['course']['id']}-{day}.csv"
-    return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
+    return Response("".join(out), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}"',
                              "Cache-Control": "no-store"})
 

@@ -7053,10 +7053,7 @@
       return line;
     }).join("\n");
   }
-  function csvField(v) {
-    var t = v == null ? "" : String(v);
-    return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
-  }
+  function csvField(v) { return CBMCsv.cell(v); }   // frontend/shared/csvsafe.js
   function attCsv() {
     var cols = attColumns();
     var lines = [cols.map(function (c) { return csvField(c.label); }).join(",")];
@@ -8863,7 +8860,7 @@
       lines.push([
         r.name || "", r.id ? attendeeRole(r.id) : "", r.companyName || "",
         r.email || "", r.phone || "", status,
-      ].join("\t"));
+      ].map(CBMCsv.text).join("\t"));
     });
     return lines.join("\n");
   }

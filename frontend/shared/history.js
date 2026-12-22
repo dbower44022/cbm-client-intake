@@ -97,10 +97,7 @@
   }
 
   function csvCell(v) {
-    var s = v == null ? "" : String(v);
-    // A leading = + - @ would run as a formula in a spreadsheet.
-    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    return root.CBMCsv.cell(v);          // frontend/shared/csvsafe.js
   }
 
   /* The lines as CSV text, one row per field change (a line with no

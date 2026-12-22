@@ -17,8 +17,6 @@ shown of a member is its name and the curated fields the recipe used (ruling
 
 from __future__ import annotations
 
-import csv
-import io
 import logging
 from datetime import datetime, timezone
 from typing import Any, AsyncIterator, Optional
@@ -29,6 +27,7 @@ from pydantic import BaseModel, Field
 
 from core.action_log import CAT_RECORD_EDIT, CAT_STATUS, record_action
 from core.config import Settings, get_settings
+from core import csv_safe
 from core.espo import EspoError
 
 import asyncio
@@ -714,9 +713,7 @@ async def members(list_id: str, request: Request, offset: int = 0, limit: int = 
 
 
 def _csv_line(values: list[Any]) -> str:
-    buf = io.StringIO()
-    csv.writer(buf).writerow(["" if v is None else v for v in values])
-    return buf.getvalue()
+    return csv_safe.line(values)
 
 
 @lists_router.get("/lists/{list_id}/export")
