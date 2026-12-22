@@ -5,6 +5,34 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.510.0] — 2026-12-22
+
+Members see: nothing.
+
+- **#130, registration task 2: teams chosen before approval**, behind
+  `MEMBER_REGISTRATION` (off by default). In Mentor Administration the
+  Permission teams control works for a person with no login, and approval
+  creates the login on exactly the teams saved; a mentor starts with the
+  Mentor Team ticked. Approving with ticked, unsaved teams is refused.
+- A Member with no teams chosen and no login is refused at approval, before
+  any write.
+- An existing login found at approval only gains the chosen teams, never
+  loses one, and keeps its default team; if its teams cannot be read,
+  nothing is written and it is not linked.
+- A Member's record shows About this applicant; the Agreements line counts
+  Terms only, and completeness does not ask for the ethics agreement. It
+  also shows "Applied to mentor on …" once something records it (task 3,
+  not built).
+- Migration `0074_member_registration` adds two empty tables
+  (`member_team_choice`, `member_applied_to_mentor`), both emptied by the
+  training system's nightly reset.
+- Checked: the full test suite on the merged tree; the new tests in
+  `tests/test_mentoradmin_member_teams.py`, one of them that with the switch
+  off everything is as before. The store's test against Postgres needs
+  `TEST_DATABASE_URL` and was skipped.
+- Owed: the live check on the Association, and Doug watching one approval
+  there.
+
 ## [0.509.2] — 2026-12-21
 
 Members see: nothing.
