@@ -1,6 +1,6 @@
 # Business Evaluation — the training demo
 
-Last Updated: 12-22-26 12:26 · Revision 0.11 — see change log at the end.
+Last Updated: 12-22-26 12:33 · Revision 0.12 — see change log at the end.
 
 A step-by-step demo for training new staff on the evaluation journey. The trainee plays every part in turn: the client, the Client Administration staff member who assigns a mentor, the mentor, and the Mentor Administration staff member who closes a follow-up. It runs on the Business Mentors Association's training system and takes about 90 minutes. The background is in `business-evaluation-guide.md` at the repository root.
 
@@ -45,7 +45,7 @@ Every value to type is in its own box with a copy button: copy it and paste it r
 ### 1.2 About You
 
 - **Where:** the *Request a Mentor* form, step *About You*.
-- **Action:** fill in each field with the value below, then press **Next**.
+- **Action:** fill in each field with the value below. For *How did you hear about* the organization, choose **Online Search**. Then press **Next**.
 
 First Name:
 
@@ -72,8 +72,6 @@ Zip Code:
 ```
 44113
 ```
-
-How did you hear about the organization: choose **Online Search**.
 
 - **You should see:** the step *Your Mentoring Request*.
 - **If not:** a red message names the field to fix. Fix it and press Next.
@@ -152,6 +150,7 @@ Number of Employees:
 - **Where:** the survey page, *Before you start*.
 - **Action:** tick the consent box and press **Continue**. On *Your surveys*, press **Start** beside *About your business*.
 - **You should see:** the first section, *What you do*.
+- **If not:** if *Please tick the box to give your consent before you start.* shows, tick the consent box and press **Continue** again. For anything else, stop and tell the trainer what the page shows.
 - **What it does:** nothing is saved before the client agrees that an AI service may process their answers.
 
 ### 2.3 What you do
@@ -165,6 +164,8 @@ In a sentence or two, what does your business sell, and to whom?
 Hand-poured soy candles and wax melts, sold to shoppers online and at markets, and wholesale to local gift shops.
 ```
 
+- **You should see:** the next section, *Where the business is today*. The line under the buttons reads *Saved.*
+- **If not:** if a line under the buttons says *Not saved yet: no connection. We will try again.*, check your internet connection: the page saves again by itself. For anything else, stop and tell the trainer what the page shows.
 - **What it does:** the plain-language picture every report starts from.
 
 ### 2.4 Where the business is today
@@ -177,6 +178,10 @@ How many people work in the business, including you?
 ```
 1
 ```
+
+- **You should see:** the next section, *Where you want to go*. The line under the buttons reads *Saved.*
+- **If not:** if a line under the buttons says *Not saved yet: no connection. We will try again.*, check your internet connection: the page saves again by itself. For anything else, stop and tell the trainer what the page shows.
+- **What it does:** gives the report the stage, size and income of the business. An owner still starting out is judged differently from one ten years in.
 
 ### 2.5 Where you want to go
 
@@ -201,26 +206,33 @@ Is there anything else you would like your mentor to know about your business?
 The holiday season is about half of my yearly sales.
 ```
 
-- **You should see:** *Thank you. Do you have time to provide more details?*
+- **You should see:** *Thank you*, and under it *Your answers to “About your business” have been submitted. Thank you.*
 - **If not:** a message names the questions still needing an answer.
 - **What it does:** the business profile is written to the client's record.
 
 ### 2.6 Choose an area
 
-- **Where:** the survey page, the question *Do you have time to provide more details?*
-- **Action:** press **Yes, choose areas**. Tick **Finance** only. Press **Continue**. Then press **Start** beside *Finance*.
+- **Where:** the survey page, *Thank you*.
+- **Action:** press **Back to your surveys**. Under the question *Thank you. Do you have time to provide more details?*, press **Yes, choose areas**. Tick **Finance** only. Press **Continue**. Then press **Start** beside *Finance*.
 - **You should see:** the Finance survey, section *Keeping track*.
+- **If not:** if *Tick at least one area, or choose No, that's all for now.* shows, tick **Finance** and press **Continue** again. For anything else, stop and tell the trainer what the page shows.
 - **What it does:** each area picked becomes a Business Evaluation record.
 
 ### 2.7 Finance: Keeping track
 
 - **Where:** the survey *Finance*, section *Keeping track*.
 - **Action:** choose **A spreadsheet**; **Yes**; **Every few months**; **Yes, only for taxes**; **2** on the confidence scale. Press **Next**.
+- **You should see:** the next section, *Money coming in*. The line under the buttons reads *Saved.*
+- **If not:** if a line under the buttons says *Not saved yet: no connection. We will try again.*, check your internet connection: the page saves again by itself. For anything else, stop and tell the trainer what the page shows.
+- **What it does:** shows how the owner keeps records, and how sure they are of the numbers.
 
 ### 2.8 Finance: Money coming in
 
 - **Where:** the survey *Finance*, section *Money coming in*.
 - **Action:** choose **A tenth to a quarter**; **Yes, a lot**; **It varies a lot**; **I matched what competitors charge**; **Never**. Press **Next**.
+- **You should see:** the last section, *Money going out and cash on hand*, with the button **Submit survey**.
+- **If not:** if a line under the buttons says *Not saved yet: no connection. We will try again.*, check your internet connection: the page saves again by itself. For anything else, stop and tell the trainer what the page shows.
+- **What it does:** shows how much rests on one customer, how fast sales turn into cash, and whether prices were set with costs in mind.
 
 ### 2.9 Finance: Money going out and cash on hand
 
@@ -234,6 +246,7 @@ I do not know which candles actually make money once the wholesale discount and 
 ```
 
 - **You should see:** *Your Finance answers have been submitted. Thank you.*
+- **If not:** if a red message says questions *still need an answer*, answer each marked question and press **Submit survey** again. If the page says *Your answers are submitted and safe with us*, carry on: the record is written within a few minutes. For anything else, stop and tell the trainer what the page shows.
 - **What it does:** the Finance record waits, Submitted, for a mentor. Close this tab.
 
 **Checkpoint:** type the names of the two surveys you submitted.
@@ -243,7 +256,7 @@ I do not know which candles actually make money once the wholesale discount and 
 ### 3.1 Open the engagement
 
 - **Where:** Chrome, a new private window, signed in to the training system with the **Client Administration** login. Open **Client Administration** from the home page.
-- **Action:** type the text below into the box *Search engagements — name, client, contact, mentor, notes…*. Click the engagement's name in the *Engagement* column.
+- **Action:** type the text below into the box *Search every column*, above the list. Click the engagement's name in the *Engagement* column.
 
 ```
 Riverside Candle
@@ -251,12 +264,14 @@ Riverside Candle
 
 - **You should see:** the engagement's window, on its *Details* tab, with the tabs *Business profile* and *Mentor match*.
 - **If not:** if no row appears, tell the trainer.
+- **What it does:** finds the new client's engagement, which is waiting for a mentor. Its window holds what staff read before they choose one.
 
 ### 3.2 Read the business profile
 
 - **Where:** the engagement's window, the **Business profile** tab.
 - **Action:** read it.
 - **You should see:** each question as a small grey label with the answer in a box, and *Finance* listed as an area picked. No report is shown here, ever.
+- **If not:** if the tab says *The client has not answered the business profile yet.*, or *The client has not picked any areas.*, close the window, wait five minutes and open the engagement again. If the tab still says it, stop and tell the trainer.
 - **What it does:** helps choose the right mentor.
 
 ### 3.3 Run the mentor match
@@ -272,6 +287,7 @@ Riverside Candle
 - **Where:** Client Administration, the engagement's row in the grid (close the window first).
 - **Action:** in the row's dropdown *Select a mentor…*, choose **Joe Mentor**. Press **Assign**. In the box *Assign "…" to Joe Mentor?*, press **Assign**. When the email composer opens, press **Cancel**, and if asked, **Discard draft** (training mentors' mailboxes cannot receive).
 - **You should see:** a green line starting *Assigned "…" to Joe Mentor — status now Pending Acceptance*.
+- **If not:** if *Select a mentor for “…” from its dropdown before clicking Assign.* shows, choose **Joe Mentor** in this row's dropdown and press **Assign** again. If no email composer opens, carry on. If **Joe Mentor** is not in the dropdown, or the line above the grid is red, stop and tell the trainer what it says.
 - **What it does:** the engagement and its records move to Joe Mentor, and the Finance analysis can now start.
 
 **Checkpoint:** type the names of the mentors the match suggested, separated by commas.
@@ -284,6 +300,7 @@ Riverside Candle
 - **Action:** find *Riverside Candle Co.* in the list (type its name in the search box above the list) and open it. Click the **Evaluations** tab.
 - **You should see:** the Evaluations table with one row: Round 1, Finance. Its Status reads **Draft Ready**.
 - **If not:** if it reads Submitted, the draft is still being written. Wait five minutes and click the Evaluations tab again. After 15 minutes, tell the trainer.
+- **What it does:** shows where each evaluation stands, one row for each area. *Draft Ready* means the AI service has written the draft and it waits for the mentor.
 
 ### 4.2 Read and correct the draft
 
@@ -295,6 +312,7 @@ We agreed in our first session to start with a simple monthly cash plan before l
 ```
 
 - **You should see:** *Report saved.*
+- **If not:** if *Nothing has changed since the report was last saved.* shows, the sentence is not in the **Reviewed report** yet: paste it there and press **Save report** again. For any other message, stop and tell the trainer what it says.
 - **What it does:** the mentor's corrections go into the reviewed report. The draft stays as the AI wrote it.
 
 ### 4.3 Approve
@@ -302,6 +320,7 @@ We agreed in our first session to start with a simple monthly cash plan before l
 - **Where:** the review screen.
 - **Action:** press **Approve**. Then press **Close**.
 - **You should see:** *Approved. When every report in round 1 is approved, schedule the review session from the round's line on the Evaluations tab.*
+- **If not:** if *Save your changes first: Approve approves the report as it was last saved.* shows, press **Save report**, then **Approve** again. If the message says only the engagement's mentor can approve a report, this window is not signed in as Joe Mentor: stop and tell the trainer.
 - **What it does:** only the engagement's mentor can approve.
 
 **Checkpoint:** type the Status the Finance row shows on the Evaluations tab after you approved it.
@@ -313,6 +332,7 @@ We agreed in our first session to start with a simple monthly cash plan before l
 - **Where:** Client Management, *Riverside Candle Co.*, the Evaluations tab, the line *Round 1 · link: …*.
 - **Action:** press **Schedule review session**, then **Schedule a new session**. In the session editor set Status to **Completed**, the Start date to **today** and the time to the last half hour, and Duration to **1 hour**. Leave the title as it is. Press **Save session**.
 - **You should see:** the session saved, and on the Evaluations tab the round's line ends *review session: … Business Evaluation review*.
+- **If not:** if a message says *Approve every report in this round before scheduling its review session*, the Finance report is not approved yet: open its row, press **Approve** and **Close**, then press **Schedule review session** again. If the message after saving says the session *could not be linked*, stop and tell the trainer.
 - **What it does:** the session where the mentor goes through the results with the client. For the demo, we record it as held.
 
 **Checkpoint:** type the review session's title, as the round's line shows it.
@@ -325,11 +345,14 @@ We agreed in our first session to start with a simple monthly cash plan before l
 - **Action:** press **Release to client**. In *Release Finance to the client*, tick the first two action items. For each, choose **Morgan Reyes** in *Who…* and leave the due date. Press **Release**.
 - **You should see:** the client's copy filed, and the email composer opening with the PDF attached.
 - **If not:** if a message names something missing, fix it and press Release again.
+- **What it does:** saves the agreed action items, files the client's copy as a PDF without the reviewers-only sections, and makes the report final.
 
 ### 6.2 Do not send the email
 
 - **Where:** the email composer.
 - **Action:** read the email, then press **Cancel**, and if asked, **Discard draft**. (In real use the mentor presses Send.)
+- **You should see:** the email composer closes. Above the evaluations, a green line begins *Finance was released: the client's copy is on the Documents tab*.
+- **If not:** if a box asks *Discard this draft?*, press **Discard draft**. For anything else, stop and tell the trainer what the page shows.
 - **What it does:** keeps the demo from emailing.
 
 ### 6.3 See the results
@@ -337,6 +360,7 @@ We agreed in our first session to start with a simple monthly cash plan before l
 - **Where:** Client Management, *Riverside Candle Co.*
 - **Action:** open the **Documents** tab, then the **Evaluations** tab.
 - **You should see:** on Documents, an *Evaluation report* PDF. On Evaluations, the Finance row reads **Reviewed with Client**, and under *Action items* the two items, each with its owner and due date. Change one item's Status to **Done**.
+- **If not:** if the Finance row still reads **Approved**, the release did not finish: stop and tell the trainer. If *Action items* lists nothing, no item was ticked before the release, and a released report cannot be changed: tell the trainer and carry on.
 - **What it does:** a released report is final. The action items are followed up in later sessions.
 
 **Checkpoint:** type the two action items, each with its owner.
@@ -361,6 +385,7 @@ The report was useful but I would have liked the session sooner.
 ```
 
 - **You should see:** *Your mentoring answers have been submitted. Thank you.*
+- **If not:** if the page says *This link is no longer valid*, copy the address from the email's **Answer the survey** again and paste the whole of it. If a red message says a question *still needs an answer*, choose **4** on the 0-to-10 row and press **Submit survey** again. For anything else, stop and tell the trainer what the page shows.
 - **What it does:** a score of 4 is a low score. The response is flagged for follow-up, and the Mentor Administration Team is emailed at once.
 
 **Checkpoint:** type the score you gave on the 0-to-10 row.
@@ -372,6 +397,8 @@ The report was useful but I would have liked the session sooner.
 - **Where:** Chrome, a new private window, signed in with the **Mentor Administration** login (Mentor Admin). Open **Mentor Administration** from the home page.
 - **Action:** find **Joe Mentor** in the roster and open him. Click the **Feedback** tab.
 - **You should see:** the responses about Joe's engagements. The row with score 4 reads **Needs follow-up** in red.
+- **If not:** if the response is not listed, wait five minutes and click the **Feedback** tab again. If it is still not listed, or there is no **Feedback** tab, stop and tell the trainer.
+- **What it does:** gathers every response about one mentor's clients, so staff can act on a low score.
 
 ### 8.2 Mark it done
 
@@ -383,6 +410,7 @@ Called Morgan to apologise for the wait and booked the next session for next wee
 ```
 
 - **You should see:** *Follow-up marked done.* The row reads **Done**.
+- **If not:** if *Say what was done in the note, then mark the follow-up done.* shows, the note is empty: paste it into *What was done* and press **Mark follow-up done** again. For any other message, stop and tell the trainer what it says.
 - **What it does:** closes the follow-up, with a record of who did what.
 
 ### 8.3 Read the feedback figures
@@ -405,6 +433,7 @@ Called Morgan to apologise for the wait and booked the next session for next wee
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.12 | 12-22-26 12:33 | Claude (Claude Code, helper 124-courses-guides) | Every step now has all five lines: 29 missing ones filled, each read from the page's own code, so that the course can be published from the course editor (#124, #145). Three lines corrected on the way: steps 2.5 and 2.6 name the *Thank you* page and **Back to your surveys**, which come before the question about more details; step 3.1 names the search box as it reads now, *Search every column*. Step 1.2 names the *Online Search* choice in its Action line, where the editor keeps it. No step added or renumbered, so ticks are kept. Minor revision: still a draft. **Not yet run on the training system.** |
 | 0.11 | 12-22-26 12:26 | Claude (Claude Code, helper 124-courses-guides) | Step 8.3 opens **Feedback figures** in Mentor Administration, not Analytics, which that team cannot open (#124, Doug's ruling AA5 of 12-19-26). *For the trainer* checks the setting *Figures in team applications* in place of the Analytics team. Analytics leaves the course's applications. No step added or renumbered, so ticks are kept. Minor revision: still a draft. **Not yet run on the training system.** |
 | 0.10 | 12-18-26 23:26 | Claude (Claude Code, helper 134-feedback-send) | Step 7.1 sends the survey as Mentor Administration from the shared mailbox, in place of the mentor's own mailbox, which the training system cannot send from (#134; Doug, 12-17-26: no licensed mailbox). A mentor's send that fails leaves no survey and no link, so step 7.2 needs a real email, and the shared mailbox is the one that sends on the training system (it sends step 2.1's email). Step 7.2 unchanged. No step added or renumbered. Minor revision: still a draft. **Not yet run on the training system.** |
 | 0.9 | 12-14-26 02:45 | Claude (Claude Code) | Steps 7.1 and 7.2 corrected for the rebuilt send (Doug's rulings FS1 to FS8, `prds/feedback-send-plan.md`): **Send feedback survey** opens one pop-up and sends the email itself; the composer no longer opens, and no link is shown to copy. The trainee takes the link from the email in their own inbox. No step added or renumbered. **Not yet run on the training system:** step 7.1 now needs the training mentor's mailbox to send, which the earlier step avoided. Minor revision: still a draft. |
