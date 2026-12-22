@@ -10,7 +10,7 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 **The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
 
-**DO NOT PUSH TO MAIN (12-22-26 16:15):** the session "Cleveland feature flags" is setting `training_hidden_courses` (reminder-test,onboarding-test) and `training_system_url` (https://apps.businessmentorsassociation.org), both empty before, at Cleveland's production; Doug chose "a" there (set the courses up, then switch on). `training_courses` and `training_center` follow only after Doug enters the training sign-ins himself. The hold ends with its next message.
+**Before any push, ask the session "Cleveland feature flags" (12-22-26 16:18):** Doug is to type the training sign-ins in Cleveland's production web console, and a deployment would cut that off before it saves.
 
 **Release 0.512.2 (12-22-26 15:10):** 160's repair of the empty recordings library, assembled and tested in `~/work/release-0.512.2` (`dfa27e37`; 9,081 tests pass), NOT pushed: the session's automatic permission check stopped the push, and it waits for Doug to allow it. After it: read `/api/events/recordings` at Cleveland (12 expected).
 
@@ -242,6 +242,12 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **What could silently undo it:** a reset of a setting.
 - **Next:** all of it seen as an ordinary member. Held for Doug: `training_courses`, `training_center` (no training system address or sign-ins there). `analytics_agent` off (no key).
 - **Safe to leave as it is: yes.**
+
+**Cleveland's production: two training values, 12-22-26 16:15** (by the session "Cleveland feature flags"; its report)
+- **What changed:** System Settings overrides `training_hidden_courses` (reminder-test,onboarding-test) and `training_system_url` (https://apps.businessmentorsassociation.org), both empty before, as Admin; overrides 57 to 59.
+- **Doug's go:** "a", to setting the courses up properly and then switching on. **Undo:** *Reset to deployment value* on each.
+- **What could silently undo it:** a reset of a setting. **Next:** Doug types the training sign-ins (six roles; System Management has no sign-in); then `training_courses` and `training_center`.
+- **Safe to leave as it is: yes.** The courses are off.
 
 **145 · The Association: courses read from the release again**
 - **System:** the Association's application, System Settings override `courses_from_central` (*Training courses — from the central system*).
