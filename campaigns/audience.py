@@ -900,11 +900,18 @@ def _conditions_text(group: dict[str, Any], cat: dict[str, Any]) -> str:
 
 
 def _condition_text(c: dict[str, Any], fields: dict[str, dict[str, Any]]) -> str:
-    f = fields.get(c["field"]) or {"label": c["field"], "family": "text"}
+    # A field the list may no longer use is never named by its internal name.
+    f = fields.get(c["field"]) or {"label": "a field that is no longer offered"}
     # The operator's typing hint ("separate with commas") is for the
     # builder, not the sentence.
-    op_label = dict(OPERATORS.get(f["family"], [])).get(c["op"], c["op"]).split(" (")[0]
+    words = OPERATORS.get(f.get("family", "")) or [o for family in OPERATORS.values() for o in family]
+    op_label = dict(words).get(c["op"], "").split(" (")[0]
     val = c.get("value")
+    if c["op"] in ("lastDays", "olderDays"):
+        # "within the last N days" with its number in place.
+        days = "…" if val in (None, "") else str(val).strip()
+        said = op_label.replace("N days", "1 day" if days == "1" else f"{days} days")
+        return f"{f['label']} {said}"
     if isinstance(val, str) and c["op"] in ("in", "notIn"):
         val = ", ".join(_as_list(val))
     if isinstance(val, list):

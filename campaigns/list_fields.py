@@ -38,11 +38,14 @@ code, is in the report of task 2 and in ``tests/test_campaign_list_fields.py``.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
+import time
 from dataclasses import dataclass, field as dc_field
 from typing import Any, Iterable, Optional
 
+from core import espo
 from core.crm_upsert import CONTACT_TYPE_FIELD
 
 from . import audience
@@ -52,6 +55,12 @@ log = logging.getLogger("cbm_intake.campaigns.list_fields")
 
 #: How many links a field may be away from the member's own record (LF8).
 MAX_LINKS = 3
+
+#: How many descriptions are asked of the CRM at once.
+READS_AT_ONCE = 8
+#: How long the descriptions are kept between requests. A field the CRM gains
+#: or loses shows within this time.
+KEEP_SECONDS = 600
 
 #: The comparisons a field type takes: today's table, and the stored types
 #: today's curated list never named.
@@ -280,35 +289,107 @@ def parse_withheld(text: str) -> dict[str, list[str]]:
     return audience.parse_field_setting(text or "")
 
 
+# --- the descriptions kept between requests ---------------------------------
+
+class _Kept:
+    """One CRM's descriptions of its records and its words for them, as read
+    under the organisation-wide key. Field descriptions only: no record, no
+    person, nothing a setting decides (a withheld field is worked out per
+    request, so naming one takes effect at once)."""
+
+    def __init__(self) -> None:
+        self.read_at = time.monotonic()
+        self.defs: dict[str, dict[str, Any]] = {}
+        self.words: Optional[dict[str, Any]] = None
+
+
+_kept: dict[str, _Kept] = {}      # the CRM's address -> what it said
+
+
+def forget_kept() -> None:
+    """Read every description again at the next request."""
+    _kept.clear()
+
+
+def _kept_for(client: Any) -> _Kept:
+    """What is kept for this client's CRM, or a fresh one of the caller's own.
+
+    Shared only where the CRM client itself keeps descriptions between
+    requests (``core.espo``: the web process and the worker; a script reads
+    the CRM exactly) and only under an API key: a person's own sign-in may be
+    told less, and must neither fill nor read what others use."""
+    base, headers = getattr(client, "_base", ""), getattr(client, "_headers", None) or {}
+    ttl = espo._metadata_ttl()
+    if not base or "X-Api-Key" not in headers or ttl <= 0:
+        return _Kept()
+    kept = _kept.get(base)
+    if kept is None or time.monotonic() - kept.read_at >= max(ttl, KEEP_SECONDS):
+        kept = _kept[base] = _Kept()
+    return kept
+
+
 # --- reading the CRM's description ------------------------------------------
 
 class Catalogue:
     """One reading of the CRM's description of its records, shared by every
-    lookup of one request. Build one, use it, drop it: it caches for its own
-    life only (the CRM client caches the metadata between requests)."""
+    lookup of one request. Build one, use it, drop it. The descriptions
+    themselves are read together, ``READS_AT_ONCE`` at a time, and kept for
+    ``KEEP_SECONDS`` (``_kept_for``); a description that could not be read is
+    kept for this request only, so the next one asks again."""
 
     def __init__(self, client: Any, settings: Any = None):
         self._client = client
         self._settings = settings
-        self._defs_of: dict[str, dict[str, Any]] = {}
+        self._kept = _kept_for(client)
+        self._unread: dict[str, dict[str, Any]] = {}      # could not be read; this request only
         self._words: Optional[dict[str, Any]] = None
+        self._warmed = False
         self._records: dict[str, Optional[Record]] = {}
         self._withheld: Optional[frozenset[tuple[str, str]]] = None
 
     # -- raw metadata -----------------------------------------------------
 
-    async def _meta(self, key: str) -> dict[str, Any]:
-        try:
-            defs = await self._client.metadata(key)
-        except Exception:  # noqa: BLE001 — an unreadable record is simply not offered
-            return {}
-        return defs if isinstance(defs, dict) else {}
-
     async def _defs(self, entity: str) -> dict[str, Any]:
         """The CRM's whole description of one record, read once."""
-        if entity not in self._defs_of:
-            self._defs_of[entity] = await self._meta(f"entityDefs.{entity}") if _CRM_NAME.match(str(entity)) else {}
-        return self._defs_of[entity]
+        for known in (self._kept.defs, self._unread):
+            if entity in known:
+                return known[entity]
+        if not _CRM_NAME.match(str(entity)):
+            return {}
+        try:
+            defs = await self._client.metadata(f"entityDefs.{entity}")
+        except Exception:  # noqa: BLE001 — an unreadable record is simply not offered
+            return self._unread.setdefault(entity, {})
+        self._kept.defs[entity] = defs if isinstance(defs, dict) else {}
+        return self._kept.defs[entity]
+
+    async def _warm(self) -> None:
+        """Read together what the lookups below would ask for one by one:
+        the five kinds' records, then the records those link to, and so on as
+        far as a field may be, and one step more (a link is offered only when
+        the record at its end can be read)."""
+        if self._warmed:
+            return
+        self._warmed = True
+        gate = asyncio.Semaphore(READS_AT_ONCE)
+
+        async def read(what: Any, *args: Any) -> None:
+            async with gate:
+                await what(*args)
+
+        reading = [read(self._labels, "Global")]
+        level = [TYPES[t]["entity"] for t in TYPES]
+        seen = set(level)
+        for _step in range(MAX_LINKS + 2):
+            await asyncio.gather(*reading, *(read(self._defs, entity) for entity in level))
+            reading, following = [], []
+            for entity in level:
+                for link in (await self.raw_links(entity)).values():
+                    target = link.get("entity") if isinstance(link, dict) and not link.get("disabled") else None
+                    if isinstance(target, str) and target not in seen and readable_table(table_of(target)):
+                        seen.add(target)
+                        following.append(target)
+            level = following
 
     async def raw_fields(self, entity: str) -> dict[str, Any]:
         fields = (await self._defs(entity)).get("fields")
@@ -331,14 +412,17 @@ class Catalogue:
         The CRM answers every record's words in one reply whatever is asked
         for, so one read serves them all."""
         if self._words is None:
+            self._words = self._kept.words
+        if self._words is None:
             i18n = getattr(self._client, "i18n", None)
-            data: Any = {}
+            data: Any = None
             if i18n:
                 try:
-                    data = await i18n("Global") or {}
-                except Exception:  # noqa: BLE001
-                    data = {}
+                    data = await i18n("Global")
+                except Exception:  # noqa: BLE001 — labels made from the names, this request only
+                    data = None
             self._words = data if isinstance(data, dict) else {}
+            self._kept.words = self._words or None
         words = self._words.get(entity)
         return words if isinstance(words, dict) else {}
 
@@ -575,6 +659,7 @@ class Catalogue:
         parts = str(name or "").split(".")
         if len(parts) - 1 > MAX_LINKS:
             raise ListFieldError(f"A field may be at most {MAX_LINKS} links away from the {TYPES[kind]['one'].lower()}.")
+        await self._warm()
         rec = await self.record(TYPES[kind]["entity"])
         hops: list[Hop] = []
         for link in parts[:-1]:
@@ -595,6 +680,7 @@ class Catalogue:
         record, and every record within ``MAX_LINKS`` links, each once, with
         its fields and its links. A page walks from a kind's record along the
         links, so a record reached by many roads is still sent once."""
+        await self._warm()
         types = [t for t in types if t in TYPES]
         records: dict[str, Any] = {}
         frontier = []

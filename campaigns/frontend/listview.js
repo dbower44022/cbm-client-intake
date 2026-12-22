@@ -1860,13 +1860,25 @@
 
   // --- the tab ------------------------------------------------------------------------
 
+  // Every field of every linked record takes longer to read than today's
+  // short list, so the spinner shows for it, and only for it: with Campaign
+  // list query off the tab opens as it always has.
+  function catalogue() {
+    var reading = api("/lists/catalogue"), here = false;
+    reading.then(function () { here = true; }, function () { here = true; });
+    api("/lists/engine").then(function (r) {
+      if (r.engine === "database" && !here) busy($("lv_listbox"), reading.catch(function () { /* said by onShow */ }));
+    }).catch(function () { /* no spinner */ });
+    return reading;
+  }
+
   async function onShow(params) {
     show($("lv_root"));
     // The member's remembered filters are in place before the first drawing.
     indexGrid();
     if (st.grid) await st.grid.bar.ready;
     if (!st.loaded) {
-      try { st.cat = await busy($("lv_listbox"), api("/lists/catalogue")); } catch (e) { notice(e.message, "error"); return; }
+      try { st.cat = await catalogue(); } catch (e) { notice(e.message, "error"); return; }
       st.loaded = true;
       setPreview(st.preview);
       var assoc = (st.cat.groupKinds || []).some(function (k) { return k.kind === "associated"; });

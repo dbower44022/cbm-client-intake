@@ -10,9 +10,11 @@ the CRM's own converted definition (the report of task 2).
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -425,3 +427,95 @@ def test_only_the_list_engine_calls_the_new_modules():
     assert hits == []
     verify_text = (ROOT / "setup/verify.py").read_text()
     assert "audience_sql" not in verify_text and "crm_db.query" not in verify_text
+
+
+# --- the descriptions are read together and kept between requests ---------------
+
+class KeptCrm(FakeCrm):
+    """A CRM read as the application reads it: under the organisation-wide
+    key, from a process that keeps what it reads."""
+
+    def __init__(self, headers: dict | None = None, base: str = "https://crm.example/api/v1"):
+        super().__init__()
+        self._base, self._headers = base, headers or {"X-Api-Key": "k"}
+        self.now = self.most = 0
+        self.broken: set[str] = set()
+
+    async def metadata(self, key: str):
+        self.now += 1
+        self.most = max(self.most, self.now)
+        await asyncio.sleep(0)
+        self.now -= 1
+        if key in self.broken:
+            self.asked.append(key)
+            raise RuntimeError("no answer")
+        return await super().metadata(key)
+
+
+@pytest.fixture
+def keeping(monkeypatch):
+    clock = SimpleNamespace(at=1000.0)
+    monkeypatch.setattr(list_fields.espo, "_metadata_ttl", lambda: 60.0)
+    monkeypatch.setattr(list_fields.time, "monotonic", lambda: clock.at)
+    list_fields.forget_kept()
+    yield clock
+    list_fields.forget_kept()
+
+
+async def test_the_descriptions_are_read_together_a_few_at_a_time(keeping):
+    crm = KeptCrm()
+    await Catalogue(crm, settings()).describe()
+    assert 1 < crm.most <= list_fields.READS_AT_ONCE
+    assert len(crm.asked) == len(set(crm.asked))                 # each once
+    # Reading ahead leaves nothing for the lookups to ask one by one.
+    crm.asked.clear()
+    cat = Catalogue(crm, settings())
+    await cat.resolve("lead", "promotedContact.account.cClientProfile.industrySector")
+    await cat.describe()
+    assert crm.asked == []
+
+
+async def test_a_field_the_crm_gains_shows_within_ten_minutes(keeping):
+    crm = KeptCrm()
+    await Catalogue(crm, settings()).resolve("lead", "industry")
+    crm.defs["CProspect"]["fields"]["brandNew"] = {"type": "varchar"}
+    keeping.at += list_fields.KEEP_SECONDS - 1
+    with pytest.raises(ListFieldError):
+        await Catalogue(crm, settings()).resolve("lead", "brandNew")
+    keeping.at += 1
+    assert (await Catalogue(crm, settings()).resolve("lead", "brandNew")).field.name == "brandNew"
+    assert list_fields.KEEP_SECONDS <= 600
+
+
+async def test_a_withheld_field_goes_at_once_though_the_descriptions_are_kept(keeping):
+    crm = KeptCrm()
+    await Catalogue(crm, settings()).resolve("lead", "industry")
+    with pytest.raises(ListFieldError):
+        await Catalogue(crm, settings("lead: industry")).resolve("lead", "industry")
+
+
+async def test_kept_per_crm_and_never_from_or_for_a_persons_own_sign_in(keeping):
+    await Catalogue(KeptCrm(), settings()).describe()
+    for other in (KeptCrm(base="https://other.example/api/v1"), KeptCrm(headers={"Espo-Authorization": "x"})):
+        await Catalogue(other, settings()).resolve("lead", "industry")
+        assert other.asked
+    assert set(list_fields._kept) == {"https://crm.example/api/v1", "https://other.example/api/v1"}
+
+
+async def test_a_description_that_could_not_be_read_is_asked_for_again(keeping):
+    crm = KeptCrm()
+    crm.broken = {"entityDefs.Contact"}
+    with pytest.raises(ListFieldError):
+        await Catalogue(crm, settings()).resolve("lead", "promotedContact.firstName")
+    crm.broken = set()
+    assert (await Catalogue(crm, settings()).resolve("lead", "promotedContact.firstName")).field.name == "firstName"
+
+
+async def test_a_script_reads_the_crm_exactly(keeping, monkeypatch):
+    monkeypatch.setattr(list_fields.espo, "_metadata_ttl", lambda: 0.0)
+    crm = KeptCrm()
+    for _ in range(2):
+        crm.asked.clear()
+        await Catalogue(crm, settings()).resolve("lead", "industry")
+        assert crm.asked
+    assert list_fields._kept == {}

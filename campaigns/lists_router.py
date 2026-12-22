@@ -183,6 +183,16 @@ async def _list_names(store) -> dict[str, str]:
 
 # --- the field catalogue ------------------------------------------------------------------
 
+@lists_router.get("/lists/engine")
+async def list_engine(request: Request) -> dict[str, Any]:
+    """Which engine runs the lists, answered at once and without the CRM: the
+    page shows that it is working only where the catalogue is the long one."""
+    _actor(request)
+    settings = get_settings()
+    _require_lists(settings)
+    return {"engine": "database" if audience.direct_reads(settings) else "crm"}
+
+
 @lists_router.get("/lists/catalogue")
 async def list_catalogue(request: Request) -> dict[str, Any]:
     _actor(request)

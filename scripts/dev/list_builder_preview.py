@@ -49,6 +49,7 @@ from fastapi.responses import HTMLResponse  # noqa: E402
 import campaigns.lists_router as lists_mod  # noqa: E402
 import tests.test_campaign_list_engine as engine_tests  # noqa: E402
 from core import crm_db  # noqa: E402
+from core.espo import arm_metadata_cache  # noqa: E402
 from tests.test_campaign_lists import FakeListStore, ListCrm  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("grid_marketing_preview", Path(__file__).with_name("grid_marketing_preview.py"))
@@ -188,6 +189,9 @@ class PreviewCrm(ListCrm):
     def __init__(self):
         super().__init__()
         self.defs, self.reads, self._read_at = ENTITIES, 0, {}
+        # As the application's own client under the organisation-wide key, so
+        # that the fields' descriptions are kept between requests as they are there.
+        self._base, self._headers = "https://crm.example/api/v1", {"X-Api-Key": "not-a-real-key"}
 
     async def _slow(self, key: str) -> None:
         now = time.monotonic()
@@ -354,6 +358,7 @@ def build() -> tuple[FastAPI, dict[str, str]]:
     w = world()
     ids = asyncio.run(saved_lists(w))
     crm_db.query = w.db.query
+    arm_metadata_cache()
     lists_mod._actor = lambda request: ({"name": "Pat Rivera", "userName": "pat.rivera"}, w.crm)
     lists_mod._api_client = lambda settings, request: w.crm
     lists_mod._store = lambda request: w.store

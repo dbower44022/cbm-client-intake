@@ -205,3 +205,45 @@ def test_the_builders_words_hold_no_internal_name_and_no_button_is_disabled():
     builder = js[js.index("// --- the builder with Campaign list query on"):js.index("// --- today's condition panel")]
     # A condition's stored field name is looked up, compared or sent; it is never page text.
     assert not re.search(r'(el\([^)]*|text\([^)]*|createTextNode\([^)]*)cond\.field\b(?! \?)', builder)
+
+
+def test_the_spinner_waits_for_the_engine_so_the_switch_off_opens_as_before(app, monkeypatch):  # noqa: F811
+    assert app["client"].get(f"{API}/lists/engine").json() == {"engine": "database"}
+    _switch(monkeypatch, "false")
+    assert app["client"].get(f"{API}/lists/engine").json() == {"engine": "crm"}
+    js = JS.read_text()
+    body = js[js.index("  function catalogue() {"):js.index("  async function onShow(params) {")]
+    assert body.count("busy(") == 1 and 'if (r.engine === "database" && !here) busy(' in body
+
+
+def test_the_new_routes_keep_the_team_gate(monkeypatch):
+    from tests.test_campaigns import OUTSIDER, build
+
+    monkeypatch.setenv("CAMPAIGN_LISTS", "true")
+    for user, code in ((OUTSIDER, 403), (None, 401)):
+        client = build(monkeypatch, user=user)
+        for path in ("/lists/engine", "/lists/search/choices?type=lead&field=promotedContact"):
+            assert client.get(API + path).status_code == code, path
+
+
+# --- the list's sentence -----------------------------------------------------------------------
+
+def test_the_sentence_puts_the_number_of_days_in_its_place():
+    from campaigns import audience
+
+    fields = {"d": {"label": "Arrived", "family": "date"}}
+    said = [audience._condition_text(c("d", op, v), fields) for op, v in
+            (("lastDays", 90), ("lastDays", "1"), ("olderDays", "30"), ("lastDays", None))]
+    assert said == ["Arrived within the last 90 days", "Arrived within the last 1 day", "Arrived more than 30 days ago",
+                    "Arrived within the last … days"]
+
+
+def test_the_sentence_never_shows_a_missing_fields_internal_name(app, monkeypatch):  # noqa: F811
+    recipe = {"include": [{"kind": "match", "type": "lead", "conditions": [
+        c("cCountyName", "contains", "Cuyahoga"), c("cOldTags", "anyOf", ["A"]), c("cOldDate", "lastDays", 5)]}], "exclude": []}
+    lid = app["client"].post(f"{API}/lists", json={"name": "Gone", "kind": "dynamic", "recipe": recipe}).json()["list"]["id"]
+    gone = "field that is no longer offered"
+    for switch in ("true", "false"):
+        _switch(monkeypatch, switch)
+        assert app["client"].get(f"{API}/lists/{lid}").json()["sentences"]["include"] == [
+            f"Leads where a {gone} contains Cuyahoga and a {gone} includes any of A and a {gone} within the last 5 days."]
