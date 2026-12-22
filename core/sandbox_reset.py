@@ -153,6 +153,11 @@ RESET_TABLES: tuple[str, ...] = (
     # The application's set-password links: they point at CRM sign-ins the
     # restore takes away or resets.
     "password_link",
+    # Member registration (#130): the teams chosen for a person before their
+    # approval, and who applied to mentor. Both point at mentor profiles the
+    # restore puts back.
+    "member_team_choice",
+    "member_applied_to_mentor",
 )
 
 #: Configuration, authored artefacts and instance bookkeeping: never touched.
