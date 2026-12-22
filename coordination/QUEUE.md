@@ -133,6 +133,9 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 132.8 | "132.8: both notes are right; publish them on the Association" | 12-22-26 00:38 | Published with `scripts/publish_release_notes.py --target association` (trial run, then --apply). |
 | 134.3 | "134.3: yes, send it to my +demo address; I will answer it." | 12-22-26 00:38 | The tester sends one survey to Doug's personal address with +demo (kept out of the repository); Doug answers it. |
 | 134.4 | "134.4: answered; the email and the survey read right." | 12-22-26 00:45 | The tester checks the response shows on Joe Mentor's Feedback tab; then 134 closes. |
+| 150.1 | "150.1: yes, release the repairs" (typed in the terminal) | 12-22-26 12:16 | Release 0.510.1 pushed (see the release). |
+| 124.4 | "124.4: go for reading who can open Analytics at Cleveland, Boston and Finger Lakes, read only" (typed in the terminal) | 12-22-26 12:16 | Helper 124-analytics-readings started; read only, names kept in a private file. |
+| 141.9 | "141.9: the screen is right; go on" (typed in the terminal) | 12-22-26 12:16 | Task 4 goes into the next release, switched off (two sentences change for staff, told in 141.9); then task 5, the columns. |
 | 000.14 | (No pick; Doug opened a new coordinator session with "Role: coordinator. Read coordination/coordinator.md and carry on.") | 12-22-26 09:30 | Done: the restart happened; the entry closed on Your list. |
 | 130.6 | "130-member-registration is ready" | 12-19-26 10:45 | Design merged into `release-0.505.0`; task 1 queued behind 124's task 3 (shared settings files). |
 | 131.1 | 131: the values I have are in my note. (Counties served: Cuyahoga, Lake, Portage, Medina; Postal address: 345 N. Main St, Chagrin Falls, Ohio 44022; the other three lines blank) | 12-17-26 23:52 | Counties and postal address set at System Settings 12-18-26 00:03. The blank values asked again as 131.3. |
