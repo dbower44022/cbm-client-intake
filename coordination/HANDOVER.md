@@ -195,7 +195,7 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Doug's go:** given in that session: asked to approve checking for a recent backup and applying changes 1 to 7 with their permissions today, and preparing the Chapter News release that allows Cleveland, he answered "yes".
 - **Saved copies and undo:** `~/.config/cbm-cleveland/undo-group3/` (all 12 roles before the run, and the outputs); server backup 04:04 UTC and database dump 02:00 UTC that day, both from before. No undo script: remove by hand in Entity Manager; put a role back from the saved copy.
 - **What could silently undo it:** a restore from before 12-22-26 14:28; a role import from an older copy.
-- **Next:** separate dry runs after the apply for changes 2, 4, 5, 6 and 7 (read back by the applier only). Held there, not applied: Grants, and managers reaching their own partners and funders.
+- **Proved 12-22-26 14:41 on 0.512.0:** a dry run after the apply of every plan and of the role grants reads nothing to do (outputs beside the saved copies). **Next:** that session has asked Doug whether to switch on Business Evaluation, Feedback surveys, Ambassador Program, Contact details and the Email template editor at Cleveland; it messages the coordinator before starting. Held there, not applied: Grants, and managers reaching their own partners and funders.
 - **Safe to leave as it is: yes.**
 
 **145 · The Association: courses read from the release again**
