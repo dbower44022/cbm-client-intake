@@ -5,6 +5,25 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.512.3] — 2026-12-22
+
+Members see: on a Client, Partner or Funder Management list with many email
+conversations, the "awaiting reply" marks show again; a Directories search of
+several words that failed now finds its records, or says it is too long.
+
+- **#162, a repair: requests too long for the CRM's server.** A list of ids
+  put in one web address was refused (HTTP 414) from about 159 conversations.
+  `core/long_lists.py` cuts such a list into parts by address length and reads
+  them four at a time; every place that could grow with a chapter's data uses
+  it (the marks, analytics, campaign lists, held volunteers, the activity
+  page). A failed part loses only its own marks.
+- The Directories' search reads a long search in groups of words, with the
+  same rows, order and total; no column is left out.
+- #161 (1): the browser's harmless ResizeObserver notice is no longer logged
+  as a script failure.
+- Checked: the full test suite on the merged tree. Owed: a mentor's first and
+  last name searched in the Mentors grid on the Association.
+
 ## [0.512.2] — 2026-12-22
 
 Members and the public see: the library of recorded webinars lists its
