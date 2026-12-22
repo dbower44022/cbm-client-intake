@@ -1,7 +1,7 @@
 # Stage 9 — Build the CRM system
 
-**Version:** 0.22  
-**Last Updated:** 11-15-26 11:49  
+**Version:** 0.23  
+**Last Updated:** 12-22-26 09:57  
 **Generated from** `steps/stage-09.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -40,6 +40,7 @@ The CRM is the chapter's system of record. Every client, mentor, partner, funder
 - 9.7 Apply the standard with one script
 - 9.8 Stamp the configuration version
 - 9.9 Run the checking tool
+- 9.10 Add the member form's two choices to the CRM
 
 ---
 
@@ -428,7 +429,7 @@ The CRM is the chapter's system of record. Every client, mentor, partner, funder
 
 ## 9.7 Apply the standard with one script
 
-**Why:** One script creates the teams, the permission roles, the email templates, the CRM's own settings and two accounts, and reads each one back to prove it.
+**Why:** One script creates the teams, the permission roles, the email templates, the CRM's own settings and two accounts, and reads each one back to prove it. A second script makes the administrator account that every later script signs in as.
 
 **Who:** The Association
 
@@ -464,23 +465,36 @@ The CRM is the chapter's system of record. Every client, mentor, partner, funder
    - uv run --env-file ~/.config/cbm-SHORT-LABEL/SHORT-LABEL.env python scripts/migrate_client_assignment_role.py --apply
 
    *You should see:* The permission reported applied.
-6. Put the new secrets in the chapter's Operations vault, as three items:
+6. See what the script that makes the configuration administrator would do. This is the account, named crm.config, that every later script signs in as. It is never made by hand. Type the line below and press Enter:
+   - uv run python scripts/accounts/make_config_admin.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml
+
+   *You should see:* Two lines beginning would: one to rewrite the credential file, which is CHAPTER-ENV-FILE, and one to create User crm.config. The last line says nothing was changed.
+7. Make it. Type the line below and press Enter:
+   - uv run python scripts/accounts/make_config_admin.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml --apply
+
+   *You should see:* A last line reading Done: 2 change(s), 0 differing, 0 failed. In CHAPTER-ENV-FILE, crm.config and its new password are now under ESPO_ADMIN_USER and ESPO_ADMIN_PASS, and admin and its password have moved to ESPO_INSTALL_ADMIN_USER and ESPO_INSTALL_ADMIN_PASS. The password is never shown on the screen.
+8. Run the first of those two lines again, to prove the account signs in. Type the line below and press Enter:
+   - uv run python scripts/accounts/make_config_admin.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml
+
+   *You should see:* A line beginning ok and naming User crm.config.
+9. Put the new secrets in the chapter's Operations vault, as four items:
    - CRM build settings: the whole of CHAPTER-ENV-FILE
    - CRM key for the applications: the value after ESPO_API_KEY=
    - CRM provisioning administrator: the values after ESPO_PROVISION_USERNAME= and ESPO_PROVISION_PASSWORD=
-7. Test the applications' key. Type the line below and press Enter, with the key in place of CRM-KEY:
-   - curl -s -o /dev/null -w '%{http_code}\n' -H 'X-Api-Key: CRM-KEY' https://CRM-ADDRESS/api/v1/CMentorProfile?maxSize=1
+   - CRM configuration administrator: the values after ESPO_ADMIN_USER= and ESPO_ADMIN_PASS=
+10. Test the applications' key. Type the line below and press Enter, with the key in place of CRM-KEY:
+    - curl -s -o /dev/null -w '%{http_code}\n' -H 'X-Api-Key: CRM-KEY' https://CRM-ADDRESS/api/v1/CMentorProfile?maxSize=1
 
-   *You should see:* 200
-8. Test the provisioning administrator. Sign in at https://CRM-ADDRESS with its name and password from the vault, then sign out.
-   *You should see:* The CRM's home screen, with Administration in the menu.
-9. Set by hand the three things the script does not set yet (open work G1 item 2). Sign in as admin and open Administration. The exact screen labels have not been checked for this guide:
-   - The company logo: the file named on the chapter information form under crm: logo_file
-   - The site address: https://CRM-ADDRESS
-   - A tab in the tab bar that opens the chapter's help documentation, the address on the chapter information form under web: docs_site_url. The script removes Cleveland's documentation tab and adds none.
+    *You should see:* 200
+11. Test the provisioning administrator. Sign in at https://CRM-ADDRESS with its name and password from the vault, then sign out.
+    *You should see:* The CRM's home screen, with Administration in the menu.
+12. Set by hand the three things the script does not set yet (open work G1 item 2). Sign in as admin and open Administration. The exact screen labels have not been checked for this guide:
+    - The company logo: the file named on the chapter information form under crm: logo_file
+    - The site address: https://CRM-ADDRESS
+    - A tab in the tab bar that opens the chapter's help documentation, the address on the chapter information form under web: docs_site_url. The script removes Cleveland's documentation tab and adds none.
 
-   *You should see:* The chapter's logo at the top of the screen.
-10. Look over the result in the CRM, signed in as admin:
+    *You should see:* The chapter's logo at the top of the screen.
+13. Look over the result in the CRM, signed in as admin:
     - Administration, then Teams: every team shows a role.
     - Email Templates: the templates are listed.
     - The documentation tab in the tab bar: it opens this chapter's help documentation, not Cleveland's.
@@ -491,6 +505,7 @@ The CRM is the chapter's system of record. Every client, mentor, partner, funder
 - The Client Assignment Role can read all users.
 - The applications' key answers a test request, and is in the vault.
 - The provisioning administrator signs in, and its password is in the vault.
+- The configuration administrator crm.config signs in, and its password is in the vault.
 - Every team carries a role.
 - The logo, the site address and the documentation tab are set.
 
@@ -502,6 +517,8 @@ The CRM is the chapter's system of record. Every client, mentor, partner, funder
 - A roleScope line: an add-on product is missing. Do step 9.5, then run the script for real again. It skips what it already made.
 - curl shows 401: the key was copied wrong. Copy it again from CHAPTER-ENV-FILE. curl shows 403: a permission is missing. Run the script for real again and read its unapplyable lines.
 - A team with no role: run the script for real again. If the team is still empty, stop the build.
+- The script for crm.config prints a line beginning differs: an account of that name is already on the CRM. The script leaves it as it is. Stop, and ask the Association.
+- The script for crm.config prints FAILED: run it again with --apply. CHAPTER-ENV-FILE already names crm.config, so the second run finishes the work.
 - The permission line stops with No module named assignments: the script is older than 09-24-26. Update the application's folder with git pull and run the line again.
 
 **What usually goes wrong:** Creating, renaming or editing anything here by hand. Each application page looks for an exact team name, and a team with no role gives its members nothing. Neither shows an error: the feature behind it just shows nothing. The email templates carry no chapter name on purpose and stay identical.
@@ -573,10 +590,46 @@ The CRM is the chapter's system of record. Every client, mentor, partner, funder
 
 ---
 
+## 9.10 Add the member form's two choices to the CRM
+
+**Why:** Staff join through the chapter's member form (step 14.2), and the CRM must know that form's name before the form is switched on, or it cannot record where each person came from.
+
+**Who:** The Association
+
+**Finish first:**
+
+- step 9.7 Apply the standard with one script
+
+> This step has not yet been done on a real chapter. Follow it, and tell the Association anything that differs.
+
+**Do this:**
+
+1. Go to the client intake software's folder. Type the line below and press Enter:
+   - cd ~/Dropbox/Projects/cbm-client-intake
+2. See what would change, without changing anything. Type the line below and press Enter:
+   - uv run python scripts/run_with_admin.py --env ~/.config/cbm-SHORT-LABEL/SHORT-LABEL.env scripts/apply_crm_plan.py scripts/plans/member-application-options.json
+
+   *You should see:* The CRM's address, which must be this chapter's, then what would change: Member application added to the lead sources, and Member Application added to the intake forms. The line Plan fingerprint gives twelve letters and numbers, which the next action calls FINGERPRINT. If it says Nothing to do, the files copied in step 9.6 already hold both, and this step is finished.
+3. Make the change. Type the line below, with the fingerprint in place of FINGERPRINT, and press Enter:
+   - uv run python scripts/run_with_admin.py --env ~/.config/cbm-SHORT-LABEL/SHORT-LABEL.env scripts/apply_crm_plan.py scripts/plans/member-application-options.json --apply --production --expect FINGERPRINT
+
+   *You should see:* Applied and verified against the CRM's own metadata. The reminders printed under it are about new record types, and this change adds none.
+
+**Done when:** The CRM holds both choices for the member form.
+
+**How to check:** Run the first line again. It says Nothing to do.
+
+**If it didn't work:** If it says the plan has moved, run the first line again and use the new fingerprint.
+
+**What usually goes wrong:** Switching on the member form before this step. Each person still arrives, but the CRM holds no lead for them, and their receipt does not name the form.
+
+---
+
 ## Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 0.23 | 12-22-26 09:57 | Step 9.7 makes the configuration administrator crm.config by script, scripts/accounts/make_config_admin.py, dry run first, and puts its password in the vault (topic 130: no account is made by hand). New step 9.10 adds the member form's two choices to the CRM with the plan file scripts/plans/member-application-options.json, before step 14.2 switches the form on. No other step number changes. |
 | 0.22 | 11-15-26 11:49 | The check.auto key removed from every step (Integrations tab phase 10, ruling W4): the setup checklist it fed is replaced by the set-up wizard, whose screens carry their own checks. Nothing else reads it. No step of the guide changes. |
 | 0.21 | 11-15-26 11:22 | Steps 9.7 and 9.9 carry EspoCRM's set-up wizard screens (Integrations tab phase 9, plan § 10, rulings W1 to W6; screens approved by Doug 11-15-26). The key is not printed, so the guide's steps read exactly as before. |
 | 0.20 | 11-13-26 10:30 | Steps that belong to an integration carry the new keys integration and check.auto, read by the setup checklist on System Settings' Integrations tab (prds/integrations-tab-plan.md section 4, mapping approved by Doug 11-13-26). The rendered guide does not change. |

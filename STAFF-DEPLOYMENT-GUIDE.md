@@ -171,7 +171,9 @@ In Mentor Administration, setting a mentor to **Approved** can automatically
 create their EspoCRM login, place it in a team, and email them a welcome link.
 Because creating users is an admin-only action in EspoCRM, this runs as a
 dedicated **admin** EspoCRM account (never a staff member's own login). To turn
-it on, add these to the **web** component and create that admin account first:
+it on, that admin account must exist first. An engineer makes it by running the
+script `scripts/rehearsal/apply_api_half.py`. It is never made by hand in EspoCRM.
+Then add these to the **web** component:
 
 | Setting | Value |
 |---|---|

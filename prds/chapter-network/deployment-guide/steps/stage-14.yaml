@@ -1,7 +1,7 @@
 stage: 14
 name: Bring in the staff
-version: "0.6"
-updated: "12-22-26 09:53"
+version: "0.7"
+updated: "12-22-26 09:57"
 why: >-
   Each member of the chapter's staff needs their own sign-in, on the team that
   opens the pages their job needs. Nobody is ever given an account by hand:
@@ -19,7 +19,8 @@ before_you_start:
   - The CRM is built, with its teams and roles (stage 9)
   - The applications are deployed (stage 11)
   - The applications create mailboxes and sign-ins (chosen in step 8.6, confirmed in step 11.18). Without this, nobody can be approved.
-  - The Association's support administrator account exists on the chapter's CRM. The script in step 14.3 makes it, so do that part of step 14.3 before step 14.2.
+  - The member form's choices are in the CRM (step 9.10)
+  - "Work through the steps in this order: 14.1, then 14.3, then 14.2, then 14.4. Step 14.3 makes the account that step 14.2 signs in with."
 unlocks: >-
   Bringing in the chapter's records and creating the mentor accounts (stage 15).
   The mentor administrator, brought in here, is the person who creates the mentor
@@ -75,18 +76,19 @@ steps:
     name: Each member of staff registers, and the Association approves them
     why: Registering is how a person accepts the terms, and approval is how they get their mailbox and their sign-in on the right teams.
     who: both — each person registers; the Association's support administrator reviews and approves
-    first: ["14.1"]
+    first: ["9.10", "14.1", "14.3"]
     needs: [staff_list]
     produces: []
     mode: guided
     actions:
-      - do: "Sign in at https://APP-ADDRESS/ with the Association's support administrator account. The first time, choose Forgot your password? and set a password from the email that arrives."
+      - do: "Sign in at https://APP-ADDRESS/ with the Association's support administrator account, made in step 14.3. The first time, choose Forgot your password? and set a password from the email that arrives."
         see: The home page, with Mentor Administration, User Administration and System Settings among the applications. User Administration may be missing until the next action is done.
       - do: "Open System Settings. On the Settings tab, find each of these by typing its name into Search settings, and switch on any that is off:"
         items:
           - "Provision mentor logins"
           - "Verify mailbox exists (the chapter's abbreviation is in the middle of this name; searching for mailbox exists finds it)"
           - "Create missing mailboxes, unless the chapter chose in step 8.6 to make its mailboxes by hand"
+          - "Hold repeat volunteer applications"
           - "Member registration form"
           - "User Administration"
         see: Each one reading On.
@@ -122,7 +124,7 @@ steps:
     done_when: >-
       Every person on the list has registered and is Approved, with a chapter
       mailbox and a sign-in on their teams.
-    note: "A partner or funder manager needs nothing more. Their approved record is the one Partner Management and Funder Management offer when a manager is chosen."
+    note: "A partner or funder manager needs nothing more. Their approved record is the one Partner Management and Funder Management offer when a manager is chosen. A member of staff who later wants to mentor fills in the volunteer form. Submission Admin holds it, and offers Add mentoring to the existing profile."
     check:
       how: Each person signs in to the applications and sees the applications for each of their teams, and no other team's.
       probe: The app reads each sign-in's teams from the CRM and compares them with the list.
@@ -135,9 +137,9 @@ steps:
       - "A person signs in and sees no applications: a team with no role attached gives its members no access. Check step 9.7 before blaming the account."
       - "Anything else: stop, and ask the Association before going on."
     goes_wrong: >-
-      A person registering twice. If the second registration is held in Submission
-      Admin, discard it there and carry on with the first. If the person appears
-      twice in Mentor Administration, approve neither, and ask the Association.
+      A person registering twice. The second registration is held in Submission
+      Admin, and no second record is made. Discard it there, and carry on with the
+      first. This works only while Hold repeat volunteer applications is on.
     later: unchanged
     status: not-yet-tried — rewritten 12-22-26 (topic 130, rulings MR4 to MR6 and MR8). The older step, which made each account by hand in the CRM, was done for real for seven accounts.
     source: 5-Methods-Form-Accounts-Checks.md#14.2
@@ -146,8 +148,8 @@ steps:
     name: Confirm the administrator accounts are the agreed ones
     why: The chapter holds ultimate authority over its own technology (Association ruling 1), so its own technical person needs an administrator account, and nobody else should hold one who is not on the agreed list.
     who: both — the Association makes the chapter's administrator account by script; the chapter's technical person sets its password
-    first: ["14.2", "2.4"]
-    needs: []
+    first: ["2.4"]
+    needs: [CRM_CONFIG_ADMINISTRATOR]
     produces: []
     mode: guided
     actions:
@@ -220,6 +222,10 @@ steps:
     source: 5-Methods-Form-Accounts-Checks.md#14.4
 
 changes:
+  - version: "0.7"
+    date: "12-22-26 09:57"
+    change: >-
+      Step 14.3 no longer waits for step 14.2, and step 14.2 waits for step 14.3, because step 14.3 makes the account that approves the staff. Step 14.2 also waits for step 9.10, and has the reader switch on Hold repeat volunteer applications, so nobody gets a second record.
   - version: "0.6"
     date: "12-22-26 09:53"
     change: >-

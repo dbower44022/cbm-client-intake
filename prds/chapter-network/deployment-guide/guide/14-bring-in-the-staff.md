@@ -1,7 +1,7 @@
 # Stage 14 — Bring in the staff
 
-**Version:** 0.6  
-**Last Updated:** 12-22-26 09:53  
+**Version:** 0.7  
+**Last Updated:** 12-22-26 09:57  
 **Generated from** `steps/stage-14.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -19,7 +19,8 @@ Each member of the chapter's staff needs their own sign-in, on the team that ope
 - The CRM is built, with its teams and roles (stage 9)
 - The applications are deployed (stage 11)
 - The applications create mailboxes and sign-ins (chosen in step 8.6, confirmed in step 11.18). Without this, nobody can be approved.
-- The Association's support administrator account exists on the chapter's CRM. The script in step 14.3 makes it, so do that part of step 14.3 before step 14.2.
+- The member form's choices are in the CRM (step 9.10)
+- Work through the steps in this order: 14.1, then 14.3, then 14.2, then 14.4. Step 14.3 makes the account that step 14.2 signs in with.
 
 **Steps in this stage:**
 
@@ -87,18 +88,21 @@ Each member of the chapter's staff needs their own sign-in, on the team that ope
 
 **Finish first:**
 
+- step 9.10 Add the member form's two choices to the CRM
 - step 14.1 Agree who the first staff are and which teams each is on
+- step 14.3 Confirm the administrator accounts are the agreed ones
 
 > This step has not yet been done on a real chapter. Follow it, and tell the Association anything that differs.
 
 **Do this:**
 
-1. Sign in at https://APP-ADDRESS/ with the Association's support administrator account. The first time, choose Forgot your password? and set a password from the email that arrives.
+1. Sign in at https://APP-ADDRESS/ with the Association's support administrator account, made in step 14.3. The first time, choose Forgot your password? and set a password from the email that arrives.
    *You should see:* The home page, with Mentor Administration, User Administration and System Settings among the applications. User Administration may be missing until the next action is done.
 2. Open System Settings. On the Settings tab, find each of these by typing its name into Search settings, and switch on any that is off:
    - Provision mentor logins
    - Verify mailbox exists (the chapter's abbreviation is in the middle of this name; searching for mailbox exists finds it)
    - Create missing mailboxes, unless the chapter chose in step 8.6 to make its mailboxes by hand
+   - Hold repeat volunteer applications
    - Member registration form
    - User Administration
 
@@ -134,7 +138,7 @@ Each member of the chapter's staff needs their own sign-in, on the team that ope
 
 **Done when:** Every person on the list has registered and is Approved, with a chapter mailbox and a sign-in on their teams.
 
-**Note:** A partner or funder manager needs nothing more. Their approved record is the one Partner Management and Funder Management offer when a manager is chosen.
+**Note:** A partner or funder manager needs nothing more. Their approved record is the one Partner Management and Funder Management offer when a manager is chosen. A member of staff who later wants to mentor fills in the volunteer form. Submission Admin holds it, and offers Add mentoring to the existing profile.
 
 **How to check:** Each person signs in to the applications and sees the applications for each of their teams, and no other team's.
 
@@ -148,7 +152,7 @@ Each member of the chapter's staff needs their own sign-in, on the team that ope
 - A person signs in and sees no applications: a team with no role attached gives its members no access. Check step 9.7 before blaming the account.
 - Anything else: stop, and ask the Association before going on.
 
-**What usually goes wrong:** A person registering twice. If the second registration is held in Submission Admin, discard it there and carry on with the first. If the person appears twice in Mentor Administration, approve neither, and ask the Association.
+**What usually goes wrong:** A person registering twice. The second registration is held in Submission Admin, and no second record is made. Discard it there, and carry on with the first. This works only while Hold repeat volunteer applications is on.
 
 ---
 
@@ -160,7 +164,6 @@ Each member of the chapter's staff needs their own sign-in, on the team that ope
 
 **Finish first:**
 
-- step 14.2 Each member of staff registers, and the Association approves them
 - step 2.4 Agree the access the Association will hold
 
 > This step has not yet been done on a real chapter. Follow it, and tell the Association anything that differs.
@@ -237,6 +240,7 @@ Each member of the chapter's staff needs their own sign-in, on the team that ope
 
 | Version | Date | Change |
 |---|---|---|
+| 0.7 | 12-22-26 09:57 | Step 14.3 no longer waits for step 14.2, and step 14.2 waits for step 14.3, because step 14.3 makes the account that approves the staff. Step 14.2 also waits for step 9.10, and has the reader switch on Hold repeat volunteer applications, so nobody gets a second record. |
 | 0.6 | 12-22-26 09:53 | No staff account is made by hand (topic 130, prds/130-member-registration-plan.md, ruling MR8). The stage is renamed from "Create the staff accounts" to "Bring in the staff". Step 14.1's list gives personal email addresses and names at least one person for the Mentor Administration Team. Step 14.2 is rewritten: each person registers on the member form, and the Association's support administrator chooses their teams and approves them in Mentor Administration, which makes the mailbox and the sign-in. Step 14.4 reads the last sign-in in User Administration, not in the CRM. Step 14.3 is unchanged. |
 | 0.5 | 12-20-26 01:51 | Step 14.3 makes the agreed administrator accounts by script, scripts/accounts/make_admins.py, dry run first, never in the CRM's Users screen (topic 130: no account is made by hand). The agreed list is a private file on the computer that runs the script, ~/.config/cbm-admins/administrators-SHORT-LABEL.yaml, never the repository (Doug's ruling 130.8, 12-20-26). The technical person sets their own password through Forgot your password?. The script flags every other administrator account and changes none. |
 | 0.4 | 11-07-26 15:21 | Corrected while the Business Mentors Association is set up as a chapter (plan association-setup-plan.md, approved by Doug 11-07-26): "the central support organization" is now "the Association", and "the central committee" is "the central technical committee". Step 14.3 becomes "Confirm the administrator accounts are the agreed ones" (Association ruling 1): the chapter's own technical person holds an administrator account. The stage summary follows. |

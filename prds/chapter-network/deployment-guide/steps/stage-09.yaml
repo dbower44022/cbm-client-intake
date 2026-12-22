@@ -1,7 +1,7 @@
 stage: 9
 name: Build the CRM system
-version: "0.22"
-updated: "11-15-26 11:49"
+version: "0.23"
+updated: "12-22-26 09:57"
 why: >-
   The CRM is the chapter's system of record. Every client, mentor, partner,
   funder and meeting lives in it, and every application reads and writes it.
@@ -408,11 +408,11 @@ steps:
 
   - id: "9.7"
     name: Apply the standard with one script
-    why: One script creates the teams, the permission roles, the email templates, the CRM's own settings and two accounts, and reads each one back to prove it.
+    why: One script creates the teams, the permission roles, the email templates, the CRM's own settings and two accounts, and reads each one back to prove it. A second script makes the administrator account that every later script signs in as.
     who: central
     first: ["9.6", "6.7"]
     needs: [standard_release, chapter_name, crm_application_name, crm_outbound_from_name, crm_outbound_from_address, crm_base_url, crm_logo_file, timezone, currency, locale, docs_site_url]
-    produces: [ESPO_API_KEY, ESPO_PROVISION_USERNAME, ESPO_PROVISION_PASSWORD]
+    produces: [ESPO_API_KEY, ESPO_PROVISION_USERNAME, ESPO_PROVISION_PASSWORD, CRM_CONFIG_ADMINISTRATOR]
     mode: automated
     integration: [espocrm]
     actions:
@@ -441,11 +441,24 @@ steps:
         items:
           - "uv run --env-file ~/.config/cbm-SHORT-LABEL/SHORT-LABEL.env python scripts/migrate_client_assignment_role.py --apply"
         see: The permission reported applied.
-      - do: "Put the new secrets in the chapter's Operations vault, as three items:"
+      - do: "See what the script that makes the configuration administrator would do. This is the account, named crm.config, that every later script signs in as. It is never made by hand. Type the line below and press Enter:"
+        items:
+          - "uv run python scripts/accounts/make_config_admin.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml"
+        see: "Two lines beginning would: one to rewrite the credential file, which is CHAPTER-ENV-FILE, and one to create User crm.config. The last line says nothing was changed."
+      - do: "Make it. Type the line below and press Enter:"
+        items:
+          - "uv run python scripts/accounts/make_config_admin.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml --apply"
+        see: "A last line reading Done: 2 change(s), 0 differing, 0 failed. In CHAPTER-ENV-FILE, crm.config and its new password are now under ESPO_ADMIN_USER and ESPO_ADMIN_PASS, and admin and its password have moved to ESPO_INSTALL_ADMIN_USER and ESPO_INSTALL_ADMIN_PASS. The password is never shown on the screen."
+      - do: "Run the first of those two lines again, to prove the account signs in. Type the line below and press Enter:"
+        items:
+          - "uv run python scripts/accounts/make_config_admin.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml"
+        see: "A line beginning ok and naming User crm.config."
+      - do: "Put the new secrets in the chapter's Operations vault, as four items:"
         items:
           - "CRM build settings: the whole of CHAPTER-ENV-FILE"
           - "CRM key for the applications: the value after ESPO_API_KEY="
           - "CRM provisioning administrator: the values after ESPO_PROVISION_USERNAME= and ESPO_PROVISION_PASSWORD="
+          - "CRM configuration administrator: the values after ESPO_ADMIN_USER= and ESPO_ADMIN_PASS="
       - do: "Test the applications' key. Type the line below and press Enter, with the key in place of CRM-KEY:"
         items:
           - "curl -s -o /dev/null -w '%{http_code}\\n' -H 'X-Api-Key: CRM-KEY' https://CRM-ADDRESS/api/v1/CMentorProfile?maxSize=1"
@@ -468,6 +481,7 @@ steps:
       - "The Client Assignment Role can read all users."
       - "The applications' key answers a test request, and is in the vault."
       - "The provisioning administrator signs in, and its password is in the vault."
+      - "The configuration administrator crm.config signs in, and its password is in the vault."
       - "Every team carries a role."
       - "The logo, the site address and the documentation tab are set."
     check:
@@ -478,6 +492,8 @@ steps:
       - "A roleScope line: an add-on product is missing. Do step 9.5, then run the script for real again. It skips what it already made."
       - "curl shows 401: the key was copied wrong. Copy it again from CHAPTER-ENV-FILE. curl shows 403: a permission is missing. Run the script for real again and read its unapplyable lines."
       - "A team with no role: run the script for real again. If the team is still empty, stop the build."
+      - "The script for crm.config prints a line beginning differs: an account of that name is already on the CRM. The script leaves it as it is. Stop, and ask the Association."
+      - "The script for crm.config prints FAILED: run it again with --apply. CHAPTER-ENV-FILE already names crm.config, so the second run finishes the work."
       - "The permission line stops with No module named assignments: the script is older than 09-24-26. Update the application's folder with git pull and run the line again."
     wizard:
       # The Integrations tab's wizard (plan § 10, rulings W1 to W6; screens
@@ -619,7 +635,43 @@ steps:
     status: "done-for-real — with the event template difference, on Lakeside and on Boston (09-24-26). Business Mentors Association 11-09-26: the event templates, and the System Management Team, which the applier does not create (OPEN-ITEMS.md item 76); the team was created by hand, leaving the templates only."
     source: 3-Methods-CRM-Google-Applications.md#9.20
 
+  - id: "9.10"
+    name: Add the member form's two choices to the CRM
+    why: Staff join through the chapter's member form (step 14.2), and the CRM must know that form's name before the form is switched on, or it cannot record where each person came from.
+    who: central
+    first: ["9.7"]
+    needs: [CRM_CONFIG_ADMINISTRATOR]
+    produces: []
+    mode: automated
+    actions:
+      - do: "Go to the client intake software's folder. Type the line below and press Enter:"
+        items:
+          - "cd ~/Dropbox/Projects/cbm-client-intake"
+      - do: "See what would change, without changing anything. Type the line below and press Enter:"
+        items:
+          - "uv run python scripts/run_with_admin.py --env ~/.config/cbm-SHORT-LABEL/SHORT-LABEL.env scripts/apply_crm_plan.py scripts/plans/member-application-options.json"
+        see: "The CRM's address, which must be this chapter's, then what would change: Member application added to the lead sources, and Member Application added to the intake forms. The line Plan fingerprint gives twelve letters and numbers, which the next action calls FINGERPRINT. If it says Nothing to do, the files copied in step 9.6 already hold both, and this step is finished."
+      - do: "Make the change. Type the line below, with the fingerprint in place of FINGERPRINT, and press Enter:"
+        items:
+          - "uv run python scripts/run_with_admin.py --env ~/.config/cbm-SHORT-LABEL/SHORT-LABEL.env scripts/apply_crm_plan.py scripts/plans/member-application-options.json --apply --production --expect FINGERPRINT"
+        see: "Applied and verified against the CRM's own metadata. The reminders printed under it are about new record types, and this change adds none."
+    done_when: The CRM holds both choices for the member form.
+    check:
+      how: "Run the first line again. It says Nothing to do."
+      probe: The app reads the two lists from the CRM and looks for the member form's choices.
+    if_not: If it says the plan has moved, run the first line again and use the new fingerprint.
+    goes_wrong: >-
+      Switching on the member form before this step. Each person still arrives, but
+      the CRM holds no lead for them, and their receipt does not name the form.
+    later: The standard carries both choices, and this step goes away.
+    status: not-yet-tried — added 12-22-26 (topic 130).
+    source: prds/130-member-registration-plan.md, decision D5
+
 changes:
+  - version: "0.23"
+    date: "12-22-26 09:57"
+    change: >-
+      Step 9.7 makes the configuration administrator crm.config by script, scripts/accounts/make_config_admin.py, dry run first, and puts its password in the vault (topic 130: no account is made by hand). New step 9.10 adds the member form's two choices to the CRM with the plan file scripts/plans/member-application-options.json, before step 14.2 switches the form on. No other step number changes.
   - version: "0.22"
     date: "11-15-26 11:49"
     change: >-

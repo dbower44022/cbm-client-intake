@@ -1,7 +1,7 @@
 stage: 11
 name: Deploy the chapter's applications
-version: "0.18"
-updated: "11-15-26 11:49"
+version: "0.19"
+updated: "12-22-26 09:57"
 summary: >-
   In this stage we put the chapter's applications on its own hosting account and
   prove they work. We generate the deployment settings from the reviewed chapter
@@ -937,8 +937,8 @@ steps:
       Google calendar, with the client's contacts invited and a Meet link
       attached, by the machine account acting as the mentor. This needs a mentor
       with a login and an assigned client, and neither exists until stage 15, so
-      the check creates the test mentor and client from stage 17 and removes
-      them afterwards. The calendar permission is the one most often missed in
+      the check brings in a test mentor through the volunteer form and a test
+      client through the application form. Step 11.18 removes them. The calendar permission is the one most often missed in
       the grant, because working mail makes everything look fine.
     who: central
     first: ["11.14"]
@@ -950,8 +950,25 @@ steps:
       - do: "At https://APP-ADDRESS/setup, confirm this shows true. If not, correct it the way step 11.14 describes:"
         items:
           - "GCAL_EVENTS: true"
-      - do: "This check needs a mentor with a login and an assigned client, and none exists until stage 15. Create them now: the test mentor from step 17.1, then a test application and its assignment from steps 17.3 and 17.4, using the made-up values those steps give. Step 17.9 removes them."
-      - do: Sign in as a mentor, open a client in Client Management, and create a session with Status Scheduled and a start time tomorrow.
+      - do: "This check needs a mentor with a mailbox and a login. Open https://APP-ADDRESS/volunteer/ and register a test mentor with these values, and any plausible made-up value in the other required boxes:"
+        items:
+          - "First name: Test"
+          - "Last name: Calendar"
+          - "Email: a personal address you can open, not one on the chapter's domain"
+      - do: "Sign in at https://APP-ADDRESS/ as a CRM administrator, open Mentor Administration, and open Test Calendar."
+        see: The record, with the status Candidate.
+      - do: "Only if Create missing mailboxes is off in System Settings: put the address of an existing mailbox on the chapter's domain, one that no other person's record uses, in the record's chapter email box."
+      - do: "Tick Accepting new clients, set Status to Active and save. If a message says This record is still incomplete, press Save anyway."
+        see: "A window listing the mailbox and the login as each is made. If it shows a temporary password, copy it into the Operations vault. It is shown once."
+      - do: "Set the test mentor's password for the applications: at https://APP-ADDRESS/ choose Forgot your password? and enter the test mentor's chapter address, then follow the email in the test mentor's mailbox."
+      - do: "Open https://APP-ADDRESS/client-intake/ and send a test application with these values, and any plausible made-up value in the other required boxes:"
+        items:
+          - "Business name: Test Bakery DELETE-ME"
+          - "First name: Test"
+          - "Last name: Applicant DELETE-ME"
+          - "Email: another address you can open"
+      - do: "Open Client Administration as the CRM administrator, find Test Bakery DELETE-ME, use Assign and choose Test Calendar. Close the email that opens without sending it."
+      - do: Sign in as the test mentor, open Test Bakery DELETE-ME in Client Management, and create a session with Status Scheduled and a start time tomorrow.
         see: The meeting on the mentor's Google calendar, with the client's contacts invited and a Meet link attached.
     done_when: >-
       A meeting created through the application appears on the calendar with the
@@ -1118,11 +1135,28 @@ steps:
           - "GOOGLE_DIRECTORY_CHECK: true"
           - "GOOGLE_CREATE_MAILBOX: true"
           - "MENTOR_PROVISION_USERS: true"
-      - do: In Mentor Administration, create a test mentor with a first and last name no real mentor has, and set Mentor Status to Accepted-Provisional.
+      - do: "Open https://APP-ADDRESS/volunteer/ and register a test mentor with these values, and any plausible made-up value in the other required boxes:"
+        items:
+          - "First name: Test"
+          - "Last name: Mailbox"
+          - "Email: a personal address you can open, different from the one used in step 11.16"
+      - do: "In Mentor Administration, open Test Mailbox, set Status to Accepted-Provisional and save. If a message says This record is still incomplete, press Save anyway."
         see: The status window reporting the mailbox created, and a temporary password shown once. Copy it into the Operations vault.
       - do: Sign in at mail.google.com as the new mentor address, with the temporary password.
         see: The mailbox opens and asks for a new password.
-      - do: Delete the test mentor's mailbox in admin.google.com, then the test mentor record and its contact in the CRM.
+      - do: "Remove the two test mentors' mailboxes. In admin.google.com, open Directory, then Users, and delete:"
+        items:
+          - "Test Mailbox, made in this step"
+          - "Test Calendar, made in step 11.16. Leave it alone if step 11.16 used a mailbox that already existed."
+      - do: "Stop Test Calendar's sign-in. In System Settings, switch on User Administration if it is off. Open User Administration, open Test Calendar, then choose Other actions, then Deactivate."
+        see: The account marked inactive.
+      - do: "Sign in to the CRM at https://CRM-ADDRESS as an administrator and delete these test records:"
+        items:
+          - "The session made in step 11.16"
+          - "The engagement and the client profile for Test Bakery DELETE-ME"
+          - "The contact Test Applicant DELETE-ME and the company Test Bakery DELETE-ME"
+          - "The mentor records and the contacts of Test Calendar and Test Mailbox"
+          - "The leads in the names of Test Calendar, Test Mailbox and Test Applicant, where the CRM holds any"
       - do: "Switch doctl back to the account you use for Cleveland, so the next doctl command does not act on the chapter's account. Type the line below to see the account names, then the second with the right one:"
         items:
           - "doctl auth list"
@@ -1161,7 +1195,7 @@ steps:
           Accepted-Provisional.
         - >-
           After the clean-up, the test user is gone from Directory then Users
-          at admin.google.com, and the test mentor and its contact are gone
+          at admin.google.com, and both test mentors and their contacts are gone
           from the CRM. Then type doctl auth list and press Enter: the context
           marked current is the one used for Cleveland, not SHORT-LABEL.
       probe: The app asks Google's directory whether the test mentor's address now exists.
@@ -1200,7 +1234,7 @@ steps:
       - id: google-create-mailboxes
         title: Turn on mailbox creation?
         what: The switches that create a mentor's mailbox, and their CRM login, when they are accepted.
-        why: Until they are on, both are made by hand.
+        why: Until they are on, no mentor can be given a login, because a login is never made by hand.
         ask:
           - answer: "Yes"
             sets: {google_create_mailbox: "true", mentor_provision_users: "true"}
@@ -1213,7 +1247,7 @@ steps:
         title: Try it with a test mentor
         what: A real mailbox made by the application.
         why: It proves the whole path, from the mentor record to a working mailbox.
-        how: In Mentor Administration, create a test mentor with a name no real mentor has and set Mentor Status to Accepted-Provisional. Copy the temporary password into the Operations vault in the chapter's Proton Pass. Sign in at mail.google.com as the new address. Then delete the test mailbox at admin.google.com, and the test mentor and its contact in the CRM.
+        how: Register a test mentor on the public volunteer form, with a name no real mentor has. Then open them in Mentor Administration and set Status to Accepted-Provisional. Copy the temporary password into the Operations vault in the chapter's Proton Pass. Sign in at mail.google.com as the new address. Then delete the test mailbox at admin.google.com, and the test mentor and its contact in the CRM.
         see: The mailbox opens and asks for a new password.
         when: google-create-mailboxes=Yes
       - id: google-whole-test
@@ -1450,6 +1484,10 @@ steps:
     source: campaigns/public.py; core/sms.py
 
 changes:
+  - version: "0.19"
+    date: "12-22-26 09:57"
+    change: >-
+      No mentor is created by hand (topic 130). The test mentors of steps 11.16 and 11.18 register on the volunteer form, because Mentor Administration no longer has an Add a member button. Step 11.16 no longer borrows the test mentor of step 17.1, who has no mailbox, and gives every value itself. Step 11.18 removes both test mentors and the test client. The set-up wizard's two screens for mentors' mailboxes say the same.
   - version: "0.18"
     date: "11-15-26 11:49"
     change: >-

@@ -1,7 +1,7 @@
 stage: 15
 name: Bring in the chapter's records and create the mentor accounts
-version: "0.6"
-updated: "11-12-26 01:27"
+version: "0.7"
+updated: "12-22-26 09:57"
 why: >-
   A chapter arrives with clients, companies, partners, funders and mentors it
   already knows about. This stage moves those records into the CRM without
@@ -260,18 +260,20 @@ steps:
     source: 10-Methods-Website-Pages-Records.md#15.7
 
   - id: "15.8"
-    name: Enter every mentor the load did not bring in
-    why: A mentor's account is created from their mentor record, so every mentor needs one before step 15.9.
+    name: Register every mentor the load did not bring in
+    why: A mentor's account is created from their mentor record, so every mentor needs one before step 15.9. The volunteer form makes that record, and is how the mentor accepts the terms.
     who: chapter — the mentor administrator
     first: ["14.2", "15.7"]
     needs: []
     produces: []
     mode: guided
     actions:
-      - do: "Open https://APP-ADDRESS/mentoradmin/ and search by surname for each mentor before entering anyone, so no mentor the load already brought in gets a second record."
-      - do: "For a large group, send each mentor the public volunteer form at https://APP-ADDRESS/volunteer/. Each submission creates the contact and the mentor record, and records the mentor's agreement to the code of ethics."
-      - do: "For a few mentors, enter each one directly in Mentor Administration, with their chapter email address in the CBM email field."
-        see: Every current mentor in the Mentor Administration list, each with a linked contact.
+      - do: "Open https://APP-ADDRESS/mentoradmin/ and search by surname for each current mentor. Write down each one who is not there. Only those people register, so no mentor the load already brought in gets a second record."
+      - do: "Send each mentor written down the public volunteer form at https://APP-ADDRESS/volunteer/, and ask them to fill it in themselves with their personal email address. Nobody enters a mentor for them, and there is no other way to add one."
+        see: "Each one in the Mentor Administration list with the status Candidate and a linked contact. The form makes both, and records the mentor's agreement to the code of ethics."
+      - do: "Only for a mentor who already has a mailbox on the chapter's domain: open their record in Mentor Administration, put that address in the chapter email box, and save."
+      - do: "For a member of staff who is also a mentor: their volunteer form is held in Submission Admin, because they already have a record. Open it there, choose Profile, then Add mentoring to the existing profile. Then open their record in Mentor Administration, change Type to Mentor, and save."
+        see: One record for that person, with the type Mentor.
     done_when: >-
       Every current mentor has a mentor record in the CRM, with a linked contact.
       For a chapter starting with nothing, this is every mentor.
@@ -279,8 +281,10 @@ steps:
       how: The Mentor Administration list holds every current mentor, each with a linked contact.
       probe: The app lists mentor records without a linked contact.
     goes_wrong: >-
-      The same mentor entered twice, once by the load and once by hand.
-      Assignments then go to the wrong one, and the mentor sees no clients.
+      A mentor the load brought in also fills in the form. Submission Admin holds the
+      form, and no second record is made. Discard it there, after copying anything
+      new onto the mentor's record. If one mentor does have two records, assignments
+      go to the wrong one, and the mentor sees no clients.
     later: unchanged
     status: not-yet-tried
     source: 5-Methods-Form-Accounts-Checks.md#15.8
@@ -319,20 +323,23 @@ steps:
   - id: "15.10"
     name: Confirm every mentor has signed in
     why: An account nobody has signed in to is a mentor who has not started, or a welcome email lost in spam.
-    who: chapter — the mentor administrator chases; the Association checks
+    who: chapter — the mentor administrator chases; an administrator checks
     first: ["15.9"]
     needs: []
     produces: []
     mode: automated
     actions:
-      - do: "In the CRM, open Administration, then Auth Log, as in step 14.4. The label has not been checked on the chapter's version."
-      - do: Tick off every mentor who appears there with a successful sign-in.
+      - do: "Sign in at https://APP-ADDRESS/ with an administrator account, the Association's or the chapter's technical person's, and open User Administration."
+        see: The list of accounts.
+      - do: "Open each mentor's account. On the Details tab, under Sign-in and record, read Last access."
+        see: A date and time for a mentor who has signed in. It is empty for a mentor who has not.
+      - do: Tick off every mentor who has a date there.
         see: Every mentor ticked.
       - do: "Chase anyone not ticked. Ask them to check their spam folder first. A mentor who lost the welcome email opens https://APP-ADDRESS/ and chooses Forgot your password?"
     done_when: >-
       Each mentor has signed in at least once and set their own password.
     check:
-      how: No mentor's account has a blank last sign-in date.
+      how: No mentor's account has an empty Last access.
       probe: The app lists mentor accounts that have never signed in.
     goes_wrong: >-
       The welcome email lands in spam, because the chapter's sending address is new.
@@ -341,6 +348,10 @@ steps:
     source: 5-Methods-Form-Accounts-Checks.md#15.10
 
 changes:
+  - version: "0.7"
+    date: "12-22-26 09:57"
+    change: >-
+      No mentor is entered by hand (topic 130). Step 15.8 is renamed from "Enter every mentor the load did not bring in": each of those mentors registers on the volunteer form, and a member of staff who also mentors keeps one record through Add mentoring to the existing profile. Step 15.10 reads the last sign-in in User Administration, not in the CRM.
   - version: "0.6"
     date: "11-12-26 01:27"
     change: >-

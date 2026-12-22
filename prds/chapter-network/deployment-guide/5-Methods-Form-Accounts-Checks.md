@@ -1,13 +1,13 @@
 # New Chapter Deployment Guide — Methods for the Form, the Accounts and the Final Checks
 
 **Document:** The written-out steps for three stages — filling in the chapter
-information form (stage 8), creating the staff accounts (stage 14), entering the
+information form (stage 8), bringing in the staff (stage 14), registering the
 mentors and creating their accounts (the last three steps of stage 15), and checking
 everything works before going live (stage 17)
-**Version:** 0.4
+**Version:** 0.5
 **Status:** Draft for review
 **Owner:** Doug Bower
-**Last Updated:** 09-18-26 14:30
+**Last Updated:** 12-22-26 09:57
 
 ---
 
@@ -332,7 +332,7 @@ is not a secrets store.
 
 ---
 
-# Stage 14 — Create the staff accounts
+# Stage 14 — Bring in the staff
 
 **Stage status: done for real.**
 
@@ -343,10 +343,11 @@ from their mentor records, at the end of the records stage (step 15.9).
 
 ---
 
-### 14.1 Agree which staff get an account and which team they are on
+### 14.1 Agree who the first staff are and which teams each is on
 
-**Done when:** a list names every member of staff, their email address and their
-team, approved by the chapter. Mentors are not on this list.
+**Done when:** a list names every member of staff, with their email address and their
+teams, at least one of them on the Mentor Administration Team, approved by the
+chapter. Mentors are not on this list.
 
 **Who:** the chapter writes the list; the central support organization checks it.
 
@@ -380,9 +381,10 @@ calendar invitations and mail going to the wrong place.
 
 ---
 
-### 14.2 Create the staff accounts
+### 14.2 Each member of staff registers, and the Association approves them
 
-**Done when:** every person on the list has an account in the CRM on the right team.
+**Done when:** every person on the list has registered and is Approved, with a chapter
+mailbox and a sign-in on their teams.
 
 **Who:** central support organization.
 
@@ -421,10 +423,11 @@ one team on sign-in.
 
 ---
 
-### 14.3 Confirm nobody at the chapter holds an administrator account
+### 14.3 Confirm the administrator accounts are the agreed ones
 
-**Done when:** the only administrator accounts belong to the central support
-organization. Chapter staff hold ordinary accounts.
+**Done when:** the administrator accounts are the agreed ones: the chapter's own
+technical person's, the Association's own, and the account the applications use to
+create logins. Chapter staff hold ordinary accounts.
 
 **Who:** central support organization.
 
@@ -487,7 +490,7 @@ load, but still has mentors.
 
 ---
 
-### 15.8 Enter every mentor the load did not bring in
+### 15.8 Register every mentor the load did not bring in
 
 **Done when:** every current mentor has a mentor record in the CRM, with a linked
 contact. For a chapter starting with nothing, this is every mentor.
@@ -847,6 +850,7 @@ trial chapter's version (09-18-26).
 
 | Version | Date | Change |
 |---|---|---|
+| 0.5 | 12-22-26 09:57 | Names and finishing tests of steps 14.1, 14.2, 14.3 and 15.8 follow the guide (topic 130: no account is made by hand). The methods written under them are the older ones, kept as history; the guide's stages 14, 15 and 17 are what to follow. |
 | 0.4 | 09-18-26 14:30 | Step 8.8 now names the chapter's Proton Pass Operations vault as the secrets store, and is no longer blocked (Doug, 09-18-26). |
 | 0.3 | 09-18-26 02:05 | Step 8.7's finishing test now counts the video meeting app's secret for a chapter that runs webinars, matching the step list. |
 | 0.2 | 09-18-26 00:55 | Mentor accounts moved out of the staff accounts stage and written as the last three steps of the records stage (15.8 to 15.10), after Doug ruled on 09-18-26. Stage 14 is now staff only, and step 14.5 became step 14.4. The advice for partner and funder managers now says how to give them a mentor profile without creating a duplicate account. The blank form in `chapter-values.md` was brought up to date the same day. |

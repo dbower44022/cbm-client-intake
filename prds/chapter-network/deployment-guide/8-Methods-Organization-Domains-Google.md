@@ -4,10 +4,10 @@
 legal organization (stage 1), signing the agreement with the central support
 organization (stage 2), registering the chapter's domain names (stage 3), and
 setting up Google Workspace and the chapter's email (stage 4)
-**Version:** 0.5
+**Version:** 0.6
 **Status:** Draft for review
 **Owner:** Doug Bower
-**Last Updated:** 09-18-26 14:45
+**Last Updated:** 12-22-26 09:57
 
 ---
 
@@ -979,11 +979,11 @@ permission than the rest of the grant. Step 10.3 lists it.
 
 ---
 
-### 4.11 Create the staff mailboxes
+### 4.11 Create the chapter officers' mailboxes
 
-**Done when:** every member of staff who will use the system has a mailbox on the
-chapter's domain. Mentors' mailboxes are created later, from their mentor records
-(step 15.9).
+**Done when:** every chapter officer who administers Google Workspace, and the chapter's
+technical person, has a mailbox on the chapter's domain. Every other mailbox is
+created later, when the person is approved (steps 14.2 and 15.9).
 
 **Who:** the chapter's administrator.
 
@@ -1124,6 +1124,7 @@ agreement.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 12-22-26 09:57 | Step 4.11 renamed and its finishing test narrowed to the chapter officers who administer Google Workspace and the chapter's technical person (topic 130). The method under it is the older one, kept as history. |
 | 0.5 | 09-18-26 14:45 | Step 3.7 added: the domain names move to the chapter's own Cloudflare account (Doug, 09-18-26). Steps 4.3 and 4.4 now add Google's records in Cloudflare. Step 3.6 stores recovery codes in the chapter's vault. |
 | 0.4 | 09-18-26 14:30 | Step 2.7 added: set up the chapter's own Proton Pass vault, with central support members (Doug, 09-18-26). |
 | 0.3 | 09-18-26 13:40 | Stage 2 updated: a draft of the standard agreement exists and is in review (Doug, 09-18-26). |

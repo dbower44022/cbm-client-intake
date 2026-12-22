@@ -1,7 +1,7 @@
 # Stage 11 — Deploy the chapter's applications
 
-**Version:** 0.18  
-**Last Updated:** 11-15-26 11:49  
+**Version:** 0.19  
+**Last Updated:** 12-22-26 09:57  
 **Generated from** `steps/stage-11.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -628,7 +628,7 @@ In this stage we put the chapter's applications on its own hosting account and p
 
 ## 11.16 Confirm the calendar
 
-**Summary:** Sessions a mentor schedules in the applications are put on that mentor's Google calendar, with the client's contacts invited and a Meet link attached, by the machine account acting as the mentor. This needs a mentor with a login and an assigned client, and neither exists until stage 15, so the check creates the test mentor and client from stage 17 and removes them afterwards. The calendar permission is the one most often missed in the grant, because working mail makes everything look fine.
+**Summary:** Sessions a mentor schedules in the applications are put on that mentor's Google calendar, with the client's contacts invited and a Meet link attached, by the machine account acting as the mentor. This needs a mentor with a login and an assigned client, and neither exists until stage 15, so the check brings in a test mentor through the volunteer form and a test client through the application form. Step 11.18 removes them. The calendar permission is the one most often missed in the grant, because working mail makes everything look fine.
 
 **Who:** The Association
 
@@ -642,8 +642,23 @@ In this stage we put the chapter's applications on its own hosting account and p
 
 1. At https://APP-ADDRESS/setup, confirm this shows true. If not, correct it the way step 11.14 describes:
    - GCAL_EVENTS: true
-2. This check needs a mentor with a login and an assigned client, and none exists until stage 15. Create them now: the test mentor from step 17.1, then a test application and its assignment from steps 17.3 and 17.4, using the made-up values those steps give. Step 17.9 removes them.
-3. Sign in as a mentor, open a client in Client Management, and create a session with Status Scheduled and a start time tomorrow.
+2. This check needs a mentor with a mailbox and a login. Open https://APP-ADDRESS/volunteer/ and register a test mentor with these values, and any plausible made-up value in the other required boxes:
+   - First name: Test
+   - Last name: Calendar
+   - Email: a personal address you can open, not one on the chapter's domain
+3. Sign in at https://APP-ADDRESS/ as a CRM administrator, open Mentor Administration, and open Test Calendar.
+   *You should see:* The record, with the status Candidate.
+4. Only if Create missing mailboxes is off in System Settings: put the address of an existing mailbox on the chapter's domain, one that no other person's record uses, in the record's chapter email box.
+5. Tick Accepting new clients, set Status to Active and save. If a message says This record is still incomplete, press Save anyway.
+   *You should see:* A window listing the mailbox and the login as each is made. If it shows a temporary password, copy it into the Operations vault. It is shown once.
+6. Set the test mentor's password for the applications: at https://APP-ADDRESS/ choose Forgot your password? and enter the test mentor's chapter address, then follow the email in the test mentor's mailbox.
+7. Open https://APP-ADDRESS/client-intake/ and send a test application with these values, and any plausible made-up value in the other required boxes:
+   - Business name: Test Bakery DELETE-ME
+   - First name: Test
+   - Last name: Applicant DELETE-ME
+   - Email: another address you can open
+8. Open Client Administration as the CRM administrator, find Test Bakery DELETE-ME, use Assign and choose Test Calendar. Close the email that opens without sending it.
+9. Sign in as the test mentor, open Test Bakery DELETE-ME in Client Management, and create a session with Status Scheduled and a start time tomorrow.
    *You should see:* The meeting on the mentor's Google calendar, with the client's contacts invited and a Meet link attached.
 
 **Done when:** A meeting created through the application appears on the calendar with the right people invited.
@@ -722,12 +737,26 @@ In this stage we put the chapter's applications on its own hosting account and p
    - GOOGLE_DIRECTORY_CHECK: true
    - GOOGLE_CREATE_MAILBOX: true
    - MENTOR_PROVISION_USERS: true
-2. In Mentor Administration, create a test mentor with a first and last name no real mentor has, and set Mentor Status to Accepted-Provisional.
+2. Open https://APP-ADDRESS/volunteer/ and register a test mentor with these values, and any plausible made-up value in the other required boxes:
+   - First name: Test
+   - Last name: Mailbox
+   - Email: a personal address you can open, different from the one used in step 11.16
+3. In Mentor Administration, open Test Mailbox, set Status to Accepted-Provisional and save. If a message says This record is still incomplete, press Save anyway.
    *You should see:* The status window reporting the mailbox created, and a temporary password shown once. Copy it into the Operations vault.
-3. Sign in at mail.google.com as the new mentor address, with the temporary password.
+4. Sign in at mail.google.com as the new mentor address, with the temporary password.
    *You should see:* The mailbox opens and asks for a new password.
-4. Delete the test mentor's mailbox in admin.google.com, then the test mentor record and its contact in the CRM.
-5. Switch doctl back to the account you use for Cleveland, so the next doctl command does not act on the chapter's account. Type the line below to see the account names, then the second with the right one:
+5. Remove the two test mentors' mailboxes. In admin.google.com, open Directory, then Users, and delete:
+   - Test Mailbox, made in this step
+   - Test Calendar, made in step 11.16. Leave it alone if step 11.16 used a mailbox that already existed.
+6. Stop Test Calendar's sign-in. In System Settings, switch on User Administration if it is off. Open User Administration, open Test Calendar, then choose Other actions, then Deactivate.
+   *You should see:* The account marked inactive.
+7. Sign in to the CRM at https://CRM-ADDRESS as an administrator and delete these test records:
+   - The session made in step 11.16
+   - The engagement and the client profile for Test Bakery DELETE-ME
+   - The contact Test Applicant DELETE-ME and the company Test Bakery DELETE-ME
+   - The mentor records and the contacts of Test Calendar and Test Mailbox
+   - The leads in the names of Test Calendar, Test Mailbox and Test Applicant, where the CRM holds any
+8. Switch doctl back to the account you use for Cleveland, so the next doctl command does not act on the chapter's account. Type the line below to see the account names, then the second with the right one:
    - doctl auth list
    - doctl auth switch --context CLEVELAND-CONTEXT
 
@@ -740,7 +769,7 @@ In this stage we put the chapter's applications on its own hosting account and p
 - At admin.google.com, open Directory, then Users, and search for that address. It is listed as a user with a licence, created today. Open it: under Groups, the members group is listed when GOOGLE_MEMBERS_GROUP was set. A user with no group is the group step failing, which the status window reports and which does not stop the mailbox.
 - In a private browser window, sign in at mail.google.com as the new address with the temporary password. Google asks for a new password, then opens an empty inbox.
 - In Mentor Administration, choose Update Mentor Status. The sweep reports the test mentor's mailbox found, and nobody stranded at Accepted-Provisional.
-- After the clean-up, the test user is gone from Directory then Users at admin.google.com, and the test mentor and its contact are gone from the CRM. Then type doctl auth list and press Enter: the context marked current is the one used for Cleveland, not SHORT-LABEL.
+- After the clean-up, the test user is gone from Directory then Users at admin.google.com, and both test mentors and their contacts are gone from the CRM. Then type doctl auth list and press Enter: the context marked current is the one used for Cleveland, not SHORT-LABEL.
 
 **If it didn't work:** Stop, and ask the Association before going on.
 
@@ -849,6 +878,7 @@ In this stage we put the chapter's applications on its own hosting account and p
 
 | Version | Date | Change |
 |---|---|---|
+| 0.19 | 12-22-26 09:57 | No mentor is created by hand (topic 130). The test mentors of steps 11.16 and 11.18 register on the volunteer form, because Mentor Administration no longer has an Add a member button. Step 11.16 no longer borrows the test mentor of step 17.1, who has no mailbox, and gives every value itself. Step 11.18 removes both test mentors and the test client. The set-up wizard's two screens for mentors' mailboxes say the same. |
 | 0.18 | 11-15-26 11:49 | The check.auto key removed from every step (Integrations tab phase 10, ruling W4): the setup checklist it fed is replaced by the set-up wizard, whose screens carry their own checks. Nothing else reads it. No step of the guide changes. |
 | 0.17 | 11-15-26 11:22 | Steps 11.14 to 11.21 carry the set-up wizard screens of Google Workspace, Constant Contact, Lob and Twilio (Integrations tab phase 9, plan § 10, rulings W1 to W6; screens approved by Doug 11-15-26). The key is not printed, so the guide's steps read exactly as before. |
 | 0.16 | 11-13-26 10:30 | Steps 11.19 to 11.21 added: connecting Constant Contact from System Settings (step 5.11's 'later' line), Lob's delivery webhook, and the Twilio number's reply address (mapping approved by Doug 11-13-26). No existing step number changed. Steps that belong to an integration carry the new keys integration and check.auto, read by the setup checklist on System Settings' Integrations tab (prds/integrations-tab-plan.md section 4, mapping approved by Doug 11-13-26). |
