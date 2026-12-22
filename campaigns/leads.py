@@ -22,13 +22,11 @@ The old list loaded everything and stopped silently at 2,000.
 from __future__ import annotations
 
 import asyncio
-import csv
-import io
 import re
 from dataclasses import dataclass, field, replace
 from typing import Any, AsyncIterator, Optional
 
-from core import grid_filters
+from core import csv_safe, grid_filters
 from core.espo import EspoApi, EspoError
 
 from . import config as cfg
@@ -838,9 +836,7 @@ async def apply_bulk(user_client: EspoApi, api_client: Optional[EspoApi], items:
 
 
 def _csv_line(values: list[Any]) -> str:
-    buf = io.StringIO()
-    csv.writer(buf).writerow(["" if v is None else v for v in values])
-    return buf.getvalue()
+    return csv_safe.line(values)
 
 
 async def export_rows(client: EspoApi, lq: LeadQuery) -> AsyncIterator[str]:
