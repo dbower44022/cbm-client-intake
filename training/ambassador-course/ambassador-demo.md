@@ -1,6 +1,6 @@
 # The Ambassador Program — demo
 
-Last Updated: 12-22-26 12:26 · Revision 0.5 — see change log at the end.
+Last Updated: 12-22-26 12:29 · Revision 0.5 — see change log at the end.
 
 A hands-on tour of the Ambassador Program for test users. You play both parts: first a member logging three activities, then the program team answering one of them. It runs on the Business Mentors Association's training system and takes about 25 minutes. What the program is for is in *The Ambassador Program — how it works*; the screens are explained in *The Ambassador Program — user guide*.
 
@@ -230,9 +230,9 @@ Wants help with the lease for a second shop.
 
 ### 3.9 Sign the member out
 
-- **Where:** the top of the *Ambassador Activity* page.
-- **Action:** click **Sign out**.
-- **You should see:** the sign-in box again.
+- **Where:** the *Ambassador Activity* page, the menu under Joe Mentor's name at the top right.
+- **Action:** click **Sign Out**.
+- **You should see:** the sign-in page.
 - **If not:** stop and tell the trainer.
 - **What it does:** section 4 signs in as the program team in this same private window.
 
@@ -325,8 +325,8 @@ Called Sam; a lease review with a mentor is booked.
 
 ### 5.3 Sign out and close the private window
 
-- **Where:** the top of the *Ambassador Activity* page.
-- **Action:** click **Sign out**, then close the private window.
+- **Where:** the *Ambassador Activity* page, the menu under Joe Mentor's name at the top right.
+- **Action:** click **Sign Out**, then close the private window.
 - **You should see:** this course page, still signed in as you, in the normal window.
 - **If not:** stop and tell the trainer.
 - **What it does:** leaves the training sign-ins for the next test user.
@@ -337,7 +337,7 @@ Called Sam; a lease review with a mentor is booked.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.5 | 12-22-26 12:26 | Claude (Claude Code, helper 124-courses-guides) | Steps 4.5 and 4.6 use **Program figures** in Ambassador Review, not Analytics, which the program team cannot open (#124, Doug's ruling AA5 of 12-19-26). *For the trainer* checks the setting *Figures in team applications* in place of the Analytics team. Analytics leaves the course's applications. No step added or renumbered, so ticks are kept. Minor revision: still a draft. **Not yet run on the training system.** |
+| 0.5 | 12-22-26 12:29 | Claude (Claude Code, helper 124-courses-guides) | Steps 4.5 and 4.6 use **Program figures** in Ambassador Review, not Analytics, which the program team cannot open (#124, Doug's ruling AA5 of 12-19-26). *For the trainer* checks the setting *Figures in team applications* in place of the Analytics team. Analytics leaves the course's applications. Steps 3.9 and 5.3 find **Sign Out** in the menu under the member's name, where the new header puts it. No step added or renumbered, so ticks are kept. Minor revision: still a draft. **Not yet run on the training system.** |
 | 0.4 | 12-13-26 23:05 | Claude (Claude Code) | Step 1.3 ticks a social media platform for the shared post, step 3.3 enters the referred person's ZIP code in the box **Zipcode**, and step 3.8 says what else a correction may change (Doug's rulings AP1 to AP8, 12-13-26). No step added or renumbered. Minor revision: still a draft. |
 | 0.3 | 12-13-26 21:14 | Claude (Claude Code) | Step 4.5 needs a sign-in on the Analytics team: only that team opens Analytics now. No step added or renumbered. Minor revision: still a draft. |
 | 0.2 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |
