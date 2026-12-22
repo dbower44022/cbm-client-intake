@@ -5,6 +5,24 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.509.2] — 2026-12-21
+
+Members see: nothing.
+
+- **#149, Doug's answers 149.4 and 149.5**, both behind
+  `TEMP_PASSWORD_EMAIL` (off): My Profile's warning, when Google refuses
+  the recovery-email update, now reads "Your email is saved here, but
+  Google still has your old address for password emails. Ask your
+  chapter's administrator to update it in Google."; and the contact email
+  list's Replace and Primary actions keep Google's recovery email in step
+  too, through the same single sync.
+- **#132**: the release notes for the week of 12-14-26 finished, at
+  revision 0.2 (`release-notes/`).
+- The tester sittings' report of 12-20 and 12-21 (`coordination/sittings/`,
+  `coordination/kickoff/`).
+- Owed: the live check of the emailed temporary password with a real
+  mailbox (149.6, 149.7), once `TEMP_PASSWORD_EMAIL` is switched on.
+
 ## [0.509.1] — 2026-12-21
 
 Members see: a new course in the Training center for the Mentor
