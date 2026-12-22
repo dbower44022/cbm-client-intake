@@ -1,10 +1,10 @@
 # Kickoff · 152 — Prepared training records for three courses
 
-Last Updated: 12-22-26 12:58 · Revision 0.1 — change log at the end.
+Last Updated: 12-22-26 13:04 · Revision 0.2 — change log at the end.
 
 ## State
 
-Held on *Next ideas* in `coordination/QUEUE.md` (Doug's rule PI7: six or more topics wait on a test or on Doug). The behaviour is decided; what is left is a short plan and a build, or a design session if Doug wants one.
+Started at Doug's word over PI7 (000.16, 12-22-26 13:04).
 
 ## The request, in Doug's words (12-22-26 12:56)
 
@@ -19,7 +19,7 @@ Every date is relative to the restore date, no other mentor may list Franchising
 ## What is known
 
 - None of the eight people or two businesses is in the repository or its history under these names (checked for Nora Quinn, Tara Bell, Lopez Landscaping and Carter's Coffee, 12-22-26 12:56).
-- The three course drafts are not in the repository. Their links are asked of Doug.
+- The three course drafts are Claude docs, found by title among Doug's own, not opened yet: "Mentor Administration course — draft" (inferred to be *onboarding a new mentor*) https://claude.ai/artifact/GPEbJhFQJyf7RjnbyNWPBz ; "Mentor Administration course 2 — active mentors — draft" https://claude.ai/artifact/Ku7KUMtzxBHn3XgscKyvX6 ; "Client Management course — draft" https://claude.ai/artifact/WNzX5WnBFXQE9X9C8La386 .
 - `scripts/sandbox/enrich_training_data.py` is idempotent by name, a dry run unless `--apply`, and enriches records that `seed_training_data.py` makes. Whether new mentors belong in it or in the seeder is for the plan.
 - The nightly reset moves every date by whole weeks only (`--shift-dates`, topic 142), so "one month before the restore date" can drift by up to six days.
 - A new clean copy needs a clean night (`prds/142-association-baseline/second-clean-night-run-sheet.md`), about 2 hours 15 minutes, with Doug's go.
@@ -36,4 +36,5 @@ Every date is relative to the restore date, no other mentor may list Franchising
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-22-26 13:04 | Claude (Claude Code, coordinator) | Started (000.16); the three drafts' links. |
 | 0.1 | 12-22-26 12:58 | Claude (Claude Code, coordinator) | First version, from Doug's message. |
