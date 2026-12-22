@@ -1,6 +1,6 @@
 # ops/ — Submission Admin
 
-Last Updated: 12-19-26 11:05 · Revision 1.4
+Last Updated: 12-22-26 09:47 · Revision 1.5
 
 Detail for Submission Admin (`/ops`): the two status axes, coordination, held rows, close and discard, thread-anchored email, the info@ capture.
 
@@ -47,7 +47,22 @@ durable store. Staff reference: `submission-admin.md`.
   option B, v0.402.1): a Contact match would reuse the Contact and take its
   link from the first profile, so the endpoint refuses it (409) and the
   delivery holds it again even with the override.
-  Both holds raise `core.crm_upsert.HoldForReview`, which the worker and the
+- **Add mentoring to the existing profile** (#130, rulings MR7 and D2;
+  behind `MEMBER_REGISTRATION`): *Profile ▾* offers it first on a held
+  volunteer application whose existing profile is typed Member. The server
+  marks the row (`canAddMentoring`, the type read live); the page never
+  decides. The pop-up reads `GET …/add-mentoring`, which names every answer
+  that would be left out, in the form's own labels. The press writes the
+  override `add_mentoring_to_profile` (the submission's id) and re-queues;
+  delivery is `forms/volunteer/orchestrator._add_mentoring`: empty fields
+  only, no second profile or Contact, the type and status never written, the
+  applied-to-mentor record saved. **An answer already on file is never
+  replaced or added to**; what is left out is on the result (`notAdded`) and
+  the Details tab. A member who came by `/member/` always has text in
+  `mentoringWhyInterested`, so their new "why" is always left out.
+  Local copy: `scripts/dev/add_mentoring_preview.py`. Tests:
+  `tests/test_volunteer_add_mentoring.py`.
+- Both holds raise `core.crm_upsert.HoldForReview`, which the worker and the
   immediate delivery store under the exception's `status`.
 - **Close requires a reason**; discard requires one too (422 without) and stamps
   who/when/why on the CRM receipt. A submitter replying on an anchored thread
@@ -84,6 +99,7 @@ The Analytics Feedback page drawn inside Submission Admin (Doug's rulings AA2, A
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.5 | 12-22-26 09:47 | Claude (Claude Code, helper 130-add-mentoring) | Add mentoring to the existing profile (#130, task 3). |
 | 1.4 | 12-19-26 11:05 | Claude (Claude Code, helper 124-ops-figures) | Feedback figures: the Feedback page in Submission Admin (#124, task 5). |
 | 1.3 | 12-14-26 02:25 | Claude (Claude Code) | The queue and Other correspondence on the one grid toolbar; the count chips removed (grid standard, GS5 and GS8). |
 | 1.2 | 12-07-26 01:35 | Claude (Claude Code) | Only a BMA-email match may take a second profile (v0.402.1). |
