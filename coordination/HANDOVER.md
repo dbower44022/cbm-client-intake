@@ -6,13 +6,13 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 ## State at 12-22-26 13:39
 
-**Live:** 0.512.1 on the Association's system and on Cleveland's production (read 12-22-26 14:55). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.512.2 (repair) / 0.513.0 (feature). Next open-item number: 163. Every entry under "Live changes" is safe to leave.
+**Live:** 0.512.1 on the Association's system and on Cleveland's production (read 12-22-26 14:55). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.512.2 (repair) / 0.513.0 (feature). Next open-item number: 164. Every entry under "Live changes" is safe to leave.
 
 **The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
 
-**DO NOT PUSH TO MAIN (12-22-26 16:19):** Doug may be typing the training sign-ins in Cleveland's production web console at any moment; a deployment would cut that off before it saves. The hold ends when the session "Cleveland feature flags" messages that they are saved.
+**DO NOT PUSH TO MAIN (12-22-26 16:31):** Doug may type the training sign-ins in Cleveland's production web console at any moment (read as not set at 16:30); a deployment would cut that off before it saves. The hold ends when the session "Cleveland feature flags" messages that they are saved.
 
-**Release 0.512.2 (12-22-26 15:10):** 160's repair of the empty recordings library, assembled and tested in `~/work/release-0.512.2` (`dfa27e37`; 9,081 tests pass), NOT pushed: the session's automatic permission check stopped the push, and it waits for Doug to allow it. After it: read `/api/events/recordings` at Cleveland (12 expected).
+**Release 0.512.3 (12-22-26 16:27):** in `~/work/release-0.512.3` (`adce10d3`), it contains 0.512.2 (160, the empty recordings library; tested, 9,081 passed) and 162's repairs (long lists, the Directories' search); its full test run passed. NOT pushed: one push carries both, on Doug's word (the automatic permission check stopped the push of 0.512.2) and after the hold ends. If its tests fail, `~/work/release-0.512.2` (`dfa27e37`) can go alone. After it: read `/api/events/recordings` at Cleveland (12 expected); search a mentor's first and last name in the Mentors grid.
 
 **In flight (12-22-26 13:39):** no helper is running. **Release 0.512.0** (154's filter, 153's repairs) is assembled and tested in `~/work/release-0.512.0` (`ede98098`), pushed 12-22-26 14:37 on Doug's 154.1. **Built, waiting on Doug:** 141's columns (`feat/141-list-contact-fields-columns`, 141.11; migration 0075; this session runs the local copy on port 9054), 152's seeder (`feat/152-training-records`, 152.2; not to be merged before it), 130's guide (`docs/130-member-registration-guide`, 130.11), 124's course texts (`docs/124-analytics-access-courses-and-guides`; released only once `HOSTED_FIGURES` is on at the Association), 155's plan (155.1), 156's plan (156.1, and 156.2: whose Constant Contact account the Association is connected to; on "real or not sure", switch *Mailing list sync* and *Campaign list copies* off there). **The sitting of 12-23-26** is planned in `coordination/kickoff/tester-sitting-12-23-26.md` (30 checks, from 10:15 UTC, no push while it runs; its password email check needs 000.15). This session has it scheduled for 5:19 AM; a new coordinator must start it itself. Add to it 154's two lists and 153's repairs once 0.512.0 is live.
 
@@ -248,6 +248,20 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Doug's go:** "a", to setting the courses up properly and then switching on. **Undo:** *Reset to deployment value* on each.
 - **What could silently undo it:** a reset of a setting. **Next:** Doug types the training sign-ins (six roles; System Management has no sign-in); then `training_courses` and `training_center`.
 - **Safe to leave as it is: yes.** The courses are off.
+
+**Cleveland's production: the Training center on, 12-22-26 about 16:30** (by the session "Cleveland feature flags"; its report)
+- **What changed:** System Settings overrides `training_courses`, `training_center`, `events_other_platform`, each Off (default) to On, as Admin; overrides 59 to 62. The Training center lists 10 courses; three show Due (Client Administration, Mentor Administration, Writing email templates). No reminder goes out by email (read in the code by that session).
+- **Doug's go:** "can you turn on all key functions - trainin center is missing". **Undo:** Off or *Reset to deployment value*, `training_center` first.
+- **What could silently undo it:** a reset of a setting. **Next:** the training sign-ins, typed by Doug.
+- **Safe to leave as it is: yes.**
+
+**Cleveland's production: settings changed outside any session, 12-22-26** (read 18:13 by the session "Cleveland feature flags"; 12-22-26 18:13)
+- **What changed:** under the administrator sign-in, 18:07 to 18:11: `anthropic_api_key` set, and `enrichment_ai`, `comms_ai_summary`, `courses_from_central`, `training_help`, `central_courses` On, `analytics_agent_model` "opus" (not a full model id). By another member, 16:50: `mailing_client_id` and `mailing_client_secret`. Overrides 62 to 71.
+- **Doug's go:** not established; that session is asking him.
+- **Read 12-22-26 18:14 by that session:** the Training center there still lists its 10 courses; 5,199 conversations wait for a summary, one pass of 20 seen; its estimate for the whole backlog is $50 to $190. Doug has been asked for the corrections and has not answered.
+- **Undo:** *Reset to deployment value* on each.
+- **Next:** `courses_from_central` and `central_courses` should go back to Off (the production central system holds no courses); summaries are working through 5,204 old conversations at a cost, with fault 163; whether Constant Contact is meant to be connected at Cleveland, where the contacts are real.
+- **Safe to leave as it is: no,** until Doug has answered: it spends money, and courses may go missing.
 
 **145 · The Association: courses read from the release again**
 - **System:** the Association's application, System Settings override `courses_from_central` (*Training courses — from the central system*).
