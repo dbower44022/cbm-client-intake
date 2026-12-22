@@ -5,6 +5,23 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.512.2] — 2026-12-22
+
+Members and the public see: the library of recorded webinars lists its
+recordings again. In Event Administration a held event with a recording no
+longer reads "Awaiting join link", and one with neither a link nor a
+recording reads "Awaiting recording".
+
+- **#160, a repair:** since v0.277.0 (10-22-26) the rule that hides a public
+  online event until it has a join link (D3-1) also hid events already held,
+  so every imported recording was missing from `/webinars/` and from the
+  website's Recorded Webinars page. An online event that is over and has a
+  recording now needs no join link; an upcoming one without a link stays
+  hidden. One rule, in `events/visibility.py`.
+- An event shown only for its recording takes no registration.
+- Checked: the full test suite on the merged tree. Owed: the recordings read
+  at Cleveland after the release (12 expected).
+
 ## [0.512.1] — 2026-12-22
 
 Members see: nothing. Scripts only.
