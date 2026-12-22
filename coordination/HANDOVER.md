@@ -6,7 +6,7 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 ## State at 12-22-26 10:24
 
-**Live:** 0.511.0 on the Association's system and on Cleveland's production (read 12-22-26 12:28). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.511.1 (repair) / 0.512.0 (feature). Next open-item number: 151. Every entry under "Live changes" is safe to leave.
+**Live:** 0.511.0 on the Association's system and on Cleveland's production (read 12-22-26 12:28). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.511.1 (repair) / 0.512.0 (feature). Next open-item number: 152. Every entry under "Live changes" is safe to leave.
 
 **In flight (12-22-26 12:28):** helpers 141-columns (`feat/141-list-contact-fields-columns`, task 5) and 124-courses-guides (`docs/124-analytics-access-courses-and-guides`: task 7, and a diagnosis of how a course reaches the Association now that it reads courses from its central system). Do not release the 124 course texts before `HOSTED_FIGURES` is on at the Association. Waiting on Doug: `docs/130-member-registration-guide` (130.11). For the sitting of 12-23-26: 130's two live checks; "Forgot your password?" with Tess Tester (#107); one refused send to a @bma.test address; 150's repairs; 138's corrected lines; 141's builder and its timings; `HOSTED_FIGURES` on and the three figures pages (124).
 
