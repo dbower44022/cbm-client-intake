@@ -792,7 +792,7 @@
     var rows = res.mentors || [];
     var intro = document.createElement("p");
     intro.textContent = "Checked " + rows.length + " mentor(s): does the login user exist, " +
-      "does the @cbmentors.org mailbox exist, and is it in the members group. " +
+      "does the mentor's mailbox exist, and is it in the members group. " +
       "Record statuses were refreshed. Nothing was created — open a mentor to set " +
       "up a missing account.";
     card.appendChild(intro);

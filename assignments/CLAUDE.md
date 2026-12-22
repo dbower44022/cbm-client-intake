@@ -1,6 +1,6 @@
 # assignments/ — Client Administration
 
-Last Updated: 12-15-26 14:20 · Revision 1.12
+Last Updated: 12-22-26 10:30 · Revision 1.13
 
 Detail for the Client Administration application (`/assignments`): the engagement grid, Assign and Reassign, the mentor roster and the editable engagement popup.
 
@@ -48,7 +48,9 @@ full-height grid with a Status filter, and assigns each to a mentor.
   `currentActiveClients`/`availableCapacity`** (crm-test's formula is
   known-buggy). `ACTIVE_CLIENT_STATUSES` = Active, Assigned, Pending Acceptance
   **and On-Hold** (Doug's ruling 2026-09-29 — the same set Analytics uses, so
-  every screen agrees). Available = Max Clients − Active Clients.
+  every screen agrees). Available = Max Clients − Active Clients, **never
+  below 0**: a mentor at or over the limit reads 0, and -1 means only "no
+  limit" (#150).
   **CoMentors** (v0.234.0) counts the active engagements where the mentor is a
   *non-primary* mentor, read per mentor through the `engagements` reverse link
   of `CEngagement.additionalMentors` (a relationship — `additionalMentorsIds`
@@ -200,6 +202,7 @@ Available Mentors' Type is declared by `field`, so it offers "Not set" while a m
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.13 | 12-22-26 10:30 | Claude (Claude Code, helper 150-sitting-faults) | Available never goes below 0; Available Mentors is read again after an Assign or Reassign (#150). |
 | 1.12 | 12-15-26 14:20 | Claude (Claude Code) | New section *Filters and "Not set" (UI-31, #137)* (open item 137, task 3, v0.485.0). |
 | 1.11 | 12-14-26 02:33 | Claude (Claude Code) | Available Mentors on the shared toolbar and filter panel (the grid standard): five declared filters, a starting view of Active, and the members rule of the context stated in words. Written on its branch; renumber at the merge if 1.11 is taken. |
 | 1.10 | 12-14-26 01:21 | Claude (Claude Code) | The engagement list on the shared toolbar and filter panel (grid standard pilot, rulings GS1 to GS9). Written on its branch as 1.7; renumbered at the merge. |

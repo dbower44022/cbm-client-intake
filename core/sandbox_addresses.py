@@ -1,9 +1,9 @@
 """Invented training addresses never leave the system.
 
 A deployment that holds invented training data names the domain its invented
-addresses sit on in ``SANDBOX_ADDRESS_DOMAIN`` (System Settings → Email). The
-domain has no mailboxes, so a mentor's own send already fails at Google. This
-module stops the paths that do NOT go out as the mentor's own address: a send
+addresses sit on in ``SANDBOX_ADDRESS_DOMAIN`` (System Settings →
+Platform → Training sandbox). The domain has no mailboxes, so a mentor's own
+send already fails at Google. This module stops the paths that do NOT go out as the mentor's own address: a send
 as the shared mailbox, a Drive share, a Google group membership and the
 mailing service's lists. Each of those four calls :func:`is_sandbox_address`
 at the last step before it reaches outside. A session's calendar event,
@@ -60,12 +60,26 @@ def sandbox_recipients(headers: Iterable[str], domain: Optional[str] = None) -> 
     return found
 
 
+def setting_place() -> str:
+    """Where the setting is, in the words of the System Settings page this
+    deployment shows: its sub-tab and heading, or its older group while
+    ``SETTINGS_AREAS`` is off. Read from the page's own tables, so moving the
+    setting moves the message with it."""
+    from .config import get_settings
+    from .settings_areas import PLACEMENT
+    from .settings_registry import spec_for
+
+    if not get_settings().settings_areas:
+        return f"System Settings → {spec_for('sandbox_address_domain').group} → Sandbox address domain"
+    area, heading = PLACEMENT["sandbox_address_domain"]
+    return f"System Settings → {area} → {heading} → Sandbox address domain"
+
+
 def refusal(address: str, domain: Optional[str] = None) -> str:
     """The one sentence every refusal uses, so the four places read alike."""
     domain = sandbox_domain() if domain is None else domain
     return (f"{address} is an invented training address (on {domain}), and this system "
-            f"never sends to, shares with or lists one. System Settings → Email → "
-            f"Sandbox address domain.")
+            f"never sends to, shares with or lists one. {setting_place()}.")
 
 
 # --- Training mentors (topic 146, rulings TM1 to TM4) -------------------------

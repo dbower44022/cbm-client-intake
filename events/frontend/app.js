@@ -2491,7 +2491,7 @@
       await loadEvents();
       if (!state.session.websiteLive) {
         notice("The public website is not reading from this app yet — events "
-             + "here are not visible on clevelandbusinessmentors.org.", "warn");
+             + "here are not visible on the chapter's website.", "warn");
       }
       // A deep link straight to one event — `/events/?event=<id>` — the
       // address the Campaign Management Responses tab uses for a registration

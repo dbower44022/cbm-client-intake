@@ -1056,6 +1056,20 @@ async def test_available_capacity_unlimited_and_blank_semantics():
     assert by_id["m2"]["activeClients"] == 0         # metrics known, just zero
 
 
+@pytest.mark.parametrize("active, cap, expected", [
+    (4, 5, 1), (5, 5, 0),
+    (6, 5, 0),     # one over: came out as -1, the "no limit" value (#150)
+    (8, 5, 0), (1, 0, 0),
+    (6, -1, -1),   # no limit stays no limit, however many clients
+    (6, None, None),
+])
+def test_over_the_limit_is_full_and_never_no_limit(active, cap, expected):
+    counts = service.client_counts_for(
+        {"m1": {"activeClients": active, "assignedLast30": 0, "lifetimeClients": active}}, "m1", cap)
+    assert counts["availableCapacity"] == expected
+    assert counts["activeClients"] == active and counts["maxCapacity"] == cap
+
+
 async def test_on_hold_counts_as_an_active_client():
     """Doug's ruling 2026-09-29: On-Hold counts in all cases."""
     client = FakeClient(lists={service.ENGAGEMENT: {"list": [

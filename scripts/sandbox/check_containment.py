@@ -131,7 +131,7 @@ def check_other_deployment(target: targets.Target) -> list[tuple[str, str]]:
     (Association ruling 72), so its shared mailbox, Drive and group stay on and
     the applications' sandbox-address guard keeps the invented addresses in.
     Its settings live at /setup, which this script cannot read."""
-    return [(WARN, f"{target.label}: confirm at {target.app_url}/setup → Email that "
+    return [(WARN, f"{target.label}: confirm at {target.app_url}/setup → Platform that "
                    f"Sandbox address domain reads {target.email_domain}. Without it, "
                    "a send as the shared mailbox, a Drive share or a group membership "
                    "can reach an invented address.")]
