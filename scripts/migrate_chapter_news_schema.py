@@ -17,10 +17,14 @@ dry run unless ``--apply``:
    prompt, 11-20-26). No member or publisher role changes. Merge-only.
 
 **Only the Business Mentors Association's CRM** (Doug's authorization,
-11-20-26) **and Boston's** (Doug's ruling 12-03-26, ``ALLOWED_HOSTS``): the
-script refuses any other address, whatever the credential file says. Extending it to crm-test, Cleveland's production or a chapter needs
-Doug's ruling and an edit to ``ALLOWED`` below. Credentials come from
-``--env-file``, read with a parser and never printed::
+11-20-26), **Boston's** (Doug's ruling 12-03-26, ``ALLOWED_HOSTS``) **and
+Cleveland's production** (Doug's go 12-22-26): the script refuses any other
+address, whatever the credentials say. Extending it to crm-test or another
+chapter needs Doug's ruling and an edit to ``ALLOWED_HOSTS`` below.
+Credentials come from ``--env-file``, read with a parser and never printed;
+without it they come from the environment (``ESPO_ADMIN_BASE``,
+``ESPO_ADMIN_USER``, ``ESPO_ADMIN_PASS``), which is how the script runs inside
+Cleveland's web container, the only place that administrator sign-in exists::
 
     PYTHONPATH=. uv run python scripts/migrate_chapter_news_schema.py \\
         --env-file ~/.config/cbm-bma/bma.env                       # dry run
@@ -35,6 +39,7 @@ import argparse
 import asyncio
 import copy
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -45,6 +50,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 
 from apply_crm_plan import Applier  # noqa: E402
 from espo_admin import connect, credentials  # noqa: E402
+from grant_sponsor_session_access import object_field_data  # noqa: E402
 from sandbox.targets import load_env_file, resolve  # noqa: E402
 
 PLAN = REPO / "crm-plans" / "chapter-news.json"
@@ -54,8 +60,10 @@ AUDIENCE = "audienceTeams"
 #: The CRMs this script may write to (by the training-system label).
 ALLOWED = ("Business Mentors Association",)
 #: Chapter CRMs, which are not training systems, by host (Doug's ruling
-#: 12-03-26: "Go ahead with data for events, chapter news" for Boston).
-ALLOWED_HOSTS = {"crm.bbmentors.org": "Boston Business Mentors"}
+#: 12-03-26: "Go ahead with data for events, chapter news" for Boston; his go
+#: 12-22-26 for Cleveland's production).
+ALLOWED_HOSTS = {"crm.bbmentors.org": "Boston Business Mentors",
+                 "crm.clevelandbusinessmentors.org": "Cleveland Business Mentors"}
 API_ROLE = "CustomAppAPIRole"
 GRANTS: dict[str, dict[str, str]] = {
     NEWS: {"create": "yes", "read": "all", "edit": "all"},
@@ -135,7 +143,14 @@ async def grants(client, apply: bool, present: set[str]) -> tuple[list[str], lis
         changed = True
         done.append(f"set {label}")
     if changed:
-        await client.update("Role", role["id"], {"data": data})
+        # EspoCRM 10 refuses a role whose stored field rules hold an empty list
+        # ("Bad field-level data. Should be object."), even when only ``data``
+        # is sent (#115; met again on Cleveland's production 12-22-26).
+        body: dict[str, Any] = {"data": data}
+        field_data = object_field_data(role.get("fieldData"))
+        if field_data is not None:
+            body["fieldData"] = field_data
+        await client.update("Role", role["id"], body)
         stored = (await client.get("Role", role["id"])).get("data") or {}
         for entity, wanted in GRANTS.items():
             short = [a for a, lv in wanted.items()
@@ -153,14 +168,16 @@ async def grants(client, apply: bool, present: set[str]) -> tuple[list[str], lis
 async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--env-file", required=True,
-                        help="the Association's credential file, ~/.config/cbm-bma/bma.env")
+    parser.add_argument("--env-file",
+                        help="a credential file, such as ~/.config/cbm-bma/bma.env; without it "
+                             "ESPO_ADMIN_BASE, ESPO_ADMIN_USER and ESPO_ADMIN_PASS are read "
+                             "from the environment")
     parser.add_argument("--apply", action="store_true", help="make the changes")
     parser.add_argument("--expect", metavar="FINGERPRINT",
                         help="refuse to apply if the schema plan moved since the dry run")
     args = parser.parse_args()
 
-    env = load_env_file(args.env_file)
+    env = load_env_file(args.env_file) if args.env_file else dict(os.environ)
     base, _, _ = credentials(env)
     why = refusal_for(base)
     if why:

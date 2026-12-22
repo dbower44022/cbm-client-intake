@@ -1,0 +1,66 @@
+"""scripts/migrate_chapter_news_schema.py: which CRMs it may build, and the
+role save EspoCRM 10 accepts (#89, #115)."""
+
+import asyncio
+import copy
+
+import pytest
+
+from scripts import migrate_chapter_news_schema as m
+
+
+@pytest.mark.parametrize("base", [
+    "https://crm.businessmentorsassociation.org",
+    "https://crm.bbmentors.org",
+    "https://crm.clevelandbusinessmentors.org",
+])
+def test_the_ruled_crms_are_allowed(base):
+    assert m.refusal_for(base) is None
+
+
+@pytest.mark.parametrize("base", [
+    "",
+    "https://crm-test.clevelandbusinessmentors.org",
+    "https://crm.clevelandbusinessmentors.org.evil.com",
+    "https://crm.example.org/?next=https://crm.clevelandbusinessmentors.org",
+])
+def test_every_other_address_is_refused(base):
+    assert "REFUSING" in m.refusal_for(base)
+
+
+class _Resp:
+    status_code = 200
+
+
+class _Client:
+    """A CRM that refuses list-shaped field rules, as EspoCRM 10 does."""
+
+    _base = "https://crm.example.org/api/v1"
+
+    def __init__(self):
+        self.role = {"id": "r1", "name": m.API_ROLE, "data": {"Contact": {"read": "all"}},
+                     "fieldData": {"Contact": [], "CEvent": {"slug": {"edit": "no"}}}}
+
+    async def list(self, *a, **k):
+        return {"list": [{"id": "r1", "name": m.API_ROLE}]}
+
+    async def get(self, *a, **k):
+        return copy.deepcopy(self.role)
+
+    async def update(self, entity, rid, body):
+        rules = body.get("fieldData", self.role["fieldData"])
+        if any(isinstance(v, list) for v in rules.values()):
+            raise RuntimeError("Bad field-level data. Should be object.")
+        self.role.update(copy.deepcopy(body))
+
+    async def _request(self, *a, **k):
+        return _Resp()
+
+
+def test_the_grant_is_saved_and_no_field_rule_changes():
+    client = _Client()
+    done, _, failed = asyncio.run(m.grants(client, True, {m.NEWS, m.RECEIPT}))
+    assert failed == [] and any("verified" in d for d in done)
+    assert client.role["fieldData"] == {"Contact": {}, "CEvent": {"slug": {"edit": "no"}}}
+    assert client.role["data"]["Contact"] == {"read": "all"}
+    assert client.role["data"][m.NEWS]["edit"] == "all"
