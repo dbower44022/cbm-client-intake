@@ -10,7 +10,7 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 **The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
 
-**The new interface at Cleveland's production, not started (12-22-26 15:26):** the session "Cleveland feature flags" has Doug's word for ten settings (`ui_look`, `ui_popups`, `ui_header`, `ui_grids`, `ui_pilot`, `ui_sessions`, `ui_courses`, `ui_help`, `home_v2`, `member_settings`) and waits for an Admin sign-in in his Chrome. It messages before the first; no push from then until it says done. With `home_v2` on it checks the stored `system-overview` page (123.2).
+**DO NOT PUSH TO MAIN: the new interface is being switched on at Cleveland's production (12-22-26 15:27):** the session "Cleveland feature flags" has Doug's word for ten settings (`ui_look`, `ui_popups`, `ui_header`, `ui_grids`, `ui_pilot`, `ui_sessions`, `ui_courses`, `ui_help`, `home_v2`, `member_settings`) and is changing them now, signed in as Admin; no push until it says done. With `home_v2` on it checks the stored `system-overview` page (123.2).
 
 **Release 0.512.2 (12-22-26 15:10):** 160's repair of the empty recordings library, assembled and tested in `~/work/release-0.512.2` (`dfa27e37`; 9,081 tests pass), NOT pushed: the session's automatic permission check stopped the push, and it waits for Doug to allow it. After it: read `/api/events/recordings` at Cleveland (12 expected).
 
