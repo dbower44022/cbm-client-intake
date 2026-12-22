@@ -813,10 +813,9 @@ def test_a_google_failure_warns_and_the_save_stands(monkeypatch):
     assert r.status_code == 200
     assert crm.records["Contact"]["c1"]["emailAddress"] == "pat.new@example.com"
     assert r.json()["warnings"] == [service.RECOVERY_EMAIL_WARNING]
-    assert service.RECOVERY_EMAIL_WARNING == (
-        "Your email was saved. Your chapter email account still sends password resets to "
-        "your old address. Save your email again later, or ask an administrator to update "
-        "it in Google.")
+    assert service.RECOVERY_EMAIL_WARNING == (           # Doug's answer 149.4, 12-21-26
+        "Your email is saved here, but Google still has your old address for password "
+        "emails. Ask your chapter's administrator to update it in Google.")
     assert logged == []
 
 

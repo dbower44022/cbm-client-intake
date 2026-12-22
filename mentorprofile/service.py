@@ -713,12 +713,14 @@ async def update_own_profile(
 
 # --- Google's recovery email follows the member's own change (topic 149, TP4) --
 
-#: The save's warning when Google could not be updated (plan § My Profile keeps
-#: Google's recovery email in step).
+#: The warning when Google could not be updated (plan § My Profile keeps
+#: Google's recovery email in step; the words are Doug's answer 149.4,
+#: 12-21-26: a save made again cannot reach Google, so the member is sent to
+#: the administrator). Shown after the Email box's save and after a change of
+#: the primary email in the contact-details email list.
 RECOVERY_EMAIL_WARNING = (
-    "Your email was saved. Your chapter email account still sends password resets "
-    "to your old address. Save your email again later, or ask an administrator to "
-    "update it in Google."
+    "Your email is saved here, but Google still has your old address for password "
+    "emails. Ask your chapter's administrator to update it in Google."
 )
 
 
@@ -766,6 +768,35 @@ async def sync_recovery_email(
         log.warning("recovery email for %s not updated in Google: %s", cbm, exc)
         return "failed", RECOVERY_EMAIL_WARNING
     return "updated", f"Recovery email for {cbm} updated in Google"
+
+
+async def recovery_change_after_detail(
+    client: ProfileClient, user_id: str, result: dict[str, Any],
+) -> Optional[dict[str, Any]]:
+    """The change of the member's primary personal email made by one action
+    of My Profile's contact-details email list (Replace, Primary, Correct of
+    the primary, or an Add or End that moves the primary), in the shape
+    :func:`sync_recovery_email` takes; None when the action did not change
+    the primary email, or the sign-in has no member record (Doug's answer
+    149.5, 12-21-26: the list's actions keep Google in step as the Email
+    box's save does). ``result`` is the action's answer: its ``fields`` say
+    whether the primary changed, its ``lists`` hold the new primary."""
+    if result.get("kind") != contact_details.KIND_EMAIL:
+        return None
+    if f"Primary {contact_details.KIND_EMAIL.lower()}" not in (result.get("fields") or {}):
+        return None
+    emails = next((x for x in result.get("lists") or []
+                   if x.get("kind") == contact_details.KIND_EMAIL), {})
+    new = next(((r.get("value") or "").strip() for r in emails.get("current") or []
+                if r.get("primary")), "")
+    if not new:
+        return None
+    profile_id = await _own(client, user_id)
+    if not profile_id:
+        return None
+    prof = await client.get(MENTOR_PROFILE, profile_id, select="cbmEmail")
+    return {"profileId": profile_id, "cbmEmail": (prof.get("cbmEmail") or "").strip().lower(),
+            "to": new}
 
 
 async def _through_engine(client: ProfileClient, contact_id: str,
