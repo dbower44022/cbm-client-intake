@@ -129,8 +129,8 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 142.14 | "a" (go on past g2; the five fields are expected) | 12-21-26 23:31 | The night resumed at step g3 by the same helper. |
 | 142.15 | "a" (go on; Tess Tester is expected) | 12-21-26 23:36 | The night resumed at step (h). |
 | 000.13 | "push it all as 0.509.2 after the night" (typed in the terminal) | 12-21-26 23:40 | Release 0.509.2 assembled now (149's gaps, this week's notes, the night report, the sitting report, coordination notes); pushed after the clean night reports. |
-| 132.8 | "132.8: both notes are right; publish them on the Association" | 12-22-26 00:00 | Published with `scripts/publish_release_notes.py --target association` (trial run, then --apply). |
-| 134.3 | "134.3: yes, send it to my +demo address; I will answer it." | 12-22-26 00:00 | The tester sends one survey to Doug's personal address with +demo (kept out of the repository); Doug answers it. |
+| 132.8 | "132.8: both notes are right; publish them on the Association" | 12-22-26 00:38 | Published with `scripts/publish_release_notes.py --target association` (trial run, then --apply). |
+| 134.3 | "134.3: yes, send it to my +demo address; I will answer it." | 12-22-26 00:38 | The tester sends one survey to Doug's personal address with +demo (kept out of the repository); Doug answers it. |
 | 130.6 | "130-member-registration is ready" | 12-19-26 10:45 | Design merged into `release-0.505.0`; task 1 queued behind 124's task 3 (shared settings files). |
 | 131.1 | 131: the values I have are in my note. (Counties served: Cuyahoga, Lake, Portage, Medina; Postal address: 345 N. Main St, Chagrin Falls, Ohio 44022; the other three lines blank) | 12-17-26 23:52 | Counties and postal address set at System Settings 12-18-26 00:03. The blank values asked again as 131.3. |
 | 131.2 | 131: the values I have are in my note. (the same note again) | 12-18-26 00:05 | Nothing more to set; the same values were already in. |
