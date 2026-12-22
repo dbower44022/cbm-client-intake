@@ -5,6 +5,28 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.512.0] — 2026-12-22
+
+Members see: on the Partner Management and Funder Management lists, Filter
+gains a Manager group with the choice My partners or My funders. It keeps the
+records that name the person as manager or as an additional manager. It is off
+until picked, and remembered like the list's other filters until cleared.
+
+- **#154, "mine" on the two lists** (Doug, 12-22-26). One change in the shared
+  engine; decided on the server through the existing rule that matches a
+  profile to a sign-in, with one read of the additional-manager link for the
+  whole list. A person who manages none sees a plain message, never an error.
+  Client Management is unchanged.
+- The two training guides describe it (`training/training-guide.md`,
+  `training/association-training-guide.md` 0.8).
+- For the release notes: the courses "Partner Management — looking after your
+  partners" and "Funder Management — looking after your funders" will gain a
+  step in section 1 for the new choices.
+- Checked: the full test suite on the merged tree; both lists on a local copy.
+- Owed: the live check on the Association; `training/training-guide.md`
+  published to the docs site; UI-31's line on a filter that says why nothing
+  was found.
+
 ## [0.511.1] — 2026-12-22
 
 Members see: in an exported spreadsheet file, a text cell that begins with
