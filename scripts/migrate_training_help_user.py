@@ -44,6 +44,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from assignments.auth import login_token  # noqa: E402
 from core.espo import EspoClient, EspoError  # noqa: E402
+from scripts.espo_admin import save_role  # noqa: E402
 
 ROLE = "Training Help Read Role"
 API_USER = "traininghelp"
@@ -147,7 +148,7 @@ async def apply(apply_: bool) -> int:
         if diff:
             print(f"role {ROLE!r}: differs in {', '.join(diff)} — {'correcting' if apply_ else 'would correct'}")
             if apply_:
-                await client.update("Role", role["id"], {k: v for k, v in want.items() if k != "name"})
+                await save_role(client, role, {k: v for k, v in want.items() if k != "name"})
         else:
             print(f"role {ROLE!r}: as wanted")
     for scope, levels in want["data"].items():

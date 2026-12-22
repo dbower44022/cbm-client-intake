@@ -48,6 +48,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from assignments.auth import login_token  # noqa: E402
 from core.espo import EspoClient  # noqa: E402
+from scripts.espo_admin import save_role  # noqa: E402
 
 ENTITY = "CAmbassadorActivity"
 #: (entity, role, wanted levels).
@@ -188,8 +189,7 @@ async def main() -> int:
             done.append(f"WOULD set {label}")
             continue
         try:
-            await client.update("Role", role["id"], body)
-            stored_role = await client.get("Role", role["id"])
+            stored_role = await save_role(client, role, body)
             stored = (stored_role.get("data") or {}).get(entity) or {}
             short = [a for a, lv in wanted.items() if _rank(stored.get(a)) < _rank(lv)]
             if short:

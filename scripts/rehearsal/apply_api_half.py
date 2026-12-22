@@ -44,6 +44,7 @@ sys.path.insert(0, str(REPO))
 
 from assignments.auth import AuthError, login_token  # noqa: E402
 from core.espo import EspoClient, EspoError, EspoTransportError  # noqa: E402
+from scripts.espo_admin import Refused, object_field_data, same_field_data, save_role  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 CAP = REPO / "prds" / "chapter-network" / "rehearsal-2026-08-31" / "crmtest-capture"
@@ -245,7 +246,7 @@ async def run(args: argparse.Namespace) -> int:
     role_ids: dict[str, str] = {r["name"]: r["id"] for r in live_roles.values()}
     for r in cap_roles:
         raw_data = json.loads(r["data"]) if r["data"] else {}
-        raw_fd = json.loads(r["fieldData"]) if r["fieldData"] else {}
+        raw_fd = object_field_data(json.loads(r["fieldData"]) if r["fieldData"] else {}, r["name"]) or {}
         stripped = sorted((set(raw_data) | set(raw_fd)) - target_scopes)
         for sc in stripped:
             unapplyable += 1
@@ -278,7 +279,7 @@ async def run(args: argparse.Namespace) -> int:
                     # read back: does the CRM hold what we sent?
                     back = await client.get("Role", created["id"])
                     same = (back.get("data") or {}) == want["data"] and \
-                           (back.get("fieldData") or {}) == want["fieldData"]
+                           same_field_data(back.get("fieldData"), want["fieldData"])
                     res.add("role", r["name"], "applied" if same else "failed",
                             "created and read back" if same else "created but read-back differs")
                     if not same:
@@ -292,7 +293,7 @@ async def run(args: argparse.Namespace) -> int:
             diffs = []
             if (full.get("data") or {}) != want["data"]:
                 diffs.append("data")
-            if (full.get("fieldData") or {}) != want["fieldData"]:
+            if not same_field_data(full.get("fieldData"), want["fieldData"]):
                 diffs.append("fieldData")
             for k in ROLE_PERMISSION_KEYS:
                 if k in want and full.get(k) != want[k]:
@@ -301,9 +302,13 @@ async def run(args: argparse.Namespace) -> int:
                 res.add("role", r["name"], "conformant", "matches capture")
             elif apply:
                 try:
-                    await client.update("Role", full["id"], {k: want[k] for k in ["data", "fieldData"] + ROLE_PERMISSION_KEYS if k in want})
-                    res.add("role", r["name"], "applied", "updated: " + ",".join(diffs))
-                except EspoError as exc:
+                    back = await save_role(client, full, {k: want[k] for k in ["data", "fieldData"] + ROLE_PERMISSION_KEYS if k in want})
+                    if (back.get("data") or {}) == want["data"]:
+                        res.add("role", r["name"], "applied", "updated and read back: " + ",".join(diffs))
+                    else:
+                        failed += 1
+                        res.add("role", r["name"], "failed", "updated but read-back differs")
+                except (EspoError, Refused) as exc:
                     failed += 1; res.add("role", r["name"], "failed", str(exc))
             else:
                 drift += 1; res.add("role", r["name"], "drifted", "differs: " + ",".join(diffs))

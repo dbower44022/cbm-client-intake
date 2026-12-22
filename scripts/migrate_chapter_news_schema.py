@@ -49,8 +49,8 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "scripts"))
 
 from apply_crm_plan import Applier  # noqa: E402
-from espo_admin import connect, credentials  # noqa: E402
-from grant_sponsor_session_access import object_field_data  # noqa: E402
+from core.espo import EspoError  # noqa: E402
+from espo_admin import Refused, connect, credentials, save_role  # noqa: E402
 from sandbox.targets import load_env_file, resolve  # noqa: E402
 
 PLAN = REPO / "crm-plans" / "chapter-news.json"
@@ -79,9 +79,8 @@ def refusal_for(base: str) -> str | None:
         return None
     target = resolve(base)
     if target is None or target.label not in ALLOWED:
-        return (f"REFUSING: {base or '(no CRM address)'!r} is not "
-                f"{' or '.join(ALLOWED)}'s CRM. Chapter News is built there only "
-                "(Doug, 11-20-26).")
+        return (f"REFUSING: {host or '(no CRM address)'!r} is not one of the CRMs Doug has "
+                f"approved for Chapter News: {', '.join([*ALLOWED, *ALLOWED_HOSTS.values()])}.")
     return None
 
 
@@ -143,15 +142,12 @@ async def grants(client, apply: bool, present: set[str]) -> tuple[list[str], lis
         changed = True
         done.append(f"set {label}")
     if changed:
-        # EspoCRM 10 refuses a role whose stored field rules hold an empty list
-        # ("Bad field-level data. Should be object."), even when only ``data``
-        # is sent (#115; met again on Cleveland's production 12-22-26).
-        body: dict[str, Any] = {"data": data}
-        field_data = object_field_data(role.get("fieldData"))
-        if field_data is not None:
-            body["fieldData"] = field_data
-        await client.update("Role", role["id"], body)
-        stored = (await client.get("Role", role["id"])).get("data") or {}
+        try:
+            after = await save_role(client, role, {"data": data})
+        except (EspoError, Refused) as exc:
+            done = [d for d in done if not d.startswith("set ")]
+            return done, skipped, [f"{API_ROLE}: the grants were not confirmed - {exc}"]
+        stored = after.get("data") or {}
         for entity, wanted in GRANTS.items():
             short = [a for a, lv in wanted.items()
                      if _rank((stored.get(entity) or {}).get(a)) < _rank(lv)]
@@ -176,6 +172,10 @@ async def main() -> int:
     parser.add_argument("--expect", metavar="FINGERPRINT",
                         help="refuse to apply if the schema plan moved since the dry run")
     args = parser.parse_args()
+    if args.env_file is not None and not args.env_file.strip():
+        # An unset shell variable must not turn a named file into "whatever
+        # CRM this terminal's environment happens to name".
+        parser.error("--env-file was given an empty name")
 
     env = load_env_file(args.env_file) if args.env_file else dict(os.environ)
     base, _, _ = credentials(env)

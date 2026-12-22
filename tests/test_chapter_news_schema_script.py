@@ -64,3 +64,30 @@ def test_the_grant_is_saved_and_no_field_rule_changes():
     assert client.role["fieldData"] == {"Contact": {}, "CEvent": {"slug": {"edit": "no"}}}
     assert client.role["data"]["Contact"] == {"read": "all"}
     assert client.role["data"][m.NEWS]["edit"] == "all"
+
+
+def test_a_refused_grant_is_reported_and_never_listed_as_set():
+    client = _Client()
+    client.role["fieldData"] = {"Contact": [{"title": "no"}]}      # rules nobody understands
+    done, _, failed = asyncio.run(m.grants(client, True, {m.NEWS, m.RECEIPT}))
+    assert done == [] and "not confirmed" in failed[0]
+    assert m.NEWS not in client.role["data"]
+
+
+def test_an_empty_env_file_name_never_falls_back_to_the_environment(monkeypatch, capsys):
+    """``--env-file "$UNSET"`` must not write to whatever CRM the terminal names."""
+    async def connect(_env):
+        raise AssertionError("signed in")
+
+    monkeypatch.setattr(m, "connect", connect)
+    monkeypatch.setattr("sys.argv", ["x", "--env-file", "", "--apply"])
+    monkeypatch.setenv("ESPO_ADMIN_BASE", "https://crm.bbmentors.org")
+    with pytest.raises(SystemExit) as exc:
+        asyncio.run(m.main())
+    assert exc.value.code == 2 and "empty name" in capsys.readouterr().err
+
+
+def test_a_refused_address_is_named_without_any_sign_in_it_carries():
+    text = m.refusal_for("https://admin:s3cret@crm.example.org")
+    assert "crm.example.org" in text and "s3cret" not in text
+    assert "Cleveland Business Mentors" in text and "Boston Business Mentors" in text

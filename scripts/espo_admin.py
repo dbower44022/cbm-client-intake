@@ -112,7 +112,7 @@ async def connect(env: dict[str, str]) -> tuple[EspoClient, dict[str, Any]]:
     # CRM rejects the placeholder as a password and the message sends you hunting
     # for two-factor authentication, which is a genuinely expensive wrong turn.
     placeholders = [
-        f"{name}={value}"
+        name if name == "ESPO_ADMIN_PASS" else f"{name}={value}"
         for name, value in (("ESPO_ADMIN_BASE", base), ("ESPO_ADMIN_USER", user),
                             ("ESPO_ADMIN_PASS", password))
         if value.startswith("<") and value.endswith(">")
@@ -144,6 +144,100 @@ async def connect(env: dict[str, str]) -> tuple[EspoClient, dict[str, Any]]:
     client = EspoClient.for_user_token(base, name, token)
     profile = (await client.app_user()).get("user", {})
     return client, profile
+
+
+class Refused(Exception):
+    """A state a script will not act on; nothing was written. ``code`` is the exit code."""
+
+    def __init__(self, message: str, code: int = 1) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+class RoleRulesChanged(EspoError):
+    """A role was saved, but its field rules read back with another meaning.
+    ``after`` is the role as read back."""
+
+    def __init__(self, message: str, after: dict[str, Any]) -> None:
+        super().__init__(message)
+        self.after = after
+
+
+def object_field_data(field_data: Any, role_name: str = "role") -> Any:
+    """A role's field rules as EspoCRM 10 accepts them on a save.
+
+    A role whose rules were last saved by an older EspoCRM can store an entity
+    with no field rules as an empty list (``"CSession": []``), and the whole
+    ``fieldData`` as ``[]`` when it has none at all. EspoCRM 10 validates the
+    stored field rules on every save of the role, even one that sends only
+    ``data``, and refuses a list: HTTP 400 "Bad field-level data. Should be
+    object." (Cleveland's production, 12-19-26 01:44 and 12-22-26; #115, #159).
+    Each empty list becomes an empty object; no rule's content changes. A list
+    with something in it is not a field rule these scripts understand, so it
+    refuses.
+    """
+    if field_data is None:
+        return None
+    if isinstance(field_data, list):
+        if field_data:
+            raise Refused(f"The {role_name}'s field rules (fieldData) are a non-empty "
+                          "list, not an object. Nothing was changed; a person looks.", code=2)
+        return {}
+    if not isinstance(field_data, dict):
+        raise Refused(f"The {role_name}'s field rules (fieldData) are "
+                      f"{type(field_data).__name__}, not an object. Nothing was changed.", code=2)
+    out: dict[str, Any] = {}
+    for scope, rules in field_data.items():
+        if isinstance(rules, list):
+            if rules:
+                raise Refused(f"The {role_name}'s field rules for {scope} are a non-empty "
+                              "list, not an object. Nothing was changed; a person looks.", code=2)
+            rules = {}
+        out[scope] = rules
+    return out
+
+
+def same_field_data(a: Any, b: Any) -> bool:
+    """Field rules compared by meaning: an entity with no rules is the same
+    whether stored as ``[]``, ``{}``, ``null`` or not at all."""
+    def rules(fd: Any) -> dict[str, Any]:
+        if not isinstance(fd, dict):
+            return {}
+        return {k: v for k, v in fd.items() if v not in (None, [], {})}
+    if isinstance(a, list) and a or isinstance(b, list) and b:
+        return a == b
+    return rules(a) == rules(b)
+
+
+async def save_role(client: Any, role: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """Save ``body`` on ``role`` and return the role as read back.
+
+    **Every script that updates a Role saves it through here** (#159;
+    ``tests/test_role_scripts.py`` fails on one that does not). ``role`` is the
+    role as ``client.get("Role", id)`` returned it. Its field rules go with
+    every save, as objects (:func:`object_field_data`): the ones in ``body``
+    when the caller changes them, else the role's own, unchanged in meaning.
+
+    Raises :class:`Refused` before writing when the rules cannot be sent
+    safely, and :class:`RoleRulesChanged` when they read back with another
+    meaning. The caller checks the part it changed on the returned role.
+    """
+    name = role.get("name") or "role"
+    if "fieldData" not in body and "fieldData" not in role:
+        raise Refused(f"The {name} was read without its field rules (fieldData), so it "
+                      "cannot be saved safely. Nothing was changed.", code=2)
+    payload = dict(body)
+    field_data = object_field_data(body.get("fieldData", role.get("fieldData")), name)
+    if field_data is None:
+        payload.pop("fieldData", None)
+    else:
+        payload["fieldData"] = field_data
+    await client.update("Role", role["id"], payload)
+    after = await client.get("Role", role["id"])
+    if not same_field_data(after.get("fieldData"), field_data):
+        raise RoleRulesChanged(f"the {name} was saved, but its field rules (fieldData) "
+                               "read back changed; a person looks", after)
+    return after
 
 
 async def probe(client: EspoClient, path: str) -> int:
