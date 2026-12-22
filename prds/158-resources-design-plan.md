@@ -1,13 +1,13 @@
 # 158 — Technical design of the Resources feature
 
-Last Updated: 12-22-26 14:42 · Revision 0.4 (draft, in design) — change log at the end.
+Last Updated: 12-22-26 14:44 · Revision 0.5 (draft, in design) — change log at the end.
 
 ## Where we stopped
 
-- **Decided:** RD1, object storage at the current hosting provider; RD2, files and videos travel straight from it by a link that expires; RD3, the backup copy is at a different provider.
-- **Question asked:** how an uploaded file is checked for harmful content (question 4).
-- **Open:** search and the assistant; the access record and how long it is kept.
-- **Next question:** how long access records are kept.
+- **Decided:** RD1, object storage at the current hosting provider; RD2, files and videos travel straight from it by a link that expires; RD3, the backup copy is at a different provider; RD4, uploads are checked by strict rules built into the application.
+- **Question asked:** how long named access records are kept (question 5).
+- **Open:** search and the assistant.
+- **Next question:** how search and the assistant find resources.
 
 ## The problem, in Doug's words
 
@@ -35,6 +35,7 @@ The requirements are the document "Resources — Level 1 requirements", revision
 
 - **RD2 — A file or a private video travels straight from the object storage to the browser, by a link that expires** (option A, Doug, 12-22-26: "straight from the object storage, by a link that expires"). The chapter's application checks the person and the access is recorded before the link is given: a few minutes for a file, a few hours for a video. Costs, named when decided: until it expires, a copied address works for anyone; a video link already given keeps working after a mentor switches off the client's link (RS19), while nothing new opens. Not chosen: through the chapter's application (B), files by A and videos by B (C).
 - **RD3 — The backup copy of the files is kept at a different provider** (option B, Doug, 12-22-26: "b"). It is made every night, and a restore is proved before members use Resources. Cost, named when decided: a second account, bill and set of keys, which someone must own and keep paid. Not chosen: the same provider in a different region (A).
+- **RD4 — An uploaded file is checked by strict rules built into the application** (option A, Doug, 12-22-26: "strict rules built into the application"). Only current Word, PowerPoint, Excel, PDF, picture and video files are accepted; the content must match the file type; a file that carries macros or embedded files is refused. A person still approves every file before it is published. Costs, named when decided: no search for known viruses, so a harmful PDF could pass; a useful spreadsheet that relies on macros is refused. Not chosen: an outside scanning service (B), a scanner we run (C). Either can be added later.
 
 ## Decided without a stop (announced)
 
@@ -42,6 +43,9 @@ The requirements are the document "Resources — Level 1 requirements", revision
 - **A new version reaches every chapter at once**, because a chapter asks the central system each time and keeps no copy. The fault topic 145 met, a chapter serving an old copy, cannot occur here.
 - **While the central system is down**, the Resources pages say in plain words that resources are unavailable for the moment. RS20 accepted this cost.
 - **The backup provider is Backblaze B2**, unless Doug names another: files are copied to it with the same kind of access as the main storage. Doug opens the account when the build reaches that task.
+- **The workbook behind an ordinary chart is allowed.** A chart in a presentation normally holds its figures as an embedded workbook, so refusing every embedded file (RD4) would refuse ordinary presentations. Such a workbook is checked by the same rules; every other embedded file is refused.
+- **Access records are kept on the central system, without a client's name.** A client is known there by the chapter and the client's record number; the chapter's own application adds the name when it shows the list on the client's record.
+- **A public visitor's view or download is counted, not named**, because nobody knows who the visitor is. RS21 names members and clients only.
 
 ## Change log
 
@@ -51,3 +55,4 @@ The requirements are the document "Resources — Level 1 requirements", revision
 | 0.2 | 12-22-26 14:37 | Claude (Claude Code, design session) | Ruling RD1: object storage. |
 | 0.3 | 12-22-26 14:38 | Claude (Claude Code, design session) | Ruling RD2: a link that expires. Two announced decisions: new versions, and a central outage. |
 | 0.4 | 12-22-26 14:42 | Claude (Claude Code, design session) | Ruling RD3: the backup at a different provider. Facts for the upload check. |
+| 0.5 | 12-22-26 14:44 | Claude (Claude Code, design session) | Ruling RD4: strict upload rules. Announced: charts, client names kept out of the central system, public visits counted. |
