@@ -354,12 +354,14 @@ async def catalogue(client, settings: Optional[Settings], *, types: Iterable[str
     ``ready`` has seen a recipe name it. Otherwise today's catalogue.
     ``direct=False`` asks for today's catalogue whatever the switch says."""
     types = list(types)
-    base = await _curated_catalogue(client, settings, types=types)
     if not (direct_reads(settings) if direct is None else direct):
-        return base
+        return await _curated_catalogue(client, settings, types=types)
     from . import list_fields
 
     fields_cat = list_fields.Catalogue(client, settings)
+    # The same short list, made from the descriptions the database engine
+    # reads together and keeps, in place of asking the CRM one by one again.
+    base = await _curated_catalogue(await fields_cat.described(), settings, types=types)
     for t in types:
         kept = []
         for entry in base[t]["fields"]:
@@ -900,11 +902,18 @@ def _conditions_text(group: dict[str, Any], cat: dict[str, Any]) -> str:
 
 
 def _condition_text(c: dict[str, Any], fields: dict[str, dict[str, Any]]) -> str:
-    f = fields.get(c["field"]) or {"label": c["field"], "family": "text"}
+    # A field the list may no longer use is never named by its internal name.
+    f = fields.get(c["field"]) or {"label": "a field that is no longer offered"}
     # The operator's typing hint ("separate with commas") is for the
     # builder, not the sentence.
-    op_label = dict(OPERATORS.get(f["family"], [])).get(c["op"], c["op"]).split(" (")[0]
+    words = OPERATORS.get(f.get("family", "")) or [o for family in OPERATORS.values() for o in family]
+    op_label = dict(words).get(c["op"], "").split(" (")[0]
     val = c.get("value")
+    if c["op"] in ("lastDays", "olderDays"):
+        # "within the last N days" with its number in place.
+        days = "…" if val in (None, "") else str(val).strip()
+        said = op_label.replace("N days", "1 day" if days == "1" else f"{days} days")
+        return f"{f['label']} {said}"
     if isinstance(val, str) and c["op"] in ("in", "notIn"):
         val = ", ".join(_as_list(val))
     if isinstance(val, list):

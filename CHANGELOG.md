@@ -5,6 +5,30 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.511.0] — 2026-12-22
+
+Members see: with the new list builder switched off, Cleveland's marketing
+staff see two changes, both in a list's sentence on Lists: it reads "within
+the last 90 days" where it read "within the last N days 90" (and "more than 90
+days ago" where it read "more than N days ago 90"), and a missing field reads
+"a field that is no longer offered" instead of its internal name.
+
+- **#141 task 4, the list builder**, behind `CAMPAIGN_LIST_QUERY` (off by
+  default). Edit list builds a group from any field, chosen by its label, with
+  "all of" and "any of" sets, up to three links away and through links to many
+  records.
+- With the switch off today's condition panel is unchanged. A group saved with
+  sets is shown as its sentence there and cannot be changed.
+- The count's speed repair: with the switch on, the CRM's field descriptions
+  are read together and kept ten minutes, once per CRM and never per person. A
+  withheld field still takes effect at once.
+- Checked: the full test suite on the merged tree; the new tests in
+  `tests/test_campaign_list_builder.py`, with others added in
+  `tests/test_campaign_list_fields.py`; Doug reviewed the screen on a local
+  copy (his answer 141.9, 12-22-26).
+- Owed: the live check on the Association and its timings there; Doug's answer
+  141.10.
+
 ## [0.510.1] — 2026-12-22
 
 Members see: Cleveland's staff see a mentor over their client limit read
