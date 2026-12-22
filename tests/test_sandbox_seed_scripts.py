@@ -441,7 +441,8 @@ async def test_statuses_converge_to_the_list_and_the_dry_run_writes_nothing(caps
 async def test_each_next_session_moves_ahead_once_and_nothing_else_is_touched(capsys):
     seed = _load("seed_training_data")
     crm = _gap_crm(seed)
-    with_sessions = [c[0] for c in seed.CLIENTS if c[5]]
+    # A finished client has none ahead (topic 152; OPEN-ITEMS #150, point 8).
+    with_sessions = [c[0] for c in seed.CLIENTS if c[5] and c[4] != "Completed"]
     target = seed.upcoming_start(GAP_NOW)
 
     await seed.refresh_upcoming_sessions(seed.Seeder(crm, domain="bma.test", apply=False), GAP_NOW)

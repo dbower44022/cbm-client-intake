@@ -18,8 +18,8 @@ read-rich, not write-heavy):
 * **Two clients assigned within the last month** (``RECENT_ASSIGNMENTS``), so
   the Assigned-30-days column and the near end of the Last Assigned sort are
   not empty while every other assignment is months old.
-* **One Scheduled session ahead for every client with sessions**
-  (``UPCOMING_DAYS``), moved ahead again on each run by
+* **One Scheduled session ahead for every client with sessions whose
+  engagement has not ended** (``UPCOMING_DAYS``), moved ahead again on each run by
   ``refresh_upcoming_sessions``, so the Next session callout shows; and every
   engagement at the status ``CLIENTS`` names (``converge_engagement_statuses``).
 * **Partners and funders** for those two management tools.
@@ -62,6 +62,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 
 from core.espo import EspoClient, EspoError  # noqa: E402
 from core.config import get_settings  # noqa: E402
+from core.engagement_close import CLOSED_STATUSES  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import targets  # noqa: E402
@@ -165,7 +166,9 @@ COMPLETE_MENTORS: dict[str, dict] = {
     "Joe Mentor": {
         "mentorType": "Mentor",
         "yearsOfExperience": 22,
-        "maximumClientCapacity": 5,
+        # Seven, not five: two of topic 152's course clients are his, so he
+        # holds seven and still reads as full (prds/152, decision 1).
+        "maximumClientCapacity": 7,
         "industrySector": "Manufacturing",
         "areaOfExpertise": ["Business Strategy & Planning", "Finance & Cash Flow Management"],
         "mentoringFocusAreas": ["Business Consulting & Coaching", "Construction"],
@@ -404,12 +407,14 @@ async def seed_clients(s: Seeder, profiles: dict[str, str], users: dict[str, str
             )
 
         if session_count and engagement_id:
-            await seed_sessions(s, engagement_id, company, session_count, now, users, login)
+            await seed_sessions(s, engagement_id, company, session_count, now, users, login,
+                                finished=status in CLOSED_STATUSES)
 
 
 async def seed_sessions(
     s: Seeder, engagement_id: str, company: str, count: int,
     now: datetime, users: dict[str, str], login: str | None,
+    *, finished: bool = False,
 ) -> None:
     """Session history walking backwards from a month ago, monthly-ish.
 
@@ -418,12 +423,15 @@ async def seed_sessions(
     a different set of names and duplicates the entire history (162 sessions
     instead of 77, 2026-08-22). Gate on the engagement's existing session count
     instead.
+
+    ``finished``: the engagement has ended, so it gets its history and no
+    session ahead (``OPEN-ITEMS.md`` #150, point 8).
     """
     already = int((await s.client.list(
         "CSession", max_size=1, select="id",
         where=[{"type": "equals", "attribute": "engagementId", "value": engagement_id}],
     )).get("total") or 0)
-    if already >= count + 1:  # + the one upcoming session
+    if already >= count + (0 if finished else 1):  # + the one upcoming session
         for _ in range(already):
             s._tally("CSession", new=False)
         return
@@ -452,6 +460,9 @@ async def seed_sessions(
             payload["assignedUserId"] = users[login]
             payload["assignedUsersIds"] = [users[login]]
         await s.upsert("CSession", name, payload)
+
+    if finished:
+        return
 
     # One upcoming session so the Next-session callout on Overview is alive.
     upcoming = upcoming_start(now)
@@ -538,12 +549,13 @@ async def refresh_upcoming_sessions(s: Seeder, now: datetime | None = None) -> N
     :func:`seed_sessions` names one. One within half a day of that target is
     left alone, so a second run the same day writes nothing. Any other
     Scheduled session is left as it is and named. Nothing is created: an
-    engagement with no Scheduled session is reported.
+    engagement with no Scheduled session is reported. An engagement that has
+    ended is passed over: it should have none (:func:`clear_finished_sessions`).
     """
     now = now or datetime.now(timezone.utc)
     target = upcoming_start(now)
-    for company, _first, _last, _blurb, _status, session_count in CLIENTS:
-        if not session_count:
+    for company, _first, _last, _blurb, status, session_count in CLIENTS:
+        if not session_count or status in CLOSED_STATUSES:
             continue
         name = f"{company} — Mentoring"
         found = await s.find_by_name("CEngagement", name)
@@ -580,6 +592,45 @@ async def refresh_upcoming_sessions(s: Seeder, now: datetime | None = None) -> N
         })
         print(f"  {company}: next session moved from {stored or 'no date'} "
               f"to {target:{CRM_FMT}} ({UPCOMING_DAYS} days ahead)")
+
+
+async def clear_finished_sessions(s: Seeder, *, remove: bool) -> None:
+    """Name, and with ``remove`` delete, a finished client's session ahead.
+
+    Until topic 152 the seeder gave every client with sessions one Scheduled
+    session, finished clients too, so Marlow Pet Supply and Verdigris Ceramics
+    each show a meeting to come (``OPEN-ITEMS.md`` #150, point 8). Only a
+    session this seeder made is touched: Scheduled, a Client Session, on an
+    engagement :data:`CLIENTS` lists as ended, and still carrying the name
+    :func:`seed_sessions` gives one. Any other is named and left.
+
+    A delete happens only with ``--remove-finished-sessions`` beside
+    ``--apply``, so an ordinary run never removes a record.
+    """
+    for company, _first, _last, _blurb, status, session_count in CLIENTS:
+        if not session_count or status not in CLOSED_STATUSES:
+            continue
+        found = await s.find_by_name("CEngagement", f"{company} — Mentoring")
+        if not found:
+            continue
+        rows = (await s.client.list(
+            "CSession", select="id,name,dateStart,status,sessionType", max_size=200,
+            where=[{"type": "equals", "attribute": "engagementId", "value": found["id"]},
+                   {"type": "equals", "attribute": "status", "value": "Scheduled"}],
+        )).get("list", [])
+        for row in rows:
+            made_here = (row.get("sessionType") == "Client Session"
+                         and row.get("name") == f"{(row.get('dateStart') or '')[:10]} - {company}")
+            if not made_here:
+                print(f"  ! {company} has ended and has a Scheduled session this script did not "
+                      f"make: {row.get('name')} — left")
+            elif not remove:
+                print(f"  ! {company} has ended and has a session ahead: {row['name']} "
+                      "(--remove-finished-sessions deletes it)")
+            else:
+                print(f"  {'delete' if s.apply else 'would delete'} {company}'s session ahead: {row['name']}")
+                if s.apply:
+                    await s.client.delete("CSession", row["id"])
 
 
 #: One CEngagement page. EspoCRM refuses a maxSize above recordListMaxSizeLimit
@@ -897,6 +948,9 @@ async def main() -> int:
     parser.add_argument("--apply", action="store_true", help="actually create records")
     parser.add_argument("--check", action="store_true",
                         help="report the logins available and exit")
+    parser.add_argument("--remove-finished-sessions", action="store_true",
+                        help="delete the session ahead of each client whose engagement has "
+                             "ended (named by every run, deleted only with --apply)")
     parser.add_argument("--email-domain", default=None,
                         help="domain for every seeded address (must have NO mailboxes); "
                              "default: the training system's own")
@@ -938,6 +992,7 @@ async def main() -> int:
         await seed_clients(seeder, profiles, users)
         await converge_engagement_statuses(seeder)
         await refresh_upcoming_sessions(seeder)
+        await clear_finished_sessions(seeder, remove=args.remove_finished_sessions)
         await refresh_recent_assignments(seeder)
         await stamp_last_assigned(seeder)
         await seed_partners(seeder, profiles)

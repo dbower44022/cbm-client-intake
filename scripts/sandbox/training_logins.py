@@ -3,7 +3,8 @@
 ``seed_training_data.py`` attaches mentor profiles to sign-ins that already
 exist; EspoCRM lets only an administrator create one (deployment guide step
 14.2). crm-test's were made by hand. This creates the same twelve on another
-training system (Association ruling 77), each a Regular user on the teams the
+training system (Association ruling 77), and five more there for the courses'
+prepared mentors (topic 152), each a Regular user on the teams the
 training guide's walkthroughs need, with its user name and email on the
 target's mailbox-less sandbox domain (``targets.py``).
 
@@ -61,6 +62,16 @@ LOGINS: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
     ("mentoradmin", "Mentor", "Admin", ("Mentor Administration Team", MENTOR)),
     # Analytics Admin Team: training/CLAUDE.md names him its Association member.
     ("mark.marketing", "Mark", "Marketing", ("Marketing Admin Team", "Analytics Admin Team")),
+    # The prepared mentors of the Mentor Administration course (topic 152,
+    # ``seed_course_records.py``). Zoe Grant has resigned and her sign-in is
+    # active on purpose: Mentor Administration never closes one, and the course
+    # shows her under User Administration's "Active accounts of members who
+    # have left". Nobody signs in as these five, so none needs a password.
+    ("tara.bell", "Tara", "Bell", (MENTOR,)),
+    ("victor.lane", "Victor", "Lane", (MENTOR,)),
+    ("wendy.cho", "Wendy", "Cho", (MENTOR,)),
+    ("yusuf.adams", "Yusuf", "Adams", (MENTOR,)),
+    ("zoe.grant", "Zoe", "Grant", (MENTOR,)),
 )
 
 

@@ -141,6 +141,15 @@ EVENTS = (
     (56, "AI Tools for Small Business", "Online Webinar", "Virtual", "Planned", True),
 )
 
+#: The event the Marketing courses register for, and how many days ahead it
+#: sits on the day of the capture. :func:`add_events` dates an event once, when
+#: it is made, so by 12-18-26 this one had passed and its registration was
+#: closed (registration closes at the start). The nightly reset moves dates by
+#: whole weeks only, so 28 days at the capture reads 20 to 28 days ahead on
+#: every morning after it, and registration never closes.
+UPCOMING_EVENT = "Hiring Your First Employee"
+UPCOMING_EVENT_DAYS = 28
+
 #: Staff-internal notes, so Client Administration's Notes column is not blank.
 ENGAGEMENT_NOTES = {
     "Brightline Bakehouse — Mentoring": "Owner is expanding to a second site. "
@@ -448,6 +457,41 @@ async def add_events(e: Enricher, now: datetime) -> None:
         })
 
 
+def upcoming_event_start(now: datetime) -> datetime:
+    """:data:`UPCOMING_EVENT_DAYS` ahead at 17:00 UTC, as :func:`add_events`."""
+    return (now + timedelta(days=UPCOMING_EVENT_DAYS)).replace(
+        hour=17, minute=0, second=0, microsecond=0)
+
+
+async def refresh_upcoming_event(e: Enricher, now: datetime) -> None:
+    """Move :data:`UPCOMING_EVENT` ahead again, as the general seeder's
+    ``refresh_upcoming_sessions`` does for sessions. Only its start, its end
+    (the same length as before) and a registration closing time that would shut
+    it early are written. One within a day of its target is left alone. The
+    other events keep their dates."""
+    found = await e.by_name("CEvent", UPCOMING_EVENT)
+    if not found:
+        return      # add_events has just made it, or will, at its own date
+    row = await e.client.get("CEvent", found["id"],
+                             select="dateStart,dateEnd,registrationCloses")
+
+    def stamp(value) -> datetime | None:
+        return datetime.strptime(value, CRM_FMT).replace(tzinfo=timezone.utc) if value else None
+
+    target, start, end = upcoming_event_start(now), stamp(row.get("dateStart")), stamp(row.get("dateEnd"))
+    if start and abs(start - target) <= timedelta(days=1):
+        e.say(f"{UPCOMING_EVENT} is {row['dateStart']}: still ahead")
+        return
+    length = end - start if start and end and end > start else timedelta(hours=1)
+    values = {"dateStart": target.strftime(CRM_FMT), "dateEnd": (target + length).strftime(CRM_FMT)}
+    if row.get("registrationCloses"):
+        values["registrationCloses"] = None     # it then closes at the start
+    await e.note(f"move {UPCOMING_EVENT} from {row.get('dateStart') or 'no date'} to "
+                 f"{values['dateStart']} ({UPCOMING_EVENT_DAYS} days ahead)")
+    if e.apply:
+        await e.client.update("CEvent", found["id"], values)
+
+
 async def add_event_showcase(e: Enricher) -> None:
     """Presenters, sponsorship links, the biographies switch and topics.
 
@@ -740,6 +784,7 @@ async def main() -> int:
         await add_domain_sessions(e, now)
         await add_contributions(e, now)
         await add_events(e, now)
+        await refresh_upcoming_event(e, now)
         await add_event_showcase(e)
         await add_notes_and_referrals(e)
         await add_ambassador_activity(e, now)
