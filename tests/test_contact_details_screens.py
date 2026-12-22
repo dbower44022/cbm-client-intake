@@ -835,3 +835,118 @@ def test_the_shared_action_ends_a_companys_records_only_through_the_applications
     bake = _id(crm, contactId="rosa", kind="Company", companyId="bake")
     out = run(lists.act(crm, crm, crm, "rosa", "end", entry_id=bake, body={"endRecords": ["CPartnerProfile:r1"]}))
     assert "recordsEnded" not in out and len(asked) == 1
+
+
+# --- Topic 149 (answer 149.5): the email list keeps Google's recovery email in step ------
+# A change of the member's own primary email through My Profile's list updates
+# the chapter mailbox's recovery email in Google, by the Email box's own rule
+# (mentorprofile.router._sync_recovery_email). Staff actions in Mentor
+# Administration never do.
+
+class _Google:
+    def __init__(self, *, error=None):
+        from core.google_directory import DirectoryUser
+        self.user = DirectoryUser(found=True, recovery_email="rosa@bakery.example", is_admin=False)
+        self.error, self.writes = error, []
+
+    async def get_user(self, email):
+        return self.user
+
+    async def set_recovery_email(self, email, recovery):
+        from core.google_directory import GoogleDirectoryError
+        if self.error:
+            raise GoogleDirectoryError(self.error)
+        self.writes.append((email, recovery))
+
+
+def _google(monkeypatch, *, on=True, sandbox="", error=None):
+    from core.google_directory import ResolvedGoogle
+
+    g = _Google(error=error)
+    monkeypatch.setenv("TEMP_PASSWORD_EMAIL", "true" if on else "false")
+    monkeypatch.setenv("SANDBOX_ADDRESS_DOMAIN", sandbox)
+    get_settings.cache_clear()
+
+    async def resolved(settings):
+        return ResolvedGoogle(g, True, True, "")
+
+    monkeypatch.setattr("core.google_directory.resolve_google_stored", resolved)
+    return g
+
+
+def test_replacing_the_primary_email_in_my_profiles_list_updates_google(world, monkeypatch):
+    g = _google(monkeypatch)
+    world.user = ROSA
+    work = _id(world.crm, contactId="rosa", value="rosa@bakery.example")
+    r = world.http.post(f"{MP}/{work}/replace", json={"value": "rosa@home.example", "label": "Personal"})
+    assert r.status_code == 200, r.text
+    assert g.writes == [("rosa.rivera@chapter.example", "rosa@home.example")]
+    assert not r.json().get("warning")
+    assert [x["action"] for x in world.logged] == [lists.ACT_DETAIL_REPLACED, "Recovery Email Updated"]
+    assert world.logged[-1]["summary"] == "Recovery email for rosa.rivera@chapter.example updated in Google."
+
+
+def test_making_another_email_primary_in_my_profiles_list_updates_google(world, monkeypatch):
+    g = _google(monkeypatch)
+    world.user = ROSA
+    sends = _id(world.crm, contactId="rosa", value="rr109@bakery.example")
+    r = world.http.post(f"{MP}/{sends}/primary")
+    assert r.status_code == 200, r.text
+    assert g.writes == [("rosa.rivera@chapter.example", "rr109@bakery.example")]
+
+
+def test_a_list_action_that_leaves_the_primary_email_writes_nothing_to_google(world, monkeypatch):
+    g = _google(monkeypatch)
+    world.user = ROSA
+    assert world.http.post(MP, json={"kind": "Email", "value": "extra@example.com"}).status_code == 200
+    mobile = _id(world.crm, contactId="rosa", value="+12165550112")
+    assert world.http.post(f"{MP}/{mobile}/replace", json={"value": "216 555 0188"}).status_code == 200
+    assert g.writes == []
+
+
+def test_switch_off_the_list_writes_nothing_to_google(world, monkeypatch):
+    g = _google(monkeypatch, on=False)
+    world.user = ROSA
+    sends = _id(world.crm, contactId="rosa", value="rr109@bakery.example")
+    assert world.http.post(f"{MP}/{sends}/primary").status_code == 200
+    assert g.writes == [] and [x["action"] for x in world.logged] == [lists.ACT_DETAIL_PRIMARY]
+
+
+def test_a_sandbox_address_from_the_list_is_never_written_to_google(world, monkeypatch):
+    g = _google(monkeypatch, sandbox="bma.test")
+    world.user = ROSA
+    work = _id(world.crm, contactId="rosa", value="rosa@bakery.example")
+    r = world.http.post(f"{MP}/{work}/replace", json={"value": "rosa@bma.test"})
+    assert r.status_code == 200 and not r.json().get("warning") and g.writes == []
+
+
+def test_a_google_failure_after_a_list_change_warns_and_the_change_stands(world, monkeypatch):
+    from mentorprofile import service
+
+    g = _google(monkeypatch, error="HTTP 503")
+    world.user = ROSA
+    sends = _id(world.crm, contactId="rosa", value="rr109@bakery.example")
+    r = world.http.post(f"{MP}/{sends}/primary")
+    assert r.status_code == 200, r.text
+    assert r.json()["warning"] == service.RECOVERY_EMAIL_WARNING
+    assert world.crm.records["Contact"]["rosa"]["emailAddress"] == "rr109@bakery.example"
+    assert g.writes == [] and [x["action"] for x in world.logged] == [lists.ACT_DETAIL_PRIMARY]
+
+
+def test_a_staff_change_in_mentor_administration_never_writes_google(world, monkeypatch):
+    g = _google(monkeypatch)
+    world.user = STAFF
+    sends = _id(world.crm, contactId="rosa", value="rr109@bakery.example")
+    assert world.http.post(f"{MA}/{sends}/primary").status_code == 200
+    assert world.crm.records["Contact"]["rosa"]["emailAddress"] == "rr109@bakery.example"
+    assert g.writes == []
+
+
+def test_the_list_and_the_email_box_share_one_sync():
+    """One rule, one place: the Google write is in the service's one
+    function, called from the router's one function, which both paths use."""
+    router = (ROOT / "mentorprofile/router.py").read_text()
+    service = (ROOT / "mentorprofile/service.py").read_text()
+    assert service.count("set_recovery_email(") == 1
+    assert router.count("service.sync_recovery_email(") == 1
+    assert router.count("await _sync_recovery_email(") == 2

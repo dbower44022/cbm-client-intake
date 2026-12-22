@@ -17,6 +17,7 @@ from __future__ import annotations
 from core.branding import abbr
 
 import logging
+from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -194,20 +195,23 @@ async def profile_update(body: UpdateIn, request: Request) -> dict:
     changed = result.pop("userChanges", None)
     if changed:
         await _log_own(user, "Own details changed", "changed their own details", {"fields": changed})
-    await _sync_recovery_email(user, result)
+    words = await _sync_recovery_email(user, result.pop("recoveryEmailChange", None))
+    if words:
+        result.setdefault("warnings", []).append(words)
     return result
 
 
-async def _sync_recovery_email(user: dict, result: dict) -> None:
+async def _sync_recovery_email(user: dict, change: Optional[dict]) -> Optional[str]:
     """Topic 149, TP4: a changed personal email becomes the chapter mailbox's
-    recovery email in Google, behind ``TEMP_PASSWORD_EMAIL``. Best-effort: a
-    failure adds a warning to the save's answer and never fails it. Works for
-    a member whose role cannot read mentor profiles too (#125): the change was
-    found by the save itself, through :class:`service.OwnProfileClient`."""
-    change = result.pop("recoveryEmailChange", None)
+    recovery email in Google, behind ``TEMP_PASSWORD_EMAIL``. The one place
+    both the Email box's save and the contact-details email list (149.5) go
+    through. Best-effort: returns the warning words to show when Google could
+    not be updated, else None, and never fails the change. Works for a member
+    whose role cannot read mentor profiles too (#125): the change was found
+    through :class:`service.OwnProfileClient`."""
     settings = get_settings()
     if not change or not settings.temp_password_email:
-        return
+        return None
     from core.google_directory import resolve_google_stored
 
     try:
@@ -218,8 +222,8 @@ async def _sync_recovery_email(user: dict, result: dict) -> None:
         log.warning("recovery email sync for %s failed: %s", user.get("userName"), exc)
         outcome, words = "failed", service.RECOVERY_EMAIL_WARNING
     if outcome == "failed":
-        result.setdefault("warnings", []).append(words)
-    elif outcome == "updated":
+        return words
+    if outcome == "updated":
         who = user.get("name") or user.get("userName") or ""
         await action_log.log_action(
             app=action_log.APP_MENTOR_PROFILE, category=action_log.CAT_PROVISIONING,
@@ -227,6 +231,7 @@ async def _sync_recovery_email(user: dict, result: dict) -> None:
             parent_type=service.MENTOR_PROFILE, parent_id=change.get("profileId") or "",
             summary=f"{words}.", actor_id=user.get("userId") or "", actor_name=who,
             details={"email": change.get("cbmEmail"), "recoveryEmail": {"to": change.get("to")}})
+    return None
 
 
 # --- The member's own emails, phones and postal addresses (#136, task 8) -------
@@ -256,11 +261,33 @@ async def _record_detail(request: Request, user: dict, client, contact_id: str,
         actor_id=user.get("userId") or "", actor_name=who, details=details)
 
 
+async def _after_detail(request: Request, user: dict, client, contact_id: str,
+                        action: str, result: dict) -> None:
+    """After one action of the member's own lists: the history, then (149.5)
+    a change of the primary email keeps Google's recovery email in step, by
+    the Email box's own rule, :func:`_sync_recovery_email`. A Google failure
+    joins the action's warning; the change stands."""
+    try:
+        await _record_detail(request, user, client, contact_id, action, result)
+    finally:
+        if get_settings().temp_password_email:
+            try:
+                change = await service.recovery_change_after_detail(
+                    client, user["userId"], result)
+            except Exception as exc:  # noqa: BLE001 — the action already succeeded
+                log.warning("recovery email change after a contact detail %s not read: %s",
+                            action, exc)
+                change = None
+            words = await _sync_recovery_email(user, change)
+            if words:
+                result["warning"] = "\n\n".join(filter(None, [result.get("warning"), words]))
+
+
 detail_lists.register_routes(
     router, "/contactdetails",
     require_user=_require_user,
     client_of=lambda request, user: _own_client(user),
-    crm_failure=_crm_failure, contact_of=_own_contact, record=_record_detail,
+    crm_failure=_crm_failure, contact_of=_own_contact, record=_after_detail,
     kinds=detail_lists.OWN_KINDS, companies=False)
 
 
