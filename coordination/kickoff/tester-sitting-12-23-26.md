@@ -366,6 +366,18 @@ Ember Lane Florists assigned to Joe Mentor; Mona Testmember (profile, Contact, l
 
 As `coordination/tester.md`, "Its report", by check id: passed, failed, skipped or could not run, and why; for each failure the expected and the seen text, word for word; the timing table; the values of T-12-23-4; every link and field name read in T-12-23-23; the guide's lines that did not match, in the guide's order; the full path of every screenshot, Doug's five for topic 124 first; each switch's final state read after a reload; and that the sitting ended with `stop`. If the permission check refuses a step, report the refusal in one line and go on (rule 7).
 
+## Added 12-22-26 14:40: release 0.512.0
+
+Read-only but for the one contribution, which tonight's reset undoes (rule 7). Run each with that person's other checks.
+
+- **154, as Partner Manager:** Partner Management opens on every partner. Filter, Manager, *My partners*: only the partners that name Partner Manager as manager or additional manager (expected 7 of 8, Maple Ridge Enterprise Center gone; compare with the Partner Manager column). Reload: the choice stays. Clear: all of them.
+- **154, as Sally Sponsor (one more sign-in):** Funder Management the same with *My funders* (expected 1 of 6, Harrowgate Family Trust).
+- **154, as Joe Mentor:** Client Management's Filter shows no Manager group.
+- **153, as Sally Sponsor:** on Harrowgate Family Trust add a contribution "T154 test", edit its amount, then open History: both saves are listed with old and new values.
+- **153, as Partner Manager, 1440 x 900:** on Cuyahoga Small Business Alliance, Details, Partner Contacts, the second contact's *Other Actions ▾* shows every item, *End on this record* included, without scrolling.
+
+000.15: Doug's go for the password email to Tess Tester is given (12-22-26 14:31).
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
