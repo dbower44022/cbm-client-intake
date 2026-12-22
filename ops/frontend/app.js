@@ -645,10 +645,23 @@
     // refusal says why; the menu says it first.
     var byContact = (r.last_error || "").indexOf("Matched by the contact") >= 0;
     var h = document.createElement("h5");
-    h.textContent = byContact
-      ? "This application matched the person's existing contact."
-      : "This person already has a mentor profile. Is this a different person?";
+    // A member who does not mentor (#130, MR7): the server marks the row only
+    // while member registration is on and the existing profile is a Member's.
+    h.textContent = r.canAddMentoring
+      ? "This person is already a member who does not mentor."
+      : byContact
+        ? "This application matched the person's existing contact."
+        : "This person already has a mentor profile. Is this a different person?";
     menu.appendChild(h);
+    if (r.canAddMentoring) {
+      var add = document.createElement("button"); add.type = "button"; add.className = "closemenu__opt";
+      add.textContent = "Add mentoring to the existing profile";
+      add.addEventListener("click", function (e) {
+        e.stopPropagation(); menu.hidden = true;
+        askAddMentoring(r, noticeEl);
+      });
+      menu.appendChild(add);
+    }
     var make = document.createElement("button"); make.type = "button"; make.className = "closemenu__opt";
     make.textContent = "Make a second profile anyway";
     make.addEventListener("click", function (e) {
@@ -657,7 +670,11 @@
     });
     menu.appendChild(make);
     var hint = document.createElement("p"); hint.className = "closemenu__hint";
-    hint.textContent = byContact
+    hint.textContent = r.canAddMentoring
+      ? (byContact
+        ? "A second profile would take the person's contact from the first profile, so it cannot be made."
+        : "Make a second profile only if this is a different person.")
+      : byContact
       ? "A second profile would take that contact from the first profile, so it cannot be made. Use Discard, and copy anything new onto the existing profile first."
       : "The same person? Use Discard, and copy anything new onto the existing profile first.";
     menu.appendChild(hint);
@@ -665,6 +682,55 @@
     document.addEventListener("click", function (ev) { if (!wrap.contains(ev.target)) menu.hidden = true; });
     wrap.appendChild(btn); wrap.appendChild(menu);
     return wrap;
+  }
+
+  // Add mentoring to the existing profile: the pop-up says what is added and
+  // names each answer that is left out, before anything is written.
+  async function askAddMentoring(r, noticeEl) {
+    var url = "/submissions/" + encodeURIComponent(r.id) + "/add-mentoring";
+    var plan;
+    try { plan = await api(url); }
+    catch (e) {
+      if (e.status === 401) { showLogin(); return; }
+      notice(noticeEl, e.message, "error"); return;
+    }
+    var who = plan.profileName || "This member";
+    var body = document.createElement("div");
+    function para(text) {
+      var p = document.createElement("p"); p.className = "cbm-dlg__text"; p.textContent = text; body.appendChild(p);
+    }
+    para(who + " is already a member. Their mentoring answers and their acceptance of the mentor code and the "
+      + "ethics agreement go onto their own profile. No second profile is made.");
+    para("They stay a member, with the same status, sign-in and teams. To make them a mentor, change their type "
+      + "to Mentor in Mentor Administration.");
+    if (plan.notAdded && plan.notAdded.length) {
+      para("These answers are not added, because an answer already on file is never replaced or the CRM has no "
+        + "place for the new one. They stay on this submission:");
+      var ul = document.createElement("ul");
+      plan.notAdded.forEach(function (label) {
+        var li = document.createElement("li"); li.textContent = label; ul.appendChild(li);
+      });
+      body.appendChild(ul);
+    }
+    async function send() {
+      await api(url, { method: "POST", body: "{}" });
+      notice(noticeEl, "Mentoring is being added to " + (plan.profileName || "the member")
+        + "'s profile. This takes a minute or two.", "success");
+      if (noticeEl === "notice") loadData(); else refreshDetailRow();
+    }
+    if (window.CBMDialog) {
+      CBMDialog.open({
+        title: "Add mentoring to the existing profile", body: body, size: "large", close: "Cancel",
+        actions: [{ label: "Add mentoring", main: true, run: send }],
+      });
+      return;
+    }
+    confirmDialog("Add mentoring to the existing profile", body, "Add mentoring", function () {
+      send().catch(function (e) {
+        if (e.status === 401) { showLogin(); return; }
+        notice(noticeEl, e.message, "error");
+      });
+    });
   }
 
   async function makeSecondProfile(r, noticeEl) {
@@ -1122,6 +1188,8 @@
     if (current.progress) body.appendChild(field("Progress (created so far)", JSON.stringify(current.progress, null, 2)));
     if (current.result) {
       body.appendChild(field("Result", JSON.stringify(current.result, null, 2)));
+      if ((current.result.notAdded || []).length)   // Add mentoring (#130): kept here, not on the profile
+        body.appendChild(field("Answers not added to the profile", current.result.notAdded.join("\n")));
       // Links to the records this delivery created, on their pages in the
       // applications; never the CRM (#110 (4)).
       var pages = (config && config.recordPages) || {};
@@ -1200,12 +1268,14 @@
   }
 
   // Lightweight OK/Cancel modal (Escape / backdrop / Cancel dismiss). bodyHtml
-  // is trusted static copy — never user input.
+  // is trusted static copy — never user input — or a node built by the page.
   function confirmDialog(title, bodyHtml, okLabel, onOk) {
     var back = document.createElement("div"); back.className = "ops__confirm-backdrop";
     var card = document.createElement("div"); card.className = "ops__confirm-card"; card.setAttribute("role", "dialog");
     var h = document.createElement("h4"); h.textContent = title; card.appendChild(h);
-    var body = document.createElement("div"); body.innerHTML = bodyHtml; card.appendChild(body);
+    var body = document.createElement("div");
+    if (bodyHtml instanceof Node) body.appendChild(bodyHtml); else body.innerHTML = bodyHtml;
+    card.appendChild(body);
     var acts = document.createElement("div"); acts.className = "ops__confirm-actions";
     var cancel = document.createElement("button"); cancel.type = "button";
     cancel.className = "cbm-button cbm-button--secondary"; cancel.textContent = "Cancel";
@@ -1217,7 +1287,7 @@
     ok.addEventListener("click", function () { close(); onOk(); });
     back.addEventListener("click", function (e) { if (e.target === back) close(); });
     document.addEventListener("keydown", onKey);
-    acts.appendChild(cancel); acts.appendChild(ok); card.appendChild(acts);
+    acts.appendChild(ok); acts.appendChild(cancel); card.appendChild(acts);   // Cancel rightmost (UI-18)
     back.appendChild(card); document.body.appendChild(back); ok.focus();
   }
 

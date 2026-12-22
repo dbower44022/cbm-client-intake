@@ -24,7 +24,7 @@ from sqlalchemy import JSON, Column, DateTime, String, Table, delete, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from core.config import Settings
-from core.store import metadata, shared_engine
+from core.store import metadata, shared_engine, submission
 
 team_choice = Table(
     "member_team_choice",
@@ -79,6 +79,22 @@ class RegistrationStore:
                 applied_to_mentor.c.mentor_profile_id == mentor_id))).mappings().first()
         return dict(got) if got else None
 
+    async def save_application(self, mentor_id: str, submission_id: str) -> None:
+        """Record that the member applied to mentor with this submission, dated
+        when the submission arrived. One row per member: the same submission
+        again (a delivery retry) changes nothing, a later one replaces it."""
+        async with self._engine.begin() as conn:
+            received = (await conn.execute(select(submission.c.received_at).where(
+                submission.c.id == submission_id))).scalar()
+            values = {"submission_id": submission_id,
+                      "applied_at": received or datetime.now(timezone.utc)}
+            await conn.execute(pg_insert(applied_to_mentor)
+                               .values(mentor_profile_id=mentor_id, **values)
+                               .on_conflict_do_update(
+                                   index_elements=[applied_to_mentor.c.mentor_profile_id],
+                                   set_=values,
+                                   where=applied_to_mentor.c.submission_id != submission_id))
+
 
 class MemoryRegistrationStore:
     """The in-memory twin."""
@@ -98,6 +114,11 @@ class MemoryRegistrationStore:
 
     async def applied(self, mentor_id: str) -> Optional[dict[str, Any]]:
         return self.applications.get(mentor_id)
+
+    async def save_application(self, mentor_id: str, submission_id: str) -> None:
+        if (self.applications.get(mentor_id) or {}).get("submission_id") != submission_id:
+            self.applications[mentor_id] = {"submission_id": submission_id,
+                                            "applied_at": datetime.now(timezone.utc)}
 
 
 class NoDatabase:
