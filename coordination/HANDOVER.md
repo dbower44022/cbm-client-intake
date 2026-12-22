@@ -10,8 +10,6 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 **The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
 
-**DO NOT PUSH TO MAIN (12-22-26 14:44):** the session "Cleveland feature flags" is switching on, one at a time at Cleveland's production System Settings: `business_evaluation`, `feedback_surveys`, `ambassador_program`, `email_template_editor` (each Off by code default before). Doug's go in that session: "approved". Contact details held; automatic survey emails and the intake survey stay off. The hold ends when that session messages that they are done.
-
 **In flight (12-22-26 13:39):** no helper is running. **Release 0.512.0** (154's filter, 153's repairs) is assembled and tested in `~/work/release-0.512.0` (`ede98098`), pushed 12-22-26 14:37 on Doug's 154.1. **Built, waiting on Doug:** 141's columns (`feat/141-list-contact-fields-columns`, 141.11; migration 0075; this session runs the local copy on port 9054), 152's seeder (`feat/152-training-records`, 152.2; not to be merged before it), 130's guide (`docs/130-member-registration-guide`, 130.11), 124's course texts (`docs/124-analytics-access-courses-and-guides`; released only once `HOSTED_FIGURES` is on at the Association), 155's plan (155.1), 156's plan (156.1, and 156.2: whose Constant Contact account the Association is connected to; on "real or not sure", switch *Mailing list sync* and *Campaign list copies* off there). **The sitting of 12-23-26** is planned in `coordination/kickoff/tester-sitting-12-23-26.md` (30 checks, from 10:15 UTC, no push while it runs; its password email check needs 000.15). This session has it scheduled for 5:19 AM; a new coordinator must start it itself. Add to it 154's two lists and 153's repairs once 0.512.0 is live.
 
 **Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 7.97 or later. Open questions: 000.15, 124.5, 130.10, 130.11, 130.12, 141.10, 141.11, 149.8, 150.2, 150.3, 152.2, 153.1, 153.2, 154.1, 155.1, 156.1, 156.2, 158.1 (a personal address for 149's live check; Doug's +demo address, which worked for 134, is the coordinator's suggestion, not yet his answer). Every answer is under "Answers" in `QUEUE.md`.
@@ -198,6 +196,15 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Saved copies and undo:** `~/.config/cbm-cleveland/undo-group3/` (all 12 roles before the run, and the outputs); server backup 04:04 UTC and database dump 02:00 UTC that day, both from before. No undo script: remove by hand in Entity Manager; put a role back from the saved copy.
 - **What could silently undo it:** a restore from before 12-22-26 14:28; a role import from an older copy.
 - **Proved 12-22-26 14:41 on 0.512.0:** a dry run after the apply of every plan and of the role grants reads nothing to do (outputs beside the saved copies). **Next:** that session has asked Doug whether to switch on Business Evaluation, Feedback surveys, Ambassador Program, Contact details and the Email template editor at Cleveland; it messages the coordinator before starting. Held there, not applied: Grants, and managers reaching their own partners and funders.
+- **Safe to leave as it is: yes.**
+
+**Cleveland's production: four features switched on, 12-22-26** (by the session "Cleveland feature flags"; its report)
+- **System:** Cleveland's production application, System Settings overrides `business_evaluation`, `feedback_surveys`, `ambassador_program`, `email_template_editor`.
+- **What changed:** each from Off (default) to On (override), 14:44 to 14:47, signed in as Admin; overrides 34 to 38. Each page opens. Still Off: `intake_survey`, `evaluation_analyze_unassigned`, the four `feedback_on_` moments, `contact_details`; `evaluation_analysis_seconds` is 0.
+- **Doug's go:** "approved", in that session, to switching on Business Evaluation, Feedback surveys, Ambassador Program and the Email template editor at Cleveland.
+- **Undo:** the same page, Off or *Reset to deployment value*, one at a time.
+- **What could silently undo it:** a reset of a setting.
+- **Next:** a check as an ordinary member of each team (the tester works only on the Association, so Doug names who); Contact details waits on its conversion's dry run and `OPEN-ITEMS.md` 147 (9); 147 (10), whether mentors see each response's own score, now matters at Cleveland.
 - **Safe to leave as it is: yes.**
 
 **145 · The Association: courses read from the release again**
