@@ -1,16 +1,16 @@
 # Coordinator handover
 
-Last Updated: 12-22-26 10:24 · Revision 10.1 — change log at the end.
+Last Updated: 12-22-26 12:28 · Revision 10.2 — change log at the end.
 
 What is in flight, for a new coordinator. State only: the queue and Doug's answers are `coordination/QUEUE.md`; the rules are `coordination/coordinator.md`. To start a new coordinator, open a terminal on Doug's desktop computer (host name doug-System-Product-Name), type `cd ~/Dropbox/Projects/cbm-client-intake`, then `claude`, and paste: `Role: coordinator. Read coordination/coordinator.md and carry on.`
 
 ## State at 12-22-26 10:24
 
-**Live:** 0.510.0 on the Association's system and on Cleveland's production (read 12-22-26 10:23). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.510.1 (repair) / 0.511.0 (feature). Next open-item number: 151. Every entry under "Live changes" is safe to leave.
+**Live:** 0.511.0 on the Association's system and on Cleveland's production (read 12-22-26 12:28). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.511.1 (repair) / 0.512.0 (feature). Next open-item number: 151. Every entry under "Live changes" is safe to leave.
 
-**In flight (12-22-26 10:34):** no helper is running. 141 task 4 is built on `feat/141-list-contact-fields-builder` (`a9e72fb1`) and waits for Doug's look (141.9) at the local copy this session runs from that worktree at http://localhost:9053/lists-preview (it stops with the session; `uv run python scripts/dev/list_builder_preview.py` starts it again); 141.10 also asked. Release 0.510.1 is assembled and tested in `~/work/release-0.510.1` (`1b938547`; 150's repairs and 138's guide), NOT pushed: it waits for Doug's 150.1; merge local `main` into it before the push. Waiting on Doug: `docs/130-member-registration-guide` (130.11), 124.4 (the readings), 150.2, 150.3. For the next sitting: 130's two live checks, "Forgot your password?" with Tess Tester (#107), one refused send to a @bma.test address, 150's repairs and 138's corrected lines.
+**In flight (12-22-26 12:28):** helpers 141-columns (`feat/141-list-contact-fields-columns`, task 5) and 124-courses-guides (`docs/124-analytics-access-courses-and-guides`: task 7, and a diagnosis of how a course reaches the Association now that it reads courses from its central system). Do not release the 124 course texts before `HOSTED_FIGURES` is on at the Association. Waiting on Doug: `docs/130-member-registration-guide` (130.11). For the sitting of 12-23-26: 130's two live checks; "Forgot your password?" with Tess Tester (#107); one refused send to a @bma.test address; 150's repairs; 138's corrected lines; 141's builder and its timings; `HOSTED_FIGURES` on and the three figures pages (124).
 
-**Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 7.97 or later. Open questions: 124.4, 130.10, 130.11, 130.12, 149.8, 150.1, 150.2, 150.3 (a personal address for 149's live check; Doug's +demo address, which worked for 134, is the coordinator's suggestion, not yet his answer). Every answer is under "Answers" in `QUEUE.md`.
+**Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 7.97 or later. Open questions: 130.10, 130.11, 130.12, 141.10, 149.8, 150.2, 150.3 (a personal address for 149's live check; Doug's +demo address, which worked for 134, is the coordinator's suggestion, not yet his answer). Every answer is under "Answers" in `QUEUE.md`.
 
 **Dropbox checkout:** `main` ahead of `origin/main` by documents only (142's updates for the new copy, the 12-22 sitting report, coordination notes); pushed at hand-over. Untracked: `scripts/export_client_contacts.py` (on purpose).
 
@@ -192,6 +192,7 @@ The handover holds state only; every rule is in `coordination/coordinator.md`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 10.2 | 12-22-26 12:28 | Claude (Claude Code, coordinator) | After releases 0.510.1 and 0.511.0. |
 | 10.1 | 12-22-26 10:24 | Claude (Claude Code, coordinator) | After release 0.510.0: the State section and what is in flight. |
 | 10.0 | 12-22-26 05:20 | Claude (Claude Code, coordinator) | Rewritten for a fresh coordinator after releases 0.506.0 to 0.509.2, Doug's walk-through of 12-20-26 (13 topics closed), topics 146 and 149, and the second clean night. Topic-by-topic lines below the open list are older; QUEUE.md is current. |
 | 9.2 | 12-20-26 02:05 | Claude (Claude Code, coordinator) | State rewritten after release 0.506.0: open questions, branches, the sitting of 12-20-26, 130's trial run. Topic-by-topic lines below the state are as of 12-19-26 except 130 and 141 (in QUEUE.md). |
