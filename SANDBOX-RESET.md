@@ -1,6 +1,6 @@
 # The training sandbox — nightly reset runbook
 
-Last Updated: 12-20-26 01:50 · Revision 1.9 — change log at the end.
+Last Updated: 12-22-26 05:20 · Revision 2.0 — change log at the end.
 
 crm-test does three jobs now: it is the **pre-production review gate**, the
 **training sandbox**, and the **release-test environment**. This document is
@@ -338,9 +338,9 @@ Before it restores, the script asks the application's health address (`https://a
 
 ### The baseline, and when a new one is captured
 
-**The current baseline was captured 12-18-26 04:54:35 UTC** (`2026-12-18_045435` in `status` and in the log), at the end of the clean night of topic 142 (`prds/142-association-baseline/clean-night-run-sheet.md`). The CRM was first restored to the previous baseline, the test records made since were removed, the training scripts were applied until every dry run reported nothing left, every intake receipt was deleted, the deleted rows were erased (`purge-deleted`), and only then was the baseline captured. It holds the training data whole, the contact details remade by `scripts/convert_contact_details.py`, the set-up accounts, the twelve training sign-ins, Angela Fournier's and Beatrice Nolan's, Doug's own, and the tester's two accounts (`tester.admin@bma.test`, an administrator, and `tess.tester@mentorsassociation.org`, Tess Tester, whose mentor profile is Approved and shows on the roster); no intake receipt and no deleted row. The previous baseline's four files are kept at `/var/lib/cbm-sandbox/golden-12-08-26`.
+**The current baseline is `2026-12-22_044404`** (in `status` and in the log), captured 12-21-26 in the evening (04:44:04 UTC on 12-22-26) at the end of the second clean night of topic 142 (`prds/142-association-baseline/second-clean-night-run-sheet.md`; Doug's go 142.12; the night's report is `prds/142-association-baseline/second-clean-night-report-2026-12-21.md`, the next morning's proof `prds/142-association-baseline/second-clean-night-proof-2026-12-22.md`). The first clean night's copy, `2026-12-18_045435` (captured 12-18-26 04:54:35 UTC, run sheet `prds/142-association-baseline/clean-night-run-sheet.md`), is kept at `/var/lib/cbm-sandbox/golden-12-18-26` for an undo. The night's steps: The CRM was first restored to the previous baseline, the test records made since were removed, the training scripts were applied until every dry run reported nothing left, every intake receipt was deleted, the deleted rows were erased (`purge-deleted`), and only then was the baseline captured. It holds the training data whole, the contact details remade by `scripts/convert_contact_details.py`, the set-up accounts, the twelve training sign-ins, Angela Fournier's and Beatrice Nolan's, Doug's own, and the tester's two accounts (`tester.admin@bma.test`, an administrator, and `tess.tester@mentorsassociation.org`, Tess Tester, whose mentor profile is Approved and shows on the roster); no intake receipt and no deleted row. The copy of 12-08-26 is kept at `/var/lib/cbm-sandbox/golden-12-08-26`.
 
-Earlier baselines, for the record: 11-12-26 16:15 UTC (the first, after the training load); 12-06-26 15:51 UTC; 12-08-26 02:46:17 UTC (read from the server's `status` on 12-16-26; revision 1.7 of this document still named 12-06-26).
+Earlier baselines, for the record: 11-12-26 16:15 UTC (the first, after the training load); 12-06-26 15:51 UTC; 12-08-26 02:46:17 UTC (read from the server's `status` on 12-16-26; revision 1.7 of this document still named 12-06-26); 12-18-26 04:54:35 UTC.
 
 **A new baseline is captured only when the training data changes, never after every CRM change** (D4). A record type or field newer than the baseline loses its rows or values every night, which is right for test records. A CRM change whose task adds training data extends the training scripts and names a capture as one of its own steps, with Doug's go; the trainer's guide (`training/association-training-guide.md`) is revised the same day (ruling TG2 of topic 138), and `training/demo-records.md` where a record or count changed. Nothing captures on a schedule. The reset's dry run names the tables newer than the baseline, which is the check that nothing with training data in it has been forgotten:
 
@@ -371,7 +371,7 @@ ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_san
 ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_sandbox.py baseline --apply'
 ```
 
-A capture fixes the training data's dates as they are that day; the nightly shift keeps their distance from today from then on. A record the scripts make "a few days ahead" must therefore be ahead on the capture day: the baseline of 12-18-26 holds every Scheduled client session dated 11-21-26, four weeks before the capture, so no engagement shows a session ahead (reported to the coordinator, 12-19-26).
+A capture fixes the training data's dates as they are that day; the nightly shift keeps their distance from today from then on. A record the scripts make "a few days ahead" must therefore be ahead on the capture day: every training client has one Scheduled session nine days after the capture evening, kept ahead by the weekly date shift (the copy of 12-18-26 held them four weeks in the past, so no engagement showed a session ahead).
 
 ### Checking on it, restoring by hand, switching it off
 
@@ -463,6 +463,7 @@ than by default.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.0 | 12-22-26 05:20 | Claude (Claude Code, helper 142-proof) | Topic 142, after the second clean night: the clean copy is `2026-12-22_044404` (captured 12-21-26 evening, Doug's go 142.12); the copy of 12-18-26 kept at `golden-12-18-26` for an undo and the copy of 12-08-26 at `golden-12-08-26`; the paragraph on the client sessions dated 11-21-26 replaced by the Scheduled session nine days ahead of the capture evening, kept ahead by the date shift. |
 | 1.9 | 12-20-26 01:50 | Claude (Claude Code, helper 130 task 2) | A restore that removes `crm.config`: remake it with `scripts/accounts/make_config_admin.py`, never by hand; the installer's administrator keys it needs (#130). |
 | 1.8 | 12-19-26 10:55 | Claude (Claude Code, helper 142-baseline-docs) | Topic 142, task 7. *A second training system* rewritten: the Association's system is reset every night (the CRM at 09:00 UTC with the date shift, the applications' record tables at 10:00 UTC), the hold in System Settings and the hold file, the date shift, when a baseline is captured (D4), the baseline's true dates (12-08-26 02:46 UTC, then 12-18-26 04:54 UTC; revision 1.7 named 12-06-26), a sign-in's password returning each night, restoring by hand and switching it off. *The two halves*: both halves accept the Association's CRM too. |
 | 1.7 | 12-06-26 10:55 | Claude (Claude Code) | The Association's baseline re-captured 12-06-26 after a restore and the remake of its setup work; a restore removes sign-ins made after the capture. |

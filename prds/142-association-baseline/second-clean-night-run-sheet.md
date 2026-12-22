@@ -1,6 +1,6 @@
 # 142 — the second clean night: run sheet
 
-Last Updated: 12-20-26 23:05 · Revision 0.1 — change log at the end.
+Last Updated: 12-22-26 05:20 · Revision 0.2 — change log at the end.
 
 Topic 142-association-baseline. Doug's go 142.12, 12-20-26 22:40: "go for fixing the two gaps and saving a new clean copy on a quiet night." Modelled on the first night's run sheet, `prds/142-association-baseline/clean-night-run-sheet.md` (the night of 12-17-26), whose screen steps are in `prds/142-association-baseline/clean-night-hand-steps.md`.
 
@@ -249,7 +249,7 @@ Expected: no line beginning `would`, and `0 change(s).`, as on 12-18-26 (first r
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/deepen_showcase_records.py --env-file ~/.config/cbm-bma/bma.env
 ```
 
-Expected: a few `would fill` lines naming date fields only (the dates the script sets relative to the day it runs, such as last contacted), then a count. If a `would fill` line names a field that is not a date, or a `would relate` line appears, stop and paste the output (ask). What it does: the dry run. It changes nothing.
+Expected: a few `would fill` lines naming date fields (the dates the script sets relative to the day it runs, such as last contacted) and, on Joe Mentor, five fields that are not dates and are expected: his Contact `title` and his profile's `mentorTitle`, `mentorSummary`, `aboutMentor` and `industryExperience` (the directory seeder, step g8, puts its own text there after the deepen script; read on the night of 12-21-26), then a count. If a `would fill` line names any other field that is not a date, or a `would relate` line appears, stop and paste the output (ask). What it does: the dry run. It changes nothing.
 
 **g3.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
@@ -265,7 +265,7 @@ Expected: about 30 lines beginning `fill` or `relate`, `profile photo already se
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/deepen_showcase_records.py --env-file ~/.config/cbm-bma/bma.env
 ```
 
-Expected: no line beginning `would`, and `0 change(s).` If a `would fill` line remains, stop and paste the output. What it does: proves the showcase records hold what the script writes. It changes nothing.
+Expected: no line beginning `would`, and `0 change(s).`, except two lines on Joe Mentor, which are expected: `would fill Contact/Joe Mentor (1 of 22 fields differ: title)` (the directory seeder's title) and `would fill CMentorProfile/Joe Mentor (1 of 18 fields differ: ethicsAgreementAcceptanceDateTime)`. The script sets that time to 700 days before the second it runs, so a dry run made at a later second never matches it; the stored value was read back and is right (night of 12-21-26). If any other `would fill` line remains, stop and paste the output. What it does: proves the showcase records hold what the script writes. It changes nothing.
 
 **g5.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
@@ -321,7 +321,7 @@ Expected: a `TOTAL` line no lower than `fields 197/211, relationships 84/125`, t
 PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/sandbox/check_containment.py --env-file ~/.config/cbm-bma/bma.env
 ```
 
-Expected: `0 blocking issue(s).` One `WARN` line always prints. If 1 or more blocking issues, stop and paste the output. What it does: proves no training profile can send real mail. It changes nothing.
+Expected: `1 blocking issue(s).`, and it is expected: `[ FAIL ] … (Tess Tester) is NOT on @bma.test` (her address is not written here), the testers' own approved account, which has a real mailbox and is part of the clean copy (the first night's sheet wrote `0` before that account was added; Doug's answer 142.15, 12-21-26). One `WARN` line always prints. If a second blocking issue appears, or the one names another address, stop and paste the output. What it does: proves no training profile can send real mail. It changes nothing.
 
 **g12.** Where: the same terminal, prompt ending in `cbm-client-intake$`. Action: type the line below and press Enter.
 
@@ -510,7 +510,7 @@ Expected: no output. If a file name prints, the hold test's marker on Wally Walr
 Read only, go and report. The first restore from the new copy is the proof; the first night's forced one-week restore already proved the restore and the shift themselves.
 
 1. On the server: `tail -n 40 /var/log/cbm-sandbox-reset.log` shows the 09:00 UTC run with `reset: baseline of` tonight's stamp, `reset: date shift: 0 whole week(s)` and `reset: complete`.
-2. As Joe Mentor (`joe.mentor@bma.test`), in a private window: Client Management lists seven clients, four Active (Brightline Bakehouse, Copperkettle Brewing, Fernwood Landscaping, Halstead Print Works), one On-Hold and two Completed; `Brightline Bakehouse — Mentoring` shows the Next session callout, and its Sessions tab shows seven Completed and one Scheduled about eight days ahead; the home page's Reminders hold no "still marked Scheduled" row.
+2. As Joe Mentor (`joe.mentor@bma.test`), in a private window: Client Management lists eight engagements (seven are his own, one is co-mentored: Ashgrove Cabinetry), of his seven four Active (Brightline Bakehouse, Copperkettle Brewing, Fernwood Landscaping, Halstead Print Works), one On-Hold and two Completed; `Brightline Bakehouse — Mentoring` shows the Next session callout, and its Sessions tab shows seven Completed and one Scheduled nine days ahead; the home page's Reminders hold no "still marked Scheduled" row.
 3. Step d5's dry run again: the support administrator reads `ok`.
 4. On 12-28-26 or later, the morning after the first whole week: the log reads `1 whole week(s)` and Brightline's next session is still ahead.
 
@@ -530,4 +530,5 @@ Expected: `status: golden baseline captured 2026-12-18_045435`. The next 09:00 U
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-22-26 05:20 | Claude (Claude Code, helper 142-proof) | Expected readings corrected for a future night from the night of 12-21-26 and its proof: g2 (Joe Mentor's five directory text fields) and g4 (his Contact title and `ethicsAgreementAcceptanceDateTime`, set to the second the script runs), g11 (Tess Tester's address, one expected blocking issue), the proof's "about eight days" to "nine days", and "seven clients" to "eight engagements, one co-mentored". |
 | 0.1 | 12-20-26 23:05 | Claude (Claude Code, helper 142-baseline-gaps) | First version, for Doug's go 142.12: the restore to the copy of 12-18-26, the support administrator remade by script (130.9), the seeder's two fixes, the training scripts, the applications' tables, the receipts, the stamp check, the capture, the reads, the next morning's proof and the undo. Each live step marked "go and report" or "ask". Nothing run against the Association. |
