@@ -45,6 +45,7 @@ from core.enum_filter import EnumSanitizer
 from core.espo import EspoApi, EspoError, EspoTransportError
 from core.member_kinds import is_member
 from core.phone import e164_or_none
+from core.receipts import HELD_MEMBER_NOTE
 
 from .schemas import VolunteerApplication
 
@@ -423,6 +424,21 @@ async def _add_mentoring(sub: VolunteerApplication, client: EspoApi) -> dict[str
             "notAdded": plan.not_added, **attr.result()}
 
 
+async def _note_member(client: EspoApi, held: MentorProfileConflict) -> None:
+    """Say in the hold's reason that the existing profile is a Member's, so the
+    receipt names *Add mentoring* (#130). Only while member registration is on;
+    a failed read leaves the reason as it was, never the hold."""
+    if not get_settings().member_registration:
+        return
+    try:
+        profile = await client.get(MENTOR_PROFILE, held.profile_id, select=f"id,{P_TYPE}")
+    except EspoError as exc:
+        log.warning("type of the held profile %s not read: %s", held.profile_id, exc)
+        return
+    if is_member(profile):
+        held.args = (f"{held} {HELD_MEMBER_NOTE}",)
+
+
 async def submit_application(sub: VolunteerApplication, client: EspoApi) -> dict[str, str]:
     """Create/reuse the mentor Contact, then create the linked CMentorProfile.
 
@@ -444,6 +460,7 @@ async def submit_application(sub: VolunteerApplication, client: EspoApi) -> dict
         held = await _existing_mentor_profile(
             client, str(sub.email), by_cbm_email=not sub.allow_second_mentor_profile)
         if held is not None:
+            await _note_member(client, held)
             raise held
     san = EnumSanitizer(client)
     contact_id = await _find_or_create_mentor_contact(sub, client, san)

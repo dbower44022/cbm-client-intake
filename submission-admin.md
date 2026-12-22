@@ -1,6 +1,6 @@
 # Submission Admin (`/ops`) — functional reference
 
-Last Updated: 12-14-26 02:25 · Revision 1.2 — see change log at the end.
+Last Updated: 12-22-26 09:51 · Revision 1.3 — see change log at the end.
 
 *For CBM staff on the Marketing Admin Team (CRM admins always have access).
 Sign in once at the portal (`/`); the Submission Admin tile appears if you're
@@ -58,7 +58,7 @@ Since the intake-receipt redesign (2026-07-27), the app and the CRM speak the
 | **Held-Email** | An email to info@ awaiting your Approve/Discard. |
 | **Held-Duplicate** | A second submission of the same form from the same email a short time after the first — decide whether it is a genuine separate request (Approve) or restates the first (Discard). |
 | **Held-Company** | The company the submission names already exists in the CRM **with a different website**. Two businesses can share a name, so nothing was created. Use **Company ▾**: *Same company* if it is the one on file (the submitted website is set aside), or *Different company* with a name that tells them apart (a city, say) — either way it is then delivered. |
-| **Held-Duplicate** (a volunteer who already has a mentor profile) | With *Hold repeat volunteer applications* switched on in System Settings, a volunteer application from someone who already has a mentor profile is held, and nothing was created. *Why it is held* names the existing profile, with a link to it in Mentor Administration. If it matched by the profile's BMA email and really is a different person, use **Profile ▾** → *Make a second profile anyway*. If it matched the person's existing contact, a second profile is refused (it would take that contact from the first profile): **Discard** it, after copying anything new onto the existing profile. |
+| **Held-Duplicate** (a volunteer who already has a mentor profile) | With *Hold repeat volunteer applications* switched on in System Settings, a volunteer application from someone who already has a mentor profile is held, and nothing was created. *Why it is held* names the existing profile, with a link to it in Mentor Administration. If it matched by the profile's BMA email and really is a different person, use **Profile ▾** → *Make a second profile anyway*. If it matched the person's existing contact, a second profile is refused (it would take that contact from the first profile): **Discard** it, after copying anything new onto the existing profile. If the existing profile belongs to a member who does not mentor, and *Member registration form* is switched on, use **Profile ▾** → *Add mentoring to the existing profile* instead. |
 | **Error** | Delivery failed and a person needs to act (the receipt carries a what-happened-and-how-to-fix explanation). |
 | **Discarded** | A person decided no records should be created — always with a recorded reason. |
 
@@ -130,6 +130,15 @@ that reconciliation on demand (safe to press any time).
   refused, because the new profile would take that contact from the first.
   For the same person, **Discard** it. The decision goes to the Activity feed and the
   CRM receipt.
+- **A member who does not mentor sends the volunteer form.** With *Member
+  registration form* switched on, **Profile ▾** also offers *Add mentoring to
+  the existing profile*. It puts their mentoring answers, and their acceptance
+  of the mentor code and the ethics agreement, onto their own profile, and
+  makes no second profile. An answer already on file is never replaced: the
+  pop-up names each answer that will not be added, and those answers stay on
+  the submission, listed on its Details tab. The person stays a member. Mentor
+  Administration then shows *Applied to mentor*, and the reviewer makes them a
+  mentor by changing their type to Mentor.
 - **Inbound emails** (form "info-email", status **Held-Email**) carry
   **Approve** instead of Re-drive: approving creates the CRM records —
   Contact, plus the Information Request — exactly as if the person had used
@@ -288,6 +297,7 @@ they're in the queue.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-22-26 09:51 | Claude (Claude Code, helper 130-add-mentoring) | Add mentoring to the existing profile, for a member who sends the volunteer form (#130). |
 | 1.2 | 12-14-26 02:25 | Claude (Claude Code) | The queue's toolbar and filter panel (the grid standard, 12-14-26): three tick-box filters, Clear and Show everything, the count; the strip of clickable counts is gone. |
 | 1.1 | 12-09-26 00:15 | Claude (Claude Code) | Details: delivered records open on their pages in the applications, not in the CRM (v0.411.2, `OPEN-ITEMS.md` #110 (4)). Revision line and change log added. |
 | 1.0 | — | — | Earlier history is in git. |

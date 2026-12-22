@@ -9,6 +9,9 @@ type and the status untouched, and the application recorded once.
 from __future__ import annotations
 
 import dataclasses
+import os
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -16,6 +19,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.dialects import postgresql
 
 import worker
+from core import receipts
 from core.app import create_app
 from core.config import Settings, get_settings
 from core.crm_upsert import HoldForReview, MentorProfileConflict
@@ -299,6 +303,92 @@ async def test_the_row_is_one_per_member_and_dated_by_the_submission():
     assert "received_at" in ran[0]
     assert "ON CONFLICT (mentor_profile_id) DO UPDATE" in ran[1]
     assert "member_applied_to_mentor.submission_id != " in ran[1]
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(not os.environ.get("TEST_DATABASE_URL"), reason="set TEST_DATABASE_URL to run")
+async def test_the_row_on_postgres():
+    """Two writes for one submission leave one row, dated when it arrived; a
+    later submission replaces it. Needs a migrated throwaway database."""
+    from sqlalchemy import func, insert, select
+
+    from core.store import submission
+
+    store = registration_store.RegistrationStore(os.environ["TEST_DATABASE_URL"])
+    mid, sids = uuid.uuid4().hex[:17], [str(uuid.uuid4()), str(uuid.uuid4())]
+    days = [datetime(2026, 12, d, 15, tzinfo=timezone.utc) for d in (18, 20)]
+    async with store._engine.begin() as conn:
+        for sid, day in zip(sids, days):
+            await conn.execute(insert(submission).values(
+                id=sid, form_slug="volunteer", submission_token=sid, payload={},
+                status="held_mentor", attempt_count=0, received_at=day, updated_at=day))
+    await store.save_application(mid, sids[0])
+    await store.save_application(mid, sids[0])
+    assert await store.applied(mid) == {"submission_id": sids[0], "applied_at": days[0]}
+    await store.save_application(mid, sids[1])
+    assert await store.applied(mid) == {"submission_id": sids[1], "applied_at": days[1]}
+    table = registration_store.applied_to_mentor
+    async with store._engine.begin() as conn:
+        rows = (await conn.execute(select(func.count()).select_from(table).where(
+            table.c.mentor_profile_id == mid))).scalar()
+    assert rows == 1
+
+
+# --- the hold's reason and the receipt ------------------------------------------------------
+
+async def _held_reason(crm) -> str:
+    with pytest.raises(MentorProfileConflict) as held:
+        await submit_application(_sub(add_mentoring_to_profile=False), crm)
+    assert crm.updates == [] and crm.creates == []
+    return str(held.value)
+
+
+def _receipt(why: str) -> str:
+    return receipts.intake_message(
+        {"status": "held_mentor", "form_slug": "volunteer", "last_error": why})
+
+
+@pytest.mark.asyncio
+async def test_the_receipt_names_the_action_only_where_it_is_offered(applied, monkeypatch):
+    member, mentor = await _held_reason(MemberCrm()), await _held_reason(MemberCrm(mentorType="Mentor"))
+    assert receipts.HELD_MEMBER_NOTE in member and receipts.HELD_MEMBER_NOTE not in mentor
+    assert "Add mentoring to the existing profile" in _receipt(member)
+    assert "Copy anything new" not in _receipt(member)
+    todays = _receipt(mentor)
+    assert "Add mentoring" not in todays and "if it is the same person. Copy anything new" in todays
+
+    monkeypatch.setenv("MEMBER_REGISTRATION", "false")
+    get_settings.cache_clear()
+    assert await _held_reason(MemberCrm()) == mentor        # word for word as today
+    assert _receipt(mentor) == todays
+    assert "Add mentoring" not in _receipt(member)          # held while it was on
+
+
+@pytest.mark.asyncio
+async def test_a_type_that_cannot_be_read_still_holds(applied):
+    class Refusing(MemberCrm):
+        async def get(self, *a, **k):
+            raise EspoError("HTTP 403 forbidden")
+    assert receipts.HELD_MEMBER_NOTE not in await _held_reason(Refusing())
+
+
+# --- the setting ----------------------------------------------------------------------------
+
+def test_the_switch_cannot_be_set_for_one_team_or_person(monkeypatch):
+    """The worker delivers the action and has no signed-in user."""
+    from core.settings_registry import spec_for
+    from setup.readiness import FEATURES
+
+    assert spec_for("member_registration").component == "both"
+    assert next(f for f in FEATURES if f.flag == "member_registration").component == "both"
+    from tests.test_integrations_tab import _app
+    try:
+        c = TestClient(_app(monkeypatch, {}))
+        for scope in ({"scopeTeams": ["Mentor Team"]}, {"scopeUsers": ["pat"]}):
+            r = c.put("/setup/api/settings/member_registration", json={"value": "true", **scope})
+            assert r.status_code == 400 and "Set it for the whole environment" in r.json()["detail"]
+    finally:
+        get_settings.cache_clear()
 
 
 # --- Submission Admin ----------------------------------------------------------------------
