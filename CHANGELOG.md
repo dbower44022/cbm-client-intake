@@ -5,6 +5,24 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.512.1] — 2026-12-22
+
+Members see: nothing. Scripts only.
+
+- **#159: every script that saves a CRM role** goes through one function,
+  `save_role` in `scripts/espo_admin.py`, which sends the role's field rules
+  in the form EspoCRM 10 accepts and reads the role back. Fourteen scripts
+  were refused with "Bad field-level data. Should be object."; a test holds
+  the rule. `remove_google_integration.sh` no longer causes the fault.
+- The scripts' credentials: an address that is not https, or that contains a
+  sign-in, is refused; a credential file with no CRM address is refused, and
+  never completed from the environment.
+- **#89: Chapter News may be built on Cleveland's production CRM**, on Doug's
+  go of 12-22-26. Inside the web container the build script takes its
+  credentials from the environment and must be told the CRM (`--crm`).
+- Checked: the full test suite on the merged tree. Owed: the first real run
+  against an EspoCRM 10; Chapter News' dry run at Cleveland, then Doug's go.
+
 ## [0.512.0] — 2026-12-22
 
 Members see: on the Partner Management and Funder Management lists, Filter
