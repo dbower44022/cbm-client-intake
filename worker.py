@@ -1255,7 +1255,8 @@ async def run_gmail_cycle(settings: Settings, comms_store) -> None:
         return
     espo = _client(settings)
     await run_gmail_sync(settings, comms_store, espo, sa_info)
-    await run_summary_pass(settings, espo)
+    # The store keeps what a failing pass is waiting for (#163).
+    await run_summary_pass(settings, espo, make_app_config_store(settings))
 
 
 async def _run() -> None:
