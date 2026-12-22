@@ -169,6 +169,12 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Undo:** both switches Off at System Settings; the notes stay in the central store (replaced by publishing again).
 - **Safe to leave as it is: yes.** The nightly reset keeps the notes, the key's hash and the overrides.
 
+**142 · The Association: the second clean copy**
+- **What changed:** 12-21-26 21:00 to 23:44 (Cleveland time), under Doug's 142.12, 142.14 and 142.15: the CRM restored to the 12-18 copy, the support administrator made again, the training-data fixes applied (sessions ahead, Halstead Print Works Active), the applications' record tables emptied and demo links remade, and a new clean copy captured, `2026-12-22_044404`.
+- **Undo:** copy the four files of `/var/lib/cbm-sandbox/golden-12-18-26` back into `/var/lib/cbm-sandbox/golden` (the run sheet's § 5); it cannot bring back anything made since.
+- **Next:** the morning's proof after 10:05 UTC 12-22-26.
+- **Safe to leave as it is: yes.**
+
 The handover holds state only; every rule is in `coordination/coordinator.md`.
 
 ## Change log
