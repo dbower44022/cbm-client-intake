@@ -1,6 +1,6 @@
 # The coordinator
 
-Last Updated: 12-22-26 13:08 · Revision 0.23 — change log at the end.
+Last Updated: 12-22-26 14:21 · Revision 0.24 — change log at the end.
 
 ## Before every reply
 
@@ -46,6 +46,10 @@ A request that cannot fill all five parts is not sent. The coordinator finds the
 The entry title names the thing in plain words, never only the topic's short name. A label from a plan or the code (stop 2, task 5, change (c), a setting's name, a system's internal name) is never used alone: either say what it is in the same sentence or leave it out. Before publishing, read each entry as someone who has never seen the plan; if any sentence needs the plan to make sense, rewrite it.
 
 **Entries that point at a runbook** (Doug, 12-17-26). When an action has steps, the steps live only in its runbook, and the Your list entry never summarises them. The entry's What to do reads exactly: "Everything you do is in the runbook. Open <runbook full name, as a link> and do its steps in order. You need nothing from this page while you work through it. When you have finished, come back here, pick an answer below, and fill in the blanks in the note box." Every value the runbook asks Doug to write down is pre-filled in the note as one labelled line with a blank, in the runbook's words and order. The runbook's last section names the same values. An entry with no runbook has at most one action and no steps.
+
+### One question at a time, in the terminal
+
+Doug, 12-22-26 13:40: "let's discuss those one at a time. Your my List is not working for me." While he is at the terminal, each reply asks one question, written out in full there, and nothing after it: no list of the other questions, no link to go and read. The next question comes after he answers. This replaces, for questions, rule 8's "Your list is the only place Doug reads". The page is still kept as the record. What he wants done with the page is not settled; ask him once the open questions are answered.
 
 ### The Your list page
 
@@ -171,6 +175,7 @@ The first reply lists every entry under "Live changes" in `HANDOVER.md` marked "
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.24 | 12-22-26 14:21 | Claude (Claude Code, coordinator) | New subsection "One question at a time, in the terminal" (Doug, 12-22-26). |
 | 0.23 | 12-22-26 13:08 | Claude (Claude Code, coordinator) | "The Your list page": after every change, open the page and look. The unverified note on republishing removed: it works. |
 | 0.22 | 12-22-26 12:31 | Claude (Claude Code, coordinator) | "Courses at a release": stop when a revision goes down; never remove a course that was only never imported; a held course changes only through the editor (topic 145). |
 | 0.21 | 12-20-26 22:44 | Claude (Claude Code, coordinator) | "Chapter releases": the first date, Monday 01-04-27 (Doug, 000.5). |

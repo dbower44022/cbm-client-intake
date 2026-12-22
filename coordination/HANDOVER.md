@@ -1,16 +1,18 @@
 # Coordinator handover
 
-Last Updated: 12-22-26 12:28 · Revision 10.2 — change log at the end.
+Last Updated: 12-22-26 13:39 · Revision 10.3 — change log at the end.
 
 What is in flight, for a new coordinator. State only: the queue and Doug's answers are `coordination/QUEUE.md`; the rules are `coordination/coordinator.md`. To start a new coordinator, open a terminal on Doug's desktop computer (host name doug-System-Product-Name), type `cd ~/Dropbox/Projects/cbm-client-intake`, then `claude`, and paste: `Role: coordinator. Read coordination/coordinator.md and carry on.`
 
-## State at 12-22-26 10:24
+## State at 12-22-26 13:39
 
 **Live:** 0.511.1 on the Association's system and on Cleveland's production (read 12-22-26 12:28). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.511.2 (repair) / 0.512.0 (feature). Next open-item number: 159. Every entry under "Live changes" is safe to leave.
 
-**In flight (12-22-26 12:28):** helper 151-safe-exports (`fix/151-safe-exports`). Built and waiting: 141's columns (`feat/141-list-contact-fields-columns`, `09c2b856`, Doug's 141.11; the local copy runs from this session on port 9054), 124's course and guide texts (`docs/124-analytics-access-courses-and-guides`, `a1ea528a`). Do not release the 124 course texts before `HOSTED_FIGURES` is on at the Association. Waiting on Doug: `docs/130-member-registration-guide` (130.11). The sitting of 12-23-26 is planned in `coordination/kickoff/tester-sitting-12-23-26.md` (30 checks, from 10:15 UTC, no push while it runs; its password email check needs Doug's 000.15); this session has it scheduled for about 5:19 AM, and a new coordinator must start it itself. It covers: 130's two live checks; "Forgot your password?" with Tess Tester (#107); one refused send to a @bma.test address; 150's repairs; 138's corrected lines; 141's builder and its timings; `HOSTED_FIGURES` on and the three figures pages (124).
+**The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its Live changes entries and the branch `feat/89-chapter-news-cleveland` are still to come.
 
-**Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 7.97 or later. Open questions: 000.15, 124.5, 130.10, 130.11, 130.12, 141.10, 141.11, 149.8, 150.2, 150.3 (a personal address for 149's live check; Doug's +demo address, which worked for 134, is the coordinator's suggestion, not yet his answer). Every answer is under "Answers" in `QUEUE.md`.
+**In flight (12-22-26 13:39):** no helper is running. **Release 0.512.0** (154's filter, 153's repairs) is assembled and tested in `~/work/release-0.512.0` (`ede98098`), pushed 12-22-26 14:37 on Doug's 154.1. **Built, waiting on Doug:** 141's columns (`feat/141-list-contact-fields-columns`, 141.11; migration 0075; this session runs the local copy on port 9054), 152's seeder (`feat/152-training-records`, 152.2; not to be merged before it), 130's guide (`docs/130-member-registration-guide`, 130.11), 124's course texts (`docs/124-analytics-access-courses-and-guides`; released only once `HOSTED_FIGURES` is on at the Association), 155's plan (155.1), 156's plan (156.1, and 156.2: whose Constant Contact account the Association is connected to; on "real or not sure", switch *Mailing list sync* and *Campaign list copies* off there). **The sitting of 12-23-26** is planned in `coordination/kickoff/tester-sitting-12-23-26.md` (30 checks, from 10:15 UTC, no push while it runs; its password email check needs 000.15). This session has it scheduled for 5:19 AM; a new coordinator must start it itself. Add to it 154's two lists and 153's repairs once 0.512.0 is live.
+
+**Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 7.97 or later. Open questions: 000.15, 124.5, 130.10, 130.11, 130.12, 141.10, 141.11, 149.8, 150.2, 150.3, 152.2, 153.1, 153.2, 154.1, 155.1, 156.1, 156.2, 158.1 (a personal address for 149's live check; Doug's +demo address, which worked for 134, is the coordinator's suggestion, not yet his answer). Every answer is under "Answers" in `QUEUE.md`.
 
 **Dropbox checkout:** `main` ahead of `origin/main` by documents only (142's updates for the new copy, the 12-22 sitting report, coordination notes); pushed at hand-over. Untracked: `scripts/export_client_contacts.py` (on purpose).
 
@@ -199,6 +201,7 @@ The handover holds state only; every rule is in `coordination/coordinator.md`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 10.3 | 12-22-26 13:39 | Claude (Claude Code, coordinator) | State and In flight rewritten after 0.511.1 and topics 152 to 158. |
 | 10.2 | 12-22-26 12:28 | Claude (Claude Code, coordinator) | After releases 0.510.1 and 0.511.0. |
 | 10.1 | 12-22-26 10:24 | Claude (Claude Code, coordinator) | After release 0.510.0: the State section and what is in flight. |
 | 10.0 | 12-22-26 05:20 | Claude (Claude Code, coordinator) | Rewritten for a fresh coordinator after releases 0.506.0 to 0.509.2, Doug's walk-through of 12-20-26 (13 topics closed), topics 146 and 149, and the second clean night. Topic-by-topic lines below the open list are older; QUEUE.md is current. |
