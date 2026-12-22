@@ -21,17 +21,26 @@ Members see: nothing.
   nothing is written and it is not linked.
 - A Member's record shows About this applicant; the Agreements line counts
   Terms only, and completeness does not ask for the ethics agreement. It
-  also shows "Applied to mentor on …" once something records it (task 3,
-  not built).
+  also shows "Applied to mentor on …" once the member applies.
+- **Registration task 3: add mentoring to an existing profile**, behind the
+  same switch. When a member who does not mentor sends the volunteer form,
+  the held submission offers *Add mentoring to the existing profile* in
+  Submission Admin: the worker fills only empty fields on their own profile
+  and Contact, sets the two mentor terms and records that they applied. No
+  second profile; the type and status stay for the reviewer. Every answer
+  not added is named and stays on the submission.
+- `MEMBER_REGISTRATION` is read by the web process and the worker, so
+  System Settings no longer offers it for one team or person.
 - Migration `0074_member_registration` adds two empty tables
   (`member_team_choice`, `member_applied_to_mentor`), both emptied by the
   training system's nightly reset.
 - Checked: the full test suite on the merged tree; the new tests in
   `tests/test_mentoradmin_member_teams.py`, one of them that with the switch
-  off everything is as before. The store's test against Postgres needs
-  `TEST_DATABASE_URL` and was skipped.
-- Owed: the live check on the Association, and Doug watching one approval
-  there.
+  off everything is as before; `tests/test_volunteer_add_mentoring.py`. The
+  migration and both stores ran on a throwaway Postgres during the build.
+- Owed: the live checks on the Association; Doug watching one approval
+  there; his answer on a Yes to the felony question (130.10), which is
+  named to staff and not written today.
 
 ## [0.509.2] — 2026-12-21
 

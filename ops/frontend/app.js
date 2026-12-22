@@ -1287,7 +1287,7 @@
     ok.addEventListener("click", function () { close(); onOk(); });
     back.addEventListener("click", function (e) { if (e.target === back) close(); });
     document.addEventListener("keydown", onKey);
-    acts.appendChild(ok); acts.appendChild(cancel); card.appendChild(acts);   // Cancel rightmost (UI-18)
+    acts.appendChild(cancel); acts.appendChild(ok); card.appendChild(acts);
     back.appendChild(card); document.body.appendChild(back); ok.focus();
   }
 
