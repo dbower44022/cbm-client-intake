@@ -10,8 +10,6 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 **The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
 
-**DO NOT PUSH TO MAIN: the new interface is being switched on at Cleveland's production (12-22-26 15:27):** the session "Cleveland feature flags" has Doug's word for ten settings (`ui_look`, `ui_popups`, `ui_header`, `ui_grids`, `ui_pilot`, `ui_sessions`, `ui_courses`, `ui_help`, `home_v2`, `member_settings`) and is changing them now, signed in as Admin; no push until it says done. With `home_v2` on it checks the stored `system-overview` page (123.2).
-
 **Release 0.512.2 (12-22-26 15:10):** 160's repair of the empty recordings library, assembled and tested in `~/work/release-0.512.2` (`dfa27e37`; 9,081 tests pass), NOT pushed: the session's automatic permission check stopped the push, and it waits for Doug to allow it. After it: read `/api/events/recordings` at Cleveland (12 expected).
 
 **In flight (12-22-26 13:39):** no helper is running. **Release 0.512.0** (154's filter, 153's repairs) is assembled and tested in `~/work/release-0.512.0` (`ede98098`), pushed 12-22-26 14:37 on Doug's 154.1. **Built, waiting on Doug:** 141's columns (`feat/141-list-contact-fields-columns`, 141.11; migration 0075; this session runs the local copy on port 9054), 152's seeder (`feat/152-training-records`, 152.2; not to be merged before it), 130's guide (`docs/130-member-registration-guide`, 130.11), 124's course texts (`docs/124-analytics-access-courses-and-guides`; released only once `HOSTED_FIGURES` is on at the Association), 155's plan (155.1), 156's plan (156.1, and 156.2: whose Constant Contact account the Association is connected to; on "real or not sure", switch *Mailing list sync* and *Campaign list copies* off there). **The sitting of 12-23-26** is planned in `coordination/kickoff/tester-sitting-12-23-26.md` (30 checks, from 10:15 UTC, no push while it runs; its password email check needs 000.15). This session has it scheduled for 5:19 AM; a new coordinator must start it itself. Add to it 154's two lists and 153's repairs once 0.512.0 is live.
@@ -218,6 +216,15 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Saved copies and undo:** `~/.config/cbm-cleveland/undo-group3/` (`chapter-news-dry-run.txt`, `chapter-news-apply.txt`, `roles-before-2026-12-22.json`); by hand in Entity Manager, and the role from the saved copy.
 - **What could silently undo it:** a restore from before 14:56; a role import from an older copy.
 - **Next:** the switch, its own question to Doug; `CHAPTER_NEWS`, `NEWS_DIGEST` and `HOME_V2` are off there.
+- **Safe to leave as it is: yes.**
+
+**Cleveland's production: the new interface switched on, 12-22-26** (by the session "Cleveland feature flags"; its report)
+- **System:** Cleveland's production application, System Settings overrides `ui_look`, `ui_popups`, `ui_header`, `ui_grids`, `ui_pilot`, `ui_sessions`, `ui_courses`, `ui_help`, `home_v2`, `member_settings`.
+- **What changed:** each from Off (default) to On (override), 15:27 to 15:30, as Admin; overrides 38 to 48. The main pages open; no error or warning in the log.
+- **Doug's go:** "Signed in as Admin. Switch on all ten now", in that session.
+- **Undo:** Off or *Reset to deployment value*, `home_v2` first, `ui_header` after it.
+- **What could silently undo it:** a reset of a setting.
+- **Next:** the home page seen as an ordinary member; two old Analytics pages flagged for the home page (`OPEN-ITEMS.md` 123); Help's assistant has no key there.
 - **Safe to leave as it is: yes.**
 
 **145 · The Association: courses read from the release again**
