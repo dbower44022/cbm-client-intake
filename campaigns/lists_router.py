@@ -183,6 +183,16 @@ async def _list_names(store) -> dict[str, str]:
 
 # --- the field catalogue ------------------------------------------------------------------
 
+@lists_router.get("/lists/engine")
+async def list_engine(request: Request) -> dict[str, Any]:
+    """Which engine runs the lists, answered at once and without the CRM: the
+    page shows that it is working only where the catalogue is the long one."""
+    _actor(request)
+    settings = get_settings()
+    _require_lists(settings)
+    return {"engine": "database" if audience.direct_reads(settings) else "crm"}
+
+
 @lists_router.get("/lists/catalogue")
 async def list_catalogue(request: Request) -> dict[str, Any]:
     _actor(request)
@@ -258,6 +268,43 @@ async def search_records(request: Request, type: str = "all", q: str = "", listI
         for r in out:
             r["onList"] = r["key"] in on
     return {"records": out}
+
+
+#: Records *a linked record is one of …* offers at a time, found by name.
+CHOICES_SHOWN = 20
+
+
+@lists_router.get("/lists/search/choices")
+async def link_choices(request: Request, type: str, field: str, q: str = "", ids: str = "") -> dict[str, Any]:
+    """The records a condition on a link may name, for the builder (#141, task
+    4): found by name, or named by their ids so a saved condition reads in
+    words. The field is looked up in the database engine's catalogue, so a
+    withheld field answers nothing, whatever is sent by hand."""
+    _actor(request)
+    settings = get_settings()
+    _require_lists(settings)
+    if type not in audience.TYPES_BUILT:
+        raise HTTPException(status_code=400, detail="Choose leads, contacts, clients, partners or funders.")
+    client = _api_client(settings, request)
+    try:
+        cat = await audience.catalogue(client, settings, types=[type])
+        if not audience.is_direct(cat):
+            raise HTTPException(status_code=400, detail="Campaign list query is switched off at System Settings.")
+        target = (await cat.fields_catalogue.resolve(type, field)).field.target
+        named = await cat.fields_catalogue.record(target) if target else None
+        if named is None or (target, "name") in await cat.fields_catalogue.withheld():
+            raise HTTPException(status_code=400, detail="The names of these records cannot be listed.")
+        wanted = [i for i in ids.split(",") if i][:200]
+        where = ([{"type": "in", "attribute": "id", "value": wanted}] if wanted else
+                 [{"type": "contains", "attribute": "name", "value": q.strip()}] if q.strip() else None)
+        limit = len(wanted) or CHOICES_SHOWN
+        page = await client.list(target, select="id,name", max_size=limit, where=where, order_by="name", order="asc")
+    except AudienceError as exc:
+        raise _refused(exc)
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not read the names")
+    rows = [{"value": r["id"], "label": r.get("name") or "(no name)"} for r in page.get("list", []) if r.get("id")]
+    return {"choices": rows, "more": (page.get("total") or 0) > len(rows)}
 
 
 # --- lists --------------------------------------------------------------------------------
