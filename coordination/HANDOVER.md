@@ -6,11 +6,9 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 ## State at 12-22-26 13:39
 
-**Live:** 0.512.1 on the Association's system and on Cleveland's production (read 12-22-26 14:55). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.512.2 (repair) / 0.513.0 (feature). Next open-item number: 161. Every entry under "Live changes" is safe to leave.
+**Live:** 0.512.1 on the Association's system and on Cleveland's production (read 12-22-26 14:55). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.512.2 (repair) / 0.513.0 (feature). Next open-item number: 162. Every entry under "Live changes" is safe to leave.
 
 **The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
-
-**DO NOT PUSH TO MAIN (12-22-26 16:05):** the session "Cleveland feature flags" is switching `chapter_news` on at Cleveland's production (Off by default before; Doug's words there: "lets turn on chapter announcements"; `news_digest` stays off). The hold ends with its next message.
 
 **Release 0.512.2 (12-22-26 15:10):** 160's repair of the empty recordings library, assembled and tested in `~/work/release-0.512.2` (`dfa27e37`; 9,081 tests pass), NOT pushed: the session's automatic permission check stopped the push, and it waits for Doug to allow it. After it: read `/api/events/recordings` at Cleveland (12 expected).
 
@@ -227,6 +225,12 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Undo:** Off or *Reset to deployment value*, `home_v2` first, `ui_header` after it.
 - **What could silently undo it:** a reset of a setting.
 - **Next:** the home page seen as an ordinary member; two old Analytics pages flagged for the home page (`OPEN-ITEMS.md` 123); Help's assistant has no key there.
+- **Safe to leave as it is: yes.**
+
+**89 · Cleveland's production: Chapter News switched on, 12-22-26 about 16:05** (by the session "Cleveland feature flags"; its report)
+- **What changed:** System Settings override `chapter_news`, Off (default) to On, as Admin; overrides 48 to 49. `news_digest` stays Off. Publishers: Marketing Admin Team (default).
+- **Doug's go:** "lets turn on chapter announcements". **Undo:** Off or *Reset to deployment value*.
+- **What could silently undo it:** a reset of the setting. **Next:** the home page seen as an ordinary member.
 - **Safe to leave as it is: yes.**
 
 **145 · The Association: courses read from the release again**
