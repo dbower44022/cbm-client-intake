@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-21-26 11:30 · Revision 1.19
+Last Updated: 12-22-26 09:38 · Revision 1.20
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -254,10 +254,22 @@ Behind `TRAINING_MENTORS` (System Settings → Email, off by default), acting on
 
 `get_mentor` carries `trainingMentor` (from `core.sandbox_addresses.is_training_mentor`), which the set-up window's title, its banner and its still-working line read (#146).
 
+## Teams chosen before approval (#130, task 2)
+
+Behind `MEMBER_REGISTRATION`, read per request (`prds/130-member-registration-plan.md`, rulings MR4 to MR6, decisions D1 to D3 and D6). Off, everything here is as it was and a stored choice is ignored. `registration_store.for_request` answers None while it is off, and the service functions take the store as `registration=`; None is the old behaviour. Never read the switch a second way in the provisioning code.
+
+- **The Permission teams control** works before a sign-in exists. The choice is kept in the application database (`member_team_choice`, one row per profile), never in the CRM. A mentor with no choice is shown with the Mentor Team ticked, because that is what approval gives; saving with none ticked deletes the choice.
+- **Approval.** A save that puts a Member at `Approved` or `Active`, with no sign-in and no teams chosen, is refused before any write (`MemberTeamsRequired`, HTTP 400, `X-CBM-Refusal: member-teams`). The page also refuses to approve while ticked teams are unsaved. `/provision` refuses the same Member before the mailbox step.
+- **Provisioning** creates the sign-in on exactly the chosen teams, the first being the default team, and deletes the choice once the sign-in is linked. A reused sign-in is put on them too. A choice that cannot be read, or that names a team no longer in the CRM, stops the run with nothing created: teams are never given on a guess.
+- **History.** Choosing teams is *Teams Changed* with `details["fields"]["teamsChosenBeforeApproval"]`; the stream note names no team. The provisioning row carries `details["fields"]["permissionTeams"]`.
+- **A Member's record**: completeness does not ask for the ethics agreement (D3); `mentoringWhyInterested` is the first group, *About this applicant*, on the View screen and has that label in the form; `appliedToMentor` (`member_applied_to_mentor`, written by the plan's task 3) shows "Applied to mentor on …, submission …" under the name.
+- Local copy: `scripts/dev/member_teams_preview.py` (`--off`, `--tabs`). Tests: `tests/test_mentoradmin_member_teams.py`.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.20 | 12-22-26 09:38 | Claude (Claude Code, helper 130-registration-teams) | Teams chosen before approval, a Member's completeness and record (#130, task 2). |
 | 1.19 | 12-21-26 11:30 | Claude (Claude Code, helper 149-lock) | The CBM email lock is permanent; `CBM_EMAIL_LOCK` removed (#149, task 2, ruling TP3). |
 | 1.18 | 12-21-26 01:27 | Claude (Claude Code, helper 000-release-0.508.2) | Training mentors: `get_mentor` carries `trainingMentor`, read by the set-up window's title, banner and still-working line (#146). |
 | 1.17 | 12-20-26 23:13 | Claude (Claude Code, helper 146-training-mentors-mentoradmin) | Training mentors: no Google account, no welcome email, the TM3 wording (#146, task 1). |

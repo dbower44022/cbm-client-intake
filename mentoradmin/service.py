@@ -21,6 +21,7 @@ from core.espo import EspoError, EspoTransportError
 from core.phone import to_e164
 from core.sandbox_addresses import is_training_mentor, training_domain
 from mentoradmin.password_mail import SEND_FAILED, PasswordMailResult
+from core.member_kinds import is_member as is_member_profile
 from core.google_directory import (
     GoogleDirectoryError,
     MailboxStatus,
@@ -115,6 +116,22 @@ NO_LOGIN_TEAM_MESSAGE = (
 
 class MentorAdminError(Exception):
     """A mentor-admin operation could not be completed (e.g. team not found)."""
+
+
+class MemberTeamsRequired(MentorAdminError):
+    """A profile typed Member was approved with no teams chosen (#130, MR6).
+    Nothing was written."""
+
+
+class TeamChoices(Protocol):
+    """The slice of ``mentoradmin.registration_store`` this module uses: the
+    teams chosen for a person who has no sign-in yet (#130, D1). Passed as
+    ``registration`` only while ``MEMBER_REGISTRATION`` is on; None is
+    today's behaviour exactly."""
+
+    async def team_choice(self, mentor_id: str) -> list[str]: ...
+    async def save_team_choice(self, mentor_id: str, team_ids: list[str], by: str = ...) -> None: ...
+    async def delete_team_choice(self, mentor_id: str) -> None: ...
 
 
 class MentorClient(Protocol):
@@ -282,6 +299,8 @@ async def check_completeness(client: MentorClient, rec: dict[str, Any]) -> dict[
     A ``CMentorProfile`` *is* the "CBM member" record (present by definition when
     viewing it). Always required: a linked **Contact** record + the sign-off flags
     (``COMPLETENESS_FLAGS`` — ethics, training, terms; background check is optional).
+    With ``MEMBER_REGISTRATION`` on, a profile typed Member is not asked for the
+    ethics agreement (#130, D3).
     For an **Active** mentor, additionally: a CBM email address, plus a login
     **User** assigned to the member and that same User on the Contact. (``publicProfile``
     is not part of completeness.) Returns
@@ -291,7 +310,11 @@ async def check_completeness(client: MentorClient, rec: dict[str, Any]) -> dict[
     contact_id = rec.get("contactRecordId")
     if not contact_id:
         issues.append("no linked Contact record")
+    # A member's form never asks for the ethics agreement (#130, D3).
+    skip_ethics = get_settings().member_registration and is_member_profile(rec)
     for field, label in COMPLETENESS_FLAGS:
+        if skip_ethics and field == "ethicsAgreementAccepted":
+            continue
         if not rec.get(field):
             issues.append(f"{label} not confirmed")
 
@@ -511,6 +534,41 @@ async def swap_contact_member_type(
     return []
 
 
+async def _chosen_teams(registration: TeamChoices, mentor_id: str) -> list[str]:
+    """The stored choice; an unreadable one stops the caller, because giving
+    teams on a guess is the fault this prevents."""
+    try:
+        return await registration.team_choice(mentor_id)
+    except Exception as exc:  # noqa: BLE001 — fail closed, in plain words
+        log.warning("teams chosen for %s could not be read: %s", mentor_id, exc)
+        raise MentorAdminError(
+            "The teams chosen for this person could not be read, so nothing was "
+            "changed. Try again in a few minutes.")
+
+
+async def _require_member_teams(
+    client: MentorClient, mentor_id: str, payload: dict[str, Any],
+    registration: TeamChoices, team_name: Optional[str],
+) -> None:
+    """MR6: refuse to approve a Member with no teams chosen, before any write.
+    Only a save that changes the status or the type is an approval; any other
+    save of a record already approved goes through."""
+    if "mentorStatus" not in payload and "mentorType" not in payload:
+        return
+    stored = await client.get(
+        MENTOR_PROFILE, mentor_id,
+        select="mentorStatus,mentorType,assignedUserId,assignedUsersIds,assignedUsersNames")
+    after = {**stored, **payload}
+    if (after.get("mentorStatus") not in LOGIN_STATUSES or not is_member_profile(after)
+            or assigned_user_id(stored)):
+        return
+    if not await _chosen_teams(registration, mentor_id):
+        raise MemberTeamsRequired(
+            "This member was not approved. No teams are chosen for them, and a member "
+            f"is never given the {team_name or DEFAULT_MENTOR_TEAM} by default. Choose "
+            "their teams under Permission teams on this record, then approve again.")
+
+
 async def update_mentor(
     client: MentorClient,
     mentor_id: str,
@@ -519,6 +577,7 @@ async def update_mentor(
     team_name: Optional[str] = None,
     admin_client_factory: Optional[Callable[[], Awaitable[MentorClient]]] = None,
     directory: Optional[MailboxDirectory] = None,
+    registration: Optional[TeamChoices] = None,
 ) -> dict[str, Any]:
     """Update whitelisted editable fields; ignore anything else. Profile fields
     write to CMentorProfile; Contact-tab fields (``CONTACT_NAMES``) write to the
@@ -551,6 +610,10 @@ async def update_mentor(
     ``TEMP_PASSWORD_EMAIL`` on; off, the window shows it for staff to relay). A save straight over the API therefore
     does nothing Google-side — it cannot create the account whose existence
     ``Provisional`` would be asserting.
+
+    ``registration`` (``MEMBER_REGISTRATION`` on, #130): a save that would put
+    a profile typed Member at Approved or Active with no sign-in and no teams
+    chosen raises :class:`MemberTeamsRequired` before any write.
     """
     payload = {k: v for k, v in changes.items() if k in PROFILE_EDIT_NAMES}
     contact_payload = {k: v for k, v in changes.items() if k in CONTACT_NAMES}
@@ -558,6 +621,9 @@ async def update_mentor(
         payload["cbmEmail"] = await _check_cbm_email_change(client, mentor_id, payload["cbmEmail"])
     warnings = await _sanitize_enum_changes(client, payload)
     warnings += await _sanitize_enum_changes(client, contact_payload)
+
+    if registration is not None:
+        await _require_member_teams(client, mentor_id, payload, registration, team_name)
 
     # Contact-tab fields save to the linked Contact record. Resolve the link
     # BEFORE any write, so a mentor with no Contact fails fast with a clear
@@ -636,6 +702,7 @@ async def update_mentor(
                 admin_client, client, mentor_id,
                 team_name=team_name or DEFAULT_MENTOR_TEAM,
                 directory=directory, create_mailbox=False,
+                registration=registration,
             )
             provision = {"ok": True, **summary}
         except MentorAdminError as exc:
@@ -1321,6 +1388,48 @@ async def provision_mentor_email_steps(
     yield {"step": "done", "status": "done", "message": message, "result": result}
 
 
+def _and_list(names: list[str]) -> str:
+    return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+
+
+async def _teams_to_give(
+    admin_client: MentorClient, edit_client: MentorClient, mentor_id: str,
+    registration: TeamChoices, team_name: str,
+) -> list[dict[str, str]]:
+    """The teams chosen for this person as ``{"id", "name"}``, in the chosen
+    order; empty for a mentor with no choice (the caller's default team).
+    Raises :class:`MentorAdminError` for a Member with no choice, and when a
+    chosen team is no longer in the CRM: teams are never given on a guess."""
+    prof = await edit_client.get(MENTOR_PROFILE, mentor_id, select="mentorType")
+    ids = await _chosen_teams(registration, mentor_id)
+    if not ids:
+        if is_member_profile(prof):
+            raise MemberTeamsRequired(
+                "This member's sign-in was not created. No teams are chosen for them, "
+                f"and a member is never given the {team_name} by default. Choose their "
+                "teams under Permission teams on this record, then save again.")
+        return []
+    names = {t["id"]: t["name"] for t in await list_permission_teams(admin_client)}
+    if any(i not in names for i in ids):
+        raise MentorAdminError(
+            "The sign-in was not created. A team chosen for this person is no longer "
+            "in the CRM. Choose their teams again under Permission teams on this "
+            "record, then save again.")
+    return [{"id": i, "name": names[i]} for i in ids]
+
+
+async def _set_user_teams(
+    admin_client: MentorClient, user_id: str, team_ids: list[str]
+) -> list[str]:
+    """Put an existing login on exactly ``team_ids``; returns the names of the
+    teams it was on."""
+    before = await admin_client.get("User", user_id, select="teamsIds,teamsNames,defaultTeamId")
+    had, names = list(before.get("teamsIds") or []), before.get("teamsNames") or {}
+    await admin_client.update(
+        "User", user_id, {"teamsIds": team_ids, "defaultTeamId": team_ids[0]})
+    return [names.get(t, t) for t in had]
+
+
 async def provision_mentor_user_steps(
     admin_client: MentorClient,
     edit_client: MentorClient,
@@ -1334,6 +1443,7 @@ async def provision_mentor_user_steps(
     poll_timeout: int = MAILBOX_POLL_TIMEOUT,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     password_mail: Optional[PasswordMailer] = None,
+    registration: Optional[TeamChoices] = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """The **Approved/Active** event: ensure the mentor's CBM mailbox (stage one,
     :func:`provision_mentor_mailbox_steps`) and then create their EspoCRM
@@ -1352,7 +1462,30 @@ async def provision_mentor_user_steps(
     the temp password + recovery email to relay to the mentor, or, with
     ``password_mail`` (``TEMP_PASSWORD_EMAIL``, topic 149), where the emailed
     password went and never the password).
+
+    ``registration`` (``MEMBER_REGISTRATION`` on, #130, MR6): the sign-in is
+    created on exactly the teams chosen for the person, the first being the
+    default team, and the stored choice is then deleted. A Member with no
+    choice stops here before the mailbox; a mentor with none gets
+    ``team_name``, as without ``registration``.
     """
+    chosen: list[dict[str, str]] = []
+    if registration is not None:
+        try:
+            chosen = await _teams_to_give(
+                admin_client, edit_client, mentor_id, registration, team_name)
+        except MentorAdminError as exc:
+            yield _step("login", "error", str(exc))
+            return
+        except Exception as exc:  # noqa: BLE001 — nothing was created; say why
+            yield _step(
+                "login", "error",
+                f"The person's teams could not be read, so nothing was created. "
+                f"Try again. ({exc})")
+            return
+    team_label = _and_list([t["name"] for t in chosen]) or team_name
+    previous_teams: list[str] = []  # names, for the action history
+
     outcome = MailboxOutcome()
     async for event in provision_mentor_mailbox_steps(
         edit_client, mentor_id, outcome,
@@ -1443,6 +1576,11 @@ async def provision_mentor_user_steps(
             user_id = existing_user["id"]
             user_name = cbm
             yield _step("login", "running", f"Linking the existing login {cbm} to the {who}…")
+            if chosen:
+                # The reviewer's ticks are what the person gets, also when the
+                # login was made by an earlier run that could not link it.
+                previous_teams = await _set_user_teams(
+                    admin_client, user_id, [t["id"] for t in chosen])
         else:
             yield _step("login", "running", "Creating the EspoCRM login…")
             # Persist cbmEmail BEFORE creating the User (P2, reliability review
@@ -1455,15 +1593,16 @@ async def provision_mentor_user_steps(
                 await edit_client.update(MENTOR_PROFILE, mentor_id, {"cbmEmail": cbm})
                 existing_cbm = cbm
             user_name = await _unique_user_name(admin_client, cbm)
-            team_id = await _find_team_id(admin_client, team_name)
+            team_ids = ([t["id"] for t in chosen]
+                        or [await _find_team_id(admin_client, team_name)])
             user_payload: dict[str, Any] = {
                 "userName": user_name,
                 "lastName": last or "Mentor",
                 "emailAddress": cbm,
                 "type": USER_TYPE,
                 "isActive": True,
-                "teamsIds": [team_id],
-                "defaultTeamId": team_id,
+                "teamsIds": team_ids,
+                "defaultTeamId": team_ids[0],
                 # The CRM's welcome email; ignored by the CRM if unsupported.
                 # Never for a training mentor (topic 146, TM4): nobody reads
                 # an invented address, and no password is set or shown.
@@ -1564,8 +1703,16 @@ async def provision_mentor_user_steps(
     result = {
         **outcome.result(),  # email, mailbox creation + temp password, group
         "userId": user_id, "userName": user_name,
-        "team": team_name, "reused": reused,
+        "team": team_label, "reused": reused,
     }
+    if chosen:
+        result["fields"] = {"permissionTeams": {
+            "from": previous_teams, "to": [t["name"] for t in chosen]}}
+        try:
+            # The CRM user's own teams are the record from here on (D1).
+            await registration.delete_team_choice(mentor_id)
+        except Exception as exc:  # noqa: BLE001 — the sign-in is made
+            log.warning("teams chosen for %s not deleted after use: %s", mentor_id, exc)
     if recovered:
         result["recovered"] = True
     training_note = (
@@ -1574,22 +1721,24 @@ async def provision_mentor_user_steps(
     )
     if reused:
         done_msg = f"Linked the existing login {user_name} to the {who}."
+        if chosen:
+            done_msg += f" Its teams are now {team_label}."
     elif outcome.training and recovered:
         done_msg = (
-            f"Created the login {user_name} in {team_name}. The CRM answered too "
+            f"Created the login {user_name} in {team_label}. The CRM answered too "
             f"slowly, so the login was found by its user name and linked."
             f"{training_note}"
         )
     elif outcome.training:
-        done_msg = f"Created the login {user_name} in {team_name}.{training_note}"
+        done_msg = f"Created the login {user_name} in {team_label}.{training_note}"
     elif recovered:
         done_msg = (
-            f"Created login {user_name} in {team_name}. The CRM answered too "
+            f"Created login {user_name} in {team_label}. The CRM answered too "
             f"slowly, so the login was found by its user name and linked; the "
             f"CRM's welcome email may not have been sent."
         )
     else:
-        done_msg = f"Created login {user_name} in {team_name} and sent a welcome email."
+        done_msg = f"Created login {user_name} in {team_label} and sent a welcome email."
     yield _step("login", "done", done_msg)
     yield {"step": "done", "status": "done", "message": "Provisioning complete", "result": result}
 
@@ -1603,6 +1752,7 @@ async def provision_mentor_user(
     directory: Optional[MailboxDirectory] = None,
     create_mailbox: bool = False,
     members_group: str = "",
+    registration: Optional[TeamChoices] = None,
 ) -> dict[str, Any]:
     """Non-streaming wrapper over :func:`provision_mentor_user_steps`: drains the
     generator and returns the final result, raising :class:`MentorAdminError` on
@@ -1612,7 +1762,7 @@ async def provision_mentor_user(
     async for event in provision_mentor_user_steps(
         admin_client, edit_client, mentor_id,
         team_name=team_name, directory=directory, create_mailbox=create_mailbox,
-        members_group=members_group,
+        members_group=members_group, registration=registration,
     ):
         if event.get("status") == "error":
             raise MentorAdminError(event.get("message") or "provisioning failed")
@@ -2031,8 +2181,28 @@ async def _mentor_login_user_id(client: MentorClient, mentor_id: str) -> Optiona
     return assigned_user_id(prof)
 
 
+async def _choice_shown(
+    client: MentorClient, mentor_id: str, registration: TeamChoices,
+    teams: list[dict[str, str]], team_name: str,
+) -> dict[str, Any]:
+    """What the teams control shows for a person with no sign-in while
+    ``MEMBER_REGISTRATION`` is on: the stored choice, or, for a mentor with
+    none, the Mentor Team they would be given, so the ticks are always what
+    approval gives and a team added beside it does not take it away."""
+    prof = await client.get(MENTOR_PROFILE, mentor_id, select="mentorType")
+    member = is_member_profile(prof)
+    stored = await _chosen_teams(registration, mentor_id)
+    known = {t["id"] for t in teams}
+    shown = [i for i in stored if i in known]
+    if not stored and not member:
+        shown = [t["id"] for t in teams if t["name"] == team_name][:1]
+    return {"assignedTeamIds": shown, "chosenBeforeApproval": True,
+            "hasChoice": bool(stored), "member": member, "defaultTeam": team_name}
+
+
 async def get_mentor_teams(
-    client: MentorClient, admin_client: MentorClient, mentor_id: str
+    client: MentorClient, admin_client: MentorClient, mentor_id: str,
+    *, registration: Optional[TeamChoices] = None, team_name: str = DEFAULT_MENTOR_TEAM,
 ) -> dict[str, Any]:
     """Team-assignment state for a mentor's Status tab: every Permission Team,
     whether the mentor has a login User yet, and which teams that User currently
@@ -2042,10 +2212,14 @@ async def get_mentor_teams(
     User's own teams are read with ``admin_client`` (staff tokens can read
     neither). A mentor with no login returns ``provisioned=False`` and no
     assigned teams — the control still renders (Doug's ruling: always active),
-    it just can't be saved until a login exists.
+    it just can't be saved until a login exists. With ``registration``
+    (``MEMBER_REGISTRATION`` on, #130) it can: see :func:`_choice_shown`.
     """
     user_id = await _mentor_login_user_id(client, mentor_id)
     teams = await list_permission_teams(admin_client)
+    if registration is not None and not user_id:
+        return {"teams": teams, "provisioned": False,
+                **await _choice_shown(client, mentor_id, registration, teams, team_name)}
     assigned: list[str] = []
     if user_id:
         try:
@@ -2065,6 +2239,10 @@ async def set_mentor_teams(
     admin_client: MentorClient,
     mentor_id: str,
     team_ids: list[str],
+    *,
+    registration: Optional[TeamChoices] = None,
+    team_name: str = DEFAULT_MENTOR_TEAM,
+    by: str = "",
 ) -> dict[str, Any]:
     """Set the mentor's login User's Permission-Team membership to ``team_ids``.
 
@@ -2074,8 +2252,28 @@ async def set_mentor_teams(
     client, keeping the User's ``defaultTeam`` consistent (re-pointed to the
     first selected team when the old default is no longer a member; cleared
     when no teams remain) so an edit can't leave a dangling default-team FK.
+
+    With ``registration`` (``MEMBER_REGISTRATION`` on, #130) a person with no
+    login has the teams kept until approval; choosing none deletes the choice.
     """
     user_id = await _mentor_login_user_id(client, mentor_id)
+    if not user_id and registration is not None:
+        teams = await list_permission_teams(admin_client)
+        names = {t["id"]: t["name"] for t in teams}
+        chosen = [tid for tid in team_ids if tid in names]
+        previous = await _chosen_teams(registration, mentor_id)
+        try:
+            if chosen:
+                await registration.save_team_choice(mentor_id, chosen, by)
+            else:
+                await registration.delete_team_choice(mentor_id)
+        except Exception as exc:  # noqa: BLE001 — say so; the CRM was not touched
+            log.warning("teams chosen for %s could not be kept: %s", mentor_id, exc)
+            raise MentorAdminError(
+                "The teams could not be saved, so nothing was changed. Try again in a "
+                "few minutes.")
+        return {**await _choice_shown(client, mentor_id, registration, teams, team_name),
+                "chosenTeamIds": chosen, "previousTeamIds": previous, "teamNames": names}
     if not user_id:
         raise MentorAdminError(NO_LOGIN_TEAM_MESSAGE)
     names = {t["id"]: t["name"] for t in await list_permission_teams(admin_client)}

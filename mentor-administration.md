@@ -141,6 +141,22 @@ checkbox grids, and a rich-text editor for the biography fields).
   assigned teams — clicking a team then shows *"The Mentor is not Active yet,
   and so cannot be assigned teams."* Assign teams once the mentor has a login.
 
+- **Choosing teams before approval.** Where member registration is switched on
+  (`MEMBER_REGISTRATION`), the **Permission teams** control also works for a
+  person who has no login yet, and says *"These teams are given when this person
+  is approved."* Tick the teams and press **Save teams**; approval then creates
+  the login on exactly those teams.
+  - A **member** (Type *Member*) must have teams chosen first. Saving them as
+    *Approved* or *Active* without any is refused, and nothing is saved.
+  - A **mentor** starts with the **Mentor Team** ticked. Tick another team beside
+    it to give both.
+  - Press **Save teams** before you approve. Approving with ticked teams that are
+    not saved is refused with a message.
+- **A member's record**, where member registration is switched on, opens with
+  **About this applicant**: how they would like to help, and what they wrote
+  about themselves. A member who later fills in the volunteer form shows
+  *"Applied to mentor on …"* with the submission's reference under their name.
+
 **Saving.** Only fields you actually changed are sent. Before saving, the app
 runs the completeness check and — if the record will still be incomplete —
 shows a confirmation popup (see [Saving](#saving-a-record)). (The **Permission
@@ -162,6 +178,9 @@ specific reasons.
 | **Ethics agreement** accepted | `ethicsAgreementAccepted` = true |
 | **Training** completed | `trainingCompleted` = true |
 | **Terms** accepted | `termsAccepted` = true |
+
+Where member registration is switched on, a **member** (Type *Member*) is not
+asked for the ethics agreement, because the member form never asks for it.
 
 (**Background check** is optional — it is *not* required for completeness. **Public
 profile** does not affect completeness either.)
@@ -229,7 +248,7 @@ When you press **Save**:
      with *"the Google Workspace mailbox … does not exist — create it before
      approving"*. If the check can't run, provisioning proceeds.
    - **EspoCRM login.** The app creates an EspoCRM **User**, places it in the
-     **Mentor Team**, assigns it to the mentor record **and to the mentor's
+     **Mentor Team** (or on the teams chosen before approval), assigns it to the mentor record **and to the mentor's
      linked Contact record** (v0.121.0 — without the Contact assignment, the
      mentor's own "My Profile" contact-field saves would be rejected by
      their role's permissions), and emails the welcome / set-password link to

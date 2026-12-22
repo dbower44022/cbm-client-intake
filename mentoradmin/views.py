@@ -284,9 +284,26 @@ def _combined(name: str, rec: dict[str, Any]) -> Optional[dict[str, Any]]:
     return None
 
 
+# A Member's record while MEMBER_REGISTRATION is on (#130, MR9): what the
+# applicant wrote is the first group, under this title, not in About them.
+APPLICANT_GROUP = "About this applicant"
+APPLICANT_FIELD = "mentoringWhyInterested"
+
+
+def _member_record(rec: dict[str, Any]) -> bool:
+    from core.config import get_settings
+    from core.member_kinds import is_member
+
+    return get_settings().member_registration and is_member(rec)
+
+
 def _alerts(rec: dict[str, Any]) -> list[dict[str, Any]]:
     """Anything needing attention, shown under the name (UI-6 colours)."""
     out: list[dict[str, Any]] = []
+    applied = rec.get("appliedToMentor")
+    if applied and _member_record(rec):
+        out.append({"parts": ["Applied to mentor on ", {"date": applied["date"]},
+                              f", submission {applied['reference']}"], "tone": "navy"})
     c = rec.get("completeness") or {}
     if c.get("status") == "Incomplete" and c.get("issues"):
         out.append({"parts": ["Incomplete: " + "; ".join(c["issues"])], "tone": "amber"})
@@ -475,6 +492,15 @@ def build_view(rec: dict[str, Any], fdefs: dict[str, Any], mentor_id: str, *,
             header = items
         elif items:
             groups.append({"title": g.title, "long": g.long, "muted": g.title == "Record", "items": items})
+    if _member_record(rec):
+        for g in groups:
+            own = [it for it in g["items"] if it["name"] == APPLICANT_FIELD]
+            if own:
+                g["items"] = [it for it in g["items"] if it not in own]
+                own[0]["label"] = "Their answers"
+                groups = [{"title": APPLICANT_GROUP, "long": True, "muted": False, "items": own},
+                          *(x for x in groups if x["items"])]
+                break
     facts = []
     if rec.get("mentorType"):
         facts.append({"name": "mentorType", "label": "Type", "value": rec["mentorType"]})
