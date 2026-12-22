@@ -32,7 +32,7 @@ import time
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from .config import Settings
+from .config import Settings, get_settings
 
 log = logging.getLogger("cbm_intake.receipts")
 
@@ -296,9 +296,16 @@ def company_message(row: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+#: Ends the reason of a volunteer application held for a profile typed Member
+#: (#130). The volunteer form's delivery adds it while MEMBER_REGISTRATION is
+#: on; the receipt below reads it, so it needs no CRM read of its own.
+HELD_MEMBER_NOTE = "They are a member who does not mentor."
+
+
 def mentor_message(row: dict[str, Any]) -> str:
     """Why a volunteer application was held, and what the reviewer decides."""
     detail = (row.get("last_error") or "").strip()
+    add_mentoring = HELD_MEMBER_NOTE in detail and get_settings().member_registration
     lines = [
         "Existing mentor profile — held for review, not yet delivered to the CRM.",
         "",
@@ -311,10 +318,15 @@ def mentor_message(row: dict[str, Any]) -> str:
     lines += [
         "",
         "In Submission Admin:",
+        *(["  - Add mentoring to the existing profile — if it is the same person. "
+           "Their answers go onto their own profile, into empty fields only, and "
+           "no second profile is made."] if add_mentoring else []),
         "  - Make a second profile anyway — only when it matched by the BMA "
         "email and really is a different person. Not offered when it matched "
         "the person's contact: the second profile would take that contact "
         "from the first.",
+        "  - Discard (with a reason) — if the submission should not be processed."
+        if add_mentoring else
         "  - Discard (with a reason) — if it is the same person. Copy anything "
         "new from it onto the existing profile in Mentor Administration first.",
     ]

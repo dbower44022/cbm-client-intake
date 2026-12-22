@@ -21,6 +21,7 @@ from core.branding import abbr
 
 import asyncio
 import logging
+import re
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -159,6 +160,7 @@ async def submissions(
     # from /replystates on top of an in-progress base.
     for r in rows:
         r["baseState"] = base_state(r)
+    await _mark_add_mentoring(rows)
     counts = await store.counts_by_status()
     return {"submissions": rows, "counts": counts}
 
@@ -216,6 +218,7 @@ async def submission_detail(submission_id: str, request: Request) -> dict:
         row.setdefault("activity", [])
         row.setdefault("viewers", [])
     row["baseState"] = base_state(row)
+    await _mark_add_mentoring([row])
     return row
 
 
@@ -1083,6 +1086,146 @@ async def make_second_profile(submission_id: str, request: Request) -> dict:
             },
         )
     return {"status": "requeued", "overrides": overrides}
+
+
+# --- Add mentoring to the existing profile (#130, MR7) ---------------------------------
+
+def _held_profile_id(row: dict) -> Optional[str]:
+    """The existing profile a held volunteer application names, else None."""
+    if row.get("status") != "held_mentor" or row.get("form_slug") != "volunteer":
+        return None
+    got = re.search(r"CMentorProfile/([A-Za-z0-9_-]+)", row.get("last_error") or "")
+    return got.group(1) if got else None
+
+
+async def _mark_add_mentoring(rows: list[dict]) -> None:
+    """``canAddMentoring`` on each held volunteer application whose existing
+    profile is a Member's, read live: the type may have changed since the hold.
+    Nothing is read or marked while ``MEMBER_REGISTRATION`` is off.
+    Best-effort: a failed read offers what the hold offers without it."""
+    from core.member_kinds import is_member
+
+    if not get_settings().member_registration:
+        return
+    held = [(row, pid) for row in rows if (pid := _held_profile_id(row))]
+    client = _api_client() if held else None
+    if client is None:
+        return
+    ids = sorted({pid for _, pid in held})
+    try:
+        got = await client.list("CMentorProfile", select="id,mentorType", max_size=200,
+                                where=[{"type": "in", "attribute": "id", "value": ids[:200]}])
+    except EspoError as exc:
+        log.warning("add mentoring not offered: the held profiles were not read: %s", exc)
+        return
+    members = {p["id"] for p in got.get("list") or [] if is_member(p)}
+    for row, pid in held:
+        if pid in members:
+            row["canAddMentoring"] = True
+
+
+async def _add_mentoring_plan(request: Request, submission_id: str):
+    """``(user, store, client, plan)`` for a row the action may resolve; else
+    a refusal that says why and what to do."""
+    from core.member_kinds import is_member
+    from forms.volunteer.orchestrator import mentoring_plan
+    from forms.volunteer.schemas import VolunteerApplication
+
+    user = _require_user(request)
+    store = _store(request)
+    row = await store.get_submission(submission_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Submission not found.")
+    if not get_settings().member_registration:
+        raise HTTPException(
+            status_code=409,
+            detail="Mentoring was not added. Member registration is switched off for this "
+                   "chapter. A CRM administrator can switch it on in System Settings.")
+    profile_id = _held_profile_id(row)
+    if profile_id is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Mentoring was not added. This submission is not a volunteer application "
+                   "held for an existing profile. Open it again to see where it stands.")
+    client = _api_client()
+    if client is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Mentoring was not added. This system is not connected to a CRM.")
+    try:
+        sub = VolunteerApplication.model_validate(row.get("payload") or {})
+        plan = await mentoring_plan(sub, client, profile_id)
+    except ValueError as exc:
+        log.warning("add mentoring: payload of %s no longer validates: %s", submission_id, exc)
+        raise HTTPException(
+            status_code=409,
+            detail="Mentoring was not added. This application's answers can no longer be read "
+                   "by the form. Copy them onto the profile in Mentor Administration, then "
+                   "discard this submission.") from exc
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not read the existing profile") from exc
+    if not is_member(plan.profile):
+        raise HTTPException(
+            status_code=409,
+            detail="Mentoring was not added. The existing profile is a mentor's, not a "
+                   "member's. Copy anything new onto it in Mentor Administration, then "
+                   "discard this submission.")
+    return user, store, client, plan
+
+
+@router.get("/submissions/{submission_id}/add-mentoring")
+async def preview_add_mentoring(submission_id: str, request: Request) -> dict:
+    """What the action would leave out, for its pop-up. Changes nothing."""
+    _, _, _, plan = await _add_mentoring_plan(request, submission_id)
+    return {"profileName": plan.profile.get("name") or "", "notAdded": plan.not_added}
+
+
+@router.post("/submissions/{submission_id}/add-mentoring")
+async def add_mentoring(submission_id: str, request: Request) -> dict:
+    """Resolve a held volunteer application from a member who does not mentor
+    (#130, MR7): their answers go onto their own profile.
+
+    The override ``add_mentoring_to_profile`` (this submission's id) rides over
+    the captured payload at delivery; then the row redrives like any approval.
+    The profile's type and status stay as they are (D2).
+    """
+    from core import action_log
+
+    user, store, client, plan = await _add_mentoring_plan(request, submission_id)
+    overrides = {"add_mentoring_to_profile": submission_id}
+    if not await store.set_delivery_overrides(submission_id, overrides, acted_by=user["userName"]):
+        raise HTTPException(status_code=409, detail="This submission is no longer held.")
+    if not await store.redrive(submission_id, acted_by=user["userName"]):
+        raise HTTPException(status_code=409, detail="Could not re-queue the submission.")
+    log.info("add mentoring %s by %s: CMentorProfile/%s",
+             submission_id, user["userName"], plan.profile["id"])
+    await _activity(
+        store, submission_id, kind=ACT_REDRIVEN, actor=user["userName"], actor_name=_actor(user),
+        summary="mentor profile decision: the same person — mentoring is added to the "
+                "existing profile")
+    await action_log.record_action(
+        client,
+        app=action_log.APP_SUBMISSION_ADMIN,
+        category=action_log.CAT_RECORD_EDIT,
+        action=action_log.ACT_RECORD_EDITED,
+        parent_type="CMentorProfile",
+        parent_id=plan.profile["id"],
+        summary="Mentoring answers added from volunteer application " + submission_id[:8],
+        actor_id=user.get("userId") or "",
+        actor_name=_actor(user),
+        details={"submissionId": submission_id, "notAdded": plan.not_added},
+    )
+    from core import receipts
+    from datetime import datetime, timezone
+
+    await receipts.touch_safe(
+        client, store, submission_id,
+        extra={
+            "dispositionedBy": _actor(user),
+            "dispositionedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+        },
+    )
+    return {"status": "requeued", "notAdded": plan.not_added}
 
 
 class DiscardIn(BaseModel):

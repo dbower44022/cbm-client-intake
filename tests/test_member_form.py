@@ -420,7 +420,7 @@ def test_the_switch_is_off_by_default_and_registered():
     get_settings.cache_clear()
     assert get_settings().member_registration is False
     spec = next(s for s in SETTINGS if s.key == "member_registration")
-    assert spec.kind == "bool" and spec.component == "web"
+    assert spec.kind == "bool" and spec.component == "both"   # the worker delivers add mentoring
     assert any("member_registration" in h.keys for a in AREAS for h in a.headings)
     assert any(f.flag == "member_registration" for f in FEATURES)
     fixture = json.loads((ROOT / "tests/fixtures/setup_payload_before_integrations.json").read_text())

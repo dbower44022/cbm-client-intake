@@ -7,7 +7,7 @@ follow-on and is not part of this schema yet.
 
 from __future__ import annotations
 
-from typing import ClassVar, Optional
+from typing import ClassVar, Optional, Union
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -47,8 +47,13 @@ class VolunteerApplication(BaseSubmission):
     # Set only by Submission Admin's "Make a second profile anyway" (a
     # delivery override on a held_mentor row); core/app.py resets it on every
     # public POST, so a visitor cannot skip the hold.
-    STAFF_ONLY_FIELDS: ClassVar[tuple[str, ...]] = ("allow_second_mentor_profile",)
+    STAFF_ONLY_FIELDS: ClassVar[tuple[str, ...]] = (
+        "allow_second_mentor_profile", "add_mentoring_to_profile")
     allow_second_mentor_profile: bool = False
+    # Set the same way by "Add mentoring to the existing profile" (#130, MR7):
+    # the held submission's own id, which the applied-to-mentor record names.
+    # False (the public POST's reset value) means an ordinary application.
+    add_mentoring_to_profile: Union[bool, str] = False
 
     # Identity & contact
     first_name: str = Field(min_length=1, max_length=100)

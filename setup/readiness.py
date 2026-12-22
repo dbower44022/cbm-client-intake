@@ -53,7 +53,7 @@ FEATURES: tuple[Feature, ...] = (
     ),
     Feature(
         key="member_registration", name="Member registration form", flag="member_registration",
-        component="web",
+        component="both",
         crm_fields=(("CMentorProfile", "mentorType"),),
         note="A member who does not mentor registers at /member/ and becomes a Member "
              "candidate in Mentor Administration. The lead source Member application and "
