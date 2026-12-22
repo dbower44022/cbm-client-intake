@@ -176,6 +176,12 @@ class DomainConfig:
     # link -> the mentor-profile pop-up, whose CBM/personal email rows are
     # compose links (the quick-email path).
     list_manager_id_attr: Optional[str] = None
+    # The list's Manager filter (#154, Doug 12-22-26): the words of its one
+    # choice, "My partners" / "My funders", which keeps the records whose
+    # manager or additional manager is the signed-in person
+    # (``service.managed_by_me``). None => no such filter and nothing read for
+    # it: Client Management already lists only the mentor's own clients.
+    list_mine_label: Optional[str] = None
     # Optional one-click status transition on the grid's status cell:
     # (from, to) — a row whose status equals ``from`` renders as a two-step
     # accept button that moves it to ``to`` (the mentor accepting an assigned
@@ -848,6 +854,7 @@ PARTNER = DomainConfig(
     list_contact_id_attr="primaryPartnercontactId",
     list_status_key="status",
     list_manager_id_attr="partnerManagerId",
+    list_mine_label="My partners",
     list_company_key="company",
     list_company_aggregate=(("Account", "partnerCompanyId"),
                             ("CPartnerProfile", "id")),
@@ -1005,6 +1012,7 @@ SPONSOR = DomainConfig(
     # "Not set" choice for funders with no status, is never offered.
     list_status_key="status",
     list_manager_id_attr="cBMSponsorManagerId",
+    list_mine_label="My funders",
     list_company_key="company",
     list_company_aggregate=(("Account", "sponsorCompanyId"),
                             ("CSponsorProfile", "id")),

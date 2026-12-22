@@ -17,6 +17,9 @@ It prints its links. ``--plain`` starts it with the UI standards switches
 off: a converted grid has one version either way. ``?list=empty`` on a list
 link shows a list with no records; ``?list=blank`` one where every status is
 blank and no record has unread mail, so no filter has a choice.
+``?list=nomine`` on a partner or funder link signs in as a person who manages
+none of the records (Filter, then My partners), ``?list=noprofile`` as one
+with no member profile.
 """
 from __future__ import annotations
 
@@ -271,7 +274,9 @@ def build(plain: bool = False):
             # The status key is the domain's own, never the mentor session's:
             # copying that one hid a missing key in Funder Management (#137).
             from sessions import config as domains
-            out["statusKey"] = {"partnersessions": domains.PARTNER, "sponsorsessions": domains.SPONSOR}[slug].list_status_key
+            cfg = {"partnersessions": domains.PARTNER, "sponsorsessions": domains.SPONSOR}[slug]
+            out["statusKey"] = cfg.list_status_key
+            out["mine"] = {"label": cfg.list_mine_label, "managerLabel": cfg.manager_role_label}
         out["detailTabs"] = [{"key": k, "label": TAB_LABELS[k]} for k in tabs]
         out.update({"commsEnabled": True, "docsEnabled": True})
         return JSONResponse(out)
@@ -282,7 +287,16 @@ def build(plain: bool = False):
         rows = [] if mode == "empty" else records(slug)
         if mode == "blank":     # every status blank (as Funder Management on 12-14-26)
             rows = [dict(r, status="") for r in rows]
-        return JSONResponse({"records": rows, "profileFound": True, "profileId": "mp-joe"})
+        out = {"records": rows, "profileFound": True, "profileId": "mp-joe"}
+        if slug != "mentorsessions":     # the Manager filter (#154), marked by the application's own code
+            from sessions import service
+            for i, r in enumerate(rows):
+                if i % 4 or mode == "nomine":
+                    r.update(mentor="Ann Advisor", mentorId="mp-ann")
+            helped = frozenset() if mode == "nomine" else frozenset({"R2", "R7"})
+            service.mark_mine(out, service.Mine(service.MINE_NO_PROFILE) if mode == "noprofile"
+                              else service.Mine(service.MINE_OK, "mp-joe", helped))
+        return JSONResponse(out)
 
     async def unread(request):
         rows = records(slug_of(request))

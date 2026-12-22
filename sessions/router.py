@@ -533,6 +533,13 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             # Overview status picker: click the Status badge to change it to any
             # value (mentor domain). None => the badge is read-only.
             "statusEdit": ({"attr": cfg.status_edit_attr} if cfg.status_edit_attr else None),
+            # The list's Manager filter (#154): its one choice in words, and
+            # the column that names the manager. None => not offered.
+            "mine": (
+                {"label": cfg.list_mine_label, "managerLabel": cfg.manager_role_label}
+                if cfg.list_mine_label
+                else None
+            ),
             "contactKey": cfg.list_contact_key,
             "companyKey": cfg.list_company_key,
             # Details contacts card: its title and which columns/actions this
@@ -611,11 +618,19 @@ def make_router(cfg: DomainConfig) -> APIRouter:
     @router.get("/records")
     async def records(request: Request, background: BackgroundTasks) -> dict:
         user = _require_user(request)
-        client = client_for(get_settings(), user)
+        settings = get_settings()
+        client = client_for(settings, user)
         try:
-            result = await service.list_records(cfg, client, user)
+            # Which records are the person's own is read beside the list, not
+            # after it, and never fails it (#154).
+            result, mine = await asyncio.gather(
+                service.list_records(cfg, client, user),
+                service.managed_by_me(cfg, _system_client(settings), user),
+            )
         except EspoError as exc:
             raise _crm_failure(request, exc, "Could not load records")
+        if mine is not None:
+            service.mark_mine(result, mine)
         if cfg.slug == "mentorsessions" and result.get("profileFound") is False:
             # Condition 7 (mentor login integrity § 4.2): after the response.
             from integrity.signin import APP_CLIENT_MANAGEMENT, report_no_profile

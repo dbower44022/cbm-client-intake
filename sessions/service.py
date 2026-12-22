@@ -23,6 +23,7 @@ from core.branding import abbr, render_text
 import asyncio
 import logging
 import re
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Optional, Protocol
 
@@ -614,6 +615,85 @@ async def list_records(
             ],
         }
     return result
+
+
+#: How long the list waits for :func:`managed_by_me`. Past it the list opens
+#: without the marks, and the choice says that the CRM did not answer.
+MINE_WAIT_SECONDS = 6.0
+
+MINE_OK = "ok"
+MINE_NO_PROFILE = "noProfile"      # no member profile is linked to the sign-in
+MINE_SEVERAL = "several"           # MANAGER_PROFILE_STRICT would not choose one
+MINE_UNAVAILABLE = "unavailable"   # the CRM did not answer: never "none"
+
+
+@dataclass(frozen=True)
+class Mine:
+    """What the signed-in person manages in one domain (#154)."""
+
+    state: str
+    profile_id: Optional[str] = None
+    co_managed: frozenset[str] = frozenset()
+
+
+async def _read_managed(cfg: DomainConfig, system: SessionClient, user_id: str) -> Mine:
+    profile_id, candidates = await resolve_manager_profile_detail(system, user_id)
+    if not profile_id:
+        return Mine(MINE_SEVERAL if len(candidates) > 1 else MINE_NO_PROFILE)
+    rows: list[dict[str, Any]] = []
+    if cfg.manager_comentor_link:
+        try:
+            data = await system.list_related(
+                MENTOR_PROFILE, profile_id, cfg.manager_comentor_link,
+                select="id", max_size=_PAGE)
+            rows = data.get("list") or []
+        except EspoError as exc:
+            if not is_not_found(exc):
+                raise  # a CRM without additional managers answers 404
+        if len(rows) >= _PAGE:
+            log.warning("%s: %s helps manage %d or more records; only the first %d are marked",
+                        cfg.slug, profile_id, _PAGE, _PAGE)
+    return Mine(MINE_OK, profile_id, frozenset(r["id"] for r in rows if r.get("id")))
+
+
+async def managed_by_me(
+    cfg: DomainConfig, system: Optional[SessionClient], user: dict[str, Any]
+) -> Optional[Mine]:
+    """Who "me" is on a partner or funder list, for its Manager filter (#154),
+    or None where the domain has no such filter (nothing is read).
+
+    The profile comes from the one rule that matches a manager to a sign-in,
+    :func:`resolve_manager_profile_detail`. The record's own manager is
+    already on each row, so the only other read is the profile's
+    additional-manager link: a fixed number of calls, never one per row.
+
+    Read under the organisation-wide key, because a funder role may hold no
+    grant on ``CMentorProfile`` at all. That shows nobody anything new: the
+    answer only marks rows the person's own read already returned
+    (:func:`mark_mine`). Never raises, and never holds the list longer than
+    ``MINE_WAIT_SECONDS``."""
+    if not cfg.list_mine_label:
+        return None
+    if system is None:
+        return Mine(MINE_UNAVAILABLE)
+    try:
+        return await asyncio.wait_for(
+            _read_managed(cfg, system, user["userId"]), MINE_WAIT_SECONDS)
+    except Exception as exc:  # noqa: BLE001 — a filter's mark never fails the list
+        log.warning("could not read what user %s manages for the %s list: %s",
+                    user.get("userId"), cfg.slug, exc or type(exc).__name__)
+        return Mine(MINE_UNAVAILABLE)
+
+
+def mark_mine(result: dict[str, Any], mine: Mine) -> None:
+    """Mark the rows the person manages, as the manager or as an additional
+    one (``mine: true``), and say how the question was answered."""
+    result["mineState"] = mine.state
+    if mine.state != MINE_OK:
+        return
+    for row in result.get("records") or []:
+        if row.get("mentorId") == mine.profile_id or row.get("id") in mine.co_managed:
+            row["mine"] = True
 
 
 def intake_referral_link(base_url: str, form_slug: str, record_id: str) -> str:

@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-18-26 01:15 · Revision 1.38
+Last Updated: 12-22-26 13:09 · Revision 1.39
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -572,6 +572,20 @@ Watch for these when touching this package:
     statuses the list holds) and Mail (All or Unread only, offered only
     while a record has unread mail), with a search. Refresh and the add
     button ride in the toolbar.
+  - **Manager: My partners / My funders** (#154, Doug 12-22-26) is the
+    record list's third filter, in Partner and Funder Management only
+    (`DomainConfig.list_mine_label`; Client Management has none and reads
+    nothing for it). It keeps the rows the server marks `mine`: the record's
+    manager, compared on the row, or one of its additional managers, from
+    ONE read of the profile's `comanaged…` link. `service.managed_by_me`
+    resolves the person by `resolve_manager_profile_detail`, under the
+    organisation-wide key because a funder role may not read
+    `CMentorProfile`; it runs beside `list_records` in the route, never
+    inside it (the home page calls `list_records` too), never raises and
+    waits at most `MINE_WAIT_SECONDS`. `mineState` says how it was answered,
+    and the page's `mineNone` says why the list is empty: manages none, no
+    member profile, several profiles, or the CRM did not answer. Never let
+    a failed read look like "manages none".
   - **Referred clients** declares Status and a search; **a client's Events**
     a search. Every other grid has no filter: the count and Options ▾.
   - **Documents: Include archived** and **Who attended: Show names** are
@@ -668,6 +682,7 @@ The invitation rules under `SESSION_INVITATIONS` are above; these two bullets ar
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.39 | 12-22-26 13:09 | Claude (Claude Code, helper 154-my-partners) | The record list's Manager filter, My partners and My funders (#154). |
 | 1.38 | 12-18-26 01:15 | Claude (Claude Code, helper 133) | Section *Calendar and transcripts* moved word for word from the root `CLAUDE.md` (Google Calendar and transcripts bullets); the root keeps a pointer and the `cbmEmail` and Zoom rules. Doug's brief for topic 133 (12-18-26): the root file was 81,496 characters, over its 80,000 limit. |
 | 1.37 | 12-17-26 17:48 | Claude (Claude Code) | Session invitations, final (#140, task 7): the pop-ups' entry no longer reads as work to come; it points to the guides (`GCAL-GOOGLE-SETUP.md`, `SYSTEM-SETTINGS-SETUP.md`), which change with any change to the words, and names the two promises the guides make. |
 | 1.36 | 12-17-26 17:39 | Claude (Claude Code) | The transcript choice for an outside chapter member (#140, task 6, v0.503.0). |

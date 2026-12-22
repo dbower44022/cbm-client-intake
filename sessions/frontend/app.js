@@ -18,6 +18,7 @@
   var fieldRequired = [];   // field names the CRM marks required (e.g. dateStart)
   var defaultMeetingLink = ""; // acting user's Zoom PMI link ("" = Meet default)
   var records = [];         // owned parents (grid)
+  var mineState = "";       // how the server answered which rows are the person's own (#154)
   var currentDetail = null; // the open parent detail (has contacts/sessions)
   var currentSession = null;// the session being edited (null attendees only for new)
   var editorSnapshot = {};  // {field: JSON of value at render} — save diffs against this
@@ -602,6 +603,7 @@
     try {
       var res = await busyOver($("listView"), api("/records"));
       records = res.records || [];
+      mineState = res.mineState || "";
       // The Next Session column derives ONLY from the row's real sessions:
       // soonest SCHEDULED session that is today (viewer-local) or later. The
       // stored CEngagement.nextSessionDateTime the server row carries is
@@ -832,6 +834,20 @@
     return vals.sort();
   }
 
+  // Why "My partners" / "My funders" shows no row, in words; "" when the
+  // person does manage some and another filter or the search hides them.
+  function mineNone() {
+    var many = gridNoun().split("|")[1];
+    if (mineState === "noProfile") return "Your sign-in is not linked to a member profile, so none of these " + many +
+      " can be shown as yours. Ask a staff administrator to link it.";
+    if (mineState === "several") return "Your sign-in is linked to more than one member profile, so the page cannot tell which " +
+      many + " are yours. Ask a staff administrator to correct it.";
+    if (mineState !== "ok") return "The CRM did not say which " + many + " are yours. Choose Refresh to try again.";
+    if (records.some(function (r) { return r.mine; })) return "";
+    return "You do not manage any of these " + many + ". This choice shows the " + many + " that name you as " +
+      config.mine.managerLabel + " or as an additional manager.";
+  }
+
   // The record list. Status takes several values and follows the statuses
   // the list holds; Mail is offered only while a record has unread mail.
   // Status is declared by `field`, never by a test of its own: the shared
@@ -844,6 +860,14 @@
         options: function () { return gridStatuses(records, config && config.statusKey); },
         when: function () { return !!(config && config.statusKey); },
         field: function (r) { return r[config && config.statusKey]; } },
+      // The person's own records, as the manager or an additional manager
+      // (#154). The server marks the rows; Client Management has no such
+      // filter, because its list is the mentor's own already.
+      { key: "manager", label: "Manager", kind: "one", why: "one-choice",
+        options: function () { return config && config.mine ? [{ value: "mine", label: config.mine.label }] : []; },
+        when: function () { return !!(config && config.mine); },
+        test: function (r) { return !!r.mine; },
+        none: function () { return mineNone(); } },
       // One choice only, so it keeps one value (#139): a single tick box
       // could never filter, because every box ticked is no filter.
       { key: "mail", label: "Mail", kind: "one", why: "one-choice", options: [{ value: "unread", label: "Unread only" }],

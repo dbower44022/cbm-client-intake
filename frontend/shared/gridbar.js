@@ -72,6 +72,9 @@
  *     keep: function (value) { return "From 2026-01-01"; },  // names a value no
  *                                 // list holds (an address's custom date)
  *     when: function () { return true; },   // offered right now (a CRM feature)
+ *     none: function (value) { return "…"; },   // nothing found while this filter
+ *                                 // is on: why, in words, in place of "No … match";
+ *                                 // "" for the usual line (#154)
  *     notSet: function () { return true; }, // "Not set" is offered right now (below);
  *                                 // false: never offered for this filter
  *     address: "app" }            // its name in the address when not `key`
@@ -1181,6 +1184,14 @@
         (last.total == null || last.shown >= last.total ? plural(last.shown, noun)
           : "Showing " + num(last.shown) + " of " + plural(last.total, noun));
     }
+    /* A filter that is on and knows why no row can pass it says so (#154). */
+    function whyNone() {
+      for (var i = 0; i < filters.length; i++) {
+        var f = filters[i], v = m.get(f.key), why = f.none && isActive(f, v) ? f.none(v) : "";
+        if (why) return why;
+      }
+      return "";
+    }
     function paintNone(info) {
       none.textContent = "";
       var shown = info.shown;
@@ -1190,7 +1201,7 @@
         // An empty list (UI-29): what would be there, and the first action.
         p.textContent = t.empty || ("No " + nounMany() + " yet.");
       } else {
-        p.textContent = "No " + nounMany() + " match" + (q ? " “" + q + "”" : "") +
+        p.textContent = whyNone() || "No " + nounMany() + " match" + (q ? " “" + q + "”" : "") +
           (on.length ? " with the filter" + (on.length === 1 ? " " : "s ") + names(on) : "") + ".";
       }
       none.appendChild(p);
