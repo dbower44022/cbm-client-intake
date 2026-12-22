@@ -17,10 +17,17 @@ dry run unless ``--apply``:
    prompt, 11-20-26). No member or publisher role changes. Merge-only.
 
 **Only the Business Mentors Association's CRM** (Doug's authorization,
-11-20-26) **and Boston's** (Doug's ruling 12-03-26, ``ALLOWED_HOSTS``): the
-script refuses any other address, whatever the credential file says. Extending it to crm-test, Cleveland's production or a chapter needs
-Doug's ruling and an edit to ``ALLOWED`` below. Credentials come from
-``--env-file``, read with a parser and never printed::
+11-20-26), **Boston's** (Doug's ruling 12-03-26, ``ALLOWED_HOSTS``) **and
+Cleveland's production** (Doug's go 12-22-26): the script refuses any other
+address, whatever the credentials say. Extending it to crm-test or another
+chapter needs Doug's ruling and an edit to ``ALLOWED_HOSTS`` below.
+Credentials come from ``--env-file``, read with a parser and never printed;
+without it they come from the environment (``ESPO_ADMIN_BASE``,
+``ESPO_ADMIN_USER``, ``ESPO_ADMIN_PASS``), which is how the script runs inside
+Cleveland's web container, the only place that administrator sign-in exists.
+Then ``--crm <host>`` is required, dry run and apply alike, and must be the
+host that ``ESPO_ADMIN_BASE`` names, so a value left in a terminal can never
+choose the CRM::
 
     PYTHONPATH=. uv run python scripts/migrate_chapter_news_schema.py \\
         --env-file ~/.config/cbm-bma/bma.env                       # dry run
@@ -35,6 +42,7 @@ import argparse
 import asyncio
 import copy
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -44,7 +52,8 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "scripts"))
 
 from apply_crm_plan import Applier  # noqa: E402
-from espo_admin import connect, credentials  # noqa: E402
+from core.espo import EspoError  # noqa: E402
+from espo_admin import Refused, connect, credentials, save_role  # noqa: E402
 from sandbox.targets import load_env_file, resolve  # noqa: E402
 
 PLAN = REPO / "crm-plans" / "chapter-news.json"
@@ -54,8 +63,10 @@ AUDIENCE = "audienceTeams"
 #: The CRMs this script may write to (by the training-system label).
 ALLOWED = ("Business Mentors Association",)
 #: Chapter CRMs, which are not training systems, by host (Doug's ruling
-#: 12-03-26: "Go ahead with data for events, chapter news" for Boston).
-ALLOWED_HOSTS = {"crm.bbmentors.org": "Boston Business Mentors"}
+#: 12-03-26: "Go ahead with data for events, chapter news" for Boston; his go
+#: 12-22-26 for Cleveland's production).
+ALLOWED_HOSTS = {"crm.bbmentors.org": "Boston Business Mentors",
+                 "crm.clevelandbusinessmentors.org": "Cleveland Business Mentors"}
 API_ROLE = "CustomAppAPIRole"
 GRANTS: dict[str, dict[str, str]] = {
     NEWS: {"create": "yes", "read": "all", "edit": "all"},
@@ -71,10 +82,18 @@ def refusal_for(base: str) -> str | None:
         return None
     target = resolve(base)
     if target is None or target.label not in ALLOWED:
-        return (f"REFUSING: {base or '(no CRM address)'!r} is not "
-                f"{' or '.join(ALLOWED)}'s CRM. Chapter News is built there only "
-                "(Doug, 11-20-26).")
+        return (f"REFUSING: {host or '(no CRM address)'!r} is not one of the CRMs Doug has "
+                f"approved for Chapter News: {', '.join([*ALLOWED, *ALLOWED_HOSTS.values()])}.")
     return None
+
+
+def crm_mismatch(named: str, base: str) -> str | None:
+    """Why the address in use is not the CRM named with ``--crm``, or None."""
+    host = (urlparse((base or "").strip()).hostname or "").lower()
+    if named.strip().lower() == host and host:
+        return None
+    return (f"REFUSING: --crm does not name the CRM the credentials are for "
+            f"({host or 'no CRM address'}). Give its host name alone. Nothing was sent.")
 
 
 def plan_with_teams(plan: dict[str, Any], teams: list[str],
@@ -135,8 +154,12 @@ async def grants(client, apply: bool, present: set[str]) -> tuple[list[str], lis
         changed = True
         done.append(f"set {label}")
     if changed:
-        await client.update("Role", role["id"], {"data": data})
-        stored = (await client.get("Role", role["id"])).get("data") or {}
+        try:
+            after = await save_role(client, role, {"data": data})
+        except (EspoError, Refused) as exc:
+            done = [d for d in done if not d.startswith("set ")]
+            return done, skipped, [f"{API_ROLE}: the grants were not confirmed - {exc}"]
+        stored = after.get("data") or {}
         for entity, wanted in GRANTS.items():
             short = [a for a, lv in wanted.items()
                      if _rank((stored.get(entity) or {}).get(a)) < _rank(lv)]
@@ -153,16 +176,29 @@ async def grants(client, apply: bool, present: set[str]) -> tuple[list[str], lis
 async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--env-file", required=True,
-                        help="the Association's credential file, ~/.config/cbm-bma/bma.env")
+    parser.add_argument("--env-file",
+                        help="a credential file, such as ~/.config/cbm-bma/bma.env; without it "
+                             "ESPO_ADMIN_BASE, ESPO_ADMIN_USER and ESPO_ADMIN_PASS are read "
+                             "from the environment and --crm is required")
+    parser.add_argument("--crm", metavar="HOST",
+                        help="the CRM's host name, such as crm.clevelandbusinessmentors.org; "
+                             "required when the credentials come from the environment")
     parser.add_argument("--apply", action="store_true", help="make the changes")
     parser.add_argument("--expect", metavar="FINGERPRINT",
                         help="refuse to apply if the schema plan moved since the dry run")
     args = parser.parse_args()
+    if args.env_file is not None and not args.env_file.strip():
+        # An unset shell variable must not turn a named file into "whatever
+        # CRM this terminal's environment happens to name".
+        parser.error("--env-file was given an empty name")
+    if args.env_file is None and not (args.crm or "").strip():
+        parser.error("--crm HOST is required when the credentials come from the environment")
 
-    env = load_env_file(args.env_file)
+    env = load_env_file(args.env_file) if args.env_file else dict(os.environ)
     base, _, _ = credentials(env)
     why = refusal_for(base)
+    if why is None and args.crm is not None:
+        why = crm_mismatch(args.crm, base)
     if why:
         print(why, file=sys.stderr)
         return 2

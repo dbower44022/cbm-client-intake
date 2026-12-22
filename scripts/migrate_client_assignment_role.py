@@ -49,6 +49,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from assignments.auth import login_token  # noqa: E402
 from core.espo import EspoClient  # noqa: E402
+from scripts.espo_admin import save_role  # noqa: E402
 
 # --- The change list -------------------------------------------------------
 # (role name, scope, {action: minimum level}). Levels are ranked below; a grant
@@ -127,8 +128,7 @@ async def main() -> int:
             continue
         data[scope] = new_map
         try:
-            await client.update("Role", role["id"], {"data": data})
-            back = await client.get("Role", role["id"])
+            back = await save_role(client, role, {"data": data})
             stored = (back.get("data") or {}).get(scope) or {}
             missing = [a for a, lv in wanted.items() if _rank(stored.get(a)) < _rank(lv)]
             if missing:

@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from assignments.auth import login_token  # noqa: E402
 from core.espo import EspoClient  # noqa: E402
+from scripts.espo_admin import save_role  # noqa: E402
 
 ROLE = "CustomAppAPIRole"
 
@@ -113,8 +114,7 @@ async def main() -> int:
         print("\nDry run only. Re-run with --apply.")
         return 0
 
-    await client.update("Role", role["id"], {"data": data})
-    back = (await client.get("Role", role["id"])).get("data") or {}
+    back = (await save_role(client, role, {"data": data})).get("data") or {}
     bad = [s for s in changed if plan_scope(back.get(s), dict(GRANTS)[s])[1]]
     resp = await client._request("POST", f"{client._base}/Admin/rebuild", op="rebuild", json_body={})
     print(f"\nread back: {'OK' if not bad else 'MISSING ' + ', '.join(bad)}; rebuild HTTP {resp.status_code}")

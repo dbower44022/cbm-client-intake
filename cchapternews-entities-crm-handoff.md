@@ -1,6 +1,6 @@
 # Chapter News — CRM handoff: `CChapterNews` and `CChapterNewsReceipt`
 
-Last Updated: 11-21-26 01:45 · Revision 1.1 — change log at the end.
+Last Updated: 12-22-26 14:47 · Revision 1.3 — change log at the end.
 
 **What this adds.** Two record types for Chapter News (plan
 `prds/home-page-plan.md` § 6.4, rulings 4 to 6): a **Chapter News Item**,
@@ -10,9 +10,10 @@ existing changes.
 
 **Where it is applied.** Only the Business Mentors Association's CRM, on
 11-20-26, by the build script below (Doug's authorization for that session).
-crm-test, Cleveland's production and the chapters are not built and need
-Doug's ruling first; the script refuses them until `ALLOWED` in it is
-extended. Status per CRM lives in `OPEN-ITEMS.md` #89, never here.
+The script also accepts Boston's CRM (Doug's ruling, 12-03-26) and
+Cleveland's production (Doug's go, 12-22-26). crm-test and the other chapters
+need Doug's ruling first; the script refuses them until `ALLOWED_HOSTS` in it
+is extended. Status per CRM lives in `OPEN-ITEMS.md` #89, never here.
 
 **How to apply.** By the script, not by hand. It reads
 `crm-plans/chapter-news.json`, fills the audience field's team names from the
@@ -25,7 +26,22 @@ PYTHONPATH=. uv run python scripts/migrate_chapter_news_schema.py --env-file ~/.
 ```
 
 The dry run prints the plan and a fingerprint; `--apply --expect
-<fingerprint>` applies exactly that. Then check, read-only, as the
+<fingerprint>` applies exactly that.
+
+For Cleveland's production, run it inside the production application's **web**
+console, the only place that administrator sign-in exists. There the
+credentials come from the environment, so `--crm` is required, for the dry run
+and the apply alike. It must name the same host as `ESPO_ADMIN_BASE`; the
+script refuses otherwise, before it signs in:
+
+```
+cd /app
+export ESPO_ADMIN_BASE="$ESPO_BASE_URL" ESPO_ADMIN_USER="$ESPO_PROVISION_USERNAME" ESPO_ADMIN_PASS="$ESPO_PROVISION_PASSWORD"
+PYTHONPATH=/app .venv/bin/python scripts/migrate_chapter_news_schema.py --crm crm.clevelandbusinessmentors.org
+PYTHONPATH=/app .venv/bin/python scripts/migrate_chapter_news_schema.py --crm crm.clevelandbusinessmentors.org --apply --expect <fingerprint>
+```
+
+Then check, read-only, as the
 application's key and as a real non-administrator (the password is typed at
 the prompt):
 
@@ -116,5 +132,7 @@ publisher.
 
 | Revision | Last Updated | Change |
 |---|---|---|
+| 1.3 | 12-22-26 14:47 | `--crm <host>` is required, dry run and apply alike, when the credentials come from the environment; the web console commands written out (#159). |
+| 1.2 | 12-22-26 15:00 | Cleveland's production allowed (Doug, 12-22-26); credentials may come from the environment; a role whose empty field rules are lists is saved as EspoCRM 10 accepts it. |
 | 1.1 | 11-21-26 01:45 | The publishers' default team is now Marketing Admin Team (v0.359.4); no CRM change. |
 | 1.0 | 11-20-26 02:12 | Written with the build; applied on the Business Mentors Association's CRM the same day. |
