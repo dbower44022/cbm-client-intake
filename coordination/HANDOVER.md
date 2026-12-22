@@ -6,11 +6,9 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 ## State at 12-22-26 13:39
 
-**Live:** 0.512.1 on the Association's system and on Cleveland's production (read 12-22-26 14:55). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.512.2 (repair) / 0.513.0 (feature). Next open-item number: 162. Every entry under "Live changes" is safe to leave.
+**Live:** 0.512.1 on the Association's system and on Cleveland's production (read 12-22-26 14:55). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.512.2 (repair) / 0.513.0 (feature). Next open-item number: 163. Every entry under "Live changes" is safe to leave.
 
 **The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
-
-**DO NOT PUSH TO MAIN (12-22-26 16:10):** the session "Cleveland feature flags" is switching on nine more settings at Cleveland's production, one at a time: `home_overdue_sessions`, `portal_calendar` (stored Off since 10-22-26), `record_history_tab`, `activity_page`, `report_detail`, `contact_all_addresses`, `login_repair_guards`, `analytics_upgrade` (lifts Doug's hold of 12-13-26), `settings_areas`. Doug chose "c" there, the rest of that session's "ready now" group. Held: `training_courses`, `training_center`; `analytics_agent` stays off. The hold ends with its next message.
 
 **Release 0.512.2 (12-22-26 15:10):** 160's repair of the empty recordings library, assembled and tested in `~/work/release-0.512.2` (`dfa27e37`; 9,081 tests pass), NOT pushed: the session's automatic permission check stopped the push, and it waits for Doug to allow it. After it: read `/api/events/recordings` at Cleveland (12 expected).
 
@@ -233,6 +231,14 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **What changed:** System Settings override `chapter_news`, Off (default) to On, as Admin; overrides 48 to 49. `news_digest` stays Off. Publishers: Marketing Admin Team (default).
 - **Doug's go:** "lets turn on chapter announcements". **Undo:** Off or *Reset to deployment value*.
 - **What could silently undo it:** a reset of the setting. **Next:** the home page seen as an ordinary member.
+- **Safe to leave as it is: yes.**
+
+**Cleveland's production: nine more settings on, 12-22-26 16:10 to 16:12** (by the session "Cleveland feature flags"; its report)
+- **What changed:** System Settings overrides to On, as Admin: `home_overdue_sessions`, `record_history_tab`, `activity_page`, `report_detail`, `contact_all_addresses`, `login_repair_guards`, `analytics_upgrade`, `settings_areas` (each Off by default before) and `portal_calendar` (an override of Off since 10-22-26). Overrides 49 to 57.
+- **Doug's go:** "c", to that session's option "Switch on the rest"; it lifts his hold of 12-13-26 on `analytics_upgrade`.
+- **Undo:** each to Off (`portal_calendar` was Off by override) or *Reset to deployment value*.
+- **What could silently undo it:** a reset of a setting.
+- **Next:** all of it seen as an ordinary member. Held for Doug: `training_courses`, `training_center` (no training system address or sign-ins there). `analytics_agent` off (no key).
 - **Safe to leave as it is: yes.**
 
 **145 · The Association: courses read from the release again**

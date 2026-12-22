@@ -6,6 +6,8 @@ found; move resolved items to the bottom with the resolution date.
 
 ## Needs a fix / decision
 
+162. **Fault: awaiting-reply marks can fail on a long list** (12-22-26 16:13; Cleveland's web log, 12-22-26 21:08:25 UTC, from the session "Cleveland feature flags"). "awaiting-reply enrichment failed: list CCommunication failed: HTTP 414". Inferred: `comms/service.py` puts every conversation id in the address, too long for a list with many conversations, so no row gets its awaiting-reply or bounced mark. A helper started, with #161.
+
 161. **Two small points from Cleveland's web log** (12-22-26 16:06; the session "Cleveland feature flags"). (1) The browser notice "ResizeObserver loop completed with undelivered notifications." is recorded as a script failure by `client-error`; to filter in `busy.js` or the endpoint. (2) One mentor profile on Cleveland's CRM is linked to a Contact that no longer exists (404); not from today's changes. To diagnose, read only: which records still point at it, and what that member sees; the member's name is kept out of this public file (search the web log for the 404).
 
 160. **Fault: the public recordings library is empty** (12-22-26 15:01; found by the session "Cleveland feature flags"). Cleveland's `/api/events/recordings` answers none, although 12 held events are ticked to show and carry a recording link. Inferred: `visibility.needs_join_link` (ruling D3-1, v0.277.0) hides a public online event with no join link, and is applied to past recorded events too. The Association answers none as well. A helper started.
