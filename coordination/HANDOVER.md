@@ -186,6 +186,13 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Next:** the morning's proof after 10:05 UTC 12-22-26.
 - **Safe to leave as it is: yes.**
 
+**145 · The Association: courses read from the release again**
+- **System:** the Association's application, System Settings override `courses_from_central` (*Training courses — from the central system*).
+- **What changed:** On to Off by Tester Admin, 12-22-26 12:33 (17:33 UTC), under the standing approval (rule 7). While it was On (since 12-20-26) the Mentor Administration course did not show; after it, 5 courses show for Mentor Admin and Joe Mentor's ticks are unchanged. *Central services — courses* stays On.
+- **Undo:** set it back to On; not before the central store holds the current course texts (`QUEUE.md`, 145).
+- **What could silently undo it:** nothing known; the nightly reset keeps the settings.
+- **Safe to leave as it is: yes.**
+
 The handover holds state only; every rule is in `coordination/coordinator.md`.
 
 ## Change log
