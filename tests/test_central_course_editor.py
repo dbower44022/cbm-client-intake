@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import re
 import shutil
 from pathlib import Path
 
@@ -26,6 +27,15 @@ TRAINING = ROOT / "training"
 ANN = {"userId": "u-ann", "userName": "ann.approver", "name": "Ann Approver",
        "email": "ann.approver@example.org"}
 API = "/central/api/courses"
+
+# The Ambassador course's revision, as its file says it now, and the numbers a
+# minor and a significant publish must write after it. Read and worked out
+# here, never with the code under test (editor.next_revision).
+_REVISION = re.search(r"^Last Updated:.* Revision (\d+)\.(\d+)\b",
+                      (TRAINING / "ambassador-course" / "ambassador-demo.md").read_text(encoding="utf-8"), re.M)
+CURRENT = f"{int(_REVISION[1])}.{int(_REVISION[2])}"
+NEXT_MINOR = f"{int(_REVISION[1])}.{int(_REVISION[2]) + 1}"
+NEXT_MAJOR = f"{int(_REVISION[1]) + 1}.0"
 
 
 def run(coro):
@@ -184,7 +194,7 @@ def test_the_checks_name_each_box_and_never_stop_a_save_but_stop_publish(net):
     assert r.status_code == 400 and "not ready to publish" in r.json()["detail"]
     assert {c["where"] for c in r.json()["checks"]} >= {"step.1.1.where", "details.summary"}
     # Nothing was published.
-    assert run(net.store.published())[0][1]["revision"] == "0.4"
+    assert run(net.store.published())[0][1]["revision"] == CURRENT
 
 
 # --- one draft at a time (D3) ----------------------------------------------------------------
@@ -218,17 +228,17 @@ def test_a_minor_revision_publishes_at_once_with_its_number_and_change_log_row(n
     r = net.mark.post(f"{API}/ambassador-demo/publish",
                       json={"version": saved["version"], "kind": "minor", "change": "Step 1.1 reads better."})
     assert r.status_code == 200, r.text
-    assert r.json()["result"] == "published" and r.json()["revision"] == "0.5"
+    assert r.json()["result"] == "published" and r.json()["revision"] == NEXT_MINOR
     (_, rev), = run(net.store.published())
-    assert rev["revision"] == "0.5" and rev["kind"] == "minor" and rev["approved_by"] == ""
-    assert "Revision 0.5" in rev["markdown"].split("\n")[2]
-    assert render.change_log(rev["markdown"])["0.5"] == "Step 1.1 reads better."
-    assert render.change_log(rev["markdown"])["0.4"]  # the earlier rows are kept
+    assert rev["revision"] == NEXT_MINOR and rev["kind"] == "minor" and rev["approved_by"] == ""
+    assert f"Revision {NEXT_MINOR}" in rev["markdown"].split("\n")[2]
+    assert render.change_log(rev["markdown"])[NEXT_MINOR] == "Step 1.1 reads better."
+    assert render.change_log(rev["markdown"])[CURRENT]  # the earlier rows are kept
     assert run(courses.published_version(net.store))["version"] != before
     assert net.open()["status"] == "published"
     # A chapter reads it as a course.
     doc = render.parse(rev["markdown"])
-    assert render.revision_number(doc) == "0.5"
+    assert render.revision_number(doc) == NEXT_MINOR
     history = run(net.w.people.list_history())
     assert any(h["category"] == "Courses" and h["action"] == "Publish minor revision" for h in history)
 
@@ -246,9 +256,9 @@ def test_a_minor_revision_that_adds_or_removes_steps_warns_first(net):
     assert r.status_code == 409 and "adds or removes steps" in r.json()["detail"]
     assert r.json()["warning"]["added"] == ["1.2 Read the page"]
     assert r.json()["warning"]["removed"] == [f"1.{gone['key'].split('.')[1]} {gone['title']}"]
-    assert run(net.store.published())[0][1]["revision"] == "0.4"
+    assert run(net.store.published())[0][1]["revision"] == CURRENT
     r = net.mark.post(f"{API}/ambassador-demo/publish", json={**body, "confirmed": True})
-    assert r.status_code == 200 and r.json()["revision"] == "0.5"
+    assert r.status_code == 200 and r.json()["revision"] == NEXT_MINOR
     # Renumbered steps kept their keys: the step that was 1.2 is 1.3 under {#1.2}.
     keys = editor.step_keys(run(net.store.published())[0][1]["markdown"])
     assert keys[:4][0] == "1.1" and keys[2] == "1.2"
@@ -263,10 +273,10 @@ def test_a_significant_revision_waits_and_a_second_person_approves_it(net):
     saved = net.save(page["model"], page["version"]).json()
     r = net.mark.post(f"{API}/ambassador-demo/publish",
                       json={"version": saved["version"], "kind": "significant", "change": "The new screens."})
-    assert r.status_code == 200 and r.json()["result"] == "waiting" and r.json()["revision"] == "1.0"
-    assert run(net.store.published())[0][1]["revision"] == "0.4"
+    assert r.status_code == 200 and r.json()["result"] == "waiting" and r.json()["revision"] == NEXT_MAJOR
+    assert run(net.store.published())[0][1]["revision"] == CURRENT
     page = net.open(net.ann)
-    assert page["status"] == "waiting" and page["request"]["revision"] == "1.0"
+    assert page["status"] == "waiting" and page["request"]["revision"] == NEXT_MAJOR
     assert page["request"]["significant"] and page["request"]["change"] == "The new screens."
     assert page["request"]["askedBy"].startswith("Mark Marketing") and not page["isAuthor"]
     # A waiting draft is not edited.
@@ -279,14 +289,14 @@ def test_a_significant_revision_waits_and_a_second_person_approves_it(net):
     assert r.status_code == 403
     # The approval screen: what changed, section by section.
     ch = net.ann.get(f"{API}/ambassador-demo/changes").json()
-    assert ch["from"] == "0.4" and ch["to"] == "1.0"
+    assert ch["from"] == CURRENT and ch["to"] == NEXT_MAJOR
     assert ch["changes"]["sections"][0]["title"] == "Introduction"
     r = net.ann.post(f"{API}/ambassador-demo/approve", json={"version": page["version"]})
-    assert r.status_code == 200 and r.json()["revision"] == "1.0"
+    assert r.status_code == 200 and r.json()["revision"] == NEXT_MAJOR
     (_, rev), = run(net.store.published())
-    assert rev["revision"] == "1.0" and rev["kind"] == "significant"
+    assert rev["revision"] == NEXT_MAJOR and rev["kind"] == "significant"
     assert rev["approved_by"].startswith("Ann Approver") and rev["created_by"].startswith("Mark Marketing")
-    assert render.change_log(rev["markdown"])["1.0"] == "The new screens."
+    assert render.change_log(rev["markdown"])[NEXT_MAJOR] == "The new screens."
     assert net.open()["status"] == "published"
 
 
@@ -326,7 +336,7 @@ def test_return_and_withdraw_reopen_the_draft(net):
     assert page["status"] == "draft"
     assert any(e["action"] == "Return to the trainer" and "picture" in e["summary"] for e in page["events"])
     # Asked again, then withdrawn by the trainer, then published as minor:
-    # the stale 1.0 row is not left in the change log.
+    # the stale significant row is not left in the change log.
     net.mark.post(f"{API}/ambassador-demo/publish",
                   json={"version": page["version"], "kind": "significant", "change": "X."})
     assert net.mark.post(f"{API}/ambassador-demo/withdraw").status_code == 200
@@ -334,9 +344,9 @@ def test_return_and_withdraw_reopen_the_draft(net):
     assert page["status"] == "draft"
     r = net.mark.post(f"{API}/ambassador-demo/publish",
                       json={"version": page["version"], "kind": "minor", "change": "Only a word."})
-    assert r.status_code == 200 and r.json()["revision"] == "0.5"
+    assert r.status_code == 200 and r.json()["revision"] == NEXT_MINOR
     md = run(net.store.published())[0][1]["markdown"]
-    assert "1.0" not in render.change_log(md) and "Revision 0.5" in md
+    assert NEXT_MAJOR not in render.change_log(md) and f"Revision {NEXT_MINOR}" in md
 
 
 def test_a_change_of_the_onboarding_choice_waits_for_approval_even_when_minor(net):
@@ -344,7 +354,7 @@ def test_a_change_of_the_onboarding_choice_waits_for_approval_even_when_minor(ne
     page["model"]["details"]["onboarding"] = "mentor"
     v = net.save(page["model"], page["version"]).json()["version"]
     r = net.mark.post(f"{API}/ambassador-demo/publish", json={"version": v, "kind": "minor", "change": "Onboarding."})
-    assert r.json()["result"] == "waiting" and r.json()["revision"] == "0.5"
+    assert r.json()["result"] == "waiting" and r.json()["revision"] == NEXT_MINOR
     page = net.open(net.ann)
     assert not page["request"]["significant"]
     r = net.ann.post(f"{API}/ambassador-demo/approve", json={"version": page["version"]})
