@@ -35,7 +35,7 @@ from core.gdrive import DriveError
 from core.google_directory import ResolvedGoogle, resolve_google_directory
 from docs import service as docs_service
 
-from . import password_mail, service
+from . import password_mail, registration_store, service
 
 router = APIRouter(prefix="/mentoradmin/api", tags=["mentoradmin"])
 log = logging.getLogger("cbm_intake.mentoradmin")
@@ -47,6 +47,14 @@ class UpdateIn(BaseModel):
     # window via the streaming /provision endpoint. True keeps the inline
     # (non-streaming) provisioning for API clients / the JS-off fallback.
     provision: bool = True
+
+
+def _registration(settings: Settings) -> dict[str, Any]:
+    """The arguments that turn member registration's rules on in the service
+    (#130, ``MEMBER_REGISTRATION``, read per request). Empty while it is off,
+    so every call is then exactly today's."""
+    store = registration_store.for_request(settings)
+    return {} if store is None else {"registration": store}
 
 
 class TeamsIn(BaseModel):
@@ -218,6 +226,9 @@ async def session(request: Request) -> dict:
         # True => the record page's Other Actions ▾ with Send a new temporary
         # password (topic 149, TEMP_PASSWORD_EMAIL). Off: no menu at all.
         "tempPasswordEmail": get_settings().temp_password_email,
+        # True => teams are chosen before approval, and a Member's record is
+        # shown and checked as a member's (#130, MEMBER_REGISTRATION).
+        "memberRegistration": get_settings().member_registration,
     }
 
 
@@ -698,6 +709,7 @@ async def mentor_detail(mentor_id: str, request: Request) -> dict:
             # editable field.
             lock = {"locked": True, "login": None}
         rec["cbmEmailLock"] = lock
+        await _add_application(mentor_id, rec)
         if get_settings().ui_pilot:
             rec["view"] = await _mentor_view(client, mentor_id, rec)
         # #136, task 8: the linked Contact's emails, phones, postal addresses
@@ -707,6 +719,24 @@ async def mentor_detail(mentor_id: str, request: Request) -> dict:
         return rec
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load mentor")
+
+
+async def _add_application(mentor_id: str, rec: dict) -> None:
+    """``appliedToMentor`` ({"date", "reference"}) on a Member's record who
+    filled in the volunteer form (#130, D2). Best-effort."""
+    store = registration_store.for_request(get_settings())
+    if store is None or service.person_word(rec) != "member":
+        return
+    try:
+        got = await store.applied(mentor_id)
+    except Exception as exc:  # noqa: BLE001 — the record still opens
+        log.warning("mentor %s: applied-to-mentor record unavailable: %s", mentor_id, exc)
+        return
+    if got:
+        rec["appliedToMentor"] = {
+            "date": got["applied_at"].date().isoformat(),
+            "reference": str(got["submission_id"])[:8],
+        }
 
 
 async def _mentor_view(client: Any, mentor_id: str, rec: dict) -> dict:
@@ -815,7 +845,12 @@ async def mentor_teams_get(mentor_id: str, request: Request) -> dict:
     if admin_client is None:
         return {"available": False, "reason": "Team assignment isn't configured on this server."}
     try:
-        data = await service.get_mentor_teams(client, admin_client, mentor_id)
+        extra = _registration(settings)
+        if extra:
+            extra["team_name"] = settings.mentor_team_name
+        data = await service.get_mentor_teams(client, admin_client, mentor_id, **extra)
+    except service.MentorAdminError as exc:  # the stored choice is unreadable (#130)
+        raise HTTPException(status_code=503, detail=str(exc))
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load teams")
     data["available"] = True
@@ -834,26 +869,45 @@ async def mentor_teams_put(mentor_id: str, body: TeamsIn, request: Request) -> d
             status_code=503, detail="Team assignment isn't configured on this server."
         )
     try:
-        result = await service.set_mentor_teams(client, admin_client, mentor_id, body.teamIds)
+        extra = _registration(settings)
+        if extra:
+            extra.update(team_name=settings.mentor_team_name,
+                         by=user.get("name") or user.get("userName", ""))
+        result = await service.set_mentor_teams(
+            client, admin_client, mentor_id, body.teamIds, **extra)
         log.info(
             "mentor CMentorProfile/%s teams set by %s (%d team(s))",
             mentor_id, user["userName"], len(result.get("assignedTeamIds") or []),
         )
         names = result.pop("teamNames", None) or {}
         before = result.pop("previousTeamIds", None) or []
-        after = result.get("assignedTeamIds") or []
+        # Before a sign-in exists (#130) the control may show the default team
+        # without it being chosen; the history says what was chosen.
+        early = bool(result.get("chosenBeforeApproval"))
+        after = (result.pop("chosenTeamIds", None) if early
+                 else result.get("assignedTeamIds")) or []
         added = [names.get(t, t) for t in after if t not in before]
         removed = [names.get(t, t) for t in before if t not in after]
         if added or removed:
             parts = ([f"added {', '.join(added)}"] if added else []) + \
                     ([f"removed {', '.join(removed)}"] if removed else [])
-            await _record(
-                client, user, mentor_id, category=action_log.CAT_PROVISIONING,
-                action=action_log.ACT_TEAMS_CHANGED,
-                summary=f"Teams changed: {'; '.join(parts)}.",
-                details={"from": [names.get(t, t) for t in before],
-                         "to": [names.get(t, t) for t in after]},
-            )
+            moved = {"from": [names.get(t, t) for t in before],
+                     "to": [names.get(t, t) for t in after]}
+            if early:
+                await _record(
+                    client, user, mentor_id, category=action_log.CAT_PROVISIONING,
+                    action=action_log.ACT_TEAMS_CHANGED,
+                    summary=f"Teams chosen before approval: {'; '.join(parts)}.",
+                    note_summary="Teams chosen before approval changed.",
+                    details={"fields": {"teamsChosenBeforeApproval": moved}},
+                )
+            else:
+                await _record(
+                    client, user, mentor_id, category=action_log.CAT_PROVISIONING,
+                    action=action_log.ACT_TEAMS_CHANGED,
+                    summary=f"Teams changed: {'; '.join(parts)}.",
+                    details=moved,
+                )
         return {"status": "ok", **result}
     except service.MentorAdminError as exc:
         # No login User yet — nothing to assign teams to (Doug's message).
@@ -1171,6 +1225,7 @@ async def mentor_update(mentor_id: str, body: UpdateIn, request: Request) -> dic
             client, mentor_id, body.changes,
             team_name=settings.mentor_team_name,
             admin_client_factory=factory,
+            **_registration(settings),
         )
         comp = await service.check_completeness(client, result)
         result["completeness"] = comp
@@ -1192,6 +1247,7 @@ async def mentor_update(mentor_id: str, body: UpdateIn, request: Request) -> dic
             lock = None
         if lock is not None:
             result["cbmEmailLock"] = lock
+        await _add_application(mentor_id, result)
         if settings.ui_pilot:
             # The View screen as saved, in the save's own answer, so the page
             # draws the new values at once rather than the old ones until a
@@ -1202,6 +1258,10 @@ async def mentor_update(mentor_id: str, body: UpdateIn, request: Request) -> dic
             except Exception as exc:  # noqa: BLE001 — the save already succeeded
                 log.warning("mentor %s: View screen after save unavailable: %s", mentor_id, exc)
         return result
+    except service.MemberTeamsRequired as exc:
+        # Nothing was written; the page shows the reason in a pop-up (#130, MR6).
+        raise HTTPException(status_code=400, detail=str(exc),
+                            headers={"X-CBM-Refusal": "member-teams"})
     except service.MentorAdminError as exc:
         # e.g. contact fields saved on a mentor with no linked Contact record —
         # nothing was written; tell the user exactly why.
@@ -1338,6 +1398,8 @@ async def _log_provision(
     if result.get("skipped"):
         return  # nothing happened (the mentor already had a login)
     result.pop("tempPassword", None)
+    if outcome.get("fields"):
+        result.setdefault("fields", outcome["fields"])
     email_only = status in service.EMAIL_STATUSES
     error = outcome.get("error")
     training = bool(result.get("trainingMentor"))  # topic 146: no Google account
@@ -1555,6 +1617,7 @@ async def mentor_provision(mentor_id: str, request: Request) -> StreamingRespons
                     create_mailbox=resolved.create_enabled,
                     members_group=resolved.members_group,
                     password_mail=mailer,
+                    **_registration(settings),
                 )
             async for event in events:
                 # Remember the shape of the run for the action log: the final
@@ -1563,6 +1626,8 @@ async def mentor_provision(mentor_id: str, request: Request) -> StreamingRespons
                     outcome["result"] = event.get("result") or {}
                 elif event.get("status") == "error":
                     outcome.setdefault("error", event.get("message"))
+                    if event.get("fields"):  # teams added before the run failed (#130)
+                        outcome["fields"] = event["fields"]
                 if "passwordEmailed" in event:  # topic 149: where it went, never the password
                     outcome["passwordMail"] = {
                         k: event[k] for k in

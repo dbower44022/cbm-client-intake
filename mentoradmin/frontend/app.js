@@ -20,6 +20,7 @@
   var feedbackPanel = null;
   var ambassadorEnabled = false; // AMBASSADOR_PROGRAM: the read-only Ambassador tab
   var tempPasswordEmail = false; // TEMP_PASSWORD_EMAIL: Other Actions ▾ with Send a new temporary password (topic 149)
+  var memberRegistration = false; // MEMBER_REGISTRATION: teams chosen before approval; a Member's own checks (#130)
   var historyPanel = null;    // the CBMHistory panel for the open mentor
 
   // Permission-team assignment (Status tab). teamState = the current mentor's
@@ -51,6 +52,7 @@
       var msg = (data && data.detail) || ("Request failed (" + resp.status + ")");
       var err = new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
       err.status = resp.status;
+      err.code = resp.headers.get("X-CBM-Refusal") || "";
       throw err;
     }
     return data;
@@ -93,6 +95,7 @@
     hostedFigures = !!user.hostedFigures && !!user.feedbackEnabled;
     $("figuresBtn").hidden = !hostedFigures;
     tempPasswordEmail = !!user.tempPasswordEmail;
+    memberRegistration = !!user.memberRegistration;
     setupOtherActions();
   }
 
@@ -869,6 +872,11 @@
     var box = $("readonly"); box.innerHTML = "";
     // data-structure completeness (first, most prominent)
     if (m.completeness) roItem(box, "Data completeness", completenessNode(m.completeness));
+    if (m.appliedToMentor) {   // a member who filled in the volunteer form (#130, D2)
+      var day = m.appliedToMentor.date;
+      roItem(box, "Applied to mentor", (window.CBMFormat ? CBMFormat.date(day) : fmtDate(day)) +
+        ", submission " + m.appliedToMentor.reference);
+    }
     // status
     roItem(box, "Mentoring status", badge(m.mentorStatus));
     roItem(box, "Accepting new clients", m.acceptingNewClients ? "Yes" : "No");
@@ -1639,7 +1647,7 @@
   function buildTeamControl() {
     var box = document.createElement("div"); box.className = "ma__teams";
     var h = document.createElement("h4"); h.className = "ma__teams-title"; h.textContent = "Permission teams";
-    var hint = document.createElement("p"); hint.className = "ma__teams-hint";
+    var hint = document.createElement("p"); hint.className = "ma__teams-hint"; hint.id = "teamHint";
     hint.textContent = "Assign this mentor's login to one or more EspoCRM Permission Teams.";
     var body = document.createElement("div"); body.id = "teamBody"; body.className = "ma__teams-body";
     body.textContent = "Loading teams…";
@@ -1672,8 +1680,21 @@
     }
   }
 
+  // With MEMBER_REGISTRATION on (#130, MR6) the teams of a person with no
+  // sign-in can be chosen now: the server keeps the choice, and approval
+  // gives them. Off, a person with no sign-in cannot be given teams.
+  function teamsBeforeApproval() {
+    return !!(teamState && teamState.provisioned === false && teamState.chosenBeforeApproval);
+  }
+  function teamsLocked() {
+    return !!(teamState && teamState.provisioned === false && !teamState.chosenBeforeApproval);
+  }
+
   function renderTeamControl() {
     var body = $("teamBody"); if (!body) return;
+    if (teamsBeforeApproval() && $("teamHint")) {
+      $("teamHint").textContent = "These teams are given when this person is approved.";
+    }
     body.innerHTML = "";
     var save = $("saveTeamsBtn");
     if (!teamState || teamState.available === false) {
@@ -1707,7 +1728,7 @@
   // The control stays active even without a login (Doug's ruling); clicking a
   // team then explains why it can't be assigned yet and reverts the check.
   function onTeamToggle(ev) {
-    if (teamState && teamState.provisioned === false) {
+    if (teamsLocked()) {
       ev.target.checked = false;
       notice("teamNotice", NO_LOGIN_TEAM_MSG, "warn");
     } else {
@@ -1723,13 +1744,13 @@
   }
 
   function teamsDirty() {
-    if (!teamState || teamState.available === false || teamState.provisioned === false) return false;
+    if (!teamState || teamState.available === false || teamsLocked()) return false;
     return checkedTeamIds().slice().sort().join(",") !== teamBaseline;
   }
 
   async function saveTeams() {
     if (!current || !teamState) return;
-    if (teamState.provisioned === false) { notice("teamNotice", NO_LOGIN_TEAM_MSG, "warn"); return; }
+    if (teamsLocked()) { notice("teamNotice", NO_LOGIN_TEAM_MSG, "warn"); return; }
     var ids = checkedTeamIds();
     var btn = $("saveTeamsBtn"), orig = btn.textContent;
     btn.disabled = true; btn.textContent = "Saving…"; hide($("teamNotice"));
@@ -1738,6 +1759,15 @@
         { method: "PUT", body: JSON.stringify({ teamIds: ids }) });
       teamState.assignedTeamIds = res.assignedTeamIds || ids;
       teamBaseline = (teamState.assignedTeamIds).slice().sort().join(",");
+      if (teamsBeforeApproval()) {
+        teamState.hasChoice = !!res.hasChoice;
+        renderTeamControl();   // a mentor with none chosen shows the default team again
+        if ($("maEditMsg")) $("maEditMsg").hidden = true;
+        if (teamState.hasChoice) notice("teamNotice", "Teams saved. They are given when this person is approved.", "success");
+        else if (teamState.member) notice("teamNotice", "No teams are chosen. This member can't be approved until you choose their teams.", "warn");
+        else notice("teamNotice", "No teams are chosen, so this mentor is given the " + teamState.defaultTeam + " when they are approved.", "success");
+        return;
+      }
       notice("teamNotice", "Teams updated.", "success");
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
@@ -1745,9 +1775,15 @@
     } finally { btn.disabled = false; btn.textContent = orig; }
   }
 
+  // What a member wrote on their form is about them, not about mentoring (#130, MR9).
+  function fieldLabel(f) {
+    return memberRegistration && f.name === "mentoringWhyInterested" && personWord(current) === "member"
+      ? "About this applicant" : f.label;
+  }
+
   function buildField(f, value) {
     var wrap = document.createElement("div"); wrap.className = "cbm-field field-" + f.type;
-    var label = document.createElement("label"); label.textContent = f.label; label.setAttribute("for", "f_" + f.name);
+    var label = document.createElement("label"); label.textContent = fieldLabel(f); label.setAttribute("for", "f_" + f.name);
     // CBM_EMAIL_LOCK (mentor login integrity plan § 4.4): once the mentor has
     // a login the field shows the login's user name and cannot be edited.
     var lock = f.name === "cbmEmail" && current && current.cbmEmailLock;
@@ -1925,6 +1961,8 @@
     // Background check is optional; publicProfile is not part of completeness.
     [["ethicsAgreementAccepted", "ethics agreement"],
      ["trainingCompleted", "training completed"], ["termsAccepted", "terms accepted"]].forEach(function (f) {
+      // A member's form never asks for the ethics agreement (#130, D3).
+      if (memberRegistration && f[0] === "ethicsAgreementAccepted" && v.mentorType === "Member") return;
       if (!v[f[0]]) issues.push({ field: f[0], text: f[1] + " not confirmed" });
     });
     if (v.mentorStatus === "Active" && !(v.cbmEmail || "").trim()) issues.push({ field: "cbmEmail", text: "no {{abbr}} email address" });
@@ -1976,6 +2014,41 @@
     actions.appendChild(cancel); actions.appendChild(ok); card.appendChild(actions);
     overlay.appendChild(card); document.body.appendChild(overlay);
     cancel.focus();
+  }
+
+  // An approval that was not made (#130, MR6). From the Edit pop-up it is said
+  // in that pop-up's foot, as every failed save is (UI-18: one pop-up at a
+  // time); from the tabbed form, in a message pop-up of its own. Every button
+  // stays live (UI-8).
+  function refuseApproval(text) {
+    if (pilotPop && !pilotPop.hidden) {
+      $("maEditMsg").textContent = text; $("maEditMsg").hidden = false;
+      $("maEditMsg").parentNode.classList.add("is-refused");
+      return;
+    }
+    var prev = $("refusedModal"); if (prev) prev.remove();
+    var overlay = document.createElement("div"); overlay.id = "refusedModal"; overlay.className = "modal-overlay";
+    var card = document.createElement("div"); card.className = "modal-card";
+    card.setAttribute("role", "alertdialog"); card.setAttribute("aria-modal", "true");
+    card.setAttribute("aria-labelledby", "refusedTitle"); card.setAttribute("aria-describedby", "refusedText");
+    var h = document.createElement("h3"); h.id = "refusedTitle"; h.textContent = "Not approved"; card.appendChild(h);
+    var p = document.createElement("p"); p.id = "refusedText"; p.textContent = text; card.appendChild(p);
+    var actions = document.createElement("div"); actions.className = "modal-actions";
+    var ok = document.createElement("button"); ok.type = "button";
+    ok.className = "cbm-button cbm-button--secondary"; ok.textContent = "Close";
+    function close() {
+      overlay.remove(); document.removeEventListener("keydown", onKey, true);
+      $("saveBtn").focus();   // the button that opened it (UI-34)
+    }
+    function onKey(e) {
+      if (e.key === "Escape") { e.preventDefault(); close(); }
+      else if (e.key === "Tab") { e.preventDefault(); ok.focus(); }   // Close is its one control
+    }
+    ok.addEventListener("click", close);
+    actions.appendChild(ok); card.appendChild(actions);
+    overlay.appendChild(card); document.body.appendChild(overlay);
+    document.addEventListener("keydown", onKey, true);
+    ok.focus();
   }
 
   function showConfirmModal(issues, onConfirm, onCancel) {
@@ -2082,6 +2155,11 @@
       // Non-fatal server-side notes (e.g. a drifted enum value dropped rather
       // than failing the save) — the save succeeded, but the user should know.
       var warn = (current.warnings && current.warnings.length) ? " " + current.warnings.join(" ") : "";
+      // The teams shown before approval depend on the type just saved (#130).
+      if (teamsBeforeApproval() && "mentorType" in changes && !teamsDirty()) {
+        teamsLoadedFor = null;
+        if ((pilotPop && !pilotPop.hidden) || !pilotPop) ensureTeamsLoaded();
+      }
       if (needsProvisioning(current)) {
         var what = needsEmailAccount(current) ? "email account" : "login";
         notice("detailNotice", "Saved. Setting up " + setupWords(personWord(current), what, current.trainingMentor) + "…" + warn, warn ? "warn" : "success");
@@ -2093,6 +2171,7 @@
       }
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
+      if (e.code === "member-teams") { refuseApproval(e.message); return; }
       notice("detailNotice", e.message, "error");
       // In the Edit pop-up the message goes where the member is looking.
       if (pilotPop && !pilotPop.hidden) { $("maEditMsg").textContent = e.message; $("maEditMsg").hidden = false; }
@@ -2299,6 +2378,17 @@
       // Only send fields the user actually changed (see buildField snapshot).
       if (JSON.stringify(cur) !== el.dataset.original) changes[el.dataset.field] = cur;
     });
+    if (memberRegistration) {
+      if ($("maEditMsg")) $("maEditMsg").hidden = true;
+      // Ticked teams are saved by Save teams. Approving with unsaved ticks
+      // would give the teams as last saved, not the ones on the screen (#130).
+      var status = currentFormValues().mentorStatus;
+      if (teamsBeforeApproval() && teamsDirty() && (status === "Approved" || status === "Active")) {
+        refuseApproval("This " + personWord(current) + " was not approved. The teams you ticked are not saved yet. " +
+          "Press Save teams under Permission teams, then approve again.");
+        return;
+      }
+    }
     // Pre-save completeness check: if the record will still be incomplete, ask
     // for confirmation (styled modal). Cancel -> stay in edit mode, no save.
     var issues = pendingCompletenessIssues(currentFormValues());
