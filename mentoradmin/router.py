@@ -1398,6 +1398,8 @@ async def _log_provision(
     if result.get("skipped"):
         return  # nothing happened (the mentor already had a login)
     result.pop("tempPassword", None)
+    if outcome.get("fields"):
+        result.setdefault("fields", outcome["fields"])
     email_only = status in service.EMAIL_STATUSES
     error = outcome.get("error")
     training = bool(result.get("trainingMentor"))  # topic 146: no Google account
@@ -1624,6 +1626,8 @@ async def mentor_provision(mentor_id: str, request: Request) -> StreamingRespons
                     outcome["result"] = event.get("result") or {}
                 elif event.get("status") == "error":
                     outcome.setdefault("error", event.get("message"))
+                    if event.get("fields"):  # teams added before the run failed (#130)
+                        outcome["fields"] = event["fields"]
                 if "passwordEmailed" in event:  # topic 149: where it went, never the password
                     outcome["passwordMail"] = {
                         k: event[k] for k in

@@ -1418,16 +1418,34 @@ async def _teams_to_give(
     return [{"id": i, "name": names[i]} for i in ids]
 
 
-async def _set_user_teams(
-    admin_client: MentorClient, user_id: str, team_ids: list[str]
-) -> list[str]:
-    """Put an existing login on exactly ``team_ids``; returns the names of the
-    teams it was on."""
-    before = await admin_client.get("User", user_id, select="teamsIds,teamsNames,defaultTeamId")
-    had, names = list(before.get("teamsIds") or []), before.get("teamsNames") or {}
-    await admin_client.update(
-        "User", user_id, {"teamsIds": team_ids, "defaultTeamId": team_ids[0]})
-    return [names.get(t, t) for t in had]
+async def _add_user_teams(
+    admin_client: MentorClient, user_id: str, login: str, chosen: list[dict[str, str]]
+) -> dict[str, list[str]]:
+    """Add the chosen teams to an existing login. It never loses a team, and
+    keeps its default team when it has one. The teams are read immediately
+    before the write; unread, nothing is written and :class:`MentorAdminError`
+    says so. Returns the team names before and after, for the action history."""
+    try:
+        now = await admin_client.get("User", user_id, select="teamsIds,teamsNames,defaultTeamId")
+        had = now.get("teamsIds")
+        if not isinstance(had, list):
+            raise ValueError("the CRM's answer holds no teams")
+    except Exception as exc:  # noqa: BLE001 — fail closed: a write would replace them
+        log.warning("teams of User %s could not be read before adding to them: %s", user_id, exc)
+        raise MentorAdminError(
+            f"The teams the login {login} already has could not be read, so its teams "
+            "were not changed and it was not linked. Save this record again in a few "
+            "minutes.")
+    names = {**{t["id"]: t["name"] for t in chosen}, **(now.get("teamsNames") or {})}
+    after = had + [t["id"] for t in chosen if t["id"] not in had]
+    payload: dict[str, Any] = {}
+    if after != had:
+        payload["teamsIds"] = after
+    if not now.get("defaultTeamId"):
+        payload["defaultTeamId"] = chosen[0]["id"]
+    if payload:
+        await admin_client.update("User", user_id, payload)
+    return {"from": [names.get(t, t) for t in had], "to": [names.get(t, t) for t in after]}
 
 
 async def provision_mentor_user_steps(
@@ -1465,7 +1483,8 @@ async def provision_mentor_user_steps(
 
     ``registration`` (``MEMBER_REGISTRATION`` on, #130, MR6): the sign-in is
     created on exactly the teams chosen for the person, the first being the
-    default team, and the stored choice is then deleted. A Member with no
+    default team, and the stored choice is then deleted. A login that already
+    exists gains the chosen teams and loses none (:func:`_add_user_teams`). A Member with no
     choice stops here before the mailbox; a mentor with none gets
     ``team_name``, as without ``registration``.
     """
@@ -1484,7 +1503,8 @@ async def provision_mentor_user_steps(
                 f"Try again. ({exc})")
             return
     team_label = _and_list([t["name"] for t in chosen]) or team_name
-    previous_teams: list[str] = []  # names, for the action history
+    # The team names before and after, for the action history (chosen teams only).
+    moved: dict[str, Any] = {}
 
     outcome = MailboxOutcome()
     async for event in provision_mentor_mailbox_steps(
@@ -1577,10 +1597,9 @@ async def provision_mentor_user_steps(
             user_name = cbm
             yield _step("login", "running", f"Linking the existing login {cbm} to the {who}…")
             if chosen:
-                # The reviewer's ticks are what the person gets, also when the
-                # login was made by an earlier run that could not link it.
-                previous_teams = await _set_user_teams(
-                    admin_client, user_id, [t["id"] for t in chosen])
+                # An existing login gains the chosen teams and never loses one.
+                moved = {"permissionTeams": await _add_user_teams(
+                    admin_client, user_id, cbm, chosen)}
         else:
             yield _step("login", "running", "Creating the EspoCRM login…")
             # Persist cbmEmail BEFORE creating the User (P2, reliability review
@@ -1694,10 +1713,12 @@ async def provision_mentor_user_steps(
                     f"finish, or it self-heals overnight.",
                 )
     except MentorAdminError as exc:
-        yield _step("login", "error", str(exc), **creds)
+        yield _step("login", "error", str(exc), **creds, **({"fields": moved} if moved else {}))
         return
     except Exception as exc:  # EspoError etc. — surface, don't crash the stream
-        yield _step("login", "error", f"Could not provision the EspoCRM login: {exc}", **creds)
+        # Teams already added to an existing login are said in the history.
+        yield _step("login", "error", f"Could not provision the EspoCRM login: {exc}",
+                    **creds, **({"fields": moved} if moved else {}))
         return
 
     result = {
@@ -1706,8 +1727,9 @@ async def provision_mentor_user_steps(
         "team": team_label, "reused": reused,
     }
     if chosen:
-        result["fields"] = {"permissionTeams": {
-            "from": previous_teams, "to": [t["name"] for t in chosen]}}
+        result["fields"] = moved or {"permissionTeams": {
+            "from": [], "to": [t["name"] for t in chosen]}}
+        result["team"] = _and_list(result["fields"]["permissionTeams"]["to"])
         try:
             # The CRM user's own teams are the record from here on (D1).
             await registration.delete_team_choice(mentor_id)
@@ -1722,7 +1744,11 @@ async def provision_mentor_user_steps(
     if reused:
         done_msg = f"Linked the existing login {user_name} to the {who}."
         if chosen:
-            done_msg += f" Its teams are now {team_label}."
+            teams = moved["permissionTeams"]
+            added = [t for t in teams["to"] if t not in teams["from"]]
+            kept = " It keeps the teams it already had." if teams["from"] else ""
+            done_msg += (f" It was added to {_and_list(added)}.{kept}" if added
+                         else f" It was already on {team_label}.")
     elif outcome.training and recovered:
         done_msg = (
             f"Created the login {user_name} in {team_label}. The CRM answered too "

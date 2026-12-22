@@ -145,7 +145,9 @@ checkbox grids, and a rich-text editor for the biography fields).
   (`MEMBER_REGISTRATION`), the **Permission teams** control also works for a
   person who has no login yet, and says *"These teams are given when this person
   is approved."* Tick the teams and press **Save teams**; approval then creates
-  the login on exactly those teams.
+  the login on exactly those teams. If the person already has a login that was
+  never linked, the chosen teams are added to the ones it has, and none is
+  taken away.
   - A **member** (Type *Member*) must have teams chosen first. Saving them as
     *Approved* or *Active* without any is refused, and nothing is saved.
   - A **mentor** starts with the **Mentor Team** ticked. Tick another team beside
@@ -180,7 +182,8 @@ specific reasons.
 | **Terms** accepted | `termsAccepted` = true |
 
 Where member registration is switched on, a **member** (Type *Member*) is not
-asked for the ethics agreement, because the member form never asks for it.
+asked for the ethics agreement, because the member form never asks for it. The
+**Agreements** line on a member's record then speaks of the terms alone.
 
 (**Background check** is optional — it is *not* required for completeness. **Public
 profile** does not affect completeness either.)

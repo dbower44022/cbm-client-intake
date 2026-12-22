@@ -174,14 +174,90 @@ async def test_a_failed_create_keeps_the_choice():
     assert store.choices == {"m1": ["t1"]}
 
 
-async def test_a_reused_sign_in_is_put_on_the_chosen_teams():
+def _user_writes(crm):
+    return [u[2] for u in crm.updates if u[0] == "User"]
+
+
+async def test_an_existing_sign_in_keeps_its_teams_and_its_default_team():
     crm, store = CRM(status="Approved"), MemoryRegistrationStore()
-    crm.user = {"id": "u9", "teamsIds": ["t2"], "teamsNames": {"t2": "Mentor Team"}}
+    crm.user = {"id": "u9", "teamsIds": ["t2", "tx"], "defaultTeamId": "tx",
+                "teamsNames": {"t2": "Mentor Team", "tx": "System Management Team"}}
+    store.choices["m1"] = ["t1", "t2"]
+    events = await _provision(crm, store)
+    assert _user_writes(crm) == [{"teamsIds": ["t2", "tx", "t1"]}]   # no default team written
+    assert crm.created == [] and store.choices == {}
+    assert events[-1]["result"]["fields"]["permissionTeams"] == {
+        "from": ["Mentor Team", "System Management Team"],
+        "to": ["Mentor Team", "System Management Team", "Client Administration Team"]}
+    assert events[-2]["message"].endswith(
+        "It was added to Client Administration Team. It keeps the teams it already had.")
+
+
+async def test_an_existing_sign_in_with_no_default_team_gets_the_first_chosen():
+    crm, store = CRM(status="Approved"), MemoryRegistrationStore()
+    crm.user = {"id": "u9", "teamsIds": [], "teamsNames": {}, "defaultTeamId": None}
+    store.choices["m1"] = ["t3", "t1"]
+    await _provision(crm, store)
+    assert _user_writes(crm) == [{"teamsIds": ["t3", "t1"], "defaultTeamId": "t3"}]
+
+
+async def test_an_existing_sign_in_already_on_the_teams_is_not_written():
+    crm, store = CRM(status="Approved"), MemoryRegistrationStore()
+    crm.user = {"id": "u9", "teamsIds": ["t1"], "teamsNames": {}, "defaultTeamId": "t1"}
     store.choices["m1"] = ["t1"]
     events = await _provision(crm, store)
-    assert ("User", "u9", {"teamsIds": ["t1"], "defaultTeamId": "t1"}) in crm.updates
-    assert events[-1]["result"]["fields"]["permissionTeams"] == {
-        "from": ["Mentor Team"], "to": ["Client Administration Team"]}
+    assert _user_writes(crm) == [] and "already on Client Administration Team" in events[-2]["message"]
+
+
+@pytest.mark.parametrize("answer", ["error", "no teams in it"])
+async def test_an_existing_sign_in_whose_teams_cannot_be_read_is_not_touched(answer):
+    class Unreadable(CRM):
+        async def get(self, entity, record_id, select=None):
+            if entity == "User" and answer == "error":
+                raise EspoError("403")
+            return await super().get(entity, record_id, select)
+
+    crm, store = Unreadable(status="Approved"), MemoryRegistrationStore()
+    crm.user, store.choices["m1"] = {"id": "u9"}, ["t1"]
+    events = await _provision(crm, store)
+    assert events[-1]["status"] == "error" and "its teams were not changed" in events[-1]["message"]
+    assert crm.updates == [] and crm.created == [] and store.choices == {"m1": ["t1"]}
+
+
+def test_teams_added_before_a_failed_link_are_in_the_history(client):
+    class LinkFails(CRM):
+        async def update(self, entity, record_id, payload):
+            if entity == "CMentorProfile" and "assignedUserId" in payload:
+                raise EspoError("the CRM refused")
+            return await super().update(entity, record_id, payload)
+
+    crm, store = LinkFails(status="Approved"), MemoryRegistrationStore()
+    crm.user = {"id": "u9", "teamsIds": ["t2"], "teamsNames": {"t2": "Mentor Team"}, "defaultTeamId": "t2"}
+    store.choices["m1"] = ["t1"]
+    c, rows = client(crm, on=True, store=store)
+    c.post("/mentoradmin/api/mentors/m1/provision")
+    assert rows[-1]["outcome"] == "Failed" and store.choices == {"m1": ["t1"]}
+    assert rows[-1]["details"]["fields"]["permissionTeams"] == {
+        "from": ["Mentor Team"], "to": ["Mentor Team", "Client Administration Team"]}
+
+
+async def test_a_training_member_gets_the_teams_and_no_google_account(monkeypatch):
+    monkeypatch.setenv("TRAINING_MENTORS", "true")
+    monkeypatch.setenv("SANDBOX_ADDRESS_DOMAIN", "bma.test")
+    get_settings.cache_clear()
+    crm, store = CRM(status="Accepted-Provisional", cbmEmail=""), MemoryRegistrationStore()
+    crm.contact["emailAddress"] = "morgan.reyes@bma.test"
+    store.choices["m1"] = ["t3"]
+    async for _ in service.provision_mentor_email_steps(crm, "m1", admin_client=crm, directory=Broken()):
+        pass
+    assert crm.profile["mentorStatus"] == "Provisional" and crm.profile["cbmEmail"] == "morgan.reyes@bma.test"
+    events = [e async for e in service.provision_mentor_user_steps(
+        crm, crm, "m1", team_name="Mentor Team", directory=Broken(), create_mailbox=True,
+        registration=store)]
+    assert crm.created[0][1]["teamsIds"] == ["t3"] and crm.created[0][1]["sendAccessInfo"] is False
+    assert events[-2]["message"] == (
+        "Created the login morgan.reyes@bma.test in Partner Management Team. No welcome email was "
+        "sent, because Morgan Reyes is a training mentor.")
 
 
 # --- the refusal --------------------------------------------------------------
@@ -324,6 +400,34 @@ def test_a_members_answers_come_first_under_about_this_applicant(switched_on):
     assert _titles(rec)[0] == "About this applicant" and "About them" not in _titles(rec)
     assert view["groups"][0]["items"][0]["value"] == "Would like to help with: Ambassador"
     assert "About this applicant" not in _titles({**rec, "mentorType": "Mentor"})
+
+
+AGREE = {"ethicsAgreementAccepted": {"type": "bool"}}
+
+
+def _agreements(kind, terms, **more):
+    rec = {"mentorType": kind, "termsAccepted": terms, "ethicsAgreementAccepted": False,
+           "mentorCodeAccepted": False, **more}
+    items = [i for g in views.build_view(rec, AGREE, "m1")["groups"] for i in g["items"]]
+    value = next(i for i in items if i["name"] == "ethicsAgreementAccepted")["value"]
+    return value["parts"], value.get("tone")
+
+
+def test_a_members_agreements_count_the_terms_alone(switched_on):
+    assert _agreements("Member", True, ethicsAgreementAcceptanceDateTime="2026-12-01 10:00:00") == (
+        ["Terms accepted"], None)
+    assert _agreements("Member", False) == (["Terms pending"], "amber")
+
+
+@pytest.mark.parametrize("kind", ["Mentor", None])
+def test_a_mentors_agreements_are_as_today(switched_on, kind):
+    assert _agreements(kind, True) == (["Ethics agreement, Mentor code pending"], "amber")
+    assert _agreements(kind, True, ethicsAgreementAccepted=True, mentorCodeAccepted=True) == (
+        ["All accepted"], None)
+
+
+def test_a_members_agreements_are_as_today_while_switched_off():
+    assert _agreements("Member", True) == (["Ethics agreement, Mentor code pending"], "amber")
 
 
 def test_the_view_is_unchanged_while_switched_off():
