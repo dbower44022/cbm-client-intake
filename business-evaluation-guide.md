@@ -1,6 +1,6 @@
 # Business Evaluation — user guide
 
-Last Updated: 12-14-26 02:55 · Revision 0.4 — see change log at the end.
+Last Updated: 12-22-26 12:26 · Revision 0.5 — see change log at the end.
 
 This guide is for staff of the organization. It covers the whole evaluation journey, from a new client's first intake to the feedback afterwards, including the parts mentors and clients do. The step-by-step demo that trains new staff on this journey is `training/evaluation-staff-course/evaluation-demo.md`.
 
@@ -88,7 +88,7 @@ A mentor and a co-mentor can send, remind and cancel on the engagements they can
 - **Answers are processed by an AI service.** The client agrees to this on the first screen, and nothing is saved before they do. No email address, phone number or street address is sent to the AI service.
 - **A survey link is not the client's record number.** It is a random code that expires (30 days by default), and Resend replaces it.
 - **The client's answers save as they go.** They can stop and come back to the same link.
-- **Mentors see the feedback about their own work, and no figures.** A mentor's Feedback tab shows each answer in full, with its own score, and the number of answers. It shows no average and no net promoter score. Staff see every response on the Feedback tabs, with both figures. The totals are on the **Feedback** page in Analytics, which only the Analytics team and administrators open (since 12-13-26; before that, Mentor Administration and Marketing staff opened it too). A mentor's own score is still on the mentor's **Analytics** tab in Mentor Administration.
+- **Mentors see the feedback about their own work, and no figures.** A mentor's Feedback tab shows each answer in full, with its own score, and the number of answers. It shows no average and no net promoter score. Staff see every response on the Feedback tabs, with both figures. The totals are on the **Feedback figures** page, opened with the button of that name above the list in Mentor Administration and in Submission Admin, where the chapter has switched it on. Mentor Administration's page has the *By mentor* table; Submission Admin's has *By event* in its place. The Analytics team and administrators read both on the **Feedback** page in Analytics, which only they open. A mentor's own score is still on the mentor's **Analytics** tab in Mentor Administration.
 - **The quiet period.** A person sent any feedback survey in the last 30 days is not sent another automatic one. The closing survey always goes. A survey sent by hand is not stopped by the quiet period; it is stopped only while the client still has an unanswered survey. A survey counts towards the quiet period only once its email has gone, and a reminder never counts.
 - **An automatic survey waits its turn.** The session and evaluation surveys are not sent to a client who still has an unanswered survey for that engagement. The skip is recorded, and that survey is not sent later.
 - **The closing survey replaces an open survey.** When an engagement closes and the client still has an unanswered survey, the closing survey is sent and the earlier survey's link stops working. The client has one survey to answer, the closing one. On the Feedback tab the earlier survey reads **Cancelled**, *replaced by the closing survey*, with the date. A client who had started the earlier survey starts again from the new email; what they had typed is not carried over.
@@ -105,6 +105,7 @@ All of this is switched on or off per chapter, by an administrator, at **System 
 | Analyze evaluations before a mentor is assigned | Drafts written before Assign |
 | Mentor match | The Mentor match tab in Client Administration |
 | Feedback surveys | Feedback tabs, follow-up alerts, the Feedback page in Analytics (for the Analytics team) |
+| Figures in team applications | The **Feedback figures** button in Mentor Administration and Submission Admin; Feedback surveys must be on too |
 | Feedback when an engagement closes, at the session milestone, after an event, after an evaluation | Each automatic feedback moment |
 
 The AI service needs the Anthropic integration set up on the **Integrations** tab.
@@ -117,3 +118,4 @@ The AI service needs the Anthropic integration set up on the **Integrations** ta
 | 0.2 | 12-13-26 21:14 | Claude (Claude Code) | Rules worth knowing and The switches: the Feedback page in Analytics is opened only by the Analytics team and administrators (Doug's ruling of 12-13-26 (option C)). |
 | 0.3 | 12-14-26 02:45 | Claude (Claude Code) | New section *Asking a client for feedback by hand*, for mentors and staff, and three rules reworded (figures, the quiet period, an automatic survey waiting its turn), from Doug's rulings FS1 to FS8 of 12-14-26 (`prds/feedback-send-plan.md`). |
 | 0.4 | 12-14-26 02:55 | Claude (Claude Code) | The closing survey replaces an open survey (Doug's ruling FS9 of 12-14-26). |
+| 0.5 | 12-22-26 12:26 | Claude (Claude Code, helper 124-courses-guides) | Rules worth knowing and The switches: Mentor Administration and Marketing staff read the totals with **Feedback figures** in their own application, not in Analytics (#124, Doug's rulings AA2, AA4 and AA7 of 12-19-26). |

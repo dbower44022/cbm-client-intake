@@ -1,6 +1,6 @@
 # The Ambassador Program — user guide
 
-Last Updated: 12-13-26 23:50 · Revision 1.3 — see change log at the end.
+Last Updated: 12-22-26 12:26 · Revision 1.4 — see change log at the end.
 
 How members log what they do to spread the word, and how the program team
 answers them. What the program is for and what the application does with
@@ -136,15 +136,21 @@ nothing is ever reported as done when it was not.
 
 ### The figures
 
-**Analytics → Ambassador Program**: active ambassadors, activities reported
-and by type, open follow-ups, contacts awaiting review, referrals made and
-applied, and contacts recorded on known records. Most figures are kept for
-an hour; the page's own **Refresh** button works them out again.
+In **Ambassador Review**, press **Program figures** above the review list. The
+page shows eight figures: active ambassadors, and by month; activities
+reported, and by type; open follow-ups; contacts awaiting review; referrals
+made and applied; and contacts with known records.
 
-Since 12-13-26 only the Analytics team and administrators open Analytics.
-The program team no longer opens it for this page; ask a member of the
-Analytics team for the figures, or ask an administrator to add you to that
-team. The review list is unchanged.
+- **Time range** sets the period the figures cover. *Open follow-ups* and
+  *Contacts awaiting review* always count everything waiting now.
+- Most figures are kept for an hour; **Refresh** works them out again.
+- These figures are totals. None of them can list the records behind it; the
+  review list shows the reports that need you.
+- **← Back to the review list** returns to the list as you left it.
+
+If there is no **Program figures** button, your chapter has not switched it on:
+ask an administrator (Part 3). You do not need Analytics, which only the
+Analytics team and administrators open.
 
 ### A member's history
 
@@ -158,6 +164,10 @@ member made, read-only.
 - **Who logs, who answers:** System Settings → Team gates → *Ambassador
   Activity — members* (default Mentor Team) and *Ambassador Activity —
   program team* (default Marketing Admin Team).
+- **The program team's figures:** System Settings → *Figures in team
+  applications* shows the **Program figures** button in Ambassador Review. The
+  same setting shows **Feedback figures** in Mentor Administration and
+  Submission Admin, where feedback surveys are on.
 - **Other settings:** the email domains never matched to a company, the
   14-day correction window, and how often the worker retries a report that
   could not be recorded at once.
@@ -171,6 +181,7 @@ member made, read-only.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-22-26 12:26 | Claude (Claude Code, helper 124-courses-guides) | The figures: the program team reads them with **Program figures** in Ambassador Review, not in Analytics; the setting that shows the button is named in Part 3 (#124, Doug's rulings AA2, AA4 and AA5 of 12-19-26). |
 | 1.3 | 12-13-26 23:50 | Claude (Claude Code) | The ZIP code box is named **Zipcode** on screen, sits beside **Phone**, and what the number means is explained here (Doug's rulings of 12-13-26 23:07 and 23:41). |
 | 1.2 | 12-13-26 23:05 | Claude (Claude Code) | Logging an activity: the social media platforms of a post report and the optional ZIP code of every other report, in the form, My activity, Correct and the review list (Doug's rulings AP1 to AP8, 12-13-26). Both appear only once the chapter's CRM has their fields. |
 | 1.1 | 12-13-26 21:14 | Claude (Claude Code) | The figures: only the Analytics team and administrators open Analytics; the program team no longer opens it for the Ambassador Program page (Doug's ruling of 12-13-26 (option C)). |

@@ -1,6 +1,6 @@
 # Business Evaluation — the training demo
 
-Last Updated: 12-18-26 23:26 · Revision 0.10 — see change log at the end.
+Last Updated: 12-22-26 12:26 · Revision 0.11 — see change log at the end.
 
 A step-by-step demo for training new staff on the evaluation journey. The trainee plays every part in turn: the client, the Client Administration staff member who assigns a mentor, the mentor, and the Mentor Administration staff member who closes a follow-up. It runs on the Business Mentors Association's training system and takes about 90 minutes. The background is in `business-evaluation-guide.md` at the repository root.
 
@@ -10,7 +10,7 @@ Every value to type is in its own box with a copy button: copy it and paste it r
 
 ## For the trainer
 
-**Once, by an administrator** (in **System Settings** on the training system, the Settings tab), check that these read On or a number above 0: Business Evaluation, Intake survey, Evaluation analysis interval, Mentor match, Feedback surveys. Check also that **Analyze evaluations before a mentor is assigned** reads Off, so the trainee sees the draft written after Assign. **For step 8.3**, check in **User Administration** that the *Mentor Administration* sign-in (Mentor Admin) is a member of the **Analytics Admin Team**: since 12-13-26 only that team opens Analytics, and without it step 8.3 and the section 8 checkpoint cannot be done.
+**Once, by an administrator** (in **System Settings** on the training system, the Settings tab), check that these read On or a number above 0: Business Evaluation, Intake survey, Evaluation analysis interval, Mentor match, Feedback surveys, Figures in team applications. Check also that **Analyze evaluations before a mentor is assigned** reads Off, so the trainee sees the draft written after Assign. Step 8.3 and the section 8 checkpoint need **Figures in team applications**: while it reads Off, Mentor Administration has no **Feedback figures** button.
 
 ## Before you start
 
@@ -385,14 +385,15 @@ Called Morgan to apologise for the wait and booked the next session for next wee
 - **You should see:** *Follow-up marked done.* The row reads **Done**.
 - **What it does:** closes the follow-up, with a record of who did what.
 
-### 8.3 The Feedback page
+### 8.3 Read the feedback figures
 
-- **Where:** the same window. Open **Analytics** from the home page and click the **Feedback** tab at the top.
-- **You should see:** responses received, the net promoter score with the average, the monthly charts, *By mentor* and *Open follow-ups*.
-- **If not:** if the home page has no **Analytics**, or the page says the account is not authorized to use Analytics, the sign-in is not on the Analytics team: stop and tell the trainer that.
-- **What it does:** the totals, read in Analytics, which only the Analytics team opens. Mentors never see these figures.
+- **Where:** the same window, Mentor Administration, Joe Mentor's record.
+- **Action:** click **← Back to list**. Above the list of mentors, click **Feedback figures**. When the figures show, click **Refresh**, to the right of **Time range**.
+- **You should see:** a page headed *Feedback figures* with seven panels: *Responses received*; *Net promoter score*, with the average score; a chart by month for mentoring, event and evaluation feedback; *By mentor*, with a row for Joe Mentor; and *Open follow-ups*, which no longer lists the response you closed in step 8.2.
+- **If not:** if there is no **Feedback figures** button above the list, *Figures in team applications* is switched off: stop and tell the trainer that. For anything else, stop and tell the trainer what the page says.
+- **What it does:** shows the totals for every mentor, inside Mentor Administration. The figures are kept for an hour; **Refresh** works them out again, so your own response is counted. Mentors never see this page. **← Back to Mentors** returns to the list.
 
-**Checkpoint:** type the net promoter score the Feedback page shows.
+**Checkpoint:** type the net promoter score the *Feedback figures* page shows after you pressed Refresh.
 
 ## What to tell the trainee at the end
 
@@ -404,6 +405,7 @@ Called Morgan to apologise for the wait and booked the next session for next wee
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.11 | 12-22-26 12:26 | Claude (Claude Code, helper 124-courses-guides) | Step 8.3 opens **Feedback figures** in Mentor Administration, not Analytics, which that team cannot open (#124, Doug's ruling AA5 of 12-19-26). *For the trainer* checks the setting *Figures in team applications* in place of the Analytics team. Analytics leaves the course's applications. No step added or renumbered, so ticks are kept. Minor revision: still a draft. **Not yet run on the training system.** |
 | 0.10 | 12-18-26 23:26 | Claude (Claude Code, helper 134-feedback-send) | Step 7.1 sends the survey as Mentor Administration from the shared mailbox, in place of the mentor's own mailbox, which the training system cannot send from (#134; Doug, 12-17-26: no licensed mailbox). A mentor's send that fails leaves no survey and no link, so step 7.2 needs a real email, and the shared mailbox is the one that sends on the training system (it sends step 2.1's email). Step 7.2 unchanged. No step added or renumbered. Minor revision: still a draft. **Not yet run on the training system.** |
 | 0.9 | 12-14-26 02:45 | Claude (Claude Code) | Steps 7.1 and 7.2 corrected for the rebuilt send (Doug's rulings FS1 to FS8, `prds/feedback-send-plan.md`): **Send feedback survey** opens one pop-up and sends the email itself; the composer no longer opens, and no link is shown to copy. The trainee takes the link from the email in their own inbox. No step added or renumbered. **Not yet run on the training system:** step 7.1 now needs the training mentor's mailbox to send, which the earlier step avoided. Minor revision: still a draft. |
 | 0.8 | 12-13-26 21:14 | Claude (Claude Code) | Step 8.3 needs a sign-in on the Analytics team: only that team opens Analytics now. No step added or renumbered. Minor revision: still a draft. |
