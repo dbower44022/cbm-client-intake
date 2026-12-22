@@ -639,8 +639,13 @@
     });
   }
 
+  // The browser's own notice that a size watcher changed a size and the rest
+  // waits for the next frame. Nothing failed (#161). These two wordings only.
+  var SIZE_NOTICES = ["ResizeObserver loop completed with undelivered notifications.",
+                      "ResizeObserver loop limit exceeded"];
   window.addEventListener("error", function (e) {
     if (!e || !e.message) return;
+    if (SIZE_NOTICES.indexOf(e.message) >= 0) return;
     report({ kind: "script", url: e.filename ? (pathOf(e.filename) || "-") : "-",
              message: e.message + (e.lineno ? " (line " + e.lineno + ")" : "") });
   });
