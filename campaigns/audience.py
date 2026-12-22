@@ -213,6 +213,10 @@ class ListUnavailable(AudienceError):
 UNAVAILABLE = ("The list was not run: it is read from the CRM's database, which did not answer. {reason} "
                "Nothing was changed. Try again in a few minutes; if it goes on, a CRM administrator checks "
                "the CRM database settings at System Settings.")
+#: The same, for the members page, a list's filters and its export (task 5).
+MEMBERS_UNAVAILABLE = ("The members could not be read: they come from the CRM's database, which did not answer. "
+                       "{reason} Try again in a few minutes; if it goes on, a CRM administrator checks the CRM "
+                       "database settings at System Settings.")
 #: The words for a nested group where the database is not read (#141 § 8).
 NESTED_OFF = ("its conditions are gathered into “all of” and “any of” sets, which run only where Campaign "
               "list query is switched on at System Settings and the CRM database connection is set up "
@@ -345,14 +349,17 @@ async def _link_options(client, entity: str) -> list[dict[str, str]]:
 
 
 async def catalogue(client, settings: Optional[Settings], *, types: Iterable[str] = TYPES_BUILT,
-                    direct: Optional[bool] = None) -> dict[str, Any]:
+                    direct: Optional[bool] = None, choices: bool = True) -> dict[str, Any]:
     """The catalogue every check, sentence and run of a list goes through.
 
     Where ``direct_reads`` holds (or ``direct`` says so), a ``DirectCatalogue``:
     the curated fields for the page as today, less any the database engine
     does not offer (a withheld field, LF7), and any other offered field once
     ``ready`` has seen a recipe name it. Otherwise today's catalogue.
-    ``direct=False`` asks for today's catalogue whatever the switch says."""
+    ``direct=False`` asks for today's catalogue whatever the switch says.
+    ``choices=False`` (database engine only) leaves out the records a link
+    condition may name, for a caller that only words a saved recipe:
+    ``ready`` reads the names that recipe holds."""
     types = list(types)
     if not (direct_reads(settings) if direct is None else direct):
         return await _curated_catalogue(client, settings, types=types)
@@ -361,7 +368,7 @@ async def catalogue(client, settings: Optional[Settings], *, types: Iterable[str
     fields_cat = list_fields.Catalogue(client, settings)
     # The same short list, made from the descriptions the database engine
     # reads together and keeps, in place of asking the CRM one by one again.
-    base = await _curated_catalogue(await fields_cat.described(), settings, types=types)
+    base = await _curated_catalogue(await fields_cat.described(), settings, types=types, choices=choices)
     for t in types:
         kept = []
         for entry in base[t]["fields"]:
@@ -429,7 +436,7 @@ async def ready(cat: Any, recipe: dict[str, Any]) -> None:
 
 
 async def _curated_catalogue(client, settings: Optional[Settings], *,
-                             types: Iterable[str] = TYPES_BUILT) -> dict[str, Any]:
+                             types: Iterable[str] = TYPES_BUILT, choices: bool = True) -> dict[str, Any]:
     """The fields a group may use, per type, read live: label, family, operators
     and the CRM's options. A configured field the CRM lacks is listed under
     ``missing`` rather than offered (ruling 63: flagged, never silently used)."""
@@ -464,7 +471,10 @@ async def _curated_catalogue(client, settings: Optional[Settings], *,
                     entry["options"].append(NO_TYPE)
                     entry["noTypeLabel"] = "No type"
             if family == "link":
-                entry["options"] = await _link_options(client, path["target"])
+                if choices:
+                    entry["options"] = await _link_options(client, path["target"])
+                else:
+                    entry.update(options=[], target=path["target"])
             fields.append(entry)
         out[t] = {"label": TYPES[t]["label"], "entity": entity, "fields": fields, "missing": missing}
     return out

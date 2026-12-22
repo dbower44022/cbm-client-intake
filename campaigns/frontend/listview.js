@@ -684,6 +684,7 @@
     msgs.forEach(function (m) { note.appendChild(el("p", null, m)); });
     note.hidden = !msgs.length;
     renderCopy(l);
+    columnsButton();
     $("lv_eWho").hidden = !dynamic;
     $("lv_eMembers").hidden = dynamic;
     $("lv_eDiff").hidden = true;
@@ -1195,17 +1196,43 @@
 
   // The page's pop-up (CBMDialog), or the browser's own dialog drawn the same
   // way where the shared one is not loaded (UI-18).
-  function popUp(title, body) {
-    if (window.CBMDialog) return CBMDialog.open({ title: title, body: body, close: "Cancel" });
+  // ``more`` (the columns): {main: {label, run}, onCloseRequest}. The pop-up
+  // says a message, or asks a question, in its foot (say, ask).
+  function popUp(title, body, more) {
+    more = more || {};
+    if (window.CBMDialog) return CBMDialog.open({ title: title, body: body, close: "Cancel", onCloseRequest: more.onCloseRequest,
+      actions: more.main ? [{ label: more.main.label, main: true, run: function (d) { return more.main.run(d); } }] : [] });
     var opener = document.activeElement, dlg = el("dialog", "lv__dlg"), h = el("h2", "lv__dlgh", title);
     h.id = "lv_dlgH"; dlg.setAttribute("aria-labelledby", h.id);
     var mid = el("div", "lv__dlgb"); mid.appendChild(body);
-    var foot = el("div", "lv__dlgf"), cancel = el("button", "cbm-button cbm-button--secondary", "Cancel");
-    cancel.type = "button"; foot.appendChild(cancel);
+    var foot = el("div", "lv__dlgf"), note = el("p", "lv__dlgnote"), buttons = el("div", "lv__dlgbtns");
+    note.setAttribute("role", "alert"); note.setAttribute("data-cbm-inline", ""); note.hidden = true;
+    foot.appendChild(note); foot.appendChild(buttons);
+    function button(label, main, run) {
+      var b = el("button", "cbm-button" + (main ? "" : " cbm-button--secondary"), label); b.type = "button";
+      b.addEventListener("click", run); buttons.appendChild(b); return b;
+    }
+    function leave() { if (more.onCloseRequest) more.onCloseRequest(handle); else handle.close(); }
+    function usual() {
+      buttons.textContent = "";
+      if (more.main) button(more.main.label, true, function () {
+        Promise.resolve().then(function () { return more.main.run(handle); })
+          .then(function (keep) { if (keep !== false) handle.close(); }, function (err) { handle.say(err.message); });
+      });
+      button("Cancel", false, leave);
+    }
     dlg.appendChild(h); dlg.appendChild(mid); dlg.appendChild(foot);
-    var handle = { close: function () { dlg.close(); dlg.remove(); if (opener && document.contains(opener)) opener.focus(); } };
-    cancel.addEventListener("click", handle.close);
-    dlg.addEventListener("cancel", function (ev) { ev.preventDefault(); handle.close(); });
+    var handle = {
+      el: dlg, close: function () { dlg.close(); dlg.remove(); if (opener && document.contains(opener)) opener.focus(); },
+      say: function (words) { note.textContent = words || ""; note.hidden = !words; },
+      ask: function (words, actions, back) {
+        handle.say(words); buttons.textContent = "";
+        actions.forEach(function (a) { button(a.label, false, a.run); });
+        button(back, false, function () { handle.say(""); usual(); }).focus();
+      }
+    };
+    usual();
+    dlg.addEventListener("cancel", function (ev) { ev.preventDefault(); leave(); });
     document.body.appendChild(dlg);
     dlg.showModal();
     return handle;
@@ -1214,7 +1241,20 @@
   // Choose a field: type part of its name, or open a linked record and read
   // what it holds. The search looks below the record that is open.
   function openPicker(type, now, onPick) {
-    var cat = st.cat.fieldCatalogue, aliases = aliasesOf(type), trail = [], rows = [], at = -1, timer = null, pop = null;
+    var pop = null, picker = fieldPicker(type, {
+      cat: st.cat.fieldCatalogue, mark: function (name) { return now && now.name === name ? "Chosen now" : ""; },
+      pick: function (x) { pop.close(); onPick(x); }, escape: function () { pop.close(); }
+    });
+    pop = popUp("Choose a field", picker.body);
+    picker.draw();
+    picker.focus();
+  }
+
+  // The picker itself. ``o``: cat, the fields it offers; mark(name), what a
+  // field that is already in use says; pick(x); escape(); and extras(words),
+  // rows of the host's own shown first: {title, rows: [{label, small, run}]}.
+  function fieldPicker(type, o) {
+    var cat = o.cat, aliases = aliasesOf(type), trail = [], rows = [], at = -1, timer = null;
     var body = el("div", "lv lv__pick");
     var crumbs = el("nav", "lv__crumbs"); crumbs.setAttribute("aria-label", "The record you are looking in");
     var bar = el("div", "lv__pickbar"), q = el("input"), clear = el("button", "cbm-button cbm-button--secondary lv__sbtn", "Clear");
@@ -1251,10 +1291,8 @@
       col.appendChild(g); return inner;
     }
     function fieldRow(host, x, withPath, label) {
-      var alias = aliases[x.name], also = !label && alias && R.fold(alias) !== R.fold(x.label) ? "Also called " + alias : "";
-      addRow(host, now && now.name === x.name ? "is-now" : "", label || x.label, [withPath ? whereWords(type, x.links) : "", also, R.typeWords(x.field), now && now.name === x.name ? "Chosen now" : ""], function () {
-        pop.close(); onPick(x);
-      });
+      var marked = o.mark(x.name), alias = aliases[x.name], also = !label && alias && R.fold(alias) !== R.fold(x.label) ? "Also called " + alias : "";
+      addRow(host, marked ? "is-now" : "", label || x.label, [withPath ? whereWords(type, x.links) : "", also, R.typeWords(x.field), marked], function () { o.pick(x); });
     }
     function linkRow(host, x, withPath) {
       var link = x.links[x.links.length - 1];
@@ -1279,6 +1317,8 @@
       });
       list.textContent = ""; rows = []; at = -1;
       [["lv__pickmain"], ["lv__pickside"]].forEach(function (c) { var d = el("div", c[0]); d.setAttribute("role", "presentation"); list.appendChild(d); });
+      var extra = o.extras && !trail.length ? o.extras(R.wordsOf(typed)) : null;
+      if (extra && extra.rows.length) { var xg = group(extra.title); extra.rows.forEach(function (x) { addRow(xg, "", x.label, [x.small], x.run); }); }
       if (typed) {
         var res = R.search(cat, type, trail, typed, aliases);
         if (res.fields.length) { var fg = group("Fields"); res.fields.forEach(function (x) { fieldRow(fg, x, true); }); }
@@ -1302,7 +1342,7 @@
     clear.addEventListener("click", function () { clearTimeout(timer); q.value = ""; draw(); q.focus(); });
     body.addEventListener("keydown", function (ev) {
       // The list here is always open, so Escape closes the pop-up itself.
-      if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); clearTimeout(timer); pop.close(); return; }
+      if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); clearTimeout(timer); o.escape(); return; }
       if (ev.target !== q) return;
       var step = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 }[ev.key];
       if (step) { ev.preventDefault(); mark(at + step, true); }
@@ -1318,9 +1358,145 @@
       }
       else if (ev.key === "Backspace" && !q.value && trail.length) { ev.preventDefault(); goTo(trail.slice(0, -1)); }
     });
-    pop = popUp("Choose a field", body);
-    draw();
-    q.focus();
+    // ``keep`` leaves the list where it was scrolled: a row was only marked.
+    return { body: body, focus: function () { q.focus(); },
+             draw: function (keep) { var top = list.scrollTop; draw(); if (keep) list.scrollTop = top; } };
+  }
+
+  // --- the list's own columns (#141, task 5; rulings LF1 and LF10) ------------------
+  // The list's editor chooses the whole set and its order, for every viewer
+  // and for the export. A field reached through many records is a condition
+  // and never a column. Saved by itself: who is on the list does not change.
+
+  // "Email" beside "Email address", and "Text", say nothing by themselves.
+  var REACH_WORDS = { reachEmail: "Whether email reaches them", reachText: "Whether a text reaches them", reachPostcard: "Whether a postcard reaches them" };
+  function standardWords(key) { return REACH_WORDS[key] || "Standard column"; }
+  var NAME_FIRST = "Name stays first, so it is in view while the grid scrolls sideways.";
+  function columnFields() {
+    if (st.colFields) return st.colFields;
+    var cat = st.cat.fieldCatalogue, not = st.cat.columns.not, records = {};
+    Object.keys(cat.records).forEach(function (key) {
+      var r = cat.records[key];
+      records[key] = { entity: r.entity, label: r.label, links: r.links.filter(function (l) { return !l.many; }),
+                       fields: r.fields.filter(function (f) { return not.indexOf(key + "." + f.field) < 0; }) };
+    });
+    return (st.colFields = { maxLinks: cat.maxLinks, types: cat.types, records: records });
+  }
+  // The kind of member most of the list is likely to hold, to look in first.
+  function likelyKind() {
+    var groups = isDynamic() ? st.edit.recipe.include : st.edit.mem.rows;
+    for (var i = 0; i < groups.length; i++) if (TYPE_ONE[groups[i].type]) return groups[i].type;
+    return "lead";
+  }
+
+  function openColumns() {
+    var e = st.edit, l = e && e.detail.list;
+    if (!l) return;
+    if (l.system || l.status === "retired") { notice(l.system ? "A ready-made list keeps its columns. Copy it under More to choose your own." : "A retired list cannot be changed. Reactivate it first.", "warn"); return; }
+    var standard = st.cat.columns.standard.filter(function (c) { return isDynamic() || c.key !== "broughtInBy"; });
+    var held = e.detail.columns, kind = likelyKind(), pop = null, picker = null;
+    var cols = held.shown.map(function (c) { return { key: c.key, label: c.label, small: c.standard ? standardWords(c.key) : fromWords(c.key) }; })
+      .concat(held.gone.map(function (key) { return { key: key, label: "A field that is no longer offered", small: "The CRM no longer has it, or an administrator has withheld it", gone: true }; }));
+    var before = keysOf();
+    function keysOf() { return cols.map(function (c) { return c.key; }).join("\n"); }
+    function has(key) { return cols.some(function (c) { return c.key === key; }); }
+    function fromWords(key) {
+      var type = key.split(":")[0], x = R.lookup(columnFields(), type, key.slice(type.length + 1));
+      return x ? R.pathWords(columnFields(), oneOf(type), type, x.links) : oneOf(type);
+    }
+
+    var body = el("div", "lv lv__columns"), left = el("div", "lv__colset"), right = el("div", "lv__coladd");
+    var head = el("div", "lv__colhead"), count = el("h3", "lv__colh"), list = el("ol", "lv__collist");
+    count.setAttribute("role", "status");
+    head.appendChild(count); head.appendChild(el("span", "lv__grow"));
+    head.appendChild(smallButton("Use the standard columns", "std", function () {
+      cols = standard.map(function (c) { return { key: c.key, label: c.label, small: standardWords(c.key) }; });
+      draw(); picker.draw(true); pop.say("");
+    }));
+    left.appendChild(head); left.appendChild(list);
+
+    function draw(focus) {
+      keepFocus(list, focus, function () {
+        text(count, plural(cols.length, "column") + ", in order");
+        list.textContent = "";
+        cols.forEach(function (c, i) {
+          var row = el("li", "lv__colrow" + (c.gone ? " is-gone" : "")), words = el("span", "lv__colwords"), say = c.label;
+          words.appendChild(el("span", "lv__optname", c.label)); words.appendChild(el("span", "lv__optat", c.small));
+          row.appendChild(words);
+          row.appendChild(smallButton("Up", c.key + "/up", function () { move(c, i, -1); }, "Move " + say + " up"));
+          row.appendChild(smallButton("Down", c.key + "/down", function () { move(c, i, 1); }, "Move " + say + " down"));
+          row.appendChild(smallButton("Remove", c.key + "/x", function () {
+            if (c.key === "name") { pop.say("The Name column cannot be removed: it says who each row is."); return; }
+            cols.splice(i, 1); pop.say("");
+            draw(cols[Math.min(i, cols.length - 1)].key + "/x"); picker.draw(true);
+          }, "Remove " + say));
+          list.appendChild(row);
+        });
+      });
+    }
+    function move(c, i, step) {
+      var to = i + step;
+      if (c.key === "name" || to === 0) { pop.say(NAME_FIRST); return; }
+      if (to >= cols.length) { pop.say(c.label + " is already the last column."); return; }
+      cols.splice(i, 1); cols.splice(to, 0, c); pop.say(""); draw(c.key + (step < 0 ? "/up" : "/down"));
+      list.children[to].scrollIntoView({ block: "nearest" });
+    }
+    function add(col) {
+      if (has(col.key)) { pop.say("\"" + col.label + "\" is already a column of this list."); return; }
+      if (cols.length >= st.cat.columns.max) { pop.say("A list may have at most " + st.cat.columns.max + " columns. Remove one first."); return; }
+      cols.push(col); pop.say(""); draw(); picker.draw(true);
+      list.lastElementChild.scrollIntoView({ block: "nearest" });
+    }
+
+    var bar = el("div", "lv__colbar"), where = el("label", "lv__picklab", "Add a field of ");
+    where.appendChild(selectBox(Object.keys(columnFields().types).filter(function (t) { return columnFields().types[t].available; })
+      .map(function (t) { return [t, oneOf(t)]; }), kind, function (t) { kind = t; showPicker(); }));
+    bar.appendChild(where); bar.appendChild(el("span", "lv__hint", "The column is blank for the other kinds on the list."));
+    var place = el("div", "lv__colpick");
+    right.appendChild(bar); right.appendChild(place);
+    function showPicker() {
+      picker = fieldPicker(kind, {
+        cat: columnFields(), escape: function () { leave(pop); },
+        mark: function (name) { return has(kind + ":" + name) ? "On the list" : ""; },
+        pick: function (x) { add({ key: kind + ":" + x.name, label: x.label, small: whereWords(kind, x.links) }); },
+        extras: function (words) {
+          return { title: "Standard columns", rows: standard.filter(function (c) {
+            return !has(c.key) && words.every(function (w) { return R.fold(c.label).indexOf(w) >= 0; });
+          }).map(function (c) { return { label: c.label, small: standardWords(c.key), run: function () { add({ key: c.key, label: c.label, small: standardWords(c.key) }); } }; }) };
+        }
+      });
+      place.textContent = ""; place.appendChild(picker.body); picker.draw();
+    }
+    function leave(p) {
+      if (keysOf() === before) { p.close(); return; }
+      p.ask("Discard your changes to the columns?", [{ label: "Discard changes", run: function () { p.close(); return false; } }], "Keep editing");
+    }
+    body.appendChild(left); body.appendChild(right);
+    showPicker(); draw();
+    pop = popUp("Columns of " + l.name, body, { onCloseRequest: leave, main: { label: "Save columns", run: async function () {
+      var res = await api("/lists/" + enc(e.id) + "/columns", { method: "PUT", body: { columns: cols.map(function (c) { return c.key; }) } });
+      e.detail.columns = res.columns;
+      notice("Columns saved. Everyone who opens the list sees them, and the export carries them.", "ok");
+    } } });
+    // The picker's list is always open, so the shared pop-up takes Escape for
+    // closing that list: Escape is answered here wherever the keyboard is.
+    (pop.el || body).addEventListener("keydown", function (ev) {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault(); ev.stopPropagation(); leave(pop);
+    });
+    picker.focus();
+  }
+
+  // The button is drawn here because it exists only with the switch on.
+  function columnsButton() {
+    var b = $("lv_eColsBtn"), on = building() && !!st.edit.detail.columns;
+    if (!b && on) {
+      b = el("button", "lv__btnlight", "Columns"); b.type = "button"; b.id = "lv_eColsBtn";
+      b.setAttribute("aria-haspopup", "dialog");
+      b.addEventListener("click", openColumns);
+      $("lv_eView").parentNode.insertBefore(b, $("lv_eView"));
+    }
+    if (b) b.hidden = !on;
   }
 
   // Where Campaign list query is off, a group saved with sets in it is read

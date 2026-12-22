@@ -47,3 +47,9 @@ body.lm { margin: 0; background: #fff; color: #1F2933; font-family: var(--cbm-fo
 .lm__field { display: flex; flex-direction: column; gap: .3rem; margin: .7rem 0; font-weight: 500; }
 .lm__dlgmsg { color: #9B2C2C; min-height: 1.2em; margin: .3rem 0; }
 .lm__dlgacts { display: flex; justify-content: flex-end; gap: .5rem; }
+/* The list's own columns (#141, task 5): figures line up on the right, and a
+   long text is cut where the grid does not fit the window by itself (UI-37). */
+.lm__grid .lm__num { text-align: right; font-variant-numeric: tabular-nums; }
+.lm__cut { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; }
+.lm__grid.cbm-grid--fit td { white-space: normal; }
+.lm__grid.cbm-grid--fit .lm__act { white-space: nowrap; }

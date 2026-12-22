@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-20-26 23:34 · Revision 0.52 — see the change log at the end.
+Last Updated: 12-22-26 12:39 · Revision 0.53 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -771,7 +771,7 @@ Build: all of it is part of the shared grid (UI-5); a page never writes its own.
 **What the member sees.**
 - **A row is at most two lines tall** (Doug, 12-12-26, option A). Longer text ends in "…". The full text is in the preview pane, and in the grid's own tooltip when the pointer rests on the cell for half a second: 16-pixel text, dark on white with a navy border, about 60 characters wide (Doug, 12-12-26: the browser's own tooltip was small and in the desktop's colours). A double-click copies the full text (UI-21). the limit applies to every column, so a name may take two lines, never three.
 - **Every column keeps a minimum width.** in characters at the current text size, 6 for a short code or number, 12 for a name or a date, 25 for long text; the buttons column keeps its natural width.
-- **When the columns do not fit, the grid scrolls sideways** inside its own box, with the first column (the record's name) and the buttons column pinned while the others scroll (Doug, 12-12-26, option A). No column is ever hidden, on any kind of screen (Doug, 12-12-26; UI-35).
+- **When the columns do not fit, the grid scrolls sideways** inside its own box, with the first column (the record's name) and the buttons column pinned while the others scroll (Doug, 12-12-26, option A). No column is ever hidden, on any kind of screen (Doug, 12-12-26; UI-35). A marketing list's own column set, chosen by the list's editor and the same for every viewer, is the list's definition and not a hidden column.
 - **The preview pane has an on and off toggle** the member controls (Doug, 12-12-26). While it is on, it stays beside the grid as the window narrows, and the grid's sideways scrolling absorbs the loss. Only when the grid is down to its first column alone does the pane close, and its toggle then reads off; it never reopens by itself (Doug, 12-12-26, option A). the toggle is a button in the toolbar, **Hide preview** or **Show preview**, beside the other page actions on the right (UI-9).
 - **On opening, each column fits its content** between its kind's minimum and maximum, and long-text columns take the room that is left, never less than their minimum (Doug, 12-12-26, option A). A page may set a fixed starting width for a particular column of a particular grid, which replaces the fit for that column.
 - **A grid always fills its box** (Doug, 12-12-26, at stop A1: empty space at full width "is inefficient"). Room left over goes to the long-text columns, whether the member resized them or not; with none, it is spread over every column but the buttons, in proportion to its width. A column may grow past the width the member set, never below it.
@@ -833,6 +833,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.53 | 12-22-26 12:39 | Claude (Claude Code, helper 141-columns) | UI-37 gains one sentence: a marketing list's own column set, chosen by the list's editor and the same for every viewer, is the list's definition and not a hidden column (ruling LF10, `prds/141-list-contact-fields-plan.md`, task 5). UI-35 points to UI-37 and is unchanged. Draft for Doug's approval before it is merged. |
 | 0.52 | 12-20-26 23:34 | Claude (Claude Code, helper 132-release-notes) | UI-30's Help gains **Release notes**, below What's new, which is unchanged (Doug's rulings RN1 to RN7, `prds/132-release-notes-plan.md`, task 3): executive notes for every member, technical notes for the System Management Team and CRM administrators, a note in place of Help with Back to Help and Close, and the sentences when the notes cannot be read. Built behind `RELEASE_NOTES`. Draft for the coordinator to merge. |
 | 0.51 | 12-19-26 10:56 | Claude (Claude Code, coordinator) | UI-18 "Outside this rule": the defect report form keeps its Send success with the reference until Close (Doug, 12-19-26, answer 122.6; topic 122). |
 | 0.50 | 12-19-26 02:26 | Claude (Claude Code) | UI-31's list of built grids gains the central system's Courses grid (topic 145, v0.504.0), on the toolbar with one filter, Status. No rule changed. |

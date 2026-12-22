@@ -39,10 +39,11 @@ code, is in the report of task 2 and in ``tests/test_campaign_list_fields.py``.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import re
 import time
-from dataclasses import dataclass, field as dc_field
+from dataclasses import dataclass, field as dc_field, replace
 from typing import Any, Iterable, Optional
 
 from core import espo
@@ -279,6 +280,88 @@ class Resolved:
         return {**self.field.entry(), "field": self.name, "label": self.label,
                 "leaf": self.field.name, "leafEntity": self.field.entity, "many": self.many,
                 "hops": [{"link": h.link, "from": h.source, "to": h.target, "kind": h.kind} for h in self.hops]}
+
+
+# --- a list's columns (task 5; LF1, LF8, LF10) -------------------------------
+# A column's KEY is what the list stores: one of STANDARD, or an added field as
+# "<kind>:<field>" ("lead:industry", "contact:account.cIndustrySector"). Its ID
+# is what the page and its requests use. Both are only ever looked up here.
+
+#: How many columns one list may have.
+MAX_COLUMNS = 40
+NAME_COLUMN = "name"
+BROUGHT_IN = "broughtInBy"
+#: The reach columns, each with its letter in a member's stored reach.
+REACH_COLUMNS = {"reachEmail": "e", "reachText": "t", "reachPostcard": "p"}
+#: The columns the application answers itself; no query reads them.
+APP_COLUMNS = frozenset({"type", BROUGHT_IN, *REACH_COLUMNS})
+
+#: The standard set, in its order: key -> (heading, family, how it is shown).
+#: The headings are the members page's (rulings 129 and 139).
+STANDARD: dict[str, tuple[str, str, str]] = {
+    NAME_COLUMN: ("Name", "text", "text"),
+    "company": ("Company", "text", "text"),
+    "type": ("Type", "choice", "text"),
+    "status": ("Status", "choice", "text"),
+    "email": ("Email address", "text", "text"),
+    "phone": ("Phone", "text", "text"),
+    "city": ("City", "text", "text"),
+    "reachEmail": ("Email", "reach", "reach"),
+    "reachText": ("Text", "reach", "reach"),
+    "reachPostcard": ("Post", "reach", "reach"),
+    BROUGHT_IN: ("Brought in by", "group", "text"),
+    "activity": ("Last changed", "date", "datetime"),
+}
+#: The standard columns' fields are today's (``audience.DETAIL_FIELDS``); the
+#: CRM's API names a linked record "accountName", the catalogue "account".
+_STANDARD_FIELDS = {kind: {column: {"accountName": "account"}.get(name, name) for column, name in fields.items()}
+                    for kind, fields in audience.DETAIL_FIELDS.items()}
+_FORMAT_OF_TYPE = {"date": "date", "datetime": "datetime", "datetimeOptional": "datetime", "bool": "bool",
+                   "currency": "money", "text": "long", "wysiwyg": "html"}
+
+
+@dataclass(frozen=True)
+class Part:
+    """Where one kind of member keeps a column's value: the links to walk
+    (each to one record), then a stored field, or a record's name."""
+    hops: tuple[Hop, ...] = ()
+    field: Optional[Field] = None
+    #: A record's name: the first of these that is not blank, each made of the
+    #: database's columns joined by a space. For a link field these belong to
+    #: the record at the end of ``target``.
+    names: tuple[tuple[str, ...], ...] = ()
+    target: Optional[Hop] = None
+
+
+@dataclass(frozen=True)
+class Column:
+    key: str
+    id: str
+    label: str
+    family: str                # audience.OPERATORS' families, "reach", "group"
+    format: str                # how a value is shown: text, long, html, bool, number, plain, money, date, datetime, reach
+    parts: dict[str, Part] = dc_field(default_factory=dict)
+    options: tuple[str, ...] = ()
+
+    @property
+    def app(self) -> bool:
+        return self.key in APP_COLUMNS
+
+    def entry(self) -> dict[str, Any]:
+        """The column as a page reads it."""
+        return {"key": self.key, "id": self.id, "label": self.label, "family": self.family, "format": self.format,
+                "options": list(self.options), "standard": self.key in STANDARD}
+
+
+def standard_keys(*, dynamic: bool) -> list[str]:
+    """The set a list starts with; Brought in by is a dynamic list's only."""
+    return [k for k in STANDARD if dynamic or k != BROUGHT_IN]
+
+
+def column_id(key: str) -> str:
+    """A short name for a column that is safe in a request and in a member's
+    remembered widths, and stays the same when the order changes."""
+    return key if key in STANDARD else "f" + hashlib.sha256(key.encode()).hexdigest()[:10]
 
 
 # --- the setting "Campaign list withheld fields" (LF7) ----------------------
@@ -696,6 +779,127 @@ class Catalogue:
         if found is None:
             raise refused
         return Resolved(type=kind, name=".".join(parts), hops=tuple(hops), field=found)
+
+    # -- a list's columns -------------------------------------------------------
+
+    async def _name_columns(self, entity: str) -> tuple[str, ...]:
+        """The database's columns that make a record's name; empty when the
+        record has no name a query can read. A person's name is not stored:
+        the CRM joins the first and the last name."""
+        raw = await self.raw_fields(entity)
+        d = raw.get("name")
+        if not isinstance(d, dict) or d.get("disabled"):
+            return ()
+        if d.get("type") == "personName":
+            return tuple(c for n, c in (("firstName", "first_name"), ("lastName", "last_name")) if n in raw)
+        return () if d.get("notStorable") else ("name",)
+
+    async def _name_part(self, kind: str) -> Optional[Part]:
+        """The member's own name, as every list screen shows it: a lead's
+        business name first. The name is shown whatever is withheld."""
+        entity = TYPES[kind]["entity"]
+        names = [("business_name",)] if kind == "lead" and "businessName" in await self.raw_fields(entity) else []
+        own = await self._name_columns(entity)
+        names += [own] if own else []
+        return Part(names=tuple(names)) if names and await self.record(entity) else None
+
+    async def column_part(self, kind: str, name: str) -> tuple[Resolved, Part]:
+        """A field as a column, or ``ListFieldError`` in words. It is looked
+        up as a condition's field is, so a withheld one is refused alike."""
+        found = await self.resolve(kind, name)
+        if found.many:
+            raise ListFieldError(f"{found.label} is reached through a link to many records, so it cannot be a column.")
+        if not found.field.target:
+            return found, Part(hops=found.hops, field=found.field)
+        target = found.field.target
+        rec = await self.record(found.field.entity)
+        hop = rec.links.get(found.field.name) if rec else None
+        names = await self._name_columns(target)
+        if hop is None or not names or (target, "name") in await self.withheld():
+            raise ListFieldError(f"{found.label} cannot be a column: the names of its records cannot be read.")
+        return found, Part(hops=found.hops, field=found.field, names=(names,), target=hop)
+
+    async def _standard(self, key: str) -> Optional[Column]:
+        """A standard column, over the kinds whose field is offered; None
+        when it reads the CRM and every field of it is withheld."""
+        label, family, shown = STANDARD[key]
+        parts: dict[str, Part] = {}
+        options: list[str] = []
+        if key == NAME_COLUMN:
+            for kind in TYPES:
+                part = await self._name_part(kind)
+                if part:
+                    parts[kind] = part
+        elif key not in APP_COLUMNS:
+            for kind, fields in _STANDARD_FIELDS.items():
+                try:
+                    found, parts[kind] = await self.column_part(kind, fields[key])
+                except ListFieldError:
+                    continue
+                options += found.field.options if family == "choice" else ()
+            if not parts:
+                return None
+        return Column(key, key, label, family, shown, parts, tuple(dict.fromkeys(options)))
+
+    async def columns(self, keys: Optional[Iterable[str]], *, dynamic: bool) -> tuple[list[Column], list[str]]:
+        """A list's columns in order, and the stored keys that are no longer
+        offered (withheld since, or gone from the CRM). ``None``: the standard
+        set. The name is always there, and first (UI-37 pins it)."""
+        await self._warm()
+        wanted = list(dict.fromkeys(keys)) if keys is not None else standard_keys(dynamic=dynamic)
+        out: list[Column] = []
+        gone: list[str] = []
+        added: list[tuple[int, Resolved]] = []
+        for key in [NAME_COLUMN, *(k for k in wanted if k != NAME_COLUMN)]:
+            if key in STANDARD:
+                column = await self._standard(key) if dynamic or key != BROUGHT_IN else None
+                if column:
+                    out.append(column)
+                elif key != BROUGHT_IN and keys is not None:
+                    gone.append(key)
+                continue
+            kind, _, name = str(key).partition(":")
+            try:
+                found, part = await self.column_part(kind, name)
+            except ListFieldError:
+                gone.append(key)
+                continue
+            f = found.field
+            shown = _FORMAT_OF_TYPE.get(f.type) or ("number" if f.family == "number" else "text")
+            if shown == "number" and (await self.raw_fields(f.entity))[f.name].get("disableFormatting"):
+                shown = "plain"          # a year or a code: the CRM shows it with no comma
+            added.append((len(out), found))
+            out.append(Column(key, column_id(key), f.label, f.family, shown, {kind: part}, f.options))
+        self._tell_apart(out, added)
+        return out, gone
+
+    @staticmethod
+    def _tell_apart(columns: list[Column], added: list[tuple[int, Resolved]]) -> None:
+        """Headings: a field's own label; where it was reached through a link,
+        with that link; and with its kind of member where two would read alike."""
+        for i, found in added:
+            if found.hops:
+                columns[i] = replace(columns[i], label=f"{found.field.label} ({' → '.join(h.label for h in found.hops)})")
+        seen: dict[str, int] = {}
+        for column in columns:
+            seen[column.label.casefold()] = seen.get(column.label.casefold(), 0) + 1
+        for i, found in added:
+            if seen[columns[i].label.casefold()] > 1:
+                road = " → ".join([TYPES[found.type]["one"], *(h.label for h in found.hops)])
+                columns[i] = replace(columns[i], label=f"{found.field.label} ({road})")
+
+    async def not_columns(self, entities: Iterable[str]) -> list[str]:
+        """``<record>.<field>`` for each offered field that can be a
+        condition and not a column: a link whose records' names cannot be read."""
+        out: list[str] = []
+        withheld = await self.withheld()
+        for entity in entities:
+            rec = await self.record(entity)
+            for f in (rec.fields.values() if rec else ()):
+                if f.target and (f.name not in rec.links or (f.target, "name") in withheld
+                                 or not await self._name_columns(f.target)):
+                    out.append(f"{entity}.{f.name}")
+        return out
 
     # -- the whole catalogue --------------------------------------------------
 

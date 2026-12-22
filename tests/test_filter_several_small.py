@@ -177,6 +177,7 @@ def _members_page(on: bool, steps: str, remembered=None):
       var CBMGridBar = B, SORT = "";
       var st = {{ limit: 100, detail: {{ sentences: {{ include: ["Leads in Lakewood", "Opted in, 2026", "Workshop"] }} }} }};
       function isDynamic() {{ return true; }}
+      function own() {{ return null; }}          // the switch "Campaign list query" is off
       function listPath(suffix) {{ return "/lists/L1" + (suffix || ""); }}
       {block}
       const m = B.model(MEMBER_FILTERS);
