@@ -1,3 +1,215 @@
+/* The list builder's rules, with no page in them (#141, task 4; rulings LF2,
+   LF8 and LF9): a group's conditions as a tree of "all of" and "any of" sets,
+   and finding a field by its label among the records a kind of member links
+   to. tests/test_campaign_list_builder.py runs this part under node. */
+(function (root) {
+  "use strict";
+  // The engine's own bounds (campaigns/audience_sql.py); a test holds them equal.
+  var MAX_DEPTH = 20, MAX_CONDITIONS = 200;
+  var SHOWN_FIELDS = 100, SHOWN_LINKS = 20;
+  var NO_VALUE = ["isEmpty", "isNotEmpty", "isTrue", "isFalse"];
+  var TYPE_WORDS = { choice: "Choice", multi: "Several choices", text: "Text", date: "Date", number: "Number", bool: "Yes or no", link: "Linked record" };
+
+  // --- the tree ------------------------------------------------------------------
+  function blank() { return { field: "", op: "", value: null }; }
+  function isSet(x) { return !!x && (Array.isArray(x.all) || Array.isArray(x.any)); }
+  function joinOf(set) { return Array.isArray(set.all) ? "all" : "any"; }
+  function itemsOf(set) { return set[joinOf(set)]; }
+  function setJoin(set, join) { var items = itemsOf(set); delete set.all; delete set.any; set[join] = items; }
+  function conditionsIn(set) {
+    return itemsOf(set).reduce(function (out, x) { return out.concat(isSet(x) ? conditionsIn(x) : [x]); }, []);
+  }
+  function depthOf(set) {
+    return 1 + itemsOf(set).reduce(function (deep, x) { return Math.max(deep, isSet(x) ? depthOf(x) : 0); }, 0);
+  }
+  function copy(x) { return JSON.parse(JSON.stringify(x)); }
+  // A group as saved -> as the builder holds it: always one tree. A group
+  // saved as a plain list of conditions opens as one "all of".
+  function openGroup(g) {
+    g = copy(g);
+    if (g.kind !== "match") return g;
+    if (!isSet(g.tree)) g.tree = { all: g.conditions || [] };
+    delete g.conditions;
+    return g;
+  }
+  // And back: one "all of" with no set inside it is a plain list again, so a
+  // list made before the builder is saved as it was.
+  function closeGroup(g) {
+    g = copy(g);
+    if (g.kind !== "match" || !isSet(g.tree)) return g;
+    var tree = g.tree;
+    delete g.tree;
+    g.conditions = conditionsIn(tree);
+    if (joinOf(tree) !== "all" || itemsOf(tree).some(isSet)) g.tree = tree;
+    return g;
+  }
+  function eachSide(recipe, fn) {
+    return { include: ((recipe && recipe.include) || []).map(fn), exclude: ((recipe && recipe.exclude) || []).map(fn) };
+  }
+  function openRecipe(r) { return eachSide(r, openGroup); }
+  function closeRecipe(r) { return eachSide(r, closeGroup); }
+
+  // What a condition still needs, in words; "" when it is complete. A field
+  // that is no longer offered is left as it was saved.
+  function missing(cond, field) {
+    if (!cond.field) return "Choose a field.";
+    if (!field || NO_VALUE.indexOf(cond.op) >= 0) return "";
+    var v = cond.value;
+    if (Array.isArray(v) ? v.length : String(v == null ? "" : v).trim()) return "";
+    if (cond.op === "after" || cond.op === "before") return "Give a date.";
+    if (["lastDays", "olderDays", "atLeast", "atMost"].indexOf(cond.op) >= 0) return "Give a number.";
+    if ((field.options || []).length || field.family === "link") return "Tick at least one value.";
+    return "Type the text to match.";
+  }
+  // Does every record the set selects pass one of these tests? Inside "all
+  // of" one item is enough; inside "any of" every item must.
+  function always(set, test) {
+    var items = itemsOf(set);
+    function ok(x) { return isSet(x) ? always(x, test) : test(x); }
+    return joinOf(set) === "all" ? items.some(ok) : items.length > 0 && items.every(ok);
+  }
+
+  // --- the fields -----------------------------------------------------------------
+  function fold(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function wordsOf(q) { return fold(q).split(/\s+/).filter(Boolean); }
+  function byLabel(a, b) { return a.label.localeCompare(b.label, undefined, { sensitivity: "base" }); }
+  function named(list, key, name) { for (var i = 0; i < list.length; i++) if (list[i][key] === name) return list[i]; return null; }
+
+  // The records reached by a run of links from a kind's own record.
+  function walk(cat, kind, names) {
+    var type = cat.types[kind], rec = type && cat.records[type.entity], links = [];
+    for (var i = 0; rec && i < names.length; i++) {
+      var link = named(rec.links, "link", names[i]);
+      if (!link) return null;
+      links.push(link);
+      rec = cat.records[link.entity];
+    }
+    return rec ? { record: rec, links: links } : null;
+  }
+  // A saved field name as what the builder shows; null when it is not offered.
+  function lookup(cat, kind, name) {
+    var parts = String(name || "").split("."), leaf = parts.pop();
+    if (!leaf || parts.length > cat.maxLinks) return null;
+    var at = walk(cat, kind, parts), field = at && named(at.record.fields, "field", leaf);
+    return field ? { name: name, field: field, label: field.label, links: at.links, record: at.record } : null;
+  }
+  function linkLabel(cat, from, link) {
+    // Two links of one record may carry one label: the record tells them apart.
+    var twin = from && from.links.some(function (x) { return x !== link && x.label === link.label; });
+    var rec = cat.records[link.entity];
+    return twin && rec ? link.label + " (" + rec.label + ")" : link.label;
+  }
+  // Where a field is found, always in full: "Lead", "Company", "Contacts".
+  function steps(cat, one, kind, links) {
+    var rec = cat.records[cat.types[kind].entity], out = [one];
+    links.forEach(function (link) { out.push(linkLabel(cat, rec, link)); rec = cat.records[link.entity]; });
+    return out;
+  }
+  function pathWords(cat, one, kind, links) { return steps(cat, one, kind, links).join(" → "); }
+  function manyLinks(links) { return links.filter(function (x) { return x.many; }); }
+
+  // Every run of links out of one record, nearest first.
+  function pathsFrom(cat, kind, trail) {
+    var start = walk(cat, kind, trail), out = [];
+    if (!start) return out;
+    var level = [{ names: trail, links: start.links, record: start.record, last: "", text: "" }];
+    for (var depth = trail.length; level.length; depth++) {
+      out = out.concat(level);
+      if (depth >= cat.maxLinks) break;
+      level = level.reduce(function (next, p) {
+        p.record.links.forEach(function (link) {
+          var rec = cat.records[link.entity];
+          if (!rec) return;
+          var last = fold(linkLabel(cat, p.record, link) + " " + rec.label);
+          next.push({ names: p.names.concat(link.link), links: p.links.concat(link), record: rec, last: last, text: p.text + " " + last });
+        });
+        return next;
+      }, []);
+    }
+    return out;
+  }
+
+  // What the search shows below one record: every typed word must be in the
+  // field's label or in the names of the records on the way to it, and at
+  // least one in the label itself. Nearest fields first, then the ones
+  // reached through fewer links to many records, then the closest label. A
+  // real CRM has tens of thousands of ways to a field, so only the fields
+  // shown are made; the rest are counted. ``aliases`` is {field name: the
+  // name lists have used for it}, searched too.
+  function search(cat, kind, trail, q, aliases) {
+    var words = wordsOf(q), links = [], hits = {}, near = {}, all = 0, fields = [], extra = [];
+    if (!words.length) return { fields: [], links: [], more: 0 };
+    function close(label) { var t = fold(label); return t === words.join(" ") ? 0 : t.indexOf(words[0]) === 0 ? 1 : 2; }
+    // One record's matching fields, in three lists by how close the label is.
+    function matching(rec, left) {
+      var key = rec.entity + "|" + left.join(" ");
+      if (!hits[key]) {
+        hits[key] = [[], [], []];
+        rec.fields.filter(function (f) {
+          var t = fold(f.label);
+          return left.length ? left.every(function (w) { return t.indexOf(w) >= 0; }) : words.some(function (w) { return t.indexOf(w) >= 0; });
+        }).sort(byLabel).forEach(function (f) { hits[key][close(f.label)].push(f); });
+      }
+      return hits[key];
+    }
+    pathsFrom(cat, kind, trail).forEach(function (p) {
+      var left = words.filter(function (w) { return p.text.indexOf(w) < 0; });
+      var got = matching(p.record, left), n = got[0].length + got[1].length + got[2].length;
+      if (n) {
+        all += n;
+        var at = p.links.length * 10 + manyLinks(p.links).length;
+        (near[at] = near[at] || []).push({ path: p, got: got });
+      }
+      if (p.names.length > trail.length && !left.length && links.length < SHOWN_LINKS && words.some(function (w) { return p.last.indexOf(w) >= 0; }))
+        links.push({ names: p.names, links: p.links, record: p.record, label: p.links[p.links.length - 1].label });
+    });
+    // A name lists have used comes first: it is what the member typed.
+    var prefix = trail.length ? trail.join(".") + "." : "";
+    Object.keys(aliases || {}).forEach(function (name) {
+      var t = fold(aliases[name]), x;
+      if (name.indexOf(prefix) !== 0 || !words.every(function (w) { return t.indexOf(w) >= 0; }) || !(x = lookup(cat, kind, name))) return;
+      var before = fold(pathWords(cat, "", kind, x.links) + " " + x.label);
+      if (!words.every(function (w) { return before.indexOf(w) >= 0; })) { extra.push(x); all++; }
+    });
+    fields = extra.slice();
+    Object.keys(near).map(Number).sort(function (a, b) { return a - b; }).forEach(function (at) {
+      for (var c = 0; c < 3; c++) for (var i = 0; i < near[at].length && fields.length < SHOWN_FIELDS; i++) {
+        var p = near[at][i].path;
+        near[at][i].got[c].forEach(function (f) {
+          if (fields.length < SHOWN_FIELDS) fields.push({ name: p.names.concat(f.field).join("."), field: f, label: f.label, links: p.links, record: p.record });
+        });
+      }
+    });
+    return { fields: fields, links: links, more: Math.max(0, all - fields.length) };
+  }
+  // What one record offers before anything is typed.
+  function browse(cat, kind, trail) {
+    var at = walk(cat, kind, trail);
+    if (!at) return { at: [], fields: [], links: [] };
+    var prefix = trail.length ? trail.join(".") + "." : "";
+    return {
+      at: at.links,
+      fields: at.record.fields.map(function (f) { return { name: prefix + f.field, field: f, label: f.label, links: at.links, record: at.record }; }).sort(byLabel),
+      links: trail.length >= cat.maxLinks ? [] : at.record.links.map(function (l) {
+        return { names: trail.concat(l.link), links: at.links.concat(l), record: cat.records[l.entity], label: l.label };
+      }).sort(byLabel)
+    };
+  }
+  // What kind of value a field holds, and a few of its choices: enough to
+  // tell two fields of one record apart when they share a label.
+  function typeWords(field) {
+    var some = (field.options || []).filter(function (o) { return o !== "__none__"; });
+    return (TYPE_WORDS[field.family] || "Text") + (some.length ? ": " + some.slice(0, 3).join(", ") + (some.length > 3 ? ", …" : "") : "");
+  }
+
+  root.CBMListRules = {
+    MAX_DEPTH: MAX_DEPTH, MAX_CONDITIONS: MAX_CONDITIONS, NO_VALUE: NO_VALUE, blank: blank, isSet: isSet, joinOf: joinOf, itemsOf: itemsOf,
+    setJoin: setJoin, conditionsIn: conditionsIn, depthOf: depthOf, openRecipe: openRecipe, closeRecipe: closeRecipe, closeGroup: closeGroup,
+    missing: missing, always: always, fold: fold, wordsOf: wordsOf, lookup: lookup, steps: steps, pathWords: pathWords, manyLinks: manyLinks,
+    search: search, browse: browse, typeWords: typeWords
+  };
+})(typeof window !== "undefined" ? window : globalThis);
+
 /* The Lists tab redesigned (build plan § 7e.14) — one screen per job.
 
    The list view is what the tab opens on: a search over every list's name
@@ -22,6 +234,7 @@
   var PREVIEW_KEY = "cbm.lists.preview";
   var show = M.show, hide = M.hide, text = M.text, el = M.el, fmtDate = M.fmtDate, notice = M.notice, ask = M.ask;
   function $(id) { return document.getElementById(id); }
+  var R = window.CBMListRules;
   // A run or a count can take minutes: a longer wait than the page's default.
   function api(path, opts) { opts = opts || {}; if (!opts.timeoutMs) opts.timeoutMs = 120000; return M.api(path, opts); }
   function enc(v) { return encodeURIComponent(v); }
@@ -36,7 +249,7 @@
   var st = {
     loaded: false, cat: null, lists: [],
     grid: null, memGrid: null, memScroll: null, memQuiet: false, sel: null, preview: false, screen: "index",
-    details: {}, previewSeq: 0,
+    details: {}, previewSeq: 0, names: {},
     edit: null
   };
   try { st.preview = localStorage.getItem(PREVIEW_KEY) === "1"; } catch (_) { st.preview = false; }
@@ -413,11 +626,17 @@
       var d = await busy($("lv_root"), api("/lists/" + enc(id)));
       st.details[id] = null;
       st.edit = {
-        id: id, detail: d, recipe: JSON.parse(JSON.stringify(d.list.recipe || { include: [], exclude: [] })),
+        id: id, detail: d, recipe: openedRecipe(d.list.recipe),
         dirty: false, counts: {}, liveSeq: 0, liveTimer: null, live: null,
         mem: { limit: 50, total: 0, all: null, ticked: {}, rows: [], seq: 0 },
-        drawer: { type: "all", found: [], keys: [], ticked: {}, find: { type: "lead", conditions: [blankCondition()] } }
+        drawer: { type: "all", found: [], keys: [], ticked: {}, find: freshMatch("lead") }
       };
+      // Each saved group's sentence, for one that today's panel cannot show.
+      st.edit.said = new Map();
+      ["include", "exclude"].forEach(function (side) {
+        st.edit.recipe[side].forEach(function (g, i) { st.edit.said.set(g, ((d.sentences || {})[side] || [])[i]); });
+      });
+      st.edit.saved = JSON.stringify(outRecipe(st.edit.recipe));
       st.sel = id;
       // Each list's members open with an empty search.
       if (st.memGrid) { st.memQuiet = true; st.memGrid.bar.clearSearch(); st.memQuiet = false; }
@@ -460,7 +679,7 @@
     if (l.system) msgs.push("A ready-made list comes with the system and cannot be changed. Copy it to a new list to make your own.");
     if (l.status === "retired") msgs.push("This list is retired: no campaign can choose it, and it cannot be changed. Reactivate it under More.");
     if (l.needsRebuild) msgs.push("This list was built with steps the new builder does not have. Check who is on it, then Save list.");
-    (d.problems || []).forEach(function (p) { msgs.push(p.message); });
+    (d.problems || []).forEach(function (p) { msgs.push(plainWords(p.message)); });
     note.textContent = "";
     msgs.forEach(function (m) { note.appendChild(el("p", null, m)); });
     note.hidden = !msgs.length;
@@ -507,7 +726,7 @@
     if (kind === "import") return { kind: "import", type: "lead", values: [] };
     if (kind === "associated") return { kind: "associated", partners: [], funders: [], reasons: [], every: false, names: {} };
     if (kind === "attended") return { kind: "attended", events: [], status: "attended", every: false, names: {} };
-    return { kind: "match", type: "lead", conditions: [blankCondition()] };
+    return freshMatch("lead");
   }
 
   // The chosen partners, funders or events as removable tags, with a picker to
@@ -568,7 +787,12 @@
     card.appendChild(every);
   }
 
-  function renderGroups() {
+  function renderGroups(focus) {
+    if (building()) keepFocus($("lv_eWho"), focus, drawGroups);
+    else drawGroups();
+  }
+
+  function drawGroups() {
     ["include", "exclude"].forEach(function (side) {
       var host = $(side === "include" ? "lv_eInc" : "lv_eExc");
       host.textContent = "";
@@ -615,7 +839,7 @@
       head.appendChild(selectBox(lists, g.listId || "", function (v) { g.listId = v; changed(); }, "Which list"));
     } else {
       head.appendChild(selectBox(typeOptions(), g.type, function (v) {
-        g.type = v; if (g.kind === "match") g.conditions = [blankCondition()]; changed(); renderGroups();
+        g.type = v; if (g.kind === "match") resetConditions(g); changed(); renderGroups();
       }, "Record type"));
       if (g.kind === "match") head.appendChild(el("span", "lv__muted", "where"));
     }
@@ -628,12 +852,485 @@
     card.appendChild(head);
     if (g.kind === "list") return card;
     if (g.kind === "import") { card.appendChild(importBox(g)); return card; }
+    if (building()) { treeBox(g, card, side + i, function () { changed(); }, renderGroups, side === "include"); return card; }
+    if (g.tree) { nestedAsWords(card, g); return card; }
     conditionRows(g, card, function () { changed(); }, renderGroups);
     if (side === "include" && g.type === "contact") {
       card.appendChild(el("p", "lv__hint lv__indent", "A group of contacts must name the contact types it reaches: add a condition \"Contact type includes any of …\"."));
     }
     return card;
   }
+
+  // --- the builder with Campaign list query on (#141, task 4) ---------------------
+  // The catalogue then says engine "database" and carries every field a list
+  // may use. A match group is held as one tree of "all of" and "any of" sets
+  // (CBMListRules, at the top of this file) and leaves the page as it was
+  // saved. With the switch off none of this runs: today's panel is below.
+
+  function building() { return !!(st.cat && st.cat.engine === "database" && st.cat.fieldCatalogue); }
+  function openedRecipe(r) { r = r || { include: [], exclude: [] }; return building() ? R.openRecipe(r) : JSON.parse(JSON.stringify(r)); }
+  function outRecipe(r) { return building() ? R.closeRecipe(r) : r; }
+  function resetConditions(g) {
+    if (building()) g.tree = { all: [R.blank()] };
+    else { g.conditions = [blankCondition()]; delete g.tree; }
+  }
+  function freshMatch(type) { var g = { kind: "match", type: type }; resetConditions(g); return g; }
+  function oneOf(type) { return TYPE_ONE[type] || type; }
+  function found(type, name) { return name ? R.lookup(st.cat.fieldCatalogue, type, name) : null; }
+  function whereWords(type, links) { return R.pathWords(st.cat.fieldCatalogue, oneOf(type), type, links); }
+  // The names lists have used for a field ("Arrived" for the CRM's "Created
+  // at"): the sentence on the list still says them, so the search knows them.
+  function aliasesOf(type) {
+    var out = {};
+    fieldsFor(type).forEach(function (f) { out[f.field] = f.label; });
+    return out;
+  }
+  // A server message may quote a field's internal name; a member never reads one.
+  function plainWords(msg) {
+    return building() ? String(msg || "").replace(/\b(the|The) field ['"][^'"]*['"]/g, function (_, the) { return the === "The" ? "A field" : "a field"; }) : msg;
+  }
+
+  function missingIn(g) {
+    return R.conditionsIn(g.tree).map(function (c) {
+      var f = found(g.type, c.field);
+      return { cond: c, label: f ? f.label : "", why: R.missing(c, f && f.field) };
+    }).filter(function (m) { return m.why; });
+  }
+  function groupMissing(g) {
+    if (!R.conditionsIn(g.tree).length) return "A group has no conditions. Add one, or remove the group.";
+    var m = missingIn(g)[0];
+    return !m ? "" : m.cond.field ? m.label + ": " + m.why.charAt(0).toLowerCase() + m.why.slice(1) : "Choose a field for each condition.";
+  }
+  // Save with something unfinished: say how many, mark each, go to the first.
+  function refuseMissing() {
+    var n = 0, r = st.edit.recipe;
+    r.include.concat(r.exclude).forEach(function (g) {
+      if (g.kind === "match") n += R.conditionsIn(g.tree).length ? missingIn(g).length : 1;
+    });
+    if (!n) return false;
+    st.edit.showMissing = true;
+    renderGroups();
+    var first = document.querySelector("#lv_eWho .lv__need:not([hidden])");
+    var words = n === 1 ? "One condition is not finished. Complete it or remove it, then save again."
+                        : n + " conditions are not finished. Complete or remove them, then save again.";
+    function goTo() {
+      var box = first && first.closest(".lv__c").querySelector(".is-blank, .lv__val input, .lv__choices input");
+      if (first) first.scrollIntoView({ block: "center" });
+      if (box) box.focus();
+    }
+    goTo();
+    if (window.CBMDialog) CBMDialog.message({ title: "The list was not saved", text: words }).then(goTo);
+    else notice("The list was not saved. " + words, "warn");
+    return true;
+  }
+
+  // A redraw replaces every control: the keyboard goes back to where it was,
+  // or to the control the change calls for next.
+  function keepFocus(host, want, draw) {
+    var at = document.activeElement;
+    if (typeof want !== "string") want = at && host.contains(at) ? at.getAttribute("data-k") : null;
+    draw();
+    if (!want) return;
+    var all = host.querySelectorAll("[data-k]");
+    for (var i = 0; i < all.length; i++) if (all[i].getAttribute("data-k") === want) { all[i].focus(); return; }
+  }
+  function keyed(node, k) { node.setAttribute("data-k", k); return node; }
+  function smallButton(label, k, run, aria) {
+    var b = keyed(el("button", "cbm-button cbm-button--secondary lv__sbtn", label), k);
+    b.type = "button";
+    if (aria) b.setAttribute("aria-label", aria);
+    b.addEventListener("click", run);
+    return b;
+  }
+
+  function contactTypeField() {
+    var t = st.cat.fieldCatalogue.types.contact, rec = t && st.cat.fieldCatalogue.records[t.entity];
+    return rec ? rec.fields.filter(function (f) { return f.noTypeLabel; })[0] : null;
+  }
+
+  function treeBox(g, host, key, onChange, redraw, include) {
+    host.appendChild(setBox(g, g.tree, null, key, 1, onChange, redraw));
+    var ct = include && g.type === "contact" && contactTypeField();
+    if (ct && !R.always(g.tree, function (c) { return c.field === ct.field && c.op === "anyOf"; })) {
+      var p = el("div", "lv__typehint");
+      p.appendChild(el("span", "lv__muted", "A group of contacts must say which contact types it reaches."));
+      p.appendChild(smallButton("Add " + ct.label, key + "/type", function () {
+        var cond = { field: ct.field, op: "anyOf", value: null };
+        if (R.joinOf(g.tree) === "all") {
+          // An empty first condition is filled in, not left behind.
+          if (g.tree.all.length === 1 && !R.isSet(g.tree.all[0]) && !g.tree.all[0].field) g.tree.all = [cond];
+          else g.tree.all.unshift(cond);
+        } else g.tree = { all: [cond, g.tree] };
+        onChange(); redraw(key + "/0/test");
+      }));
+      host.appendChild(p);
+    }
+  }
+
+  // One set: its word, its conditions and the sets inside it, and what adds more.
+  function setBox(g, set, parent, key, depth, onChange, redraw) {
+    var join = R.joinOf(set), items = R.itemsOf(set);
+    var box = el("div", "lv__set" + (parent ? " lv__set--in" : ""));
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", join === "all" ? "All of these conditions" : "Any of these conditions");
+    var head = el("div", "lv__sethead");
+    head.appendChild(keyed(selectBox([["all", "All of"], ["any", "Any of"]], join, function (v) {
+      R.setJoin(set, v); onChange(); redraw();
+    }, "Must all of these conditions hold, or any one of them?"), key + "/join"));
+    head.appendChild(el("span", "lv__muted", join === "all" ? "these must be true" : "these may be true: one is enough"));
+    if (parent) {
+      head.appendChild(el("span", "lv__grow"));
+      head.appendChild(smallButton("Remove set", key + "/drop", function () { takeOut(g, parent, set); onChange(); redraw(); },
+                                   "Remove this set and the conditions in it"));
+    }
+    box.appendChild(head);
+    items.forEach(function (item, j) {
+      if (j) box.appendChild(el("div", "lv__joinword", join === "all" ? "and" : "or"));
+      var k = key + "/" + j;
+      box.appendChild(R.isSet(item) ? setBox(g, item, set, k, depth + 1, onChange, redraw) : condBox(g, item, set, k, onChange, redraw));
+    });
+    if (join === "all") sharedManyNotes(g, items).forEach(function (t) { box.appendChild(el("p", "lv__hint", t)); });
+    var foot = el("div", "lv__addrow");
+    foot.appendChild(smallButton("+ Condition", key + "/add", function () {
+      if (full(g)) return;
+      items.push(R.blank()); onChange(); redraw(key + "/" + (items.length - 1) + "/field");
+    }));
+    foot.appendChild(smallButton("+ Set of conditions", key + "/addset", function () {
+      if (full(g)) return;
+      if (depth >= R.MAX_DEPTH) { notice("Sets can be placed inside one another " + R.MAX_DEPTH + " deep, and this one is at that depth. Add a condition here, or add the set further out.", "warn"); return; }
+      // The other word: a set of the same word inside this one would add nothing.
+      items.push(join === "all" ? { any: [R.blank()] } : { all: [R.blank()] });
+      onChange(); redraw(key + "/" + (items.length - 1) + "/0/field");
+    }, "Add a set of conditions inside this one"));
+    box.appendChild(foot);
+    return box;
+  }
+  function full(g) {
+    if (R.conditionsIn(g.tree).length < R.MAX_CONDITIONS) return false;
+    notice("A group holds at most " + R.MAX_CONDITIONS + " conditions. Split it into two groups.", "warn");
+    return true;
+  }
+  // Take a condition or a set out; a set left empty goes with it.
+  function takeOut(g, from, item) {
+    var items = R.itemsOf(from);
+    items.splice(items.indexOf(item), 1);
+    (function sweep(set) {
+      var inside = R.itemsOf(set);
+      for (var i = inside.length - 1; i >= 0; i--) if (R.isSet(inside[i])) { sweep(inside[i]); if (!R.itemsOf(inside[i]).length) inside.splice(i, 1); }
+    })(g.tree);
+    if (!R.itemsOf(g.tree).length) R.itemsOf(g.tree).push(R.blank());
+  }
+  // Two conditions through the same link to many records are each met by any
+  // one of those records, not by one record that meets both.
+  function sharedManyNotes(g, items) {
+    var seen = {}, out = [];
+    items.forEach(function (c) {
+      var f = R.isSet(c) ? null : found(g.type, c.field);
+      if (!f || !R.manyLinks(f.links).length) return;
+      var at = whereWords(g.type, f.links);
+      seen[at] = (seen[at] || 0) + 1;
+      if (seen[at] === 2) out.push("More than one condition here reads " + at + ". Each is checked on its own, so a different linked record may meet each one.");
+    });
+    return out;
+  }
+
+  function condBox(g, cond, set, k, changedHere, redraw) {
+    var f = found(g.type, cond.field), row = el("div", "lv__c"), line = el("div", "lv__cline"), need = el("p", "lv__error lv__need");
+    // What is still missing, shown once a save or a search was refused for it.
+    function tell() {
+      var why = R.missing(cond, f && f.field);
+      text(need, why); need.hidden = !why || !(st.edit && st.edit.showMissing);
+    }
+    function onChange() { tell(); changedHere(); }
+    var pick = keyed(el("button", "lv__fieldbtn" + (cond.field ? "" : " is-blank")), k + "/field");
+    pick.type = "button";
+    pick.setAttribute("aria-haspopup", "dialog");
+    if (f) {
+      pick.appendChild(el("span", "lv__fieldname", f.label));
+      pick.appendChild(el("span", "lv__fieldat", whereWords(g.type, f.links)));
+      pick.setAttribute("aria-label", "Field: " + f.label + ", from " + whereWords(g.type, f.links) + ". Press to change it.");
+    } else pick.appendChild(el("span", "lv__fieldname", cond.field ? "A field that is no longer offered" : "Choose a field"));
+    pick.addEventListener("click", function () {
+      openPicker(g.type, f, function (hit) {
+        if (hit.name !== cond.field) { cond.field = hit.name; cond.op = hit.field.operators[0].op; cond.value = null; onChange(); }
+        redraw(k + "/test");
+      });
+    });
+    line.appendChild(pick);
+    if (f) {
+      var tests = f.field.operators.map(function (o) { return [o.op, o.label]; });
+      if (!tests.some(function (o) { return o[0] === cond.op; })) tests.unshift([cond.op, "Choose a test"]);
+      line.appendChild(keyed(selectBox(tests, cond.op, function (v) {
+        // Two tests that take the same kind of value keep it.
+        var same = valueShape(f.field, v) === valueShape(f.field, cond.op);
+        cond.op = v; if (!same) cond.value = null;
+        onChange(); redraw();
+      }, "Test for " + f.label), k + "/test"));
+      line.appendChild(valueBox(g, f, cond, k + "/value", onChange));
+    }
+    line.appendChild(smallButton("Remove", k + "/x", function () {
+      if (R.conditionsIn(g.tree).length === 1) { notice(g === (st.edit && st.edit.drawer.find) ? "A search needs at least one condition." : "A group needs at least one condition. Use Remove group to take the whole group away.", "warn"); return; }
+      takeOut(g, set, cond); onChange(); redraw(k.replace(/\/\d+$/, "") + "/add");
+    }, "Remove the condition" + (f ? " on " + f.label : "")));
+    row.appendChild(line);
+    if (f && R.manyLinks(f.links).length)
+      row.appendChild(el("p", "lv__hint", "Met when at least one of the linked records matches (" + R.manyLinks(f.links).map(function (l) { return l.label; }).join(", ") + ")."));
+    if (cond.field && !f) row.appendChild(el("p", "lv__error", "The CRM no longer has this field, or an administrator has withheld it. Choose another field or remove the condition."));
+    tell();
+    row.appendChild(need);
+    return row;
+  }
+
+  function valueShape(field, op) {
+    if (R.NO_VALUE.indexOf(op) >= 0) return "none";
+    if (["in", "notIn", "anyOf", "noneOf"].indexOf(op) >= 0) return "several";
+    if (op === "after" || op === "before") return "date";
+    if (op === "lastDays" || op === "olderDays") return "days";
+    return op === "atLeast" || op === "atMost" ? "number" : "text";
+  }
+
+  function valueBox(g, f, cond, k, onChange) {
+    var shape = valueShape(f.field, cond.op);
+    if (shape === "none") return el("span");
+    if (shape === "several" && f.field.family === "link") return recordChoices(g, f, cond, k, onChange);
+    if (shape === "several" && (f.field.options || []).length) return choices(f, cond, k, onChange);
+    var wrap = el("span", "lv__val"), input = keyed(el("input"), k);
+    input.type = shape === "date" ? "date" : shape === "days" || shape === "number" ? "number" : "text";
+    if (input.type === "number") { input.className = "lv__numin"; input.step = shape === "days" ? "1" : "any"; if (shape === "days") input.min = "0"; }
+    if (shape === "several") input.placeholder = "Separate with commas";
+    input.setAttribute("aria-label", "Value for " + f.label);
+    input.value = cond.value == null ? "" : Array.isArray(cond.value) ? cond.value.join(", ") : String(cond.value);
+    input.addEventListener("input", function () { cond.value = input.value; onChange(); });
+    wrap.appendChild(input);
+    if (shape === "days") wrap.appendChild(el("span", "lv__muted", "days"));
+    return wrap;
+  }
+
+  function tickBox(value, label, cond, k, onChange) {
+    var chosen = Array.isArray(cond.value) ? cond.value : [];
+    var lab = el("label", "lv__tick" + (chosen.indexOf(value) >= 0 ? " is-on" : "")), cb = el("input");
+    cb.type = "checkbox"; cb.checked = chosen.indexOf(value) >= 0; keyed(cb, k + "/" + value);
+    cb.addEventListener("change", function () {
+      var now = (Array.isArray(cond.value) ? cond.value : []).filter(function (v) { return v !== value; });
+      if (cb.checked) now.push(value);
+      cond.value = now;
+      lab.classList.toggle("is-on", cb.checked);
+      onChange();
+    });
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(label));
+    return lab;
+  }
+  function chosenOf(cond) { return Array.isArray(cond.value) ? cond.value.slice() : cond.value ? String(cond.value).split(",").map(function (v) { return v.trim(); }).filter(Boolean) : []; }
+  function narrowBox(label, k, onType) {
+    var q = keyed(el("input", "lv__narrow"), k); q.type = "search"; q.autocomplete = "off"; q.placeholder = "Type to narrow";
+    q.setAttribute("aria-label", label);
+    q.addEventListener("input", function () { onType(q.value); });
+    return q;
+  }
+
+  // The CRM's own choices, as tick boxes; more than twelve get a box to narrow them.
+  function choices(f, cond, k, onChange) {
+    var wrap = el("div", "lv__choices"), box = el("div", "lv__ticks lv__ticks--box");
+    box.setAttribute("role", "group"); box.setAttribute("aria-label", "Values for " + f.label);
+    if (!Array.isArray(cond.value)) { var typed = chosenOf(cond); if (typed.length) cond.value = typed; }
+    var options = f.field.options.slice();
+    // A saved value the CRM no longer lists stays in view, so it can be unticked.
+    var gone = chosenOf(cond).filter(function (v) { return options.indexOf(v) < 0; });
+    function draw(q) {
+      var words = R.wordsOf(q), shown = 0;
+      box.textContent = "";
+      gone.concat(options).forEach(function (o) {
+        var name = noTypeLabel(f.field, o) + (gone.indexOf(o) >= 0 ? " (no longer in the CRM's list)" : ""), t = R.fold(name);
+        if (!words.every(function (w) { return t.indexOf(w) >= 0; })) return;
+        shown++; box.appendChild(tickBox(o, name, cond, k, onChange));
+      });
+      if (!shown) box.appendChild(el("span", "lv__muted", "No value matches \"" + q + "\"."));
+    }
+    if (options.length > 12) wrap.appendChild(narrowBox("Narrow the values for " + f.label, k + "/narrow", draw));
+    draw("");
+    wrap.appendChild(box);
+    return wrap;
+  }
+
+  // Records of a link, found by name: the ticked ones first, then what the search finds.
+  function recordChoices(g, f, cond, k, onChange) {
+    var wrap = el("div", "lv__choices"), box = el("div", "lv__ticks lv__ticks--box"), seq = 0, timer = null;
+    box.setAttribute("role", "group"); box.setAttribute("aria-label", "Records for " + f.label);
+    var note = el("span", "lv__muted lv__small"); note.setAttribute("role", "status");
+    var ask = "/lists/search/choices?type=" + enc(g.type) + "&field=" + enc(f.name);
+    function nameOf(id) { return st.names[f.field.target + ":" + id]; }
+    function keep(rows) { (rows || []).forEach(function (r) { st.names[f.field.target + ":" + r.value] = r.label; }); }
+    var curated = fieldInfo(g.type, f.name);
+    if (curated) keep(curated.options);
+    function draw(rows) {
+      var chosen = chosenOf(cond);
+      box.textContent = "";
+      chosen.forEach(function (id) { box.appendChild(tickBox(id, nameOf(id) || "Reading the name…", cond, k, onChange)); });
+      (rows || []).forEach(function (r) { if (chosen.indexOf(r.value) < 0) box.appendChild(tickBox(r.value, r.label, cond, k, onChange)); });
+    }
+    async function read(q) {
+      var mine = ++seq;
+      text(note, "Searching…");
+      try {
+        var res = await api(ask + "&q=" + enc(q));
+        if (mine !== seq) return;
+        keep(res.choices); draw(res.choices);
+        text(note, res.choices.length ? (res.more ? "The first " + res.choices.length + " are shown. Type more of the name to find others." : "") : q ? "No name matches \"" + q + "\"." : "There are no records to choose from.");
+      } catch (err) { if (mine === seq) text(note, plainWords(err.message)); }
+    }
+    async function readNames(ids) {
+      try { keep((await api(ask + "&ids=" + enc(ids.join(",")))).choices); } catch (_) { /* said below */ }
+      ids.forEach(function (id) { if (!nameOf(id)) st.names[f.field.target + ":" + id] = "A record that can no longer be read"; });
+      if (!seq) draw([]);
+    }
+    var q = narrowBox("Find a record for " + f.label + " by name", k, function (v) { clearTimeout(timer); timer = setTimeout(function () { read(v.trim()); }, 300); });
+    q.placeholder = "Type a name";
+    q.addEventListener("focus", function () { if (!seq) read(""); });
+    wrap.appendChild(q); wrap.appendChild(box); wrap.appendChild(note);
+    draw([]);
+    var unnamed = chosenOf(cond).filter(function (id) { return !nameOf(id); });
+    if (unnamed.length) readNames(unnamed);
+    return wrap;
+  }
+
+  // The page's pop-up (CBMDialog), or the browser's own dialog drawn the same
+  // way where the shared one is not loaded (UI-18).
+  function popUp(title, body) {
+    if (window.CBMDialog) return CBMDialog.open({ title: title, body: body, close: "Cancel" });
+    var opener = document.activeElement, dlg = el("dialog", "lv__dlg"), h = el("h2", "lv__dlgh", title);
+    h.id = "lv_dlgH"; dlg.setAttribute("aria-labelledby", h.id);
+    var mid = el("div", "lv__dlgb"); mid.appendChild(body);
+    var foot = el("div", "lv__dlgf"), cancel = el("button", "cbm-button cbm-button--secondary", "Cancel");
+    cancel.type = "button"; foot.appendChild(cancel);
+    dlg.appendChild(h); dlg.appendChild(mid); dlg.appendChild(foot);
+    var handle = { close: function () { dlg.close(); dlg.remove(); if (opener && document.contains(opener)) opener.focus(); } };
+    cancel.addEventListener("click", handle.close);
+    dlg.addEventListener("cancel", function (ev) { ev.preventDefault(); handle.close(); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    return handle;
+  }
+
+  // Choose a field: type part of its name, or open a linked record and read
+  // what it holds. The search looks below the record that is open.
+  function openPicker(type, now, onPick) {
+    var cat = st.cat.fieldCatalogue, aliases = aliasesOf(type), trail = [], rows = [], at = -1, timer = null, pop = null;
+    var body = el("div", "lv lv__pick");
+    var crumbs = el("nav", "lv__crumbs"); crumbs.setAttribute("aria-label", "The record you are looking in");
+    var bar = el("div", "lv__pickbar"), q = el("input"), clear = el("button", "cbm-button cbm-button--secondary lv__sbtn", "Clear");
+    q.type = "text"; q.autocomplete = "off"; q.id = "lv_pickQ"; q.placeholder = "Type part of a name, for example: city";
+    clear.type = "button";
+    var qLab = el("label", "lv__picklab", "Find a field"); qLab.htmlFor = q.id;
+    var status = el("p", "lv__muted lv__small lv__pickstatus"); status.setAttribute("role", "status");
+    var list = el("div", "lv__picklist"); list.id = "lv_pickList"; list.setAttribute("role", "listbox"); list.setAttribute("aria-label", "Fields and linked records");
+    [["role", "combobox"], ["aria-expanded", "true"], ["aria-controls", list.id], ["aria-autocomplete", "list"]].forEach(function (a) { q.setAttribute(a[0], a[1]); });
+    bar.appendChild(q); bar.appendChild(clear);
+    [crumbs, qLab, bar, status, list].forEach(function (n) { body.appendChild(n); });
+
+    function mark(i, scroll) {
+      if (rows[at]) { rows[at].node.classList.remove("is-at"); rows[at].node.setAttribute("aria-selected", "false"); }
+      at = rows.length ? Math.max(0, Math.min(rows.length - 1, i)) : -1;
+      if (at < 0) { q.removeAttribute("aria-activedescendant"); return; }
+      rows[at].node.classList.add("is-at"); rows[at].node.setAttribute("aria-selected", "true");
+      q.setAttribute("aria-activedescendant", rows[at].node.id);
+      if (scroll) rows[at].node.scrollIntoView({ block: "nearest" });
+    }
+    function addRow(host, cls, name, small, run) {
+      var n = el("div", "lv__opt " + cls); n.id = "lv_opt" + rows.length; n.setAttribute("role", "option"); n.setAttribute("aria-selected", "false");
+      n.appendChild(el("span", "lv__optname", name));
+      small.forEach(function (t) { if (t) n.appendChild(el("span", "lv__optat", t)); });
+      n.addEventListener("click", run);
+      rows.push({ node: n, run: run }); host.appendChild(n);
+    }
+    // Fields on the left, linked records beside them where the window is wide.
+    function group(title, side) {
+      var col = list.querySelector(side ? ".lv__pickside" : ".lv__pickmain");
+      var g = el("div", "lv__optgroup"); g.setAttribute("role", "group"); g.setAttribute("aria-label", title);
+      var h = el("div", "lv__optgrouph", title); h.setAttribute("aria-hidden", "true"); g.appendChild(h);
+      var inner = el("div", "lv__opts"); inner.setAttribute("role", "presentation"); g.appendChild(inner);
+      col.appendChild(g); return inner;
+    }
+    function fieldRow(host, x, withPath, label) {
+      var alias = aliases[x.name], also = !label && alias && R.fold(alias) !== R.fold(x.label) ? "Also called " + alias : "";
+      addRow(host, now && now.name === x.name ? "is-now" : "", label || x.label, [withPath ? whereWords(type, x.links) : "", also, R.typeWords(x.field), now && now.name === x.name ? "Chosen now" : ""], function () {
+        pop.close(); onPick(x);
+      });
+    }
+    function linkRow(host, x, withPath) {
+      var link = x.links[x.links.length - 1];
+      addRow(host, "lv__opt--open", x.label + " ›", [withPath ? whereWords(type, x.links.slice(0, -1)) : "",
+        "Opens " + x.record.label + (link.many ? ", many records" : "")], function () { goTo(x.names); });
+      rows[rows.length - 1].link = true;
+    }
+    function goTo(names) { clearTimeout(timer); trail = names; q.value = ""; draw(); q.focus(); }
+
+    function draw() {
+      var open = R.browse(cat, type, trail), typed = q.value.trim();
+      timer = null;
+      crumbs.textContent = "";
+      crumbs.appendChild(el("span", "lv__muted", "Looking in"));
+      R.steps(cat, oneOf(type), type, open.at).forEach(function (name, i) {
+        if (i) crumbs.appendChild(el("span", "lv__muted", "→"));
+        // The record that is open is a word; the ones above it are ways back.
+        if (i === trail.length) { var here = el("strong", null, name); here.setAttribute("aria-current", "true"); crumbs.appendChild(here); return; }
+        var b = el("button", "cbm-button cbm-button--secondary lv__sbtn", name); b.type = "button";
+        b.addEventListener("click", function () { goTo(trail.slice(0, i)); });
+        crumbs.appendChild(b);
+      });
+      list.textContent = ""; rows = []; at = -1;
+      [["lv__pickmain"], ["lv__pickside"]].forEach(function (c) { var d = el("div", c[0]); d.setAttribute("role", "presentation"); list.appendChild(d); });
+      if (typed) {
+        var res = R.search(cat, type, trail, typed, aliases);
+        if (res.fields.length) { var fg = group("Fields"); res.fields.forEach(function (x) { fieldRow(fg, x, true); }); }
+        if (res.links.length) { var lg = group("Linked records to look in", true); res.links.forEach(function (x) { linkRow(lg, x, true); }); }
+        text(status, !rows.length ? "" : plural(res.fields.length + res.more, "field") + " found." + (res.more ? " The nearest " + res.fields.length + " are shown. Type another word to narrow them." : ""));
+        if (!rows.length) {
+          text(status, "No field matches \"" + typed + "\". Try another word" + (trail.length ? ", or go back to " + oneOf(type) + " above to search every record." : ", or press Clear and open a linked record."));
+        }
+      } else {
+        var known = trail.length ? [] : Object.keys(aliases).map(function (n) { return R.lookup(cat, type, n); }).filter(Boolean);
+        if (known.length) { var kg = group("Often used in lists"); known.forEach(function (x) { fieldRow(kg, x, x.links.length > 0, aliases[x.name]); }); }
+        if (open.fields.length) { var og = group("Every field of " + (trail.length ? whereWords(type, open.at) : "the " + oneOf(type).toLowerCase())); open.fields.forEach(function (x) { fieldRow(og, x, false); }); }
+        if (open.links.length) { var ng = group("Linked records: open one to see its fields", true); open.links.forEach(function (x) { linkRow(ng, x, false); }); }
+        text(status, plural(open.fields.length, "field") + (open.links.length ? " and " + plural(open.links.length, "linked record") : "") + ". Click one, or use the arrow keys and Enter." + (open.links.length ? " The right arrow goes to the linked records." : ""));
+      }
+      list.scrollTop = 0;
+      mark(0, false);
+    }
+
+    q.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(draw, 120); });
+    clear.addEventListener("click", function () { clearTimeout(timer); q.value = ""; draw(); q.focus(); });
+    body.addEventListener("keydown", function (ev) {
+      // The list here is always open, so Escape closes the pop-up itself.
+      if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); clearTimeout(timer); pop.close(); return; }
+      if (ev.target !== q) return;
+      var step = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 }[ev.key];
+      if (step) { ev.preventDefault(); mark(at + step, true); }
+      else if (!q.value && (ev.key === "ArrowRight" || ev.key === "ArrowLeft")) {
+        var want = ev.key === "ArrowRight";
+        for (var i = 0; i < rows.length; i++) if (!!rows[i].link === want) { ev.preventDefault(); mark(i, true); break; }
+      }
+      else if (ev.key === "Enter") {
+        ev.preventDefault(); ev.stopPropagation();
+        // Enter straight after typing acts on what was typed, not on the older list.
+        if (timer) { clearTimeout(timer); draw(); }
+        if (rows[at]) rows[at].run();
+      }
+      else if (ev.key === "Backspace" && !q.value && trail.length) { ev.preventDefault(); goTo(trail.slice(0, -1)); }
+    });
+    pop = popUp("Choose a field", body);
+    draw();
+    q.focus();
+  }
+
+  // Where Campaign list query is off, a group saved with sets in it is read
+  // here and not changed: today's panel cannot show it as it is.
+  function nestedAsWords(card, g) {
+    card.appendChild(el("p", "lv__plain lv__indent", st.edit.said.get(g) || "This group holds sets of conditions."));
+    card.appendChild(el("p", "lv__hint lv__indent", "This group holds sets of conditions, which can be changed and run only where Campaign list query is switched on."));
+  }
+
+  // --- today's condition panel (Campaign list query off) ----------------------------
 
   function conditionRows(g, host, onChange, redraw) {
     g.conditions.forEach(function (cond, j) { host.appendChild(condRow(g, cond, j, onChange, redraw)); });
@@ -751,7 +1448,8 @@
     }
     if (live && live.counting) {
       box.appendChild(el("span", "lv__livel", "With these changes"));
-      box.appendChild(el("span", "lv__liveb", "Counting…"));
+      box.appendChild(el("span", "lv__liveb" + (building() ? " lv__liveb--busy" : ""), "Counting…"));
+      if (live.slow) box.appendChild(el("span", "lv__livel", "Still counting. This can take several seconds."));
       return;
     }
     if (live) {
@@ -787,7 +1485,8 @@
       if (g.kind === "list" && !g.listId) return "Choose the list each list group names.";
       if (g.kind === "associated" && !(g.partners.length || g.funders.length)) return "Choose a partner or funder for each association group.";
       if (g.kind === "attended" && !g.events.length) return "Choose an event for each event group.";
-      if (g.kind === "match") for (var j = 0; j < g.conditions.length; j++) if (!g.conditions[j].field) return "Choose a field for each condition.";
+      if (g.kind === "match" && building()) { var why = groupMissing(g); if (why) return why; }
+      else if (g.kind === "match") for (var j = 0; j < g.conditions.length; j++) if (!g.conditions[j].field) return "Choose a field for each condition.";
     }
     return "";
   }
@@ -799,8 +1498,11 @@
     if (why) { e.live = { error: why }; renderLive(); $("lv_eDiff").hidden = true; return; }
     var seq = ++e.liveSeq;
     e.live = { counting: true }; renderLive();
+    var slow = building() ? setTimeout(function () {
+      if (st.edit === e && seq === e.liveSeq && e.live.counting) { e.live.slow = true; renderLive(); }
+    }, 2500) : null;
     try {
-      var res = await busy($("lv_eDiff"), api("/lists/preview", { method: "POST", body: { recipe: e.recipe, listId: e.id }, timeoutMs: 300000 }));
+      var res = await busy($("lv_eDiff"), api("/lists/preview", { method: "POST", body: { recipe: outRecipe(e.recipe), listId: e.id }, timeoutMs: 300000 }));
       if (st.edit !== e || seq !== e.liveSeq) return;
       e.counts = {};
       (res.groups || []).forEach(function (g) { e.counts[g.side + g.group] = g; });
@@ -813,8 +1515,8 @@
       renderDiff(res.diff);
     } catch (err) {
       if (st.edit !== e || seq !== e.liveSeq) return;
-      e.live = { error: err.message }; renderLive();
-    }
+      e.live = { error: plainWords(err.message) }; renderLive();
+    } finally { clearTimeout(slow); }
   }
 
   function renderDiff(diff) {
@@ -860,7 +1562,8 @@
     var name = $("lv_eName").value.trim();
     if (!name) { notice("Give the list a name.", "error"); $("lv_eName").focus(); return; }
     if (l.status === "retired") { notice("A retired list cannot be changed — reactivate it first.", "warn"); return; }
-    var recipe = l.kind === "dynamic" ? e.recipe : { include: [], exclude: [] };
+    var recipe = l.kind === "dynamic" ? outRecipe(e.recipe) : { include: [], exclude: [] };
+    if (l.kind === "dynamic" && building() && JSON.stringify(recipe) !== e.saved && refuseMissing()) return;
     try {
       var res = await api("/lists/" + enc(e.id), { method: "PUT", body: { name: name, notes: $("lv_eNotes").value, kind: l.kind, recipe: recipe } });
       setDirty(false);
@@ -871,7 +1574,7 @@
       if (newVersion && l.kind === "dynamic") { await refreshList(e.id); return; }
       await loadLists();
       await reopenEdit();
-    } catch (err) { notice(err.message, "error"); }
+    } catch (err) { notice(plainWords(err.message), "error"); }
   }
 
   async function discard() {
@@ -1057,11 +1760,16 @@
     });
   }
 
-  function renderFindForm() {
+  function renderFindForm(focus) {
     var d = st.edit.drawer, sel = $("lv_dFindType");
     if (!sel.options.length) typeOptions().forEach(function (o) { var opt = document.createElement("option"); opt.value = o[0]; opt.textContent = o[1]; sel.appendChild(opt); });
     sel.value = d.find.type;
     var host = $("lv_dConds");
+    $("lv_dAddCond").hidden = building();
+    if (building()) {
+      keepFocus(host, focus, function () { host.textContent = ""; treeBox(d.find, host, "find", function () {}, renderFindForm, false); });
+      return;
+    }
     host.textContent = "";
     d.find.conditions.forEach(function (cond, j) { host.appendChild(condRow(d.find, cond, j, function () {}, renderFindForm)); });
   }
@@ -1115,14 +1823,18 @@
 
   async function findByConditions() {
     var e = st.edit;
+    if (building()) {
+      var why = groupMissing(e.drawer.find);
+      if (why) { e.showMissing = true; renderFindForm(); notice(why, "warn"); return; }
+    }
     try {
-      var res = await busy($("lv_dRows"), api("/lists/" + enc(e.id) + "/find", { method: "POST", body: { group: e.drawer.find }, timeoutMs: 180000 }));
+      var res = await busy($("lv_dRows"), api("/lists/" + enc(e.id) + "/find", { method: "POST", body: { group: building() ? R.closeGroup(e.drawer.find) : e.drawer.find }, timeoutMs: 180000 }));
       e.drawer.found = res.records || [];
       e.drawer.keys = res.keys || [];
       e.drawer.ticked = {}; $("lv_dAll").checked = false;
       renderFound();
       if (!e.drawer.keys.length) text($("lv_dCount"), "Nothing matches those conditions.");
-    } catch (err) { notice(err.message, "error"); }
+    } catch (err) { notice(plainWords(err.message), "error"); }
   }
 
   function selectAllFound() {
@@ -1154,7 +1866,7 @@
     indexGrid();
     if (st.grid) await st.grid.bar.ready;
     if (!st.loaded) {
-      try { st.cat = await api("/lists/catalogue"); } catch (e) { notice(e.message, "error"); return; }
+      try { st.cat = await busy($("lv_listbox"), api("/lists/catalogue")); } catch (e) { notice(e.message, "error"); return; }
       st.loaded = true;
       setPreview(st.preview);
       var assoc = (st.cat.groupKinds || []).some(function (k) { return k.kind === "associated"; });
@@ -1318,7 +2030,7 @@
   $("lv_dCancel").addEventListener("click", closeDrawer);
   $("lv_drawer").addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
   $("lv_dQ").addEventListener("input", searchNames);
-  $("lv_dFindType").addEventListener("change", function () { st.edit.drawer.find = { type: $("lv_dFindType").value, conditions: [blankCondition()] }; renderFindForm(); });
+  $("lv_dFindType").addEventListener("change", function () { st.edit.drawer.find = freshMatch($("lv_dFindType").value); renderFindForm(); });
   $("lv_dAddCond").addEventListener("click", function () { st.edit.drawer.find.conditions.push(blankCondition()); renderFindForm(); });
   $("lv_dFind").addEventListener("click", findByConditions);
   $("lv_dAll").addEventListener("change", selectAllFound);
