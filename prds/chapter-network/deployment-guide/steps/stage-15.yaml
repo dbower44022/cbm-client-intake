@@ -1,7 +1,7 @@
 stage: 15
 name: Bring in the chapter's records and create the mentor accounts
-version: "0.7"
-updated: "12-22-26 09:57"
+version: "0.8"
+updated: "12-22-26 10:00"
 why: >-
   A chapter arrives with clients, companies, partners, funders and mentors it
   already knows about. This stage moves those records into the CRM without
@@ -291,7 +291,7 @@ steps:
 
   - id: "15.9"
     name: Create the mentor accounts
-    why: Creating a mentor's account from their record links the two and sends the sign-in details, and an account made by hand turns into a duplicate.
+    why: Creating a mentor's account from their record links the two, and an account made by hand turns into a duplicate.
     who: chapter — the mentor administrator, with the Association present for the first few
     first: ["15.8"]
     needs: [mentor_email_domain]
@@ -305,7 +305,8 @@ steps:
           - The mentor's mailbox created, if Google is switched on
           - The mentor's CRM account created on the Mentor Team
           - The account linked to the mentor record
-          - The mentor emailed their sign-in details
+          - "A last line that also says a welcome email was sent. The CRM sends that one, and it may not arrive"
+      - do: "Ask the mentor to set their password. They do not wait for the welcome email. At https://APP-ADDRESS/ they choose Forgot your password?, enter their chapter address under both Username and Email address, and press Email me a reset link. They set a password from the email that arrives in their chapter mailbox."
     done_when: >-
       Every current mentor has an account, created from their mentor record in
       Mentor Administration, and none was created by hand.
@@ -322,7 +323,7 @@ steps:
 
   - id: "15.10"
     name: Confirm every mentor has signed in
-    why: An account nobody has signed in to is a mentor who has not started, or a welcome email lost in spam.
+    why: An account nobody has signed in to is a mentor who has not started, or an email for choosing a password lost in spam.
     who: chapter — the mentor administrator chases; an administrator checks
     first: ["15.9"]
     needs: []
@@ -335,19 +336,24 @@ steps:
         see: A date and time for a mentor who has signed in. It is empty for a mentor who has not.
       - do: Tick off every mentor who has a date there.
         see: Every mentor ticked.
-      - do: "Chase anyone not ticked. Ask them to check their spam folder first. A mentor who lost the welcome email opens https://APP-ADDRESS/ and chooses Forgot your password?"
+      - do: "Chase anyone not ticked. Ask them to check their spam folder first. To have the email sent again, they open https://APP-ADDRESS/, choose Forgot your password?, enter their chapter address under both Username and Email address, and press Email me a reset link."
     done_when: >-
       Each mentor has signed in at least once and set their own password.
     check:
       how: No mentor's account has an empty Last access.
       probe: The app lists mentor accounts that have never signed in.
     goes_wrong: >-
-      The welcome email lands in spam, because the chapter's sending address is new.
+      The email for choosing a password lands in spam, because the chapter's sending
+      address is new.
     later: The fleet console shows the list.
     status: not-yet-tried
     source: 5-Methods-Form-Accounts-Checks.md#15.10
 
 changes:
+  - version: "0.8"
+    date: "12-22-26 10:00"
+    change: >-
+      Steps 15.9 and 15.10 no longer rely on the CRM's welcome email: each mentor chooses Forgot your password?, and the applications send the email (step 11.15).
   - version: "0.7"
     date: "12-22-26 09:57"
     change: >-

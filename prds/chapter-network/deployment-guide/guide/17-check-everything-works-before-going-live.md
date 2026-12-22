@@ -1,7 +1,7 @@
 # Stage 17 — Check everything works before going live
 
-**Version:** 0.7  
-**Last Updated:** 12-22-26 09:57  
+**Version:** 0.8  
+**Last Updated:** 12-22-26 10:00  
 **Generated from** `steps/stage-17.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -113,21 +113,22 @@ This stage proves the chapter's system works end to end before any real client u
    - APP-ADDRESS/events/api/session
    - APP-ADDRESS/setup/api/settings
 2. For the first test user, open a private browser window, sign in at APP-ADDRESS/, then open each of the twelve addresses in the same window. Write down for each whether it answered with information or refused. Close the window, and repeat for each of the other six test users.
-3. Compare what you wrote with what each test user must be allowed. Every address not listed for a user must be refused:
-   - SHORT-LABEL.test.clientadmin: assignments only
-   - SHORT-LABEL.test.mentoradmin: mentoradmin only
-   - SHORT-LABEL.test.mentor: mentorprofile, mentorsessions, directory and myemail
-   - SHORT-LABEL.test.partner: partnersessions and myemail
-   - SHORT-LABEL.test.funder: sponsorsessions and myemail
-   - SHORT-LABEL.test.marketing: ops and events
-   - SHORT-LABEL.test.analytics: analytics only
+3. Compare what you wrote with what each test user must be allowed. Every address not listed must be refused:
+   - All seven: mentorprofile. My Profile opens for everyone who can sign in
+   - SHORT-LABEL.test.clientadmin: also assignments
+   - SHORT-LABEL.test.mentoradmin: also mentoradmin
+   - SHORT-LABEL.test.mentor: also mentorsessions, directory and myemail
+   - SHORT-LABEL.test.partner: also partnersessions and myemail
+   - SHORT-LABEL.test.funder: also sponsorsessions and myemail
+   - SHORT-LABEL.test.marketing: also ops and events
+   - SHORT-LABEL.test.analytics: also analytics
    - setup: refused for all seven
 
-   *You should see:* The same pattern as the trial chapter's record, prds/chapter-network/rehearsal-2026-08-31/nonadmin-gate-matrix.json, for the first eleven addresses. That record shows Not Found for the setup address, which is not the right answer; the next action says what is.
+   *You should see:* The same pattern as the trial chapter's record, prds/chapter-network/rehearsal-2026-08-31/nonadmin-gate-matrix.json, for the first eleven addresses but one: that record is older, and shows mentorprofile refused for everyone except the mentor. It also shows Not Found for the setup address, which is not the right answer; the next action says what is.
 4. For the setup address, read the refusal. The right answer, when the settings page is switched on, is a refusal saying System Settings is restricted to administrators.
    *You should see:* That refusal, not "Not Found".
 
-**Done when:** Every test user can open their own team's pages and is refused on every other team's pages. Administrator accounts skip all permission checks, so this must be done as ordinary users.
+**Done when:** Every test user can open My Profile and their own team's pages, and is refused on every other team's pages. Administrator accounts skip all permission checks, so this must be done as ordinary users.
 
 **How to check:** The pattern written down matches the list above for every test user.
 
@@ -373,6 +374,7 @@ This stage proves the chapter's system works end to end before any real client u
 
 | Version | Date | Change |
 |---|---|---|
+| 0.8 | 12-22-26 10:00 | Step 17.2's list corrected: My Profile has no team requirement, so it opens for all seven test users. The other eleven addresses were checked against the applications' present team requirements and stand. |
 | 0.7 | 12-22-26 09:57 | No test user is made by hand (topic 130). Step 17.1 makes the seven with scripts/accounts/make_test_users.py, dry run first, and the test mentor takes no Google mailbox. Step 17.9 switches them off with the same script, and its action that deleted a mailbox is gone. The Mentor Team test user is now named SHORT-LABEL.test.mentor throughout. |
 | 0.6 | 11-07-26 15:21 | Corrected while the Business Mentors Association is set up as a chapter (plan association-setup-plan.md, approved by Doug 11-07-26): "the central support organization" is now "the Association", and "the central committee" is "the central technical committee". |
 | 0.5 | 09-23-26 20:40 | References to stage 9 follow its renumbering from twenty steps to nine (stage 9 version 0.11). |

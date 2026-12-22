@@ -1,7 +1,7 @@
 stage: 9
 name: Build the CRM system
-version: "0.23"
-updated: "12-22-26 09:57"
+version: "0.24"
+updated: "12-22-26 10:00"
 why: >-
   The CRM is the chapter's system of record. Every client, mentor, partner,
   funder and meeting lives in it, and every application reads and writes it.
@@ -19,7 +19,7 @@ before_you_start:
   - The chapter's own DigitalOcean token, and its Cloudflare token unless it uses manual DNS, in the chapter's vault (step 5.8)
   - The chapter's vault in Proton Pass, for every secret this stage creates (step 2.7)
 owed:
-  - "The CRM's outgoing mail. No step sets it. Cleveland's CRM sends through a Group Email Account for info@ on smtp.gmail.com, port 465, SSL, with a Google app password; a new DigitalOcean account blocks ports 465 and 587 until support lifts it (Business Mentors Association, 11-10-26 01:10, OPEN-ITEMS.md item 76 (6)). Until then, password resets fail."
+  - "The CRM's own outgoing mail. No step sets it, and no step of this guide needs it: from step 11.15 the applications send the emails for choosing a password, through Google. Until the CRM can send, two things do not arrive: the CRM's welcome email when a sign-in is made, and anything sent from the CRM's own screens, its own forgotten-password link included. Steps 11.16, 14.2 and 15.9 say what to do in place of the welcome email. Cleveland's CRM sends through a Group Email Account for info@ on smtp.gmail.com, port 465, SSL, with a Google app password; a new DigitalOcean account blocks ports 465 and 587 until support lifts it (Business Mentors Association, 11-10-26 01:10, OPEN-ITEMS.md item 76 (6))."
   - "Duplicate checking, saved views and automated rules. The standard does not yet say what these are, because nobody has examined them on Cleveland's systems (work list item 3). A chapter's CRM is built without them for now."
   - "Five event email templates. They exist on no system yet (work list item 18), so the checking tool in step 9.9 reports them missing. That result is expected."
   - "The server size. Step 9.3 uses 2 processors and 4 GB of memory. That is a recommendation, not yet ruled."
@@ -668,6 +668,10 @@ steps:
     source: prds/130-member-registration-plan.md, decision D5
 
 changes:
+  - version: "0.24"
+    date: "12-22-26 10:00"
+    change: >-
+      The Not possible yet entry on the CRM's outgoing mail corrected: password emails no longer wait for it, because step 11.15 has the applications send them. It names what still does not arrive.
   - version: "0.23"
     date: "12-22-26 09:57"
     change: >-

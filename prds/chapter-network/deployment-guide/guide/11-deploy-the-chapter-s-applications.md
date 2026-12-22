@@ -1,7 +1,7 @@
 # Stage 11 — Deploy the chapter's applications
 
-**Version:** 0.19  
-**Last Updated:** 12-22-26 09:57  
+**Version:** 0.20  
+**Last Updated:** 12-22-26 10:00  
 **Generated from** `steps/stage-11.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -593,7 +593,7 @@ In this stage we put the chapter's applications on its own hosting account and p
 
 ## 11.15 Confirm outgoing mail
 
-**Summary:** Staff and mentors send email from records, and the worker sends alerts, both through Google as the machine account acting as a chapter mailbox. We confirm the alert addresses reached the deployment, then send one message from a record to an outside address we can read. The alert sending address must be a real licensed mailbox, for the same reason as in step 10.4: a group or an alias is refused, and the refusal reads as though the machine account is not allowed at all.
+**Summary:** Staff and mentors send email from records, and the worker sends alerts, both through Google as the machine account acting as a chapter mailbox. We confirm the alert addresses reached the deployment, then send one message from a record to an outside address we can read. The alert sending address must be a real licensed mailbox, for the same reason as in step 10.4: a group or an alias is refused, and the refusal reads as though the machine account is not allowed at all. We also switch on the applications' own emails for choosing a password. Without them the CRM would have to send those emails, and a new chapter's CRM cannot send yet (stage 9).
 
 **Who:** The Association
 
@@ -610,8 +610,18 @@ In this stage we put the chapter's applications on its own hosting account and p
    - ALERT_EMAIL_TO: the alert receiving address (step 4.9)
 2. Open a record in the application and send a message from it to an outside address you can read.
    *You should see:* The message arriving, with the chapter's own name as the sender.
+3. The emails for choosing a password need four things. On the Settings tab of https://APP-ADDRESS/setup, type each name into Search settings and check it:
+   - Shared mailbox: the shared operations mailbox (step 4.7)
+   - This app's public URL: https://APP-ADDRESS
+   - Provisioning admin username: the name from step 9.7
+   - Provisioning admin password: shown as set
+4. Find Sign-in emails from the application in the same way, and switch it on.
+   *You should see:* It reads On. Step 11.16 proves it: the test mentor chooses a password from one of these emails.
 
-**Done when:** A message sent from a record arrives, and the sender shown is the chapter.
+**Done when all of these are true:**
+
+- A message sent from a record arrives, and the sender shown is the chapter.
+- Sign-in emails from the application reads On.
 
 **How to check:**
 
@@ -651,15 +661,18 @@ In this stage we put the chapter's applications on its own hosting account and p
 4. Only if Create missing mailboxes is off in System Settings: put the address of an existing mailbox on the chapter's domain, one that no other person's record uses, in the record's chapter email box.
 5. Tick Accepting new clients, set Status to Active and save. If a message says This record is still incomplete, press Save anyway.
    *You should see:* A window listing the mailbox and the login as each is made. If it shows a temporary password, copy it into the Operations vault. It is shown once.
-6. Set the test mentor's password for the applications: at https://APP-ADDRESS/ choose Forgot your password? and enter the test mentor's chapter address, then follow the email in the test mentor's mailbox.
-7. Open https://APP-ADDRESS/client-intake/ and send a test application with these values, and any plausible made-up value in the other required boxes:
+6. Set the test mentor's password for the applications. Do not wait for a welcome email: the CRM sends that one, and it may not be able to yet. At https://APP-ADDRESS/ choose Forgot your password?, enter the test mentor's chapter address under both Username and Email address, and press Email me a reset link.
+   *You should see:* A message that an email is on its way if the two belong to a sign-in. It says the same when they do not, so check the address if nothing arrives.
+7. Open the email in the test mentor's mailbox, follow Choose your password, and set one.
+   *You should see:* Your password is set. If no email came within a few minutes, look in spam, then check step 11.15's settings. Do not go on to stage 14 until this works, because every member of staff sets a password this way.
+8. Open https://APP-ADDRESS/client-intake/ and send a test application with these values, and any plausible made-up value in the other required boxes:
    - Business name: Test Bakery DELETE-ME
    - First name: Test
    - Last name: Applicant DELETE-ME
    - Email: another address you can open
-8. Open Client Administration as the CRM administrator, find Test Bakery DELETE-ME, use Assign and choose Test Calendar. Close the email that opens without sending it.
-9. Sign in as the test mentor, open Test Bakery DELETE-ME in Client Management, and create a session with Status Scheduled and a start time tomorrow.
-   *You should see:* The meeting on the mentor's Google calendar, with the client's contacts invited and a Meet link attached.
+9. Open Client Administration as the CRM administrator, find Test Bakery DELETE-ME, use Assign and choose Test Calendar. Close the email that opens without sending it.
+10. Sign in as the test mentor, open Test Bakery DELETE-ME in Client Management, and create a session with Status Scheduled and a start time tomorrow.
+    *You should see:* The meeting on the mentor's Google calendar, with the client's contacts invited and a Meet link attached.
 
 **Done when:** A meeting created through the application appears on the calendar with the right people invited.
 
@@ -878,6 +891,7 @@ In this stage we put the chapter's applications on its own hosting account and p
 
 | Version | Date | Change |
 |---|---|---|
+| 0.20 | 12-22-26 10:00 | Step 11.15 switches on Sign-in emails from the application, with the four settings it needs, so choosing a password no longer depends on the CRM's outgoing mail. Step 11.16 proves it with the test mentor. |
 | 0.19 | 12-22-26 09:57 | No mentor is created by hand (topic 130). The test mentors of steps 11.16 and 11.18 register on the volunteer form, because Mentor Administration no longer has an Add a member button. Step 11.16 no longer borrows the test mentor of step 17.1, who has no mailbox, and gives every value itself. Step 11.18 removes both test mentors and the test client. The set-up wizard's two screens for mentors' mailboxes say the same. |
 | 0.18 | 11-15-26 11:49 | The check.auto key removed from every step (Integrations tab phase 10, ruling W4): the setup checklist it fed is replaced by the set-up wizard, whose screens carry their own checks. Nothing else reads it. No step of the guide changes. |
 | 0.17 | 11-15-26 11:22 | Steps 11.14 to 11.21 carry the set-up wizard screens of Google Workspace, Constant Contact, Lob and Twilio (Integrations tab phase 9, plan § 10, rulings W1 to W6; screens approved by Doug 11-15-26). The key is not printed, so the guide's steps read exactly as before. |

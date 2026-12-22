@@ -1,7 +1,7 @@
 # Stage 9 — Build the CRM system
 
-**Version:** 0.23  
-**Last Updated:** 12-22-26 09:57  
+**Version:** 0.24  
+**Last Updated:** 12-22-26 10:00  
 **Generated from** `steps/stage-09.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -24,7 +24,7 @@ The CRM is the chapter's system of record. Every client, mentor, partner, funder
 
 **Not possible yet:** the build goes ahead without these.
 
-- The CRM's outgoing mail. No step sets it. Cleveland's CRM sends through a Group Email Account for info@ on smtp.gmail.com, port 465, SSL, with a Google app password; a new DigitalOcean account blocks ports 465 and 587 until support lifts it (Business Mentors Association, 11-10-26 01:10, OPEN-ITEMS.md item 76 (6)). Until then, password resets fail.
+- The CRM's own outgoing mail. No step sets it, and no step of this guide needs it: from step 11.15 the applications send the emails for choosing a password, through Google. Until the CRM can send, two things do not arrive: the CRM's welcome email when a sign-in is made, and anything sent from the CRM's own screens, its own forgotten-password link included. Steps 11.16, 14.2 and 15.9 say what to do in place of the welcome email. Cleveland's CRM sends through a Group Email Account for info@ on smtp.gmail.com, port 465, SSL, with a Google app password; a new DigitalOcean account blocks ports 465 and 587 until support lifts it (Business Mentors Association, 11-10-26 01:10, OPEN-ITEMS.md item 76 (6)).
 - Duplicate checking, saved views and automated rules. The standard does not yet say what these are, because nobody has examined them on Cleveland's systems (work list item 3). A chapter's CRM is built without them for now.
 - Five event email templates. They exist on no system yet (work list item 18), so the checking tool in step 9.9 reports them missing. That result is expected.
 - The server size. Step 9.3 uses 2 processors and 4 GB of memory. That is a recommendation, not yet ruled.
@@ -629,6 +629,7 @@ The CRM is the chapter's system of record. Every client, mentor, partner, funder
 
 | Version | Date | Change |
 |---|---|---|
+| 0.24 | 12-22-26 10:00 | The Not possible yet entry on the CRM's outgoing mail corrected: password emails no longer wait for it, because step 11.15 has the applications send them. It names what still does not arrive. |
 | 0.23 | 12-22-26 09:57 | Step 9.7 makes the configuration administrator crm.config by script, scripts/accounts/make_config_admin.py, dry run first, and puts its password in the vault (topic 130: no account is made by hand). New step 9.10 adds the member form's two choices to the CRM with the plan file scripts/plans/member-application-options.json, before step 14.2 switches the form on. No other step number changes. |
 | 0.22 | 11-15-26 11:49 | The check.auto key removed from every step (Integrations tab phase 10, ruling W4): the setup checklist it fed is replaced by the set-up wizard, whose screens carry their own checks. Nothing else reads it. No step of the guide changes. |
 | 0.21 | 11-15-26 11:22 | Steps 9.7 and 9.9 carry EspoCRM's set-up wizard screens (Integrations tab phase 9, plan § 10, rulings W1 to W6; screens approved by Doug 11-15-26). The key is not printed, so the guide's steps read exactly as before. |

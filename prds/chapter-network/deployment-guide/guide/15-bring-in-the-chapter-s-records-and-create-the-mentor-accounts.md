@@ -1,7 +1,7 @@
 # Stage 15 — Bring in the chapter's records and create the mentor accounts
 
-**Version:** 0.7  
-**Last Updated:** 12-22-26 09:57  
+**Version:** 0.8  
+**Last Updated:** 12-22-26 10:00  
 **Generated from** `steps/stage-15.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -319,7 +319,7 @@ A chapter arrives with clients, companies, partners, funders and mentors it alre
 
 ## 15.9 Create the mentor accounts
 
-**Why:** Creating a mentor's account from their record links the two and sends the sign-in details, and an account made by hand turns into a duplicate.
+**Why:** Creating a mentor's account from their record links the two, and an account made by hand turns into a duplicate.
 
 **Who:** The chapter — the mentor administrator, with the Association present for the first few
 
@@ -339,7 +339,8 @@ A chapter arrives with clients, companies, partners, funders and mentors it alre
    - The mentor's mailbox created, if Google is switched on
    - The mentor's CRM account created on the Mentor Team
    - The account linked to the mentor record
-   - The mentor emailed their sign-in details
+   - A last line that also says a welcome email was sent. The CRM sends that one, and it may not arrive
+3. Ask the mentor to set their password. They do not wait for the welcome email. At https://APP-ADDRESS/ they choose Forgot your password?, enter their chapter address under both Username and Email address, and press Email me a reset link. They set a password from the email that arrives in their chapter mailbox.
 
 **Done when:** Every current mentor has an account, created from their mentor record in Mentor Administration, and none was created by hand.
 
@@ -353,7 +354,7 @@ A chapter arrives with clients, companies, partners, funders and mentors it alre
 
 ## 15.10 Confirm every mentor has signed in
 
-**Why:** An account nobody has signed in to is a mentor who has not started, or a welcome email lost in spam.
+**Why:** An account nobody has signed in to is a mentor who has not started, or an email for choosing a password lost in spam.
 
 **Who:** The chapter — the mentor administrator chases; an administrator checks
 
@@ -371,7 +372,7 @@ A chapter arrives with clients, companies, partners, funders and mentors it alre
    *You should see:* A date and time for a mentor who has signed in. It is empty for a mentor who has not.
 3. Tick off every mentor who has a date there.
    *You should see:* Every mentor ticked.
-4. Chase anyone not ticked. Ask them to check their spam folder first. A mentor who lost the welcome email opens https://APP-ADDRESS/ and chooses Forgot your password?
+4. Chase anyone not ticked. Ask them to check their spam folder first. To have the email sent again, they open https://APP-ADDRESS/, choose Forgot your password?, enter their chapter address under both Username and Email address, and press Email me a reset link.
 
 **Done when:** Each mentor has signed in at least once and set their own password.
 
@@ -379,7 +380,7 @@ A chapter arrives with clients, companies, partners, funders and mentors it alre
 
 **If it didn't work:** Stop, and ask the Association before going on.
 
-**What usually goes wrong:** The welcome email lands in spam, because the chapter's sending address is new.
+**What usually goes wrong:** The email for choosing a password lands in spam, because the chapter's sending address is new.
 
 ---
 
@@ -387,6 +388,7 @@ A chapter arrives with clients, companies, partners, funders and mentors it alre
 
 | Version | Date | Change |
 |---|---|---|
+| 0.8 | 12-22-26 10:00 | Steps 15.9 and 15.10 no longer rely on the CRM's welcome email: each mentor chooses Forgot your password?, and the applications send the email (step 11.15). |
 | 0.7 | 12-22-26 09:57 | No mentor is entered by hand (topic 130). Step 15.8 is renamed from "Enter every mentor the load did not bring in": each of those mentors registers on the volunteer form, and a member of staff who also mentors keeps one record through Add mentoring to the existing profile. Step 15.10 reads the last sign-in in User Administration, not in the CRM. |
 | 0.6 | 11-12-26 01:27 | Step 15.4's warning no longer says the shared training system holds Cleveland's records. Under Association rulings 15 and 77 it is the Association's system, holding the invented training data loaded from crm-test's scripts on 11-12-26. |
 | 0.5 | 11-07-26 15:21 | Corrected while the Business Mentors Association is set up as a chapter (plan association-setup-plan.md, approved by Doug 11-07-26): "the central support organization" is now "the Association", and "the central committee" is "the central technical committee". |

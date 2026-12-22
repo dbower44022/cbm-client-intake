@@ -4,10 +4,10 @@
 information form (stage 8), bringing in the staff (stage 14), registering the
 mentors and creating their accounts (the last three steps of stage 15), and checking
 everything works before going live (stage 17)
-**Version:** 0.5
+**Version:** 0.6
 **Status:** Draft for review
 **Owner:** Doug Bower
-**Last Updated:** 12-22-26 09:57
+**Last Updated:** 12-22-26 10:00
 
 ---
 
@@ -615,8 +615,8 @@ are in.
 
 ### 17.2 Confirm each test user sees only what their team allows
 
-**Done when:** every test user can open their own team's pages and is refused on
-every other team's pages.
+**Done when:** every test user can open My Profile and their own team's pages, and is
+refused on every other team's pages.
 
 **Who:** central support organization.
 
@@ -850,6 +850,7 @@ trial chapter's version (09-18-26).
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 12-22-26 10:00 | Step 17.2's finishing test follows the guide: My Profile opens for every test user. |
 | 0.5 | 12-22-26 09:57 | Names and finishing tests of steps 14.1, 14.2, 14.3 and 15.8 follow the guide (topic 130: no account is made by hand). The methods written under them are the older ones, kept as history; the guide's stages 14, 15 and 17 are what to follow. |
 | 0.4 | 09-18-26 14:30 | Step 8.8 now names the chapter's Proton Pass Operations vault as the secrets store, and is no longer blocked (Doug, 09-18-26). |
 | 0.3 | 09-18-26 02:05 | Step 8.7's finishing test now counts the video meeting app's secret for a chapter that runs webinars, matching the step list. |

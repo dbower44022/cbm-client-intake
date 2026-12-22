@@ -1,7 +1,7 @@
 # Stage 14 — Bring in the staff
 
-**Version:** 0.7  
-**Last Updated:** 12-22-26 09:57  
+**Version:** 0.8  
+**Last Updated:** 12-22-26 10:00  
 **Generated from** `steps/stage-14.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -20,6 +20,7 @@ Each member of the chapter's staff needs their own sign-in, on the team that ope
 - The applications are deployed (stage 11)
 - The applications create mailboxes and sign-ins (chosen in step 8.6, confirmed in step 11.18). Without this, nobody can be approved.
 - The member form's choices are in the CRM (step 9.10)
+- The applications send the emails for choosing a password (switched on in step 11.15, proved in step 11.16). Without this, nobody can set a password.
 - Work through the steps in this order: 14.1, then 14.3, then 14.2, then 14.4. Step 14.3 makes the account that step 14.2 signs in with.
 
 **Steps in this stage:**
@@ -96,7 +97,7 @@ Each member of the chapter's staff needs their own sign-in, on the team that ope
 
 **Do this:**
 
-1. Sign in at https://APP-ADDRESS/ with the Association's support administrator account, made in step 14.3. The first time, choose Forgot your password? and set a password from the email that arrives.
+1. Sign in at https://APP-ADDRESS/ with the Association's support administrator account, made in step 14.3. The first time, choose Forgot your password?, enter that account's email address under both Username and Email address, and press Email me a reset link. Then set a password from the email that arrives.
    *You should see:* The home page, with Mentor Administration, User Administration and System Settings among the applications. User Administration may be missing until the next action is done.
 2. Open System Settings. On the Settings tab, find each of these by typing its name into Search settings, and switch on any that is off:
    - Provision mentor logins
@@ -129,12 +130,13 @@ Each member of the chapter's staff needs their own sign-in, on the team that ope
 13. Ask the person to sign in at https://mail.google.com with their chapter address and the temporary password, and to choose their own password when Google asks.
     *You should see:* The person confirms their chapter mailbox opens.
 14. Set Status to Approved and press Save changes. If the record has an Edit button, press Edit first to reach Status. Press Save anyway if the same message about training appears.
-    *You should see:* A window named Setting up the member's login, ending with a line that says the login was created in the teams you ticked and a welcome email was sent.
+    *You should see:* A window named Setting up the member's login, ending with a line that says the login was created in the teams you ticked. The line also says a welcome email was sent. The CRM sends that one, and it may not arrive.
 15. Press Close.
     *You should see:* The record again, with the status Approved.
-16. The person opens the welcome email in their chapter mailbox and sets their password for the applications from it.
+16. Ask the person to set their password for the applications. They do not wait for the welcome email. At https://APP-ADDRESS/ they choose Forgot your password?, enter their chapter address under both Username and Email address, and press Email me a reset link.
+17. The person opens the email in their chapter mailbox, follows Choose your password, and sets one. The link works once, for two hours.
     *You should see:* The person signs in at https://APP-ADDRESS/ with their chapter address.
-17. Do the same for the next person on the list, from checking their name.
+18. Do the same for the next person on the list, from checking their name.
 
 **Done when:** Every person on the list has registered and is Approved, with a chapter mailbox and a sign-in on their teams.
 
@@ -150,6 +152,7 @@ Each member of the chapter's staff needs their own sign-in, on the team that ope
 - The window says the mailbox does not exist: the chapter makes its mailboxes by hand. Create it at exactly the address the window names, the way step 4.11 does, then save the same status again.
 - The window says the email account could not be created: the Google permission to create users is missing. Check step 10.3.
 - A person signs in and sees no applications: a team with no role attached gives its members no access. Check step 9.7 before blaming the account.
+- No email for choosing a password arrives: the page never says whether the address was right. Check that the chapter address was typed the same in both boxes, then the spam folder, then the settings in step 11.15.
 - Anything else: stop, and ask the Association before going on.
 
 **What usually goes wrong:** A person registering twice. The second registration is held in Submission Admin, and no second record is made. Discard it there, and carry on with the first. This works only while Hold repeat volunteer applications is on.
@@ -190,7 +193,7 @@ Each member of the chapter's staff needs their own sign-in, on the team that ope
    - uv run python scripts/accounts/make_admins.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml --admins ~/.config/cbm-admins/administrators-SHORT-LABEL.yaml --apply
 
    *You should see:* Each missing administrator reported made: type Admin, active, the chapter email address as user name and email, no team, no role and no password.
-6. The chapter's technical person opens https://APP-ADDRESS/, chooses Forgot your password?, enters their chapter email address, and sets their own password from the email the CRM sends. Nobody else ever knows it.
+6. The chapter's technical person opens https://APP-ADDRESS/, chooses Forgot your password?, enters their chapter email address under both Username and Email address, and presses Email me a reset link. They set their own password from the email that arrives. The applications send it (step 11.15). Nobody else ever knows the password.
    *You should see:* The technical person signs in to the applications with their new password.
 7. For each account the script listed as differs and not on the agreed list, ask the chapter whether it should be an administrator. The script never changes one. Change it to Regular in User Administration only if the chapter says so.
 
@@ -206,7 +209,7 @@ Each member of the chapter's staff needs their own sign-in, on the team that ope
 
 ## 14.4 Confirm every member of staff has signed in
 
-**Why:** A person who has not signed in has a welcome email waiting that they may never have seen.
+**Why:** A person who has not signed in may have missed the email for choosing their password.
 
 **Who:** The chapter and the Association — the chapter chases; the Association checks
 
@@ -224,7 +227,7 @@ Each member of the chapter's staff needs their own sign-in, on the team that ope
    *You should see:* A date and time for a person who has signed in. It is empty for a person who has not.
 3. Tick off every person on the staff list who has a date there.
    *You should see:* Every person on the list ticked.
-4. Chase anyone not ticked. Ask them to check the spam folder of their chapter mailbox first. A person who lost their welcome email opens https://APP-ADDRESS/ and chooses Forgot your password?
+4. Chase anyone not ticked. Ask them to check the spam folder of their chapter mailbox first. To have the email sent again, they open https://APP-ADDRESS/, choose Forgot your password?, enter their chapter address under both Username and Email address, and press Email me a reset link.
 
 **Done when:** Each member of staff has signed in at least once and set their own password.
 
@@ -232,7 +235,7 @@ Each member of the chapter's staff needs their own sign-in, on the team that ope
 
 **If it didn't work:** Stop, and ask the Association before going on.
 
-**What usually goes wrong:** The welcome email going to spam, because the chapter's sending address is new. Ask each person to check spam before sending it again.
+**What usually goes wrong:** The email for choosing a password going to spam, because the chapter's sending address is new. Ask each person to check spam before sending it again.
 
 ---
 
@@ -240,6 +243,7 @@ Each member of the chapter's staff needs their own sign-in, on the team that ope
 
 | Version | Date | Change |
 |---|---|---|
+| 0.8 | 12-22-26 10:00 | Nobody waits for the CRM's welcome email, which a new chapter's CRM may not be able to send. In steps 14.2, 14.3 and 14.4 each person chooses Forgot your password?, and the applications send the email (step 11.15). |
 | 0.7 | 12-22-26 09:57 | Step 14.3 no longer waits for step 14.2, and step 14.2 waits for step 14.3, because step 14.3 makes the account that approves the staff. Step 14.2 also waits for step 9.10, and has the reader switch on Hold repeat volunteer applications, so nobody gets a second record. |
 | 0.6 | 12-22-26 09:53 | No staff account is made by hand (topic 130, prds/130-member-registration-plan.md, ruling MR8). The stage is renamed from "Create the staff accounts" to "Bring in the staff". Step 14.1's list gives personal email addresses and names at least one person for the Mentor Administration Team. Step 14.2 is rewritten: each person registers on the member form, and the Association's support administrator chooses their teams and approves them in Mentor Administration, which makes the mailbox and the sign-in. Step 14.4 reads the last sign-in in User Administration, not in the CRM. Step 14.3 is unchanged. |
 | 0.5 | 12-20-26 01:51 | Step 14.3 makes the agreed administrator accounts by script, scripts/accounts/make_admins.py, dry run first, never in the CRM's Users screen (topic 130: no account is made by hand). The agreed list is a private file on the computer that runs the script, ~/.config/cbm-admins/administrators-SHORT-LABEL.yaml, never the repository (Doug's ruling 130.8, 12-20-26). The technical person sets their own password through Forgot your password?. The script flags every other administrator account and changes none. |

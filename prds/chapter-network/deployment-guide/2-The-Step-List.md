@@ -1,10 +1,10 @@
 # New Chapter Deployment Guide — The Step List
 
 **Document:** The bare list of steps, with no methods yet
-**Version:** 0.32
+**Version:** 0.33
 **Status:** Draft for review
 **Owner:** Doug Bower
-**Last Updated:** 12-22-26 09:57
+**Last Updated:** 12-22-26 10:00
 
 ---
 
@@ -638,8 +638,10 @@ Done when: a message sent to the shared operations mailbox appears in the
 application.
 
 **11.15 Confirm outgoing mail.**
-Done when: a message sent from a record arrives, and the sender shown is the
-chapter.
+Done when:
+
+- A message sent from a record arrives, and the sender shown is the chapter.
+- Sign-in emails from the application reads On.
 
 **11.16 Confirm the calendar.**
 Done when: a meeting created through the application appears on the calendar with
@@ -837,8 +839,8 @@ Note: People from one chapter do not keep standing access to a system another ch
 Done when: there is one non-administrator test account for each team.
 
 **17.2 Confirm each test user sees only what their team allows.**
-Done when: every test user can open their own team's pages and is refused on every
-other team's pages. Administrator accounts skip all permission checks, so this must
+Done when: every test user can open My Profile and their own team's pages, and is
+refused on every other team's pages. Administrator accounts skip all permission checks, so this must
 be done as ordinary users.
 
 **17.3 Submit the public application form.**
@@ -930,6 +932,7 @@ Done when: a date is booked to review how the first months have gone.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.33 | 12-22-26 10:00 | The finishing tests of steps 11.15 and 17.2 follow the guide: the applications send the emails for choosing a password, and My Profile opens for every test user. |
 | 0.32 | 12-22-26 09:57 | No account or member is made by hand (topic 130). Stage 14 is renamed Bring in the staff. Steps 4.11, 14.1, 14.2 and 15.8 are renamed, and the finishing tests of 4.11, 9.7, 14.1 and 14.2 follow the guide. Step 9.10 is added. |
 | 0.31 | 12-03-26 23:09 | Step 12.6 ruled: it stays the last step of stage 12 (Doug, 12-03-26); its proposal note removed. |
 | 0.30 | 11-16-26 23:58 | Step 6.9 added, Keep the server cache off the key pages (OPEN-ITEMS.md item 86): the Cloudways server cache kept the Association's key pages for about a week. |

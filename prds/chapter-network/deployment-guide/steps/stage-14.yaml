@@ -1,7 +1,7 @@
 stage: 14
 name: Bring in the staff
-version: "0.7"
-updated: "12-22-26 09:57"
+version: "0.8"
+updated: "12-22-26 10:00"
 why: >-
   Each member of the chapter's staff needs their own sign-in, on the team that
   opens the pages their job needs. Nobody is ever given an account by hand:
@@ -20,6 +20,7 @@ before_you_start:
   - The applications are deployed (stage 11)
   - The applications create mailboxes and sign-ins (chosen in step 8.6, confirmed in step 11.18). Without this, nobody can be approved.
   - The member form's choices are in the CRM (step 9.10)
+  - The applications send the emails for choosing a password (switched on in step 11.15, proved in step 11.16). Without this, nobody can set a password.
   - "Work through the steps in this order: 14.1, then 14.3, then 14.2, then 14.4. Step 14.3 makes the account that step 14.2 signs in with."
 unlocks: >-
   Bringing in the chapter's records and creating the mentor accounts (stage 15).
@@ -81,7 +82,7 @@ steps:
     produces: []
     mode: guided
     actions:
-      - do: "Sign in at https://APP-ADDRESS/ with the Association's support administrator account, made in step 14.3. The first time, choose Forgot your password? and set a password from the email that arrives."
+      - do: "Sign in at https://APP-ADDRESS/ with the Association's support administrator account, made in step 14.3. The first time, choose Forgot your password?, enter that account's email address under both Username and Email address, and press Email me a reset link. Then set a password from the email that arrives."
         see: The home page, with Mentor Administration, User Administration and System Settings among the applications. User Administration may be missing until the next action is done.
       - do: "Open System Settings. On the Settings tab, find each of these by typing its name into Search settings, and switch on any that is off:"
         items:
@@ -115,10 +116,11 @@ steps:
       - do: "Ask the person to sign in at https://mail.google.com with their chapter address and the temporary password, and to choose their own password when Google asks."
         see: The person confirms their chapter mailbox opens.
       - do: "Set Status to Approved and press Save changes. If the record has an Edit button, press Edit first to reach Status. Press Save anyway if the same message about training appears."
-        see: "A window named Setting up the member's login, ending with a line that says the login was created in the teams you ticked and a welcome email was sent."
+        see: "A window named Setting up the member's login, ending with a line that says the login was created in the teams you ticked. The line also says a welcome email was sent. The CRM sends that one, and it may not arrive."
       - do: "Press Close."
         see: The record again, with the status Approved.
-      - do: "The person opens the welcome email in their chapter mailbox and sets their password for the applications from it."
+      - do: "Ask the person to set their password for the applications. They do not wait for the welcome email. At https://APP-ADDRESS/ they choose Forgot your password?, enter their chapter address under both Username and Email address, and press Email me a reset link."
+      - do: "The person opens the email in their chapter mailbox, follows Choose your password, and sets one. The link works once, for two hours."
         see: The person signs in at https://APP-ADDRESS/ with their chapter address.
       - do: "Do the same for the next person on the list, from checking their name."
     done_when: >-
@@ -135,6 +137,7 @@ steps:
       - "The window says the mailbox does not exist: the chapter makes its mailboxes by hand. Create it at exactly the address the window names, the way step 4.11 does, then save the same status again."
       - "The window says the email account could not be created: the Google permission to create users is missing. Check step 10.3."
       - "A person signs in and sees no applications: a team with no role attached gives its members no access. Check step 9.7 before blaming the account."
+      - "No email for choosing a password arrives: the page never says whether the address was right. Check that the chapter address was typed the same in both boxes, then the spam folder, then the settings in step 11.15."
       - "Anything else: stop, and ask the Association before going on."
     goes_wrong: >-
       A person registering twice. The second registration is held in Submission
@@ -174,7 +177,7 @@ steps:
         items:
           - "uv run python scripts/accounts/make_admins.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml --admins ~/.config/cbm-admins/administrators-SHORT-LABEL.yaml --apply"
         see: "Each missing administrator reported made: type Admin, active, the chapter email address as user name and email, no team, no role and no password."
-      - do: "The chapter's technical person opens https://APP-ADDRESS/, chooses Forgot your password?, enters their chapter email address, and sets their own password from the email the CRM sends. Nobody else ever knows it."
+      - do: "The chapter's technical person opens https://APP-ADDRESS/, chooses Forgot your password?, enters their chapter email address under both Username and Email address, and presses Email me a reset link. They set their own password from the email that arrives. The applications send it (step 11.15). Nobody else ever knows the password."
         see: The technical person signs in to the applications with their new password.
       - do: "For each account the script listed as differs and not on the agreed list, ask the chapter whether it should be an administrator. The script never changes one. Change it to Regular in User Administration only if the chapter says so."
     done_when: >-
@@ -195,7 +198,7 @@ steps:
 
   - id: "14.4"
     name: Confirm every member of staff has signed in
-    why: A person who has not signed in has a welcome email waiting that they may never have seen.
+    why: A person who has not signed in may have missed the email for choosing their password.
     who: both — the chapter chases; the Association checks
     first: ["14.2"]
     needs: []
@@ -208,20 +211,24 @@ steps:
         see: A date and time for a person who has signed in. It is empty for a person who has not.
       - do: Tick off every person on the staff list who has a date there.
         see: Every person on the list ticked.
-      - do: "Chase anyone not ticked. Ask them to check the spam folder of their chapter mailbox first. A person who lost their welcome email opens https://APP-ADDRESS/ and chooses Forgot your password?"
+      - do: "Chase anyone not ticked. Ask them to check the spam folder of their chapter mailbox first. To have the email sent again, they open https://APP-ADDRESS/, choose Forgot your password?, enter their chapter address under both Username and Email address, and press Email me a reset link."
     done_when: >-
       Each member of staff has signed in at least once and set their own password.
     check:
       how: No account on the list has an empty Last access.
       probe: The app reads each account's last sign-in date and lists anyone who has not signed in.
     goes_wrong: >-
-      The welcome email going to spam, because the chapter's sending address is new.
-      Ask each person to check spam before sending it again.
+      The email for choosing a password going to spam, because the chapter's sending
+      address is new. Ask each person to check spam before sending it again.
     later: The onboarding app shows the list.
     status: not-yet-tried — the check moved from the CRM's Auth Log to User Administration on 12-22-26. The older check was done for real for the seven test accounts.
     source: 5-Methods-Form-Accounts-Checks.md#14.4
 
 changes:
+  - version: "0.8"
+    date: "12-22-26 10:00"
+    change: >-
+      Nobody waits for the CRM's welcome email, which a new chapter's CRM may not be able to send. In steps 14.2, 14.3 and 14.4 each person chooses Forgot your password?, and the applications send the email (step 11.15).
   - version: "0.7"
     date: "12-22-26 09:57"
     change: >-
