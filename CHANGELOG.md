@@ -5,6 +5,32 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.510.1] — 2026-12-22
+
+Members see: Cleveland's staff see a mentor over their client limit read
+Available 0, and "(capacity 0)" in the mentor drop-down, instead of Unlimited
+or a negative number, and that mentor no longer passes "Has capacity: Yes";
+Review Mentors is current after an assignment without a reload; the list
+drop-down on a campaign's page is labelled "List"; and a few sentences no
+longer name Cleveland's email domain.
+
+- **#150, a mentor over the limit reads as full.** Available never goes below
+  0, so one client over the limit is no longer taken for "no limit" in Client
+  Administration, in Mentor Administration, in the capacity filter or by the
+  match.
+- Available Mentors is read again after an Assign or Reassign.
+- Update Mentor Status, Email Setup and Event Administration name no
+  Cleveland address or website.
+- The refusal of a training address names where the setting is: System
+  Settings, Platform, Training sandbox.
+- **#138, the trainer's guide for the Association corrected** to the live
+  system and fitted to these repairs, revision 0.7. No effect on Cleveland.
+- Checked: the full test suite on the merged tree; the new tests in
+  `tests/test_sitting_faults_150.py`, with others added for the count, the
+  match and the refusal.
+- Owed: the repairs seen live on the Association; the guide's second reading;
+  Doug's answers 150.2 and 150.3.
+
 ## [0.510.0] — 2026-12-22
 
 Members see: nothing.
