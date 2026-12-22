@@ -236,6 +236,21 @@ def feedback() -> dict[str, Any]:
     return {"available": True, "responses": responses, "sent": sent}
 
 
+def form_spec(which: str) -> dict[str, Any]:
+    """The application's own fields for the contribution form, or for the
+    grant and deliverable forms, with two choices in every list."""
+    from sessions import config as c
+
+    def spec(fields: list[dict], required: list[str]) -> dict[str, Any]:
+        return {"fields": fields, "required": required,
+                "options": {f["name"]: ["Received", "In-Kind"] for f in fields if f["type"] in ("enum", "multiEnum")}}
+
+    if which == "contributionfields":
+        return spec(c.CONTRIBUTION_FIELDS, ["name", "status"])
+    return {"available": True, **spec(c.GRANT_FIELDS, ["name"]),
+            "deliverable": spec(c.DELIVERABLE_FIELDS, ["name"])}
+
+
 def build(plain: bool = False):
     for switch in ("UI_LOOK", "UI_POPUPS", "UI_HEADER", "UI_GRIDS", "UI_PILOT", "UI_SESSIONS"):
         os.environ[switch] = "false" if plain else "true"
@@ -385,8 +400,7 @@ def build(plain: bool = False):
                                  or parts[2] in ("fields", "mailbox", "contributionfields", "grantfields"))
                 if path.startswith("/api/portal/preferences/grid.") or known:
                     if api and parts[2] in ("contributionfields", "grantfields"):
-                        res = JSONResponse({"available": True, "fields": [{"name": "name", "label": "Name", "type": "varchar"}],
-                                            "options": {}, "required": [], "deliverable": {"fields": []}})
+                        res = JSONResponse(form_spec(parts[2]))
                         await res(scope, receive, send)
                         return
                     await self.canned(scope, receive, send)

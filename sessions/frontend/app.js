@@ -1970,6 +1970,7 @@
       b.addEventListener("click", function (e) { e.stopPropagation(); changeStatus(opt, current); });
       menu.appendChild(b);
     });
+    window.CBMDropMenu.fit(menu, anchor);   // filled late: placed again (#153)
   }
 
   function loadingRow(text) {
@@ -3622,9 +3623,7 @@
         else if (e.key === "Tab") { uiCloseMenu(); }
       });
       document.body.appendChild(list);
-      var r = btn.getBoundingClientRect();
-      list.style.top = Math.round(r.bottom + 4) + "px";
-      list.style.left = Math.round(Math.max(8, r.right - list.offsetWidth)) + "px";
+      window.CBMDropMenu.under(btn, list);   // where all of it can be seen (#153)
       uiOpenMenu = { list: list, btn: btn };
       btn.setAttribute("aria-expanded", "true");
       var f = list.querySelector("button"); if (f) f.focus();
@@ -5676,6 +5675,7 @@
     wrap.appendChild(btn);
     if (detailsAdd === menuKey && menuKey === side + "-menu") {
       var menu = document.createElement("div"); menu.className = "sxd__menu";
+      menu.dataset.cbmMenu = "";   // kept inside the window by the shared dropmenu.js (#153)
       if (side === "client") {
         menu.appendChild(menuItem("Select existing contact…", function () { detailsAdd = "client-existing"; repaintDetails(cardKey); }));
         menu.appendChild(menuItem("Create new contact…", function () { detailsAdd = "client-new"; repaintDetails(cardKey); }));
@@ -5721,6 +5721,7 @@
     var panel = addPanelShell("Link an existing contact");
     var input = document.createElement("input"); input.type = "search";
     input.className = "sx__search sxd__addsearch"; input.placeholder = "Search contacts by name (2+ characters)…";
+    input.setAttribute("aria-label", "Search contacts by name");
     panel.appendChild(input);
     var results = document.createElement("div"); results.className = "sxd__results"; panel.appendChild(results);
     var err = document.createElement("p"); err.className = "sx__dpanel-error"; err.hidden = true; panel.appendChild(err);
@@ -7520,6 +7521,7 @@
     el.className = (el.className ? el.className + " " : "") + "ctb__input";
     ctb.fieldEls[f.name] = el;
     wrap.appendChild(el);
+    if (el.type !== "checkbox") tieLabel(label, el, f.label);   // a tick box sits inside its label
     return el.type === "checkbox" ? ctbCheckWrap(wrap, label, el) : wrap;
   }
 
@@ -7809,6 +7811,7 @@
     el.className = (el.className ? el.className + " " : "") + "ctb__input";
     ctx.fieldEls[f.name] = el;
     wrap.appendChild(el);
+    if (el.type !== "checkbox") tieLabel(label, el, f.label);
     if (f.help) {
       var help = document.createElement("span");
       help.className = "sx__muted grt__bar-label"; help.textContent = f.help;
@@ -8332,6 +8335,12 @@
     el.className = (el.className ? el.className + " " : "") + "qadd__input";
     qadd.fieldEls[f.name] = el;
     wrap.appendChild(el);
+    // The Company box is the search; the box for a new company's name has
+    // no label of its own on the screen, so it is named here.
+    if (el === qadd.companyNewBox) {
+      tieLabel(label, qadd.companyCombo.input, f.label);
+      el.setAttribute("aria-label", "New company name");
+    } else tieLabel(label, el, f.label);
     return wrap;
   }
 

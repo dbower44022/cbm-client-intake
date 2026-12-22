@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-22-26 13:09 · Revision 1.39
+Last Updated: 12-22-26 13:33 · Revision 1.40
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -607,7 +607,10 @@ Watch for these when touching this package:
   `CActionLog` (ruling Q5.4) — the Details save in `CActionLog` only, with
   no stream note (it posted none before, v0.313.2); the status picker does
   so in all three domains. **Client Management's Details save is not recorded** (open item
-  66 asks Doug).
+  66 asks Doug). **A contribution, grant or deliverable save is recorded on
+  the funder's record** with old and new values (#153; `_log_money` in
+  `router.py`), never on the contribution itself, so the funder's History tab
+  shows it.
 - **The Evaluations tab — Client Management only** (v0.328.0, Business
   Evaluation phase 2, `BUSINESS_EVALUATION`): `DomainConfig.evaluations_tab`
   puts it right after Sessions and registers `/records/{id}/evaluations…`;
@@ -682,6 +685,7 @@ The invitation rules under `SESSION_INVITATIONS` are above; these two bullets ar
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.40 | 12-22-26 13:33 | Claude (Claude Code, helper 153-faults) | Contribution, grant and deliverable saves are in the funder's action history (#153). |
 | 1.39 | 12-22-26 13:09 | Claude (Claude Code, helper 154-my-partners) | The record list's Manager filter, My partners and My funders (#154). |
 | 1.38 | 12-18-26 01:15 | Claude (Claude Code, helper 133) | Section *Calendar and transcripts* moved word for word from the root `CLAUDE.md` (Google Calendar and transcripts bullets); the root keeps a pointer and the `cbmEmail` and Zoom rules. Doug's brief for topic 133 (12-18-26): the root file was 81,496 characters, over its 80,000 limit. |
 | 1.37 | 12-17-26 17:48 | Claude (Claude Code) | Session invitations, final (#140, task 7): the pop-ups' entry no longer reads as work to come; it points to the guides (`GCAL-GOOGLE-SETUP.md`, `SYSTEM-SETTINGS-SETUP.md`), which change with any change to the words, and names the two promises the guides make. |

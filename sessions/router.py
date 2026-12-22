@@ -13,7 +13,7 @@ from core.branding import abbr
 import asyncio
 import logging
 import time
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
@@ -37,7 +37,7 @@ from . import details as details_svc
 from . import manager_access
 from . import outside_invitees
 from . import service
-from .config import CONTRIBUTION_FIELDS, DomainConfig
+from .config import CONTRIBUTION_FIELDS, DELIVERABLE_FIELDS, GRANT_FIELDS, DomainConfig
 
 log = logging.getLogger("cbm_intake.sessions")
 
@@ -2384,6 +2384,53 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                 } for r in rows],
             }
 
+    async def _money_before(client: Any, entity: str, record_id: str, spec: list[dict],
+                            changes: dict[str, Any]) -> tuple[list[str], dict[str, Any]]:
+        """The form's own fields this save names, and their values before it."""
+        fields = [f["name"] for f in spec if f["name"] in changes]
+        return fields, (await history.snapshot(client, entity, record_id, fields) if fields else {})
+
+    async def _log_money(client: Any, user: dict, *, noun: str, entity: str, record_id: str,
+                         parent_id: str, name: str, spec: list[dict], fields: list[str],
+                         before: Optional[dict[str, Any]]) -> None:
+        """A contribution, grant or deliverable save in the action history, on
+        the FUNDER's record, with its old and new values (ruling Q5.4, #153:
+        none of these saves was recorded). ``before`` is None on a create. A
+        save that moved nothing writes nothing. Best-effort: the save stands."""
+        if not parent_id or not record_id:
+            return
+        after = await history.snapshot(client, entity, record_id, fields) if fields else {}
+        if before is None:
+            moved: Any = {k: v for k, v in history.value_changes({}, after, fields).items()
+                          if v.get("to") not in (None, "", [], False)}
+            verb = "added"
+        else:
+            moved = history.field_details(before, after, fields)
+            verb = "changed"
+            if not moved:
+                return
+        contribution = entity == service.CONTRIBUTION
+        action = action_log.ACT_RECORD_CREATED if before is None else action_log.ACT_RECORD_EDITED
+        if contribution:
+            action = (action_log.ACT_CONTRIBUTION_RECORDED if before is None
+                      else action_log.ACT_CONTRIBUTION_EDITED)
+        summary = f"{noun} {verb}: {name or 'no name'}"
+        if (before is not None and isinstance(moved, dict)
+                and (moved.get("status") or {}).get("to") == "Cancelled"):
+            summary = f"{noun} cancelled: {name or 'no name'}"
+            if contribution:
+                action = action_log.ACT_CONTRIBUTION_CANCELLED
+        elif before is not None:
+            labels = {f["name"]: f["label"] for f in spec}
+            summary += " (" + ", ".join(labels.get(n, n) for n in moved) + ")"
+        await action_log.log_action(
+            app=cfg.title,
+            category=action_log.CAT_CONTRIBUTION if contribution else action_log.CAT_RECORD_EDIT,
+            action=action, parent_type=cfg.parent_entity, parent_id=parent_id,
+            summary=summary + ".", actor_id=user["userId"], actor_name=user["name"],
+            details={"fields": moved},
+        )
+
     if cfg.contributions_link:
         # The funder ledger (prds/funder-contributions-plan.md) — registered
         # ONLY on a domain with a contributions link (sponsor), the
@@ -2419,11 +2466,17 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             user = _require_user(request)
             client = client_for(get_settings(), user)
             try:
-                return await service.create_contribution(cfg, client, parent_id, body.changes)
+                result = await service.create_contribution(cfg, client, parent_id, body.changes)
             except service.SessionError as exc:
                 raise HTTPException(status_code=400, detail=str(exc))
             except EspoError as exc:
                 raise _crm_failure(request, exc, "Could not save the contribution")
+            await _log_money(
+                client, user, noun="Contribution", entity=service.CONTRIBUTION,
+                record_id=result["id"], parent_id=parent_id, name=result.get("name") or "",
+                spec=CONTRIBUTION_FIELDS, before=None,
+                fields=[f["name"] for f in CONTRIBUTION_FIELDS if f["name"] in body.changes])
+            return result
 
         @router.get("/contributions/{contribution_id}")
         async def contribution_detail(contribution_id: str, request: Request) -> dict:
@@ -2442,14 +2495,21 @@ def make_router(cfg: DomainConfig) -> APIRouter:
         ) -> dict:
             user = _require_user(request)
             client = client_for(get_settings(), user)
+            fields, before = await _money_before(
+                client, service.CONTRIBUTION, contribution_id, CONTRIBUTION_FIELDS, body.changes)
             try:
-                return await service.update_contribution(
+                result = await service.update_contribution(
                     cfg, client, contribution_id, body.changes
                 )
             except service.SessionError as exc:
                 raise HTTPException(status_code=400, detail=str(exc))
             except EspoError as exc:
                 raise _crm_failure(request, exc, "Could not save the contribution")
+            await _log_money(
+                client, user, noun="Contribution", entity=service.CONTRIBUTION,
+                record_id=contribution_id, parent_id=result.get("parentId") or "",
+                name=result.get("name") or "", spec=CONTRIBUTION_FIELDS, fields=fields, before=before)
+            return result
 
     if cfg.grants_link:
         # The funder grant book (prds/grant-management-plan.md) — registered
@@ -2465,6 +2525,17 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             mounting happens once at boot)."""
             if not get_settings().grants_enabled:
                 raise HTTPException(status_code=404, detail="Grants are not enabled.")
+
+        async def _log_deliverable(client: Any, user: dict, result: dict, changes: dict[str, Any],
+                                   before: Optional[dict[str, Any]]) -> None:
+            """A deliverable's save, on its grant's funder."""
+            grant = await history.snapshot(
+                client, service.GRANT, result.get("grantId") or "", [cfg.grants_parent_fk])
+            await _log_money(
+                client, user, noun="Deliverable", entity=service.DELIVERABLE, record_id=result["id"],
+                parent_id=grant.get(cfg.grants_parent_fk) or "", name=result.get("name") or "",
+                spec=DELIVERABLE_FIELDS, before=before,
+                fields=[f["name"] for f in DELIVERABLE_FIELDS if f["name"] in changes])
 
         @router.get("/grantfields")
         async def grant_fields(request: Request) -> dict:
@@ -2504,11 +2575,16 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             user = _require_user(request)
             client = client_for(get_settings(), user)
             try:
-                return await service.create_grant(cfg, client, parent_id, body.changes)
+                result = await service.create_grant(cfg, client, parent_id, body.changes)
             except service.SessionError as exc:
                 raise HTTPException(status_code=400, detail=str(exc))
             except EspoError as exc:
                 raise _crm_failure(request, exc, "Could not save the grant")
+            await _log_money(
+                client, user, noun="Grant", entity=service.GRANT, record_id=result["id"],
+                parent_id=parent_id, name=result.get("name") or "", spec=GRANT_FIELDS, before=None,
+                fields=[f["name"] for f in GRANT_FIELDS if f["name"] in body.changes])
+            return result
 
         @router.get("/grants/{grant_id}")
         async def grant_detail(grant_id: str, request: Request) -> dict:
@@ -2527,12 +2603,19 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             _require_grants()
             user = _require_user(request)
             client = client_for(get_settings(), user)
+            fields, before = await _money_before(
+                client, service.GRANT, grant_id, GRANT_FIELDS, body.changes)
             try:
-                return await service.update_grant(cfg, client, grant_id, body.changes)
+                result = await service.update_grant(cfg, client, grant_id, body.changes)
             except service.SessionError as exc:
                 raise HTTPException(status_code=400, detail=str(exc))
             except EspoError as exc:
                 raise _crm_failure(request, exc, "Could not save the grant")
+            await _log_money(
+                client, user, noun="Grant", entity=service.GRANT, record_id=grant_id,
+                parent_id=result.get("parentId") or "", name=result.get("name") or "",
+                spec=GRANT_FIELDS, fields=fields, before=before)
+            return result
 
         @router.post("/grants/{grant_id}/deliverables")
         async def create_deliverable(grant_id: str, body: GrantIn, request: Request) -> dict:
@@ -2540,11 +2623,13 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             user = _require_user(request)
             client = client_for(get_settings(), user)
             try:
-                return await service.create_deliverable(cfg, client, grant_id, body.changes)
+                result = await service.create_deliverable(cfg, client, grant_id, body.changes)
             except service.SessionError as exc:
                 raise HTTPException(status_code=400, detail=str(exc))
             except EspoError as exc:
                 raise _crm_failure(request, exc, "Could not save the deliverable")
+            await _log_deliverable(client, user, result, body.changes, None)
+            return result
 
         @router.put("/deliverables/{deliverable_id}")
         async def update_deliverable(
@@ -2553,14 +2638,18 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             _require_grants()
             user = _require_user(request)
             client = client_for(get_settings(), user)
+            _, before = await _money_before(
+                client, service.DELIVERABLE, deliverable_id, DELIVERABLE_FIELDS, body.changes)
             try:
-                return await service.update_deliverable(
+                result = await service.update_deliverable(
                     cfg, client, deliverable_id, body.changes
                 )
             except service.SessionError as exc:
                 raise HTTPException(status_code=400, detail=str(exc))
             except EspoError as exc:
                 raise _crm_failure(request, exc, "Could not save the deliverable")
+            await _log_deliverable(client, user, result, body.changes, before)
+            return result
 
     if cfg.discussion_enabled:
         # Staff-internal Discussion pane (partner + sponsor) — an attributed,
