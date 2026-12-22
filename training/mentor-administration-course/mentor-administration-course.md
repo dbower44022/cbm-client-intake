@@ -1,6 +1,6 @@
 # Mentor Administration — from applicant to active mentor
 
-Last Updated: 12-21-26 02:39 · Revision 0.3 — see change log at the end.
+Last Updated: 12-21-26 20:52 · Revision 1.0 — see change log at the end.
 
 This course teaches the work of the Mentor Administration Team. You apply as a made-up mentor, find your applicant in the roster, accept, approve and activate them, edit their profile, pause them and bring them back, check every mentor's accounts, and read the record's history. It runs on the training system and takes about 60 minutes.
 
@@ -14,7 +14,7 @@ Every value to type is in its own box with a copy button. Copy it and paste it r
 
 **Step 3.4 will change.** It is written for what a trainee sees today: the setup window names the training mentor's address and makes no account. When the new mentor's temporary password is emailed to their personal address in place of being shown in the window (topic 149, not yet built), step 3.4 and its note are rewritten to match the window.
 
-**Revision 0.3 is a draft.** Revision 0.1 was walked in full on the training system on 12-21-26; revisions 0.2 and 0.3 correct what that walk and the re-walk of sections 2, 6 and 7 found. It becomes 1.0 after the trainer reads it.
+**Revision 1.0.** Walked in full on the training system on 12-21-26 (revision 0.1), corrected, walked again where it changed (revision 0.2), and approved by Doug on 12-21-26.
 
 ## Before you start
 
@@ -614,6 +614,7 @@ Every change made to a mentor in the applications is kept on the record's **Hist
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-21-26 20:52 | Claude (Claude Code, coordinator) | Approved by Doug (146.4: "the course is right; release it as 1.0."); no longer a draft. Step 3.4 changes when topic 149's emailed password is switched on. |
 | 0.3 | 12-21-26 02:39 | Claude (Claude Code, coordinator) | From the re-walk of 12-21-26 (T-12-21-7): the set-up windows' lines take about half a minute to appear (3.4, 4.4); 5.5 no longer says the header can keep showing Approved, which release 0.508.3 repaired. |
 | 0.2 | 12-21-26 02:31 | Claude (Claude Code, helper 146-training-mentors) | Corrected after the walk of 12-21-26 (T-12-21-6). The search for your applicant can show another trainee whose name starts the same way: use the row with your own full name and Candidate. Clear also empties the search box and shows every mentor, so a new step 2.6 searches again and opening the applicant is now 2.7 (a draft, so the renumbering loses no one's ticks). The record shows saved values at once since release 0.508.3, so 6.8 and 7.6 no longer send you back to the list to reopen it. Tick the terms box itself, not its words (1.5); the setup window's lines can take about 10 seconds to appear (3.4). Still a draft. |
 | 0.1 | 12-21-26 01:48 | Claude (Claude Code, helper 146-training-mentors) | First draft, for Doug's review: apply as a training mentor, find the applicant in the roster, accept, approve and activate them, edit the profile, pause and return to Active, check every mentor's accounts and read the History tab (prds/146-training-mentors-plan.md, rulings TM5 and TM7). Step 3.4 is written for what a trainee sees today and changes when topic 149 emails the temporary password. Draft: the steps not yet seen live are walked on the training system before 1.0. |
