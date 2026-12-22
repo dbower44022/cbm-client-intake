@@ -1,6 +1,6 @@
 # Training sessions and demonstrations on the Association's system
 
-Last Updated: 12-22-26 10:29 · Revision 0.7 — change log at the end.
+Last Updated: 12-22-26 13:09 · Revision 0.8 — change log at the end.
 
 **Approved by Doug, 12-15-26 and 12-19-26; not yet published.** The screens were read on the training system on 12-22-26, signed in as each training person, and this revision corrects the lines that did not match. A line marked *To be confirmed at the live check* or *To be confirmed at the rehearsal* is still open. A line marked *To change when decision 150.2* (or *150.3*) *is settled* says what the screen shows today.
 
@@ -575,6 +575,36 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **What it does:** shows the staff's internal notes on the partner.
 - **Say:** "Discussion is for staff only; the partner never sees it."
 
+**5.5.6 The Filter panel**
+
+- **Sign-in:** Partner Manager, in the private window.
+- **Where:** Partner Management, the list of partners, in its own browser tab.
+- **Action:** click **Filter**.
+- **The room should see:** a panel under the toolbar, with **Status** and **Manager** side by side.
+- **If not:** stop and note what shows.
+- **What it does:** opens every filter of the list.
+- **Say:** "The list opens with every partner. This narrows it."
+
+**5.5.7 My partners**
+
+- **Sign-in:** Partner Manager, in the private window.
+- **Where:** Partner Management, the list of partners, in its own browser tab, the **Filter** panel, under **Manager**.
+- **Action:** click **My partners**.
+- **The room should see:** `Filtered by: Manager · 7 of 8 partners`. `Maple Ridge Enterprise Center` leaves the list, because Joe Mentor manages it. *To be confirmed at the live check.*
+- **If not:** stop and note the count and the partners shown.
+- **What it does:** shows only the partners that name the signed-in person as Partner Manager or as an additional manager. The choice is off until it is picked, and it is remembered for the next visit, as every filter is.
+- **Say:** "One click, and these are the partners I look after."
+
+**5.5.8 Every partner again**
+
+- **Sign-in:** Partner Manager, in the private window.
+- **Where:** Partner Management, the list of partners, in its own browser tab, the toolbar.
+- **Action:** click **Clear**, beside **Filter**.
+- **The room should see:** every partner again, and no "Filtered by" in the toolbar.
+- **If not:** stop and note what shows.
+- **What it does:** turns every filter off, so the next person at this sign-in starts from the whole list.
+- **Say:** "Clear brings the whole list back."
+
 ### 5.6 Funder Management
 
 **Duration:** *To be confirmed at the live check* (about 10 minutes expected). **Sign-in:** Sally Sponsor. **Starting check:** section 2, steps 2.1 to 2.5, signed in as Sally Sponsor, then step 5.6.1. A **funder** is an organisation that gives money or goods to the chapter.
@@ -618,6 +648,36 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **If not:** stop and note what shows.
 - **What it does:** shows email with the funder on the record.
 - **Say:** "The renewal conversation sits beside the gifts."
+
+**5.6.4 The Filter panel**
+
+- **Sign-in:** Sally Sponsor, in the private window.
+- **Where:** Funder Management, the list of funders, in its own browser tab.
+- **Action:** click **Filter**.
+- **The room should see:** a panel under the toolbar, with **Status** and **Manager** side by side.
+- **If not:** stop and note what shows.
+- **What it does:** opens every filter of the list.
+- **Say:** "The list opens with every funder. This narrows it."
+
+**5.6.5 My funders**
+
+- **Sign-in:** Sally Sponsor, in the private window.
+- **Where:** Funder Management, the list of funders, in its own browser tab, the **Filter** panel, under **Manager**.
+- **Action:** click **My funders**.
+- **The room should see:** `Filtered by: Manager · 1 of 6 funders`, and `Harrowgate Family Trust` alone. *To be confirmed at the live check.*
+- **If not:** stop and note the count and the funders shown.
+- **What it does:** shows only the funders that name the signed-in person as Funder Manager or as an additional manager. The choice is off until it is picked, and it is remembered for the next visit, as every filter is.
+- **Say:** "One click, and these are the funders I look after."
+
+**5.6.6 Every funder again**
+
+- **Sign-in:** Sally Sponsor, in the private window.
+- **Where:** Funder Management, the list of funders, in its own browser tab, the toolbar.
+- **Action:** click **Clear**, beside **Filter**.
+- **The room should see:** every funder again, and no "Filtered by" in the toolbar.
+- **If not:** stop and note what shows.
+- **What it does:** turns every filter off, so the next person at this sign-in starts from the whole list.
+- **Say:** "Clear brings the whole list back."
 
 ### 5.7 Submission Admin
 
@@ -1206,6 +1266,7 @@ If someone asks about an application off the journey's path, open it with the si
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-22-26 13:09 | Claude (Claude Code, helper 154-my-partners) | Topic 154: the Manager filter of the two lists, *My partners* (steps 5.5.6 to 5.5.8) and *My funders* (steps 5.6.4 to 5.6.6). True on the training system once the release that carries it is live. The two counts are read from the training scripts, not from the screen, and are marked for the live check. |
 | 0.7 | 12-22-26 10:29 | Claude (Claude Code, helper 138-guide-corrections) | Fitted to the repairs of topic 150 (commit `00cb4440`); true on the training system once their release is live. The refusal message names Platform, Training sandbox. Step 5.3.3a, the reload, is removed: Review Mentors is read again after an assignment, and Joe Mentor's Available reads 0 (5.3.4a). What the room sees today, marked to change with Doug's decisions: the assignment email opens empty (5.3.2c, Stop 3 step 6; 150.3), and Partner Manager sees one referred client (5.5.4, 6.6 step 3; 150.2). |
 | 0.6 | 12-22-26 10:26 | Claude (Claude Code, helper 138-guide-corrections) | Topic 138, corrected against the live check of 12-22-26 (`coordination/sittings/2026-12-22-day-report.md`, T-12-22-D2). The status line no longer says Draft; the baseline is `2026-12-22_044404`. Joe Mentor's Client Management lists eight clients, five Active, `Ashgrove Cabinetry` as co-mentor, and My clients shows six. The assignment is a drop-down, then Assign, then a confirmation (steps 5.3.2 to 5.3.2c; Stop 3 steps 3 to 7). New step 5.3.3a reloads the page; mentors never given a client sort last. Details comes before the client's contacts, which are on it (5.2.6, 5.2.7). The training courses open from the menu under the person's name. Mark Marketing's applications are under Marketing ▾. Nine of ten events show. The postcard campaign is three steps, its cards on Recipients (5.9.2 to 5.9.2b). Stop 1 gives the values the form needs before Next works (steps 2 to 8). `Marlow Pet Supply` reads eleven sessions Completed and one Scheduled. Sandbox address domain is in the Platform area. The Mentor Administration course is added to section 5.10. Confirmed lines lose their *To be confirmed* mark. Left as they were, still being diagnosed: Referred Clients (5.5.4, 6.6) and the assignment email's template wording (now 5.3.2c). |
 | 0.5 | 12-20-26 22:47 | Claude (Claude Code, helper 142-baseline-gaps) | Topic 142, the two gaps of the baseline of 12-18-26 fixed in the training scripts (Doug's go 142.12): `Halstead Print Works` is Active, so Joe Mentor's seven read four Active, one On-Hold and two Completed (step 5.2.1); every client with sessions has one Scheduled a few days ahead, so Brightline's Overview shows the Next session callout and its eight sessions are seven Completed and one ahead (steps 5.2.2, 5.2.3, Stop 4 step 2). True from the new baseline captured by `prds/142-association-baseline/second-clean-night-run-sheet.md`; until that capture the baseline still holds the old state. |

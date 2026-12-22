@@ -2152,7 +2152,7 @@ def _record_list(steps: str, answers: dict | None = None):
     block = js[js.index("  // The statuses the rows hold"):js.index("  // On a record. None of these has a filter")]
     assert 'declareGrid("recordsTable"' in block
     before = FORMS_JS + """
-      var GRIDS = {}, records = [], config = null, anyUnread = false, recordUnread = {};
+      var GRIDS = {}, records = [], config = null, anyUnread = false, recordUnread = {}, mineState = "";
       function declareGrid(id, spec) { GRIDS[id] = spec; }
       function gridNoun() { return "funder|funders"; }
       function renderTable() { draw(); }
@@ -2240,7 +2240,7 @@ def test_the_record_list_declares_status_by_field_and_filters_as_it_did():
     part = SESSIONS_JS.read_text()
     part = part[part.index('declareGrid("recordsTable"'):part.index('declareGrid("sessionsTable"')]
     assert "field: function (r) { return r[config && config.statusKey]; }" in part
-    assert part.count("test: function") == 1, "only Mail keeps a test of its own; Status is watched by the toolbar"
+    assert part.count("test: function") == 2, "Manager (#154) and Mail have tests of their own; Status is watched by the toolbar"
 
 
 def test_every_domain_tells_the_page_which_column_is_its_status():
