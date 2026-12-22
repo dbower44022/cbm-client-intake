@@ -1,8 +1,8 @@
 # Training sessions and demonstrations on the Association's system
 
-Last Updated: 12-22-26 10:26 · Revision 0.6 — change log at the end.
+Last Updated: 12-22-26 10:29 · Revision 0.7 — change log at the end.
 
-**Approved by Doug, 12-15-26 and 12-19-26; not yet published.** The screens were read on the training system on 12-22-26, signed in as each training person, and this revision corrects the lines that did not match. A line marked *To be confirmed at the live check* or *To be confirmed at the rehearsal* is still open.
+**Approved by Doug, 12-15-26 and 12-19-26; not yet published.** The screens were read on the training system on 12-22-26, signed in as each training person, and this revision corrects the lines that did not match. A line marked *To be confirmed at the live check* or *To be confirmed at the rehearsal* is still open. A line marked *To change when decision 150.2* (or *150.3*) *is settled* says what the screen shows today.
 
 ## 1. About this guide
 
@@ -108,10 +108,10 @@ Say this at the start of every session, in these words:
 Why the rule matters, for the trainer only. The training system is also a real chapter's system, so its shared mailbox, its document storage and its members' group are switched on. Every invented address ends `@bma.test`, a name reserved for testing that can never receive mail. The setting *Sandbox address domain* (System Settings, the **Platform** area, under *Training sandbox*; key `SANDBOX_ADDRESS_DOMAIN`) names that domain, and reads `bma.test`. The applications refuse to send to, share with, add to a group or put on a mailing list any address on it. A send to an invented address is refused with this message:
 
 ```
-<address> is an invented training address (on bma.test), and this system never sends to, shares with or lists one. System Settings → Email → Sandbox address domain.
+<address> is an invented training address (on bma.test), and this system never sends to, shares with or lists one. System Settings → Platform → Training sandbox → Sandbox address domain.
 ```
 
-The message says *Email*, but the setting is in the **Platform** area. A real address typed into the training system is not refused. *To be confirmed at the live check: that a send to an invented address shows the message above, word for word.*
+A real address typed into the training system is not refused. *To be confirmed at the live check: that a send to an invented address shows the message above, word for word.*
 
 **Which training sign-ins can send from the shared mailbox.** The shared mailbox is the Association's real mailbox. Email written in these applications goes out from it:
 
@@ -430,7 +430,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Kitty Cat, in the private window.
 - **Where:** Client Administration, the window that asks for confirmation.
 - **Action:** click **Assign**.
-- **The room should see:** after a wait of up to about 20 seconds, the row's status changes to **Pending Acceptance** and Joe Mentor's name shows on the row; an email window opens addressed to Joe Mentor, filled in from the assignment template.
+- **The room should see:** after a wait of up to about 20 seconds, the row's status changes to **Pending Acceptance** and Joe Mentor's name shows on the row; an email window opens addressed to Joe Mentor, with an empty subject and an empty message to type into. *To change when decision 150.3 is settled: the email is meant to open filled in from the assignment template, which Kitty Cat's sign-in may not read today.*
 - **If not:** stop and note what shows.
 - **What it does:** gives the client a mentor.
 - **Say:** "The mentor now sees this client in their own list."
@@ -444,16 +444,6 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **If not:** stop. Never press Send here: Client Administration sends from the shared mailbox.
 - **What it does:** shows the email without sending it.
 - **Say:** "In real life you send this; it is what tells the mentor they have a new client."
-
-**5.3.3a Reload the page**
-
-- **Sign-in:** Kitty Cat, in the private window.
-- **Where:** Client Administration, the browser window.
-- **Action:** press F5 to reload the page.
-- **The room should see:** the list of engagements again.
-- **If not:** stop and note what shows.
-- **What it does:** reads the mentors again; without it, Review Mentors still shows Joe Mentor's earlier date.
-- **Say:** "We reload, so the next list includes the assignment we just made."
 
 **5.3.4 Review Mentors**
 
@@ -470,7 +460,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Kitty Cat, in the private window.
 - **Where:** Client Administration, Review Mentors, the column headings.
 - **Action:** click the **Last Assigned** heading; click it again if the oldest date is not first.
-- **The room should see:** each mentor with Active Clients, Assigned (30d), Last Assigned and Lifetime; Tommy Tranell first, with the oldest date, then Partner Manager and Sally Sponsor; Joe Mentor's Last Assigned reads today. Mentors never given a client come last, whichever way the column is sorted.
+- **The room should see:** each mentor with Active Clients, Available, Assigned (30d), Last Assigned and Lifetime; Tommy Tranell first, with the oldest date, then Partner Manager and Sally Sponsor; Joe Mentor's Last Assigned reads today, and his Available reads 0. Mentors never given a client come last, whichever way the column is sorted.
 - **If not:** stop and note the columns.
 - **What it does:** answers "who is due for a client?": the mentors at the top have waited longest, and those at the very bottom have never had one.
 - **Say:** "The application writes this date every time a mentor is assigned here."
@@ -570,7 +560,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Partner Manager, in the private window.
 - **Where:** `Cuyahoga Small Business Alliance`, the tab bar.
 - **Action:** click **Referred Clients**.
-- **The room should see:** the engagements credited to this partner. The baseline credits four: `Ashgrove Cabinetry`, `Brightline Bakehouse`, `Riverbend Cycles` and `Salt & Sable Catering` (the last shares the credit with Northgate Chamber of Commerce). *To be confirmed at the live check: that Partner Manager sees all four.*
+- **The room should see:** `1 referred client` above the list, and one row, `Salt & Sable Catering — Mentoring`. *To change when decision 150.2 is settled: the training data credits this partner with three more, `Ashgrove Cabinetry`, `Brightline Bakehouse` and `Riverbend Cycles`, but the tab shows only the clients Partner Manager's own sign-in may read.*
 - **If not:** stop and note what shows.
 - **What it does:** shows the clients the partner sent.
 - **Say:** "This is how we show a partner what their referrals became."
@@ -975,7 +965,7 @@ Training walk-through; not submitted.
 - **Sign-in:** Kitty Cat, in the private window.
 - **Where:** Client Administration, the window that asks for confirmation.
 - **Action:** click **Assign**.
-- **The room should see:** after a wait of up to about 20 seconds, the status **Pending Acceptance** and Joe Mentor's name on the row, and an email window addressed to Joe Mentor.
+- **The room should see:** after a wait of up to about 20 seconds, the status **Pending Acceptance** and Joe Mentor's name on the row, and an email window addressed to Joe Mentor, its subject and message empty. *To change when decision 150.3 is settled.*
 - **If not:** stop and note what shows.
 - **What it does:** gives the client a mentor.
 - **Say:** "The mentor is told by email."
@@ -1059,7 +1049,7 @@ Training walk-through; not submitted.
 - **Sign-in:** Partner Manager, in the private window.
 - **Where:** `Cuyahoga Small Business Alliance`, the tab bar.
 - **Action:** click **Referred Clients**.
-- **The room should see:** the clients this partner sent: `Ashgrove Cabinetry`, `Brightline Bakehouse`, `Riverbend Cycles` and `Salt & Sable Catering`. *To be confirmed at the rehearsal.*
+- **The room should see:** one client this partner sent, `Salt & Sable Catering — Mentoring`. *To change when decision 150.2 is settled: `Brightline Bakehouse`, named in the step before, is credited to this partner but does not show to Partner Manager.*
 - **If not:** stop and note what shows.
 - **What it does:** shows the partner what its referrals became.
 - **Say:** "The partner sees what its referrals became."
@@ -1216,6 +1206,7 @@ If someone asks about an application off the journey's path, open it with the si
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-22-26 10:29 | Claude (Claude Code, helper 138-guide-corrections) | Fitted to the repairs of topic 150 (commit `00cb4440`); true on the training system once their release is live. The refusal message names Platform, Training sandbox. Step 5.3.3a, the reload, is removed: Review Mentors is read again after an assignment, and Joe Mentor's Available reads 0 (5.3.4a). What the room sees today, marked to change with Doug's decisions: the assignment email opens empty (5.3.2c, Stop 3 step 6; 150.3), and Partner Manager sees one referred client (5.5.4, 6.6 step 3; 150.2). |
 | 0.6 | 12-22-26 10:26 | Claude (Claude Code, helper 138-guide-corrections) | Topic 138, corrected against the live check of 12-22-26 (`coordination/sittings/2026-12-22-day-report.md`, T-12-22-D2). The status line no longer says Draft; the baseline is `2026-12-22_044404`. Joe Mentor's Client Management lists eight clients, five Active, `Ashgrove Cabinetry` as co-mentor, and My clients shows six. The assignment is a drop-down, then Assign, then a confirmation (steps 5.3.2 to 5.3.2c; Stop 3 steps 3 to 7). New step 5.3.3a reloads the page; mentors never given a client sort last. Details comes before the client's contacts, which are on it (5.2.6, 5.2.7). The training courses open from the menu under the person's name. Mark Marketing's applications are under Marketing ▾. Nine of ten events show. The postcard campaign is three steps, its cards on Recipients (5.9.2 to 5.9.2b). Stop 1 gives the values the form needs before Next works (steps 2 to 8). `Marlow Pet Supply` reads eleven sessions Completed and one Scheduled. Sandbox address domain is in the Platform area. The Mentor Administration course is added to section 5.10. Confirmed lines lose their *To be confirmed* mark. Left as they were, still being diagnosed: Referred Clients (5.5.4, 6.6) and the assignment email's template wording (now 5.3.2c). |
 | 0.5 | 12-20-26 22:47 | Claude (Claude Code, helper 142-baseline-gaps) | Topic 142, the two gaps of the baseline of 12-18-26 fixed in the training scripts (Doug's go 142.12): `Halstead Print Works` is Active, so Joe Mentor's seven read four Active, one On-Hold and two Completed (step 5.2.1); every client with sessions has one Scheduled a few days ahead, so Brightline's Overview shows the Next session callout and its eight sessions are seven Completed and one ahead (steps 5.2.2, 5.2.3, Stop 4 step 2). True from the new baseline captured by `prds/142-association-baseline/second-clean-night-run-sheet.md`; until that capture the baseline still holds the old state. |
 | 0.4 | 12-19-26 11:20 | Claude (Claude Code, helper 142-baseline-docs) | Topic 142, task 7: every count read from the baseline captured 12-18-26 04:54 UTC, on the morning after the first nightly reset. The status note is removed and section 8 rewritten for the nightly reset (ruling TG2). Changed: Joe Mentor's seven clients by status; Brightline's sessions (no session ahead) and its thread (six messages, not five); ten mentors offered at Assign; the roster's statuses (19 Active, 3 Approved, one typed Member) and the testers' account; Cuyahoga's five sessions and four referred clients; 10 events; 18 leads; four Ambassador reports; no Chapter News item; the Submission Admin queue emptied nightly. The test records named as "to be removed" are gone. Every warning now names the next morning's reset. |
