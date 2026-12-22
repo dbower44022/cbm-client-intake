@@ -42,6 +42,7 @@ import os
 import sys
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
@@ -59,6 +60,42 @@ PROBES: tuple[tuple[str, str], ...] = (
 )
 
 
+#: The names a CRM's address goes by, in a credential file and in the environment.
+ADDRESS_KEYS = ("ESPO_ADMIN_BASE", "ADMIN_BASE", "ESPO_BASE_URL")
+
+
+def _stop(message: str) -> SystemExit:
+    print(message, file=sys.stderr)
+    return SystemExit(2)
+
+
+def checked_address(base: str) -> str:
+    """``base`` unchanged, or exit 2 when a credential may not be sent to it.
+
+    Refused: anything but ``https://`` (the password or key would travel
+    unencrypted; no script needs an ``http://`` CRM, not even a local one) and
+    an address that carries a sign-in, which every "CRM: …" line would print.
+    The message names the host alone. An empty address passes: each caller
+    says for itself that nothing is configured."""
+    text = (base or "").strip()
+    if not text:
+        return base
+    has_sign_in = "@" in text
+    try:
+        parts = urlsplit("https://" + text.rsplit("@", 1)[1] if has_sign_in else text)
+        scheme, host = parts.scheme.lower(), parts.hostname or ""
+    except ValueError:
+        scheme, host = "", ""
+    shown = host or "(no host could be read)"
+    if has_sign_in:
+        raise _stop(f"REFUSING: the CRM address for {shown} contains a sign-in. Give the address "
+                    "alone, https://HOST. Nothing was sent.")
+    if scheme != "https" or not host:
+        raise _stop(f"REFUSING: the CRM address for {shown} does not begin with https://. "
+                    "Nothing was sent.")
+    return base
+
+
 def load_env(path: Path | None = None, *, prefer_file: bool = False) -> dict[str, str]:
     """Read ``.env`` directly. These are developer credentials, deliberately
     absent from ``core.config.Settings`` — the application itself must never be
@@ -67,8 +104,13 @@ def load_env(path: Path | None = None, *, prefer_file: bool = False) -> dict[str
     ``path`` names another chapter's credential file (``~/.config/cbm-boston/boston.env``)
     in place of the repository's ``.env``; with ``prefer_file`` its values beat
     the process environment, so a stale export cannot silently redirect a run
-    at crm-test."""
+    at crm-test. The CRM's address then comes from the file or not at all: a
+    file that names none is refused, never completed from the environment
+    (#159). A run with no file named (a web console) is unchanged."""
     env = dict(os.environ)
+    if prefer_file:
+        for key in ADDRESS_KEYS:
+            env.pop(key, None)
     path = path or REPO / ".env"
     if path.exists():
         for raw in path.read_text(encoding="utf-8").splitlines():
@@ -82,14 +124,19 @@ def load_env(path: Path | None = None, *, prefer_file: bool = False) -> dict[str
                     env[key] = value
                 else:
                     env.setdefault(key, value)
+    if prefer_file and not any(env.get(key) for key in ADDRESS_KEYS):
+        raise _stop(f"REFUSING: {path} names no CRM address (ESPO_ADMIN_BASE). It is never "
+                    "taken from the environment instead. Nothing was sent.")
     return env
 
 
 def credentials(env: dict[str, str]) -> tuple[str, str, str]:
+    """(CRM address, user name, password); the address is checked here, before
+    any caller can print it or sign in to it (:func:`checked_address`)."""
     base = env.get("ESPO_ADMIN_BASE") or env.get("ADMIN_BASE") or ""
     user = env.get("ESPO_ADMIN_USER") or env.get("ADMIN_USER") or ""
     password = env.get("ESPO_ADMIN_PASS") or env.get("ADMIN_PASS") or ""
-    return base.rstrip("/"), user, password
+    return checked_address(base.rstrip("/")), user, password
 
 
 async def connect(env: dict[str, str]) -> tuple[EspoClient, dict[str, Any]]:

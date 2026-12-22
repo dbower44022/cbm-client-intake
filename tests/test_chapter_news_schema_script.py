@@ -91,3 +91,50 @@ def test_a_refused_address_is_named_without_any_sign_in_it_carries():
     text = m.refusal_for("https://admin:s3cret@crm.example.org")
     assert "crm.example.org" in text and "s3cret" not in text
     assert "Cleveland Business Mentors" in text and "Boston Business Mentors" in text
+
+
+CLEVELAND = "https://crm.clevelandbusinessmentors.org"
+
+
+def _run_main(monkeypatch, base, *argv):
+    """main() up to the sign-in. "signed in" means every guard let it through."""
+    class SignedIn(Exception):
+        pass
+
+    async def connect(_env):
+        raise SignedIn
+
+    for key in ("ESPO_ADMIN_BASE", "ADMIN_BASE", "ESPO_BASE_URL"):
+        monkeypatch.delenv(key, raising=False)
+    if base:
+        monkeypatch.setenv("ESPO_ADMIN_BASE", base)
+    monkeypatch.setattr(m, "connect", connect)
+    monkeypatch.setattr("sys.argv", ["x", *argv])
+    try:
+        return asyncio.run(m.main())
+    except SignedIn:
+        return "signed in"
+    except SystemExit as exc:
+        return exc.code
+
+
+@pytest.mark.parametrize("mode", [(), ("--apply",)], ids=["dry-run", "apply"])
+def test_environment_credentials_need_the_crm_named(monkeypatch, capsys, mode):
+    host = "crm.clevelandbusinessmentors.org"
+    assert _run_main(monkeypatch, CLEVELAND, *mode) == 2
+    assert "--crm HOST is required" in capsys.readouterr().err
+    assert _run_main(monkeypatch, CLEVELAND, "--crm", "", *mode) == 2
+    # A Boston sign-in left in the terminal, Cleveland named: both are allowed CRMs.
+    assert _run_main(monkeypatch, "https://crm.bbmentors.org", "--crm", host, *mode) == 2
+    assert "--crm does not name" in capsys.readouterr().err
+    assert _run_main(monkeypatch, "", "--crm", host, *mode) == 2
+    assert _run_main(monkeypatch, "https://crm.example.org", "--crm", "crm.example.org", *mode) == 2
+    assert _run_main(monkeypatch, CLEVELAND, "--crm", host, *mode) == "signed in"
+
+
+def test_a_credential_file_names_the_crm_and_crm_still_checks_it(monkeypatch, tmp_path):
+    file = tmp_path / "bma.env"
+    file.write_text("ESPO_ADMIN_BASE=https://crm.businessmentorsassociation.org\n")
+    assert _run_main(monkeypatch, CLEVELAND, "--env-file", str(file)) == "signed in"
+    assert _run_main(monkeypatch, CLEVELAND, "--env-file", str(file),
+                     "--crm", "crm.clevelandbusinessmentors.org") == 2

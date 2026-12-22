@@ -7,6 +7,7 @@ fake key. Nothing reaches a CRM or Google.
 """
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import os
@@ -80,8 +81,14 @@ async def _set(argv, *, crm=None, env=None, me_type="admin", signin_result="acce
         return signin_result
 
     out = io.StringIO()
-    code = await smp.run(argv, connect=connect, try_signin=try_signin,
-                         load_env=lambda _p: env or _env(), out=out)
+    # The shared credential loading refuses an unsafe address itself, on
+    # standard error and with the same exit code (#159).
+    with contextlib.redirect_stderr(out):
+        try:
+            code = await smp.run(argv, connect=connect, try_signin=try_signin,
+                                 load_env=lambda _p: env or _env(), out=out)
+        except SystemExit as exc:
+            code = exc.code
     return code, out.getvalue(), crm, connected, tried
 
 
@@ -152,7 +159,7 @@ async def test_every_other_signin_is_refused(cred_file, signin):
 async def test_every_other_crm_is_refused(cred_file, base):
     code, out, crm, connected, _t = await _set(["--apply"], env=_env(base))
     assert code == 2
-    assert "Refused" in out
+    assert "refus" in out.lower()
     assert connected == [] and crm.updates == []
     _assert_hidden(out, ADMIN_PW, "pw@")
 
