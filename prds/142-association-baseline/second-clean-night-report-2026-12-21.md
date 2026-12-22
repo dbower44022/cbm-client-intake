@@ -1,6 +1,6 @@
 # 142 — the second clean night: report of 12-21-26
 
-Last Updated: 12-21-26 21:16 · Revision 0.1 — change log at the end.
+Last Updated: 12-21-26 23:33 · Revision 0.2 — change log at the end.
 
 Topic 142-association-baseline. The run of `prds/142-association-baseline/second-clean-night-run-sheet.md` (revision 0.1) on the Business Mentors Association's training system, under Doug's go 142.12 (12-20-26 22:40). Times are UTC unless marked Eastern.
 
@@ -83,8 +83,64 @@ Checkpoint (f): the `would set` line of f3 is Halstead Print Works' alone; f3 ha
 2. Step a3's `User` made-since reading of 0 was taken as no stop, because the sheet stops only on more than 1 and the reason is clear from the restore log.
 3. Step g2 was taken as a stop, by the sheet's own rule, although the cause is understood and step g7 allows for it.
 
+## Resumed at step g3 (Doug's answer 142.14), stopped again at step g11
+
+Doug, 12-21-26 21:19, answer 142.14, "a": go on past step g2, with the five non-date fields on Joe Mentor counted as expected. Resumed 04:31 UTC.
+
+**Outcome: stopped at step g11, before step (h) and before any capture.** The containment check reads `1 blocking issue(s).`, and the sheet says to stop on 1 or more. The CRM holds everything through step g8; the 09:00 UTC restore still puts back the copy of 12-18-26.
+
+**g11, the output:**
+
+```
+[ WARN ] Business Mentors Association: confirm at https://apps.businessmentorsassociation.org/setup → Email that Sandbox address domain reads bma.test. …
+[  ok  ] 27 mentor profiles, 27 carrying a cbmEmail
+[ FAIL ] tess.tester@mentorsassociation.org (Tess Tester) is NOT on @bma.test — it can send mail and raise calendar invites if somebody saves
+1 blocking issue(s).
+```
+
+What it is: Tess Tester, the testers' own account, with a real mailbox. `SANDBOX-RESET.md` (*The baseline*) and `training/demo-records.md` both record Tess Tester's profile as part of the clean copy of 12-18-26, and the `CHANGELOG.md` records Doug's approval of it. So the copy just restored already held this finding, and tonight changed nothing about it. The sheet expected 0 because the first night's sheet (section 3.10) wrote its expectation before Tess Tester was added. **The question (ask):** go on past step g11, counting Tess Tester's address as expected in the new copy? If yes, the night resumes at step (h), about 50 minutes of work; start by 07:30 UTC.
+
+**g3.** `APPLY`: 30 lines `fill` or `relate`, `profile photo already set`, `30 change(s).` No line beginning `!`.
+
+**g4.** Two lines left, not 0:
+
+```
+  would fill Contact/Joe Mentor (1 of 22 fields differ: title)
+  would fill CMentorProfile/Joe Mentor (1 of 18 fields differ: ethicsAgreementAcceptanceDateTime)
+2 change(s).
+```
+
+The Contact `title` is one of the five fields in 142.14. **`ethicsAgreementAcceptanceDateTime` is a judgement call: I went on.** The script sets it to 700 days before the moment it runs, to the second (`deepen_showcase_records.py` line 407, `CRM_FMT`), so a dry run made at a later second can never match. The stored value was read back: `2025-01-21 04:31:39`, which is 700 days before the apply of step g3 (04:31:38 to 04:31:39). The field stored correctly.
+
+**g5.** `0 change(s).`
+
+**g6.** `summary example already on Fernwood Landscaping — Mentoring`; `thread 'Cash-flow forecast for the new oven' already ends with the client's message`.
+
+**g7.** Joe Mentor: `6 field(s) to set (mentorTitle, mentorSummary, aboutMentor, areaOfExpertise, industryExperience, yearsOfExperience)`; Matt Mentor: `1 field(s) to set (areaOfExpertise)`; the other ten 0. All are fields that steps f4 and g3 wrote, as the sheet allows.
+
+**g8.** Applied, the same twelve lines, no `! refused`. The dry run again: every one of the twelve reads `0 field(s) to set`. Joe Mentor's five fields, read back afterwards under the applications' key:
+
+- `mentorTitle`: `Retired Operations Director, regional food manufacturer`
+- `mentorSummary`: `Thirty years running plants and warehouses. I help small manufacturers and food businesses get control of cash, inventory and the daily schedule.`
+- `aboutMentor`: begins `<p>I spent thirty years in operations, the last twelve as operations director for a regional food manufacturer with three plants and about 400 people. …`
+- `industryExperience`: `Manufacturing & Industrial`, `Hospitality, Restaurants & Food Service`, `Transportation and Logistics`
+- Contact `title`: empty (null). The Contact has no company (`accountId` null), so the CRM does not store a title.
+
+The four profile fields are the directory seeder's text (`scripts/sandbox/seed_mentor_directory.py`, lines 69 to 87).
+
+**g9.** `total: 0 record(s)`.
+
+**g10.** `TOTAL fields 197/211, relationships 84/125`, the same as on the copy of 12-18-26.
+
+**g11.** `1 blocking issue(s).` **Stopped here.**
+
+**g12** (read only, run with the others): `to create` 0 in every row; 139 entries; `Errors: 0.`
+
+Judgement calls in this part: going on past step g4 for the ethics acceptance time, after reading the stored value back; stopping at step g11 although the finding was already in the copy of 12-18-26.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-21-26 23:33 | Claude (Claude Code, helper 142-association-baseline) | Resumed at step g3 under 142.14; steps g3 to g12 recorded; stopped at step g11 (Tess Tester's real mailbox, already in the copy of 12-18-26); the g4 judgement call on the ethics acceptance time. |
 | 0.1 | 12-21-26 21:16 | Claude (Claude Code, helper 142-association-baseline) | The night's report: steps a3 to g2 run, stopped at g2 (non-date fields in the deepen dry run, an "ask"); no capture; the restore of step c4 retried after a dropped SSH connection. |
