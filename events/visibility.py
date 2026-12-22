@@ -20,6 +20,9 @@ The rule, in Doug's rulings (Finalization Plan F2/F3):
   events carry over, so no back-fill is needed and a CRM without the field
   behaves exactly as before. A value the code does not recognise is read as
   Internal: an unknown audience must never make an event public.
+* **A public online event needs a join link until it has been held** (D3-1).
+  Once held it invites nobody, and a recorded one shows without a link: that is
+  the recorded library (#160).
 
 The reach (which chapters) needs no check on this chapter's own pages: the
 creating chapter is always in its own reach (F3-6), and every event in this CRM
@@ -72,18 +75,45 @@ def display_time_passed(event: dict[str, Any], now: Optional[datetime] = None) -
     return when is None or when <= (now or datetime.now(timezone.utc))
 
 
-def needs_join_link(event: dict[str, Any]) -> bool:
-    """D3-1 (Doug, 10-22-26): a Public ONLINE event is never offered to the
-    public without its webinar. True while such an event has no Join URL —
-    Zoom fills it at publish once Track C is on. Internal events are exempt
-    (their link is typed by staff, and a meeting without one is an ordinary
-    calendar entry). An Outside host event (D3-3) is held by the same rule
-    until staff type the host's link."""
+def is_held(event: dict[str, Any], now: Optional[datetime] = None) -> bool:
+    """Over: its end, or its start when it has no end, has passed. An event
+    with neither is never read as held."""
+    over = _parse(event.get("dateEnd")) or _parse(event.get("dateStart"))
+    return over is not None and over <= (now or datetime.now(timezone.utc))
+
+
+def _has_recording(event: dict[str, Any]) -> bool:
+    return bool((event.get("recordingUrl") or "").strip())
+
+
+def _lacks_join_link(event: dict[str, Any]) -> bool:
+    """A Public event in an online format with no Join URL, held or not."""
     return (
         effective_audience(event) == cfg.AUDIENCE_PUBLIC
         and (event.get("format") or "") in cfg.ONLINE_FORMATS
         and not (event.get("virtualMeetingUrl") or "").strip()
     )
+
+
+def shown_for_recording(event: dict[str, Any], now: Optional[datetime] = None) -> bool:
+    """A held public online event with no join link that has a recording: shown
+    for the recording alone (#160), and never open for registration."""
+    return _lacks_join_link(event) and is_held(event, now) and _has_recording(event)
+
+
+def needs_join_link(event: dict[str, Any], now: Optional[datetime] = None) -> bool:
+    """D3-1 (Doug, 10-22-26): a Public ONLINE event is never offered to the
+    public without its webinar. True while such an event has no Join URL —
+    Zoom fills it at publish once Track C is on. Internal events are exempt
+    (their link is typed by staff, and a meeting without one is an ordinary
+    calendar entry). An Outside host event (D3-3) is held by the same rule
+    until staff type the host's link.
+
+    The ruling is about inviting people, so a held event that has a recording
+    is not under it (#160): from v0.277.0 to 0.512.1 it was, and the recorded
+    library was empty. A held event with neither link nor recording stays
+    hidden, as before: there is nothing on its page to see."""
+    return _lacks_join_link(event) and not shown_for_recording(event, now)
 
 
 def hosted_outside(event: dict[str, Any]) -> bool:
@@ -135,7 +165,7 @@ def is_shown(
         return False
     if not display_time_passed(event, now):
         return False
-    if needs_join_link(event):
+    if needs_join_link(event, now):
         # D3-1: on every surface — the portal rail hands a Public event to the
         # public page, which would refuse it.
         return False
@@ -184,10 +214,12 @@ def public_where_clauses(
     # D3-1, for the public surface only (an Internal event is exempt, and the
     # portal lists both audiences); the predicate above is the rule, this only
     # spares the read. Only when the CRM has the attribute, like every clause.
-    if surface == SURFACE_PUBLIC and "virtualMeetingUrl" in present:
+    # It cannot tell held from upcoming, so it lets every recorded event through.
+    if surface == SURFACE_PUBLIC and {"virtualMeetingUrl", "recordingUrl"} <= present:
         where.append({"type": "or", "value": [
             {"type": "notIn", "attribute": "format", "value": list(cfg.ONLINE_FORMATS)},
             {"type": "isNotNull", "attribute": "virtualMeetingUrl"},
+            {"type": "isNotNull", "attribute": "recordingUrl"},
         ]})
     if cfg.DISPLAY_FROM_FIELD in present:
         moment = now or datetime.now(timezone.utc)
@@ -212,7 +244,10 @@ def staff_state(event: dict[str, Any], now: Optional[datetime] = None) -> dict[s
         when = display_time(event)
         return {"key": "scheduled",
                 "label": "Appears " + (when.strftime("%Y-%m-%d") if when else "")}
-    if needs_join_link(event):
+    if needs_join_link(event, now):
+        if is_held(event, now):
+            # A join link is no use now; the recording is what would show it.
+            return {"key": "awaiting_recording", "label": "Awaiting recording"}
         return {"key": "awaiting_link", "label": "Awaiting join link"}
     if hosted_outside(event):
         return {"key": "public", "label": "Public, outside host"}
@@ -245,12 +280,18 @@ def save_warnings(event: dict[str, Any], now: Optional[datetime] = None) -> list
             "The display time is after the event starts, so nobody will see it "
             "or be able to register before it begins."
         )
-    if is_ticked(event) and needs_join_link(event) and hosted_outside(event):
+    waiting = is_ticked(event) and needs_join_link(event, moment)
+    if waiting and is_held(event, moment):
+        warnings.append(
+            "This event has been held and has no join link, so it is not shown. "
+            "It will be shown once its recording is added."
+        )
+    elif waiting and hosted_outside(event):
         warnings.append(
             "This event is run by an outside host and has no host's link yet, so "
             "it is not shown until the link is filled in."
         )
-    elif is_ticked(event) and needs_join_link(event):
+    elif waiting:
         # Local import: hosting imports this module.
         from . import hosting
 
