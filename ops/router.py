@@ -17,6 +17,7 @@ message and the compose falls back to ``mailto:``.
 """
 
 from __future__ import annotations
+from core import long_lists
 from core.branding import abbr
 
 import asyncio
@@ -1113,12 +1114,12 @@ async def _mark_add_mentoring(rows: list[dict]) -> None:
         return
     ids = sorted({pid for _, pid in held})
     try:
-        got = await client.list("CMentorProfile", select="id,mentorType", max_size=200,
-                                where=[{"type": "in", "attribute": "id", "value": ids[:200]}])
+        got = await long_lists.list_all(client, "CMentorProfile", select="id,mentorType",
+                                        where=[{"type": "in", "attribute": "id", "value": ids}])
     except EspoError as exc:
         log.warning("add mentoring not offered: the held profiles were not read: %s", exc)
         return
-    members = {p["id"] for p in got.get("list") or [] if is_member(p)}
+    members = {p["id"] for p in got if is_member(p)}
     for row, pid in held:
         if pid in members:
             row["canAddMentoring"] = True

@@ -60,7 +60,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable, Optional
 
 from core.config import Settings
-from core import contact_details
+from core import contact_details, long_lists
 from core.crm_upsert import CONTACT_TYPE_FIELD
 from core.espo import EspoError
 from core.member_kinds import MEMBER_CONTACT_TYPES
@@ -77,8 +77,8 @@ _ID_BATCH = 100
 #: A group whose result exceeds this is refused — "narrow it" (§ 7c.4).
 STEP_CAP = 20000
 #: A condition reached through a link resolves to the linked records' ids
-#: first; above this many the group is refused rather than sent as one huge
-#: filter.
+#: first; above this many the group is refused. Fewer are still too many for
+#: one web address, so every read below asks in parts (``core.long_lists``).
 VIA_CAP = 2000
 #: Rows a pasted import may hold.
 IMPORT_CAP = 2000
@@ -855,18 +855,19 @@ async def _via_where(client, field: dict[str, Any], clause: dict[str, Any]) -> d
         else:  # hasOne: the key sits on the linked record
             key = hop["foreign"] + "Id"
             owners: list[str] = []
-            offset = 0
-            while True:
-                page = await client.list(hop["to"], select=f"id,{key}", where=[clause], max_size=_PAGE,
-                                         offset=offset)
-                batch = page.get("list", [])
-                owners.extend(r[key] for r in batch if r.get(key))
-                if len(owners) > VIA_CAP:
-                    raise AudienceError(f"{field['label']} matches more than {VIA_CAP:,} linked records "
-                                        "— narrow the condition.")
-                if len(batch) < _PAGE:
-                    break
-                offset += _PAGE
+            for part in long_lists.split_where([clause]):
+                offset = 0
+                while True:
+                    page = await client.list(hop["to"], select=f"id,{key}", where=part, max_size=_PAGE,
+                                             offset=offset)
+                    batch = page.get("list", [])
+                    owners.extend(r[key] for r in batch if r.get(key))
+                    if len(owners) > VIA_CAP:
+                        raise AudienceError(f"{field['label']} matches more than {VIA_CAP:,} linked records "
+                                            "— narrow the condition.")
+                    if len(batch) < _PAGE:
+                        break
+                    offset += _PAGE
             owners = list(dict.fromkeys(owners))
             clause = {"type": "in", "attribute": "id", "value": owners} if owners else _NOTHING
     return clause
@@ -963,23 +964,36 @@ def describe_recipe(recipe: dict[str, Any], cat: dict[str, Any],
 
 async def _ids_matching(client, entity: str, where: list[dict[str, Any]], *, cap: int = STEP_CAP,
                         too_many: str = "") -> list[str]:
-    out: list[str] = []
-    offset = 0
-    while True:
-        page = await client.list(entity, select="id", where=where, max_size=_PAGE, offset=offset,
-                                 order_by="createdAt", order="asc")
-        batch = page.get("list", [])
-        out.extend(r["id"] for r in batch if r.get("id"))
-        if len(out) > cap:
-            raise AudienceError(too_many or f"This group matches more than {cap:,} records — narrow it.")
-        if len(batch) < _PAGE:
-            return out
-        offset += _PAGE
+    """The ids that meet ``where``, oldest record first. A filter too long for
+    one web address (a condition reached through a link) is asked in parts."""
+    parts = long_lists.split_where(where)
+    select = "id" if len(parts) == 1 else "id,createdAt"
+    out: dict[str, str] = {}
+    for part in parts:
+        offset = 0
+        while True:
+            page = await client.list(entity, select=select, where=part, max_size=_PAGE, offset=offset,
+                                     order_by="createdAt", order="asc")
+            batch = page.get("list", [])
+            for r in batch:
+                if r.get("id"):
+                    out.setdefault(r["id"], str(r.get("createdAt") or ""))
+            if len(out) > cap:
+                raise AudienceError(too_many or f"This group matches more than {cap:,} records — narrow it.")
+            if len(batch) < _PAGE:
+                break
+            offset += _PAGE
+    return list(out) if len(parts) == 1 else sorted(out, key=lambda i: out[i])
 
 
 async def _ids_matching_within(client, entity: str, where: list[dict[str, Any]], ids: list[str]) -> set[str]:
     """Which of these ids match — a Leave out group tests only the records the
     Include groups found, in batches, so it never hits the cap."""
+    if len(long_lists.split_where(where)) > 1:
+        # Every batch of ids against every part of a long filter would be
+        # hundreds of reads: ask the filter alone and keep the ids named.
+        rows = await long_lists.list_all(client, entity, where=where, select="id")
+        return {r["id"] for r in rows if r.get("id")} & set(ids)
     out: set[str] = set()
     for i in range(0, len(ids), _ID_BATCH):
         chunk = ids[i:i + _ID_BATCH]
@@ -1016,8 +1030,7 @@ async def _import_ids(client, type_: str, values: list[str]) -> tuple[list[str],
             found.extend(c["id"] for c in known.values())
             matched_rows += sum(1 for x in emails if x in known)
             emails = [x for x in emails if x not in known]
-        for i in range(0, len(emails), _ID_BATCH):
-            chunk = emails[i:i + _ID_BATCH]
+        for chunk in long_lists.batches(emails):
             page = await client.list(entity, select=f"id,{attr}", max_size=_PAGE,
                                      where=[{"type": "in", "attribute": attr, "value": chunk}])
             seen = set()

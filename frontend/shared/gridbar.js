@@ -1201,7 +1201,7 @@
         // An empty list (UI-29): what would be there, and the first action.
         p.textContent = t.empty || ("No " + nounMany() + " yet.");
       } else {
-        p.textContent = whyNone() || "No " + nounMany() + " match" + (q ? " “" + q + "”" : "") +
+        p.textContent = info.none || whyNone() || "No " + nounMany() + " match" + (q ? " “" + q + "”" : "") +
           (on.length ? " with the filter" + (on.length === 1 ? " " : "s ") + names(on) : "") + ".";
       }
       none.appendChild(p);
@@ -1411,10 +1411,12 @@
       /* A filter's `when` changed (a CRM feature came or went). */
       refresh: function () { if (!panel.hidden) drawPanel(); paint(); },
       /* After the rows are drawn: the label and the count, the search's
-       * words highlighted, and nothing found in the grid's place. */
+       * words highlighted, and nothing found in the grid's place; `none` is
+       * the server's own sentence for why a search found nothing. */
       drawn: function (info) {
         info = info || {};
-        last = { shown: info.shown || 0, total: info.total === undefined ? (info.shown || 0) : info.total };
+        last = { shown: info.shown || 0, total: info.total === undefined ? (info.shown || 0) : info.total,
+                 none: info.none || "" };
         // A watched filter gained or lost its "Not set" choice (FC4).
         if (m.swept(last.total) && !panel.hidden) drawPanel();
         paint();
