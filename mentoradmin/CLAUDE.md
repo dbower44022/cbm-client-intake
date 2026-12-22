@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-22-26 09:38 · Revision 1.20
+Last Updated: 12-22-26 10:30 · Revision 1.21
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -250,7 +250,7 @@ The Analytics Feedback page drawn inside Mentor Administration (Doug's rulings A
 
 ## Training mentors (#146, task 1)
 
-Behind `TRAINING_MENTORS` (System Settings → Email, off by default), acting only while `SANDBOX_ADDRESS_DOMAIN` is also set (`prds/146-training-mentors-plan.md`, rulings TM1 to TM4). A mentor whose linked Contact's email is on the sandbox domain is a **training mentor**; `core.sandbox_addresses.is_training_mentor` is the one rule, never re-decided here. For a training mentor provisioning makes no Google lookup, create or group step: at Accepted-Provisional the address is reserved as firstname.lastname@ the sandbox domain (unique, through `_reserve_cbm_email(domain=…)`; one already set is kept), stored at once, and the status still moves to Provisional; at Approved or Active the login is created with `sendAccessInfo` false and no password set or shown. The window, Update Mentor Status (`trainingMentor`, mailbox and group status `training`, left out of the banner), the History summaries and User Administration's account view use the TM3 wording word for word; the tests in `tests/test_mentoradmin.py` under *training mentors* pin it. Off, or with the domain empty, every path is as before.
+Behind `TRAINING_MENTORS` (System Settings → Platform → Training sandbox, off by default), acting only while `SANDBOX_ADDRESS_DOMAIN` is also set (`prds/146-training-mentors-plan.md`, rulings TM1 to TM4). A mentor whose linked Contact's email is on the sandbox domain is a **training mentor**; `core.sandbox_addresses.is_training_mentor` is the one rule, never re-decided here. For a training mentor provisioning makes no Google lookup, create or group step: at Accepted-Provisional the address is reserved as firstname.lastname@ the sandbox domain (unique, through `_reserve_cbm_email(domain=…)`; one already set is kept), stored at once, and the status still moves to Provisional; at Approved or Active the login is created with `sendAccessInfo` false and no password set or shown. The window, Update Mentor Status (`trainingMentor`, mailbox and group status `training`, left out of the banner), the History summaries and User Administration's account view use the TM3 wording word for word; the tests in `tests/test_mentoradmin.py` under *training mentors* pin it. Off, or with the domain empty, every path is as before.
 
 `get_mentor` carries `trainingMentor` (from `core.sandbox_addresses.is_training_mentor`), which the set-up window's title, its banner and its still-working line read (#146).
 
@@ -269,6 +269,7 @@ Behind `MEMBER_REGISTRATION`, read per request (`prds/130-member-registration-pl
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.21 | 12-22-26 10:30 | Claude (Claude Code, helper 150-sitting-faults) | Where `TRAINING_MENTORS` is on System Settings; no page here names Cleveland's email domain (#150). |
 | 1.20 | 12-22-26 09:38 | Claude (Claude Code, helper 130-registration-teams) | Teams chosen before approval, a Member's completeness and record (#130, task 2). |
 | 1.19 | 12-21-26 11:30 | Claude (Claude Code, helper 149-lock) | The CBM email lock is permanent; `CBM_EMAIL_LOCK` removed (#149, task 2, ruling TP3). |
 | 1.18 | 12-21-26 01:27 | Claude (Claude Code, helper 000-release-0.508.2) | Training mentors: `get_mentor` carries `trainingMentor`, read by the set-up window's title, banner and still-working line (#146). |

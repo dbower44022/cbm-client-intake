@@ -17,7 +17,7 @@ from core.config import Settings, get_settings
 from core.gdrive import DriveClient, DriveNoAccountError
 from core.gmail import GmailClient, GmailError, SandboxAddressRefused
 from core.google_directory import GoogleDirectory, GoogleDirectoryError
-from core.sandbox_addresses import is_sandbox_address, sandbox_domain, sandbox_recipients
+from core.sandbox_addresses import is_sandbox_address, refusal, sandbox_domain, sandbox_recipients
 
 from tests.test_mailing_sync import FakeCRM, FakeMail, contact, vendor
 
@@ -57,6 +57,18 @@ def test_the_setting_defaults_to_empty_and_is_on_the_settings_page(no_domain):
     assert Settings().sandbox_address_domain == ""
     assert sandbox_domain() == ""
     assert any(s.key == "sandbox_address_domain" for s in SETTINGS)
+
+
+@pytest.mark.parametrize("areas, place", [
+    ("true", "System Settings → Platform → Training sandbox → Sandbox address domain."),
+    ("false", "System Settings → Email → Sandbox address domain."),   # the page without its sub-tabs
+])
+def test_the_refusal_names_where_the_setting_is_on_this_deployments_page(monkeypatch, invented, areas, place):
+    monkeypatch.setenv("SETTINGS_AREAS", areas)
+    get_settings.cache_clear()
+    assert refusal(f"joe@{DOMAIN}") == (
+        f"joe@{DOMAIN} is an invented training address (on {DOMAIN}), and this system "
+        f"never sends to, shares with or lists one. {place}")
 
 
 def _mime(to: str, cc: str = "") -> EmailMessage:
