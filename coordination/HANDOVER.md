@@ -6,9 +6,9 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 ## State at 12-22-26 13:39
 
-**Live:** 0.511.1 on the Association's system and on Cleveland's production (read 12-22-26 12:28). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.511.2 (repair) / 0.512.0 (feature). Next open-item number: 159. Every entry under "Live changes" is safe to leave.
+**Live:** 0.511.1 on the Association's system and on Cleveland's production (read 12-22-26 12:28). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.511.2 (repair) / 0.512.0 (feature). Next open-item number: 160. Every entry under "Live changes" is safe to leave.
 
-**The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its Live changes entries and the branch `feat/89-chapter-news-cleveland` are still to come.
+**The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
 
 **In flight (12-22-26 13:39):** no helper is running. **Release 0.512.0** (154's filter, 153's repairs) is assembled and tested in `~/work/release-0.512.0` (`ede98098`), pushed 12-22-26 14:37 on Doug's 154.1. **Built, waiting on Doug:** 141's columns (`feat/141-list-contact-fields-columns`, 141.11; migration 0075; this session runs the local copy on port 9054), 152's seeder (`feat/152-training-records`, 152.2; not to be merged before it), 130's guide (`docs/130-member-registration-guide`, 130.11), 124's course texts (`docs/124-analytics-access-courses-and-guides`; released only once `HOSTED_FIGURES` is on at the Association), 155's plan (155.1), 156's plan (156.1, and 156.2: whose Constant Contact account the Association is connected to; on "real or not sure", switch *Mailing list sync* and *Campaign list copies* off there). **The sitting of 12-23-26** is planned in `coordination/kickoff/tester-sitting-12-23-26.md` (30 checks, from 10:15 UTC, no push while it runs; its password email check needs 000.15). This session has it scheduled for 5:19 AM; a new coordinator must start it itself. Add to it 154's two lists and 153's repairs once 0.512.0 is live.
 
@@ -186,6 +186,16 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **What changed:** 12-21-26 21:00 to 23:44 (Cleveland time), under Doug's 142.12, 142.14 and 142.15: the CRM restored to the 12-18 copy, the support administrator made again, the training-data fixes applied (sessions ahead, Halstead Print Works Active), the applications' record tables emptied and demo links remade, and a new clean copy captured, `2026-12-22_044404`.
 - **Undo:** copy the four files of `/var/lib/cbm-sandbox/golden-12-18-26` back into `/var/lib/cbm-sandbox/golden` (the run sheet's § 5); it cannot bring back anything made since.
 - **Next:** the morning's proof after 10:05 UTC 12-22-26.
+- **Safe to leave as it is: yes.**
+
+**Cleveland's production CRM: seven changes, 12-22-26** (made by the session "Cleveland feature flags"; its report, not checked by the coordinator)
+- **System:** crm.clevelandbusinessmentors.org, from the production web console, `scripts/apply_crm_plan.py --apply --production --expect <fingerprint>`; every plan ended "Applied and verified".
+- **What changed:** (1) Business Evaluation: CBusinessEvaluation (`89d89d28b53b`), CActionItem (`1dd0c354c974`), two CClientProfile fields; (2) feedback surveys: CSurveyResponse (`b3aff8f4964e`); (3) Ambassador Program: CAmbassadorActivity, four referredBy links, two options (`cd9452b2eb67`); (4) contact details: CContactDetail (`9b8a3e37d7f5`); (5) event hosting: CEvent.hostedBy (`6eb4fc2d5940`) and its options (`dc0909bb8b7a`), which has no switch, so by the code Event Administration there offers the hosting method from now on (not looked at on screen); (6) newsletter: CProspect.buttonPlacement and two options (`6d5b54718c79`); (7) member form: two options (`ef0b5fceb5ea`). Roles, new record types only: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role. No switch changed.
+- **When:** 12-22-26 14:28 to 14:36.
+- **Doug's go:** given in that session: asked to approve checking for a recent backup and applying changes 1 to 7 with their permissions today, and preparing the Chapter News release that allows Cleveland, he answered "yes".
+- **Saved copies and undo:** `~/.config/cbm-cleveland/undo-group3/` (all 12 roles before the run, and the outputs); server backup 04:04 UTC and database dump 02:00 UTC that day, both from before. No undo script: remove by hand in Entity Manager; put a role back from the saved copy.
+- **What could silently undo it:** a restore from before 12-22-26 14:28; a role import from an older copy.
+- **Next:** separate dry runs after the apply for changes 2, 4, 5, 6 and 7 (read back by the applier only). Held there, not applied: Grants, and managers reaching their own partners and funders.
 - **Safe to leave as it is: yes.**
 
 **145 · The Association: courses read from the release again**
