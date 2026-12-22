@@ -1,6 +1,6 @@
 # CBM Events — The Registration Confirmation: Design (Track D, D3)
 
-Last Updated: 10-22-26 13:32 · Revision 0.1 — see change log at the end.
+Last Updated: 12-22-26 15:05 · Revision 0.2 — see change log at the end.
 
 **Status: BUILT as v0.277.0 on Doug's instruction to move forward (10-22-26), dark behind
 `EVENTS_CONFIRMATIONS` (off). The two rulings that shape it are recorded in
@@ -127,6 +127,10 @@ Internal events are exempt. **No switch**: it is a rule about the event, and
 the two webinars on production's calendar today fall under it the day this
 ships (accepted by Doug, 10-22-26).
 
+**Corrected 12-22-26 (#160).** The gate is about inviting people, so it ends
+once an event is held and has a recording. As first built it also hid every
+held event with no join link, and emptied the public recorded library.
+
 ## 7. Zoom
 
 `core/zoom.webinar_settings` sets `registrants_confirmation_email` and
@@ -174,4 +178,5 @@ not received, ours received with the personal link.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-22-26 15:05 | Claude (Claude Code) | § 6: the gate ends for a held event with a recording (#160). |
 | 0.1 | 10-22-26 13:32 | Claude (Claude Code) | First version, written with the build: rulings R-1, D3-1, D3-2; the three kinds, the app tokens, the calendar file, the gate, Zoom's emails off, the switch, the CRM change, the live pass. |
