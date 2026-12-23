@@ -1,10 +1,10 @@
 # Plan · 164 — Dismissing reminders on the home page
 
-Last Updated: 12-22-26 23:07 · Revision 0.4 — change log at the end.
+Last Updated: 12-22-26 23:10 · Revision 0.5 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** which of the 13 types of reminder stay and which are removed. Doug, 12-22-26: "lets start by deciding if each type of reminder is appropriate or should be removed."
+- **Question last asked:** whether any of Doug's 66 email reminders are ones he would want, and what sets those apart. Doug is going through the types of reminder in his own order, deciding whether each is appropriate; listen first, no list of verdicts.
 - **Decided:** DR1. **Asked for by Doug, detail still open:** DR2.
 - **Set aside, not answered:** which emails count as contact with a client (every email, only the mentor's, or as today). Also: where *No reply needed* on an email takes effect (the member's own home page; everywhere for that member; everywhere for everyone on the client, which was recommended).
 - **Still open:** the choices a cadence offers; whether it uses the existing *Meeting cadence* field; what happens where no cadence is set; where the percentage is set; the other kinds of reminder; Partner and Funder managers' rows.
@@ -35,6 +35,10 @@ Candidates read from the rules in `portal/needs.py`, not yet confirmed by Doug:
 - Never happened: an old session still marked Scheduled (no look-back limit).
 - Not this member's: a call campaign that names the member's team; a staff queue another person handles; a training course the member does not plan to take (the row on the home page has no Dismiss; the training bar has).
 
+## What Doug has said about each type
+
+- **Email (12-22-26):** "I am having a hard time with emai alerts.  I have 66 alerts for emails.  That is useless."
+
 ## The facts
 
 All read in the code at v0.512.4 on 12-22-26. How often each happens on a live system has not been measured.
@@ -46,6 +50,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 - The member cannot correct it by hand: `lastContactDate` is not editable (`sessions/details.py`).
 - A session save moves the date whatever the session's status, so a past session saved as canceled also counts as contact.
 - **A cadence field already exists**: `CEngagement.meetingCadence`, an enum, labelled *Meeting cadence*. A mentor sees it in Client Management (grid column, Overview, and an editable field on Details: `sessions/config.py` and the page script), and staff in Client Administration (`assignments/service.py`). The *No contact* rule does not read it. Its live choices, and how many clients have one set, have not been read.
+- The *Email* reminder has no age limit: any conversation on a record the member manages or co-manages counts, however old, if its newest message is inbound and at least one working day old (`portal/needs.py` `email_items`).
 - *Email* shows while the conversation's newest message is inbound (`comms/service.py` `enrich_conversation_rows`). A reply by telephone, or a message that needs no reply, leaves the reminder in place.
 - *Overdue* shows while a past session is still Scheduled; *Notes* while a Completed session of the last 30 days has no session notes, next steps or summary.
 - Dismissals have three stores, not the two the kickoff prompt names: report reminders (`reporting/store.py`), feedback answers (`feedback/store.py`) and courses (`courses/store.py`). Chapter News keeps its own receipts in the system of record.
@@ -54,6 +59,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-22-26 23:10 | Claude (Claude Code, design session) | Doug on the email reminders: 66, useless. |
 | 0.4 | 12-22-26 23:07 | Claude (Claude Code, design session) | Doug's order of work: first decide whether each type of reminder stays. |
 | 0.3 | 12-22-26 23:04 | Claude (Claude Code, design session) | The other scenarios, as put to Doug. |
 | 0.2 | 12-22-26 23:01 | Claude (Claude Code, design session) | DR2, a client's cadence, in Doug's words; the existing *Meeting cadence* field. |
