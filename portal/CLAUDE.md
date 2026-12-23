@@ -49,7 +49,7 @@ Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules
 
 Plan and rulings: `prds/164-dismiss-reminders-plan.md`. Off, Reminders are as before; on, the No-contact threshold and the Overdue sessions reminder are not read.
 
-- **`portal/reminder_rules.py` is the one place** for which types show, their days, the contact rules and the cadence in days. Read it through `current(settings)`.
+- **`portal/reminder_rules.py` is the one place** for which types show, their days, the contact rules and the cadence in days. Read it through `current(settings)`. Administrators change them on System Settings' Reminders tab (`setup/CLAUDE.md`).
 - **A rule in `portal/needs.py` gives its row a `key`** that names exactly what a dismissal covers. Change a key's form and everything dismissed under it returns, so never do. A contact rule's `id` is in the key, never its figures.
 - **`POST /api/portal/home/reminders/dismiss` takes every dismissal** and passes it to the store that owns it: `portal/reminder_store.py`, or the feedback, reporting or courses store. A new kind joins `_OWN_REMINDERS`.
 - **A staff queue** keeps the ids that were waiting. A new queue in `_attention_items` needs its `queue` name and its read in `_queue_ids`, with the same conditions as its count.

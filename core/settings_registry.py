@@ -934,6 +934,9 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "is listed by their agreed meeting cadence, and the Email and Summary "
             "reminders are gone. On, it takes the place of the No-contact threshold "
             "and the Overdue sessions reminder."),
+    _s("home_reminder_settings", GROUP_FEATURES, "Reminder rules",
+       help="Which reminders show on the new home page, for how many days, and the "
+            "contact rules. Change them on the Reminders tab."),
     _s("signin_guard", GROUP_FEATURES, "One sign-in per page", kind="bool",
        help="When someone signs in or out in one tab, every other open tab of that "
             "browser stops and offers to reload, instead of quietly acting as the new "

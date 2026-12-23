@@ -1252,6 +1252,10 @@ class Settings(BaseSettings):
     # and Summary rows are gone. On, it takes the place of the two settings
     # above. Read per request.
     home_reminder_rules: bool = False
+    # Which reminders show, their days and the contact rules, as JSON: written
+    # by System Settings' Reminders tab, read by portal/reminder_rules.py.
+    # Empty is the starting rules. Read per request.
+    home_reminder_settings: str = ""
     # --- One sign-in per page (core/signin_guard.py; Doug's option A, 12-07-26) ---
     # Every staff answer names who it served; a page sends back the person it
     # was opened for, and a request from a page opened for someone else is
