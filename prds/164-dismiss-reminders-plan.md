@@ -1,14 +1,14 @@
 # Plan · 164 — Dismissing reminders on the home page
 
-Last Updated: 12-22-26 23:38 · Revision 0.17 — change log at the end.
+Last Updated: 12-22-26 23:40 · Revision 0.18 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** whether the Course reminder is one Doug wants. It is the last type.
-- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7, DR8, DR9, DR10, DR11, DR12, DR13, DR14, DR15. **Asked for by Doug, detail still open:** DR2.
+- **Question last asked:** whether a client's cadence uses the existing *Meeting cadence* field or a new one.
+- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7, DR8, DR9, DR10, DR11, DR12, DR13, DR14, DR15, DR16. **Asked for by Doug, detail still open:** DR2.
 - **Set aside, not answered:** which emails count as contact with a client (every email, only the mentor's, or as today). *No reply needed* on an email is dropped: DR3 removes the reminder it was for.
 - **Still open:** the choices a cadence offers; whether it uses the existing *Meeting cadence* field; what happens where no cadence is set; where the percentage is set; the other kinds of reminder; Partner and Funder managers' rows.
-- **Next question:** once Course is settled every type is decided; then the details of DR2, a client's cadence, starting with the existing *Meeting cadence* field.
+- **Next question:** every type of reminder is decided (Email and Summary go; the other eleven stay). Next, the choices a cadence offers, then what counts as contact.
 
 ## The problem, in Doug's words
 
@@ -52,6 +52,8 @@ Asked for the usual reason a member wants a reminder gone, Doug chose "The remin
 
 - **DR15 (12-22-26), the Staff reminders stay; a dismissed queue comes back when something new joins it.** Asked "Do you want to keep the Staff reminders, with dismissal working that way?", where the row returns when something new joins the queue and not because the same items are still waiting, Doug: "yes, keep the staff reminders". Cost, as told to him: in a busy queue the row could be back the next day. The build must know which items were in the queue at the dismissal, not only how many: one item leaving as another joins keeps the count the same.
 
+- **DR16 (12-22-26), the Course reminder stays.** Doug: "yes", asked with this behaviour: the home page row gains a Dismiss; dismissing there or on the *Training to complete* bar clears both; a dismissed course comes back, as today, when a major new version of it is published.
+
 ## Scenarios put to Doug
 
 Doug, 12-22-26: "That is one form of issue where the reminder is not useful.  I would like to discuss the other scenarios where a reminder dismissal would be necessary."
@@ -88,6 +90,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.18 | 12-22-26 23:40 | Claude (Claude Code, design session) | Ruling DR16: the Course reminder stays, with one dismissal for the row and the training bar. Every type is now decided. |
 | 0.17 | 12-22-26 23:38 | Claude (Claude Code, design session) | Ruling DR15: the Staff reminders stay; a dismissed queue returns when something new joins it. |
 | 0.16 | 12-22-26 23:37 | Claude (Claude Code, design session) | Ruling DR14: the Declined reminder stays; a dismissal hides it only for the person who dismissed it. |
 | 0.15 | 12-22-26 23:37 | Claude (Claude Code, design session) | Ruling DR13: the Calls reminder stays. |
