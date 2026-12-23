@@ -1,13 +1,13 @@
 # Plan · 164 — Dismissing reminders on the home page
 
-Last Updated: 12-22-26 23:46 · Revision 0.19 — change log at the end.
+Last Updated: 12-22-26 23:48 · Revision 0.20 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** which emails count as contact with a client: every email on the client's record, only the mentor's, or as today.
-- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7, DR8, DR9, DR10, DR11, DR12, DR13, DR14, DR15, DR16, DR17. DR2 (a client's cadence) is carried by DR7, DR8 and DR17.
-- **Still open:** what counts as contact, email first, then a telephone call or a visit; whether a member can see and undo what they dismissed; whether other types get rules on the settings screen; Partner and Funder managers' rows; one store for every dismissal.
-- **Next question:** how a member records a telephone call or a visit as contact.
+- **Question last asked:** how a mentor records a telephone call or a visit as contact: a *Record contact* action on the reminder and the client's record, a session as today, or not at all.
+- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7, DR8, DR9, DR10, DR11, DR12, DR13, DR14, DR15, DR16, DR17, DR18. DR2 (a client's cadence) is carried by DR7, DR8 and DR17.
+- **Still open:** a telephone call or a visit as contact; whether a member can see and undo what they dismissed; whether other types get rules on the settings screen; Partner and Funder managers' rows; one store for every dismissal.
+- **Next question:** whether a member can see and undo what they dismissed.
 
 ## The problem, in Doug's words
 
@@ -55,6 +55,12 @@ Asked for the usual reason a member wants a reminder gone, Doug chose "The remin
 
 - **DR17 (12-22-26), a cadence is chosen from a fixed list, in the existing *Meeting cadence* field.** Doug: "a", to: a fixed list of Weekly, Every 2 weeks, Monthly, Every 2 months, Every 3 months, Every 6 months, Yearly and As needed. Costs told to him: an unusual agreement is rounded, and each chapter's CRM needs a small change to add the choices. Stated to him, and not objected to: the existing field is used, not a second one; "As needed" sets no interval, so those clients follow the 31 and 60 day rules.
 
+- **DR18 (12-22-26), what counts as contact with a client.** Doug: "b, or any created or completed session." So contact is:
+  - an email the mentor sent to the client, from the application or from Gmail; email the client sent does not count
+  - a session created, on the day it was created, a session planned for a future date included (today a future session does not count)
+  - a session completed, on the day it was held
+  - Follows from it, and stated to Doug: a session that was only canceled or missed no longer moves the date to its own day, though creating it still counts; the reminder's words change to say the mentor has not contacted the client, so they stay true when the client has written.
+
 ## Scenarios put to Doug
 
 Doug, 12-22-26: "That is one form of issue where the reminder is not useful.  I would like to discuss the other scenarios where a reminder dismissal would be necessary."
@@ -91,6 +97,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.20 | 12-22-26 23:48 | Claude (Claude Code, design session) | Ruling DR18: contact is an email the mentor sent, or a session created or completed. |
 | 0.19 | 12-22-26 23:46 | Claude (Claude Code, design session) | Ruling DR17: a cadence is chosen from a fixed list in the existing field; what the original requirements said of it. |
 | 0.18 | 12-22-26 23:40 | Claude (Claude Code, design session) | Ruling DR16: the Course reminder stays, with one dismissal for the row and the training bar. Every type is now decided. |
 | 0.17 | 12-22-26 23:38 | Claude (Claude Code, design session) | Ruling DR15: the Staff reminders stay; a dismissed queue returns when something new joins it. |
