@@ -53,6 +53,12 @@ class Form:
         page.on("request", self._open.add)
         page.on("requestfinished", self._open.discard)
         page.on("requestfailed", self._open.discard)
+        # Chromium drops its open requests (net::ERR_NETWORK_CHANGED) when a
+        # network interface comes or goes, and the database tests start and
+        # stop containers beside these. So Playwright itself fetches from the
+        # local copy, and nothing outside it is fetched at all.
+        page.route("**/*", lambda route: route.fulfill(response=route.fetch())
+                   if route.request.url.startswith(base) else route.abort())
         page.request.get(base + "/reset")
         if not ahead:
             import session_invitations_preview as preview
