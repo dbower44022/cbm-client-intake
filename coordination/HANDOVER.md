@@ -6,6 +6,8 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 ## State at 12-22-26 13:39
 
+**In flight (12-23-26 05:20):** the tester sitting of 12-23-26 on the Association, started 05:19 (reset of 12-23-26 complete in both halves: CRM 09:00:23 UTC, application 10:00:04 UTC, 112 rows; no hold). **No push until its report is in** (`coordination/sittings/2026-12-23-report.md`). Release 0.517.0 (#167) is ready in `~/work/release-0.517.0` (`593484a9`, full suite passed) and waits on Doug's yes (167.1). Your list is at revision 7.134.
+
 **Live:** 0.516.0 on the Association's system and on Cleveland's production, read 12-23-26 01:46; pushed 12-23-26 01:44; 0.515.0 on both systems before it. Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.516.1 (repair) / 0.517.0 (feature). Next open-item number: 168. Every entry under "Live changes" is safe to leave.
 
 **The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
