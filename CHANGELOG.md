@@ -7,10 +7,14 @@ deploy marker on App Platform.
 
 ## [0.514.0] — 2026-12-23
 
-Members see: nothing, until `HOME_REMINDER_RULES` is switched on. With it on,
-every reminder on the home page can be dismissed for good; the Email and
+Members see: in every date box, the calendar's arrows change the month again.
+Nothing else until `HOME_REMINDER_RULES` is switched on. With it on, every
+reminder on the home page can be dismissed for good; the Email and
 Summary reminders are gone; "No contact" follows the client's agreed cadence.
 
+- **#165, a repair:** since v0.436.0 pressing a month arrow closed the calendar,
+  so no date box let a member choose another month
+  (`frontend/shared/datefield.js`).
 - **#164 task 3, dismissing reminders and the contact rules**, behind
   `HOME_REMINDER_RULES` (off, read per request). A dismissal is final, for
   that member only, on every computer (DR6, DR20). A staff queue comes back
