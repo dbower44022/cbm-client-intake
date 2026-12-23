@@ -378,6 +378,8 @@ Read-only but for the one contribution, which tonight's reset undoes (rule 7). R
 
 - **162, release 0.512.4, as Joe Mentor:** in the Directories, Mentors, search a mentor's first and last name, then three words: the mentor is found, with no error.
 
+- **164, release 0.515.0:** *Reminders by rules* and *Contact date rules* stay on. As Tester Admin, System Settings, Reminders tab: it opens; run Operations, *Count partner and funder contact reminders*, and keep the numbers; switch Partner contact and Funder contact on. As Partner Manager and as Sally Sponsor: the rows are for Active records they manage; dismiss one; it stays gone. As Sally: a funder's Contact cadence saves and survives a reload. Then both types off again. Expect the home page words the guide of topic 138 quotes to differ from before.
+
 000.15: Doug's go for the password email to Tess Tester is given (12-22-26 14:31).
 
 ## Change log
