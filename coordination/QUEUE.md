@@ -144,6 +144,8 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 132.8 | "132.8: both notes are right; publish them on the Association" | 12-22-26 00:38 | Published with `scripts/publish_release_notes.py --target association` (trial run, then --apply). |
 | 134.3 | "134.3: yes, send it to my +demo address; I will answer it." | 12-22-26 00:38 | The tester sends one survey to Doug's personal address with +demo (kept out of the repository); Doug answers it. |
 | 134.4 | "134.4: answered; the email and the survey read right." | 12-22-26 00:45 | The tester checks the response shows on Joe Mentor's Feedback tab; then 134 closes. |
+| 160.1 | "yes." (typed in the terminal, to pushing 0.512.4) | 12-22-26 22:52 | Release 0.512.4 live 22:55; the 12 recordings show. |
+| 156.4 | "a" (typed in the terminal; choice 2 of the plan: the training inbox at Fastmail) | 12-22-26 23:38 | Fastmail, one inbox, catch-all on `training.mentorsassociation.org`; the steps for Doug become a runbook once choice 3 is answered. |
 | 156.3 | "use training.mentorsassociation.org" (typed in the terminal; choice 1 of the plan, asked on its own) | 12-22-26 14:36 | The training mail domain is `training.mentorsassociation.org`, not the plan's recommendation; the plan is changed once the remaining choices are answered. |
 | 000.15 | "yes, send the password email to Tess Tester" (typed in the terminal) | 12-22-26 14:31 | Doug's go for the password email check in the sitting of 12-23-26. |
 | 154.1 | "keep only her own partners until she clears it" (typed in the terminal; read as: release it, remembered) | 12-22-26 14:30 | Release 0.512.0 goes out when the hold on pushes ends. |
