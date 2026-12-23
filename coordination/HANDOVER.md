@@ -6,7 +6,7 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 ## State at 12-22-26 13:39
 
-**Live:** 0.512.4 on the Association's system and on Cleveland's production (read 12-22-26 22:56). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.512.5 (repair) / 0.513.0 (feature). Next open-item number: 166. Every entry under "Live changes" is safe to leave.
+**Live:** 0.515.0 pushed 12-23-26 01:10; 0.514.0 on both systems before it. Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.515.1 (repair) / 0.516.0 (feature). Next open-item number: 166. Every entry under "Live changes" is safe to leave.
 
 **The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
 
@@ -288,6 +288,13 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Saved copies and undo:** every old and new value in `~/.config/cbm-cleveland/undo-164/contact-dates-apply.txt` (and `contact-dates-dry-run.txt`); putting them back is a script, not written.
 - **What could silently undo it:** a restore of the CRM from before 00:24.
 - **Next:** `CONTACT_DATE_RULES` on there, so the dates stay right. **Safe to leave as it is: yes.**
+
+**164 · Cleveland's production: the new reminders switched on, 12-23-26 by 01:09** (by the session "Cleveland feature flags"; its report)
+- **What changed:** System Settings overrides `contact_date_rules`, then `home_reminder_rules`, false (default) to true, as Admin, on 0.514.0; overrides 73 to 75. The same two are on at the Association since 00:24.
+- **Doug's go:** "This must deploy tonight or else." (12-22-26 23:59), and "yes" in that session to these two settings.
+- **Undo:** Off, `home_reminder_rules` first.
+- **What could silently undo it:** a reset of a setting. **Next:** a mentor's own home page seen there; an email from Gmail seen to move a date.
+- **Safe to leave as it is: yes.**
 
 **145 · The Association: courses read from the release again**
 - **System:** the Association's application, System Settings override `courses_from_central` (*Training courses — from the central system*).
