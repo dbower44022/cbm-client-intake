@@ -281,7 +281,13 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **What changed:** the same plan, from the web console, after a trial run that printed the same fingerprint `7d90965d21f3`; applied and verified. No record changed. **Doug's go:** "yes" (164.2).
 - **Saved copies:** `~/.config/cbm-cleveland/undo-164/` (`cadence-dry-run.txt` lists the choices before; `cadence-apply.txt`). **Undo:** by hand in Entity Manager.
 - **What could silently undo it:** a restore of the CRM from before 12-23-26 00:18. **Safe to leave as it is: yes.**
-- **Read there 12-23-26 00:21, nothing changed:** the catch-up of last contact dates would move 94 records (67 clients, 25 partners, 2 funders) and clear 17 "No contact" reminders; every old and new date is in `contact-dates-dry-run.txt` beside them. Its go is asked as 164.3.
+
+**164 · Cleveland's production CRM: last contact dates corrected, 12-23-26 00:24 to 00:25**
+- **What changed:** *Bring last contact dates up to date*, run in the web console through the application's own job, so it stands under System Settings, Operations, Recent runs: 94 records moved forward (67 clients, 25 partners, 2 funders), 0 left, 0 not written, each read back.
+- **Doug's go:** "yes" (164.3), to correcting the last contact date on these 94 records.
+- **Saved copies and undo:** every old and new value in `~/.config/cbm-cleveland/undo-164/contact-dates-apply.txt` (and `contact-dates-dry-run.txt`); putting them back is a script, not written.
+- **What could silently undo it:** a restore of the CRM from before 00:24.
+- **Next:** `CONTACT_DATE_RULES` on there, so the dates stay right. **Safe to leave as it is: yes.**
 
 **145 · The Association: courses read from the release again**
 - **System:** the Association's application, System Settings override `courses_from_central` (*Training courses — from the central system*).
