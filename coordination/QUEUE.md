@@ -144,6 +144,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 134.3 | "134.3: yes, send it to my +demo address; I will answer it." | 12-22-26 00:38 | The tester sends one survey to Doug's personal address with +demo (kept out of the repository); Doug answers it. |
 | 134.4 | "134.4: answered; the email and the survey read right." | 12-22-26 00:45 | The tester checks the response shows on Joe Mentor's Feedback tab; then 134 closes. |
 | 160.1 | "yes." (typed in the terminal, to pushing 0.512.4) | 12-22-26 22:52 | Release 0.512.4 live 22:55; the 12 recordings show. |
+| 164.4 | "Lets add an active status to partners and funders." (typed in the terminal) | 12-23-26 01:35 | `crm-plans/active-status.json`: Active added to the partner's Partnership status at the Association (01:34) and Cleveland's production (01:35), after a trial run on each; funders already offered it. No record changed. |
 | 164.3 | "yes" (typed in the terminal, to correcting the last contact date on 94 records at Cleveland tonight) | 12-23-26 00:25 | Done 00:25: 94 moved, 0 not written. |
 | 164.2 | "yes" (typed in the terminal, to the cadence choices at the Association now, and at Cleveland once its trial run shows exactly the same changes) | 12-23-26 00:10 | Applied and verified at the Association 00:10 (fingerprint `7d90965d21f3`). Cleveland after release 0.513.0, only on the same fingerprint. |
 | 164.1 | "164 is ready." (typed in the terminal; he held the design session) | 12-22-26 23:58 | Design merged into `main`; task 2 started. |

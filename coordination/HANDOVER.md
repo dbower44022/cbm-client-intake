@@ -296,6 +296,12 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **What could silently undo it:** a reset of a setting. **Next:** a mentor's own home page seen there; an email from Gmail seen to move a date.
 - **Safe to leave as it is: yes.**
 
+**164 · The Active status for partners, 12-23-26 01:34 and 01:35**
+- **What changed:** one choice, Active, added to `CPartnerProfile.partnershipStatus` on the Association's CRM and on Cleveland's production CRM (`crm-plans/active-status.json`, fingerprint `0793a1f9921d` on both); applied, verified, and a dry run after it reads nothing to do. `CSponsorProfile.funderStatus` already offered Active. No record changed.
+- **Doug's go:** "Lets add an active status to partners and funders." (164.4). **Saved copies:** `~/.config/cbm-cleveland/undo-164/active-status-*.txt`. **Undo:** remove the choice by hand in Entity Manager while no record holds it.
+- **What could silently undo it:** a restore of either CRM from before it. **Next:** managers mark their partners and funders Active; the two reminder types on. Boston and Lakeside with the chapter release.
+- **Safe to leave as it is: yes.**
+
 **145 · The Association: courses read from the release again**
 - **System:** the Association's application, System Settings override `courses_from_central` (*Training courses — from the central system*).
 - **What changed:** On to Off by Tester Admin, 12-22-26 12:33 (17:33 UTC), under the standing approval (rule 7). While it was On (since 12-20-26) the Mentor Administration course did not show; after it, 5 courses show for Mentor Admin and Joe Mentor's ticks are unchanged. *Central services — courses* stays On.
