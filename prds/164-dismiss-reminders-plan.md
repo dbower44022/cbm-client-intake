@@ -1,13 +1,13 @@
 # Plan · 164 — Dismissing reminders on the home page
 
-Last Updated: 12-22-26 23:48 · Revision 0.20 — change log at the end.
+Last Updated: 12-22-26 23:51 · Revision 0.21 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** how a mentor records a telephone call or a visit as contact: a *Record contact* action on the reminder and the client's record, a session as today, or not at all.
-- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7, DR8, DR9, DR10, DR11, DR12, DR13, DR14, DR15, DR16, DR17, DR18. DR2 (a client's cadence) is carried by DR7, DR8 and DR17.
-- **Still open:** a telephone call or a visit as contact; whether a member can see and undo what they dismissed; whether other types get rules on the settings screen; Partner and Funder managers' rows; one store for every dismissal.
-- **Next question:** whether a member can see and undo what they dismissed.
+- **Question last asked:** whether a member can see and bring back the reminders they dismissed.
+- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7, DR8, DR9, DR10, DR11, DR12, DR13, DR14, DR15, DR16, DR17, DR18, DR19. DR2 (a client's cadence) is carried by DR7, DR8 and DR17.
+- **Still open:** whether a member can see and undo what they dismissed; whether other types get rules on the settings screen; Partner and Funder managers' rows; one store for every dismissal.
+- **Next question:** whether other types get rules on the settings screen, or a switch only.
 
 ## The problem, in Doug's words
 
@@ -61,6 +61,8 @@ Asked for the usual reason a member wants a reminder gone, Doug chose "The remin
   - a session completed, on the day it was held
   - Follows from it, and stated to Doug: a session that was only canceled or missed no longer moves the date to its own day, though creating it still counts; the reminder's words change to say the mentor has not contacted the client, so they stay true when the client has written.
 
+- **DR19 (12-22-26), a telephone call or a visit gets no new control.** Doug: "B and C": the mentor records it as a session, as today, or dismisses the reminder. A *Record contact* button was recommended and not chosen. Cost told to him: after a dismissal the date is unchanged, so the second reminder still arrives at 300%. This narrows DR1: the record is made right through a session, not through a new quick action on the row.
+
 ## Scenarios put to Doug
 
 Doug, 12-22-26: "That is one form of issue where the reminder is not useful.  I would like to discuss the other scenarios where a reminder dismissal would be necessary."
@@ -97,6 +99,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.21 | 12-22-26 23:51 | Claude (Claude Code, design session) | Ruling DR19: a call or a visit is recorded as a session, or the reminder is dismissed. |
 | 0.20 | 12-22-26 23:48 | Claude (Claude Code, design session) | Ruling DR18: contact is an email the mentor sent, or a session created or completed. |
 | 0.19 | 12-22-26 23:46 | Claude (Claude Code, design session) | Ruling DR17: a cadence is chosen from a fixed list in the existing field; what the original requirements said of it. |
 | 0.18 | 12-22-26 23:40 | Claude (Claude Code, design session) | Ruling DR16: the Course reminder stays, with one dismissal for the row and the training bar. Every type is now decided. |
