@@ -296,6 +296,12 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **What could silently undo it:** a reset of a setting. **Next:** a mentor's own home page seen there; an email from Gmail seen to move a date.
 - **Safe to leave as it is: yes.**
 
+**164 · Cleveland's production: Partner contact and Funder contact reminders on, 12-23-26, recorded 12-23-26 01:37** (by the coordinator, in Doug's Chrome signed in as Admin)
+- **What changed:** System Settings, Reminders tab: the two types from Off to On. Read back after a reload; the read-only count shows 0 Active partners, 0 Active funders and 0 reminders, so nobody sees a new row yet.
+- **Doug's go:** "a" (164.5). **Undo:** the same tab, Change, Off.
+- **What could silently undo it:** a reset of the reminder rules. **Next:** managers mark their partners and funders Active.
+- **Safe to leave as it is: yes.**
+
 **164 · The Active status for partners, 12-23-26 01:34 and 01:35**
 - **What changed:** one choice, Active, added to `CPartnerProfile.partnershipStatus` on the Association's CRM and on Cleveland's production CRM (`crm-plans/active-status.json`, fingerprint `0793a1f9921d` on both); applied, verified, and a dry run after it reads nothing to do. `CSponsorProfile.funderStatus` already offered Active. No record changed.
 - **Doug's go:** "Lets add an active status to partners and funders." (164.4). **Saved copies:** `~/.config/cbm-cleveland/undo-164/active-status-*.txt`. **Undo:** remove the choice by hand in Entity Manager while no record holds it.
