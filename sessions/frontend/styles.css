@@ -591,6 +591,8 @@ body.sx--resizing { cursor: col-resize; user-select: none; }
 .sx__confirm-title { margin: 0 0 0.4rem; font-size: 1.1rem; color: var(--cbm-navy, #123); }
 .sx__confirm-msg { margin: 0 0 1rem; color: var(--cbm-slate-700, #556); font-size: var(--cbm-text-sm, 0.9rem); line-height: 1.5; }
 .sx__confirm-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end; }
+/* .cbm-button's own display would keep a hidden button on screen. */
+.sx__confirm-actions .cbm-button[hidden] { display: none; }
 .sx__confirm-actions .cbm-button { padding: 0.5rem 0.9rem; font-size: 0.9rem; }
 
 /* === Communications tab: email inbox (UI only for now) =================== */
