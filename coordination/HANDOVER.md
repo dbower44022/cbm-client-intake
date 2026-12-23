@@ -6,7 +6,7 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 ## State at 12-22-26 13:39
 
-**In flight (12-23-26 06:33):** the tester sitting of 12-23-26 is done (report `coordination/sittings/2026-12-23-report.md`). A short follow-up tester checks partner and funder reminders at the Association with one Active record of each; no push until it reports. Two helpers repair #168. Release 0.517.0 (#167) is ready in `~/work/release-0.517.0` (`593484a9`, full suite passed) and waits on Doug's yes (167.1).
+**In flight (12-23-26 06:42):** no tester is running and pushes are free again. Partner and funder contact reminders passed on the Association with one Active record of each: shown, opened, dismissed for good, also for a funder manager on the Sponsor Management Team alone. A helper repairs the window messages of #168 (`feat/168-window-messages`); the figures repairs are done (`feat/168-figures-pages`, `7b51d3f4`). Release 0.517.0 (#167) is ready in `~/work/release-0.517.0` (`593484a9`, full suite passed) and waits on Doug's yes (167.1); it carries no #168 repair.
 
 **Live:** 0.516.0 on the Association's system and on Cleveland's production, read 12-23-26 01:46; pushed 12-23-26 01:44; 0.515.0 on both systems before it. Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.516.1 (repair) / 0.517.0 (feature). Next open-item number: 169. Every entry under "Live changes" is safe to leave.
 
