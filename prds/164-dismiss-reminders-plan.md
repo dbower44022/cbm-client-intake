@@ -1,11 +1,11 @@
 # Plan · 164 — Dismissing reminders on the home page
 
-Last Updated: 12-22-26 23:18 · Revision 0.8 — change log at the end.
+Last Updated: 12-22-26 23:21 · Revision 0.9 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** after a member dismisses *No contact* for a client and still makes no contact, does a later reminder about that client ever appear (after another full interval, which was recommended, or only after a new contact and a new gap).
-- **Decided:** DR1, DR3, DR4, DR5, DR6. **Asked for by Doug, detail still open:** DR2.
+- **Question last asked:** who defines reminder rules: each chapter's administrators, on a screen, or the developers, in the application (DR7).
+- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7. **Asked for by Doug, detail still open:** DR2.
 - **Set aside, not answered:** which emails count as contact with a client (every email, only the mentor's, or as today). *No reply needed* on an email is dropped: DR3 removes the reminder it was for.
 - **Still open:** the choices a cadence offers; whether it uses the existing *Meeting cadence* field; what happens where no cadence is set; where the percentage is set; the other kinds of reminder; Partner and Funder managers' rows.
 - **Next question:** the next type of reminder (Overdue, New, Feedback, Question, Report, Calls, Declined, Staff and Course are not yet discussed); then the details of DR2.
@@ -30,6 +30,11 @@ Asked for the usual reason a member wants a reminder gone, Doug chose "The remin
 
 - **DR5 (12-22-26), the Notes reminder stays.** Doug: "yes, keep the notes reminder.  Notes are important enough, that we want to encourage them to be completed."
 - **DR6 (12-22-26), any reminder can be dismissed for good.** Doug: "However, the final decision should be that any reminder can be dismissed and it will go away.  There may be secondary reminders that are displayed about the same topic at a later date, but a mentor should have the ability to decide that they want an individual reminder to be permenantly dismissed." This replaces the present rule in the code, that only a reminder nothing else resolves can be dismissed. When a later reminder on the same topic may appear is still to be settled for each type.
+
+- **DR7 (12-22-26), client contact has several independent reminder rules.** Doug: "That is a decision we will make.  I suggest that we have multiple reminders for client contact.  200% of interval, or 31 days if not interval.  And a second at 300% or interval or 60 days if no interval is set.  So those would be independent reminder rules.  The fact that you dismiss the 200% does not affect the 300%.  And we can define reminder rules as necessary."
+  - First rule: 200% of the client's cadence, or 31 days where no cadence is set (today: 21 days for everyone).
+  - Second rule: 300% of the cadence, or 60 days where none is set.
+  - Stated to Doug as understood, for him to correct: new contact with the client starts both rules again; once both are dismissed nothing more appears for that gap unless a further rule is defined; when the second rule is reached and the first was never dismissed, the client has one row, the second rule's, not two.
 
 ## Scenarios put to Doug
 
@@ -67,6 +72,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.9 | 12-22-26 23:21 | Claude (Claude Code, design session) | Ruling DR7: independent reminder rules for client contact, at 200% and 300% of the cadence, or 31 and 60 days. |
 | 0.8 | 12-22-26 23:18 | Claude (Claude Code, design session) | Rulings DR5 (Notes stays) and DR6 (any reminder can be dismissed for good). |
 | 0.7 | 12-22-26 23:16 | Claude (Claude Code, design session) | Ruling DR4: the Summary reminder is removed. |
 | 0.6 | 12-22-26 23:12 | Claude (Claude Code, design session) | Ruling DR3: the Email reminder is removed. |
