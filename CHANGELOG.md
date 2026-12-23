@@ -5,6 +5,16 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.518.1] — 2026-12-23
+
+Members see: nothing. Administrators find the file storage settings of
+Resources in System Settings, Platform, under *Resources file storage*.
+
+- **#158, a repair:** those nine settings stood under Connected services,
+  which is hidden while the Integrations tab is on, and no integration there
+  carried them, so nobody could set them. A test now fails when a setting
+  cannot be reached.
+
 ## [0.518.0] — 2026-12-23
 
 Members see: nothing. Administrators see a new group of settings for

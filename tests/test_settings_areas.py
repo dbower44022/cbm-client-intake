@@ -120,3 +120,21 @@ async def test_integrations_tab_on_keeps_feature_settings_in_their_areas():
     assert "enrichment_ai" in on_tab
     expected = {k for k, (area, _) in PLACEMENT.items() if area != AREA_CONNECTED}
     assert in_areas == expected
+
+
+@pytest.mark.asyncio
+async def test_integrations_tab_on_hides_no_setting():
+    """Every setting stays reachable with the Integrations tab on. In v0.518.0
+    the file storage of Resources stood under Connected services, which that
+    tab hides, with no integration carrying it, so nobody could set it (#158)."""
+    apply_overrides({"settings_areas": "true", "integrations_tab": "false"})
+    off = await page_payload(FakeStore())
+    everything = {r["key"] for a in off["areas"] for h in a["headings"] for r in h["settings"]}
+    apply_overrides({"settings_areas": "true", "integrations_tab": "true"})
+    on = await page_payload(FakeStore())
+    reachable = {r["key"] for a in on["areas"] for h in a["headings"] for r in h["settings"]}
+    reachable |= {r["key"] for i in on["integrations"]
+                  for r in i["settings"] + [x for s in i["sections"] for x in s["settings"]]}
+    # The tab's own switch is not listed while the tab is on; that is older.
+    assert everything - reachable <= {"integrations_tab"}
+    assert "resources_storage_bucket" in reachable

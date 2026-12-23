@@ -211,10 +211,6 @@ AREAS: tuple[Area, ...] = (
         _h("DigitalOcean",
            "digitalocean_in_use do_api_token do_snapshot_token do_app_api_token",
            lead="digitalocean_in_use"),
-        _h("Resources file storage",
-           "resources_storage_region resources_storage_bucket resources_storage_key_id "
-           "resources_storage_secret resources_backup_endpoint resources_backup_bucket "
-           "resources_backup_key_id resources_backup_secret resources_backup_hour_utc"),
     )),
     Area(AREA_PLATFORM, (
         _h("Submissions and delivery",
@@ -254,6 +250,10 @@ AREAS: tuple[Area, ...] = (
            "resources_unpacked_max_mb resources_upload_check_seconds "
            "resources_assistant_default_budget resources_assistant_model resources_summary_model",
            lead="central_resources"),
+        _h("Resources file storage",
+           "resources_storage_region resources_storage_bucket resources_storage_key_id "
+           "resources_storage_secret resources_backup_endpoint resources_backup_bucket "
+           "resources_backup_key_id resources_backup_secret resources_backup_hour_utc"),
         _h("Training sandbox",
            "sandbox_nightly_reset sandbox_reset_hour sandbox_reset_tz "
            "sandbox_crm_reset_hour_utc sandbox_reset_hold_through "
