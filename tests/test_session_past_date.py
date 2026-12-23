@@ -9,11 +9,11 @@ skip when Playwright's browser is not installed.
 
 from __future__ import annotations
 
-import os
 import socket
+import subprocess
 import sys
-import threading
 import time
+import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -21,7 +21,6 @@ from zoneinfo import ZoneInfo
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts" / "dev"))
 SLUGS = ("mentorsessions", "partnersessions", "sponsorsessions")
 HERE = ZoneInfo("America/New_York")
 DLG = "dialog.cbm-dlg[open]"
@@ -60,11 +59,7 @@ class Form:
         # local copy, and nothing outside it is fetched at all.
         page.route("**/*", lambda route: route.fulfill(response=route.fetch())
                    if route.request.url.startswith(base) else route.abort())
-        page.request.get(base + "/reset")
-        if not ahead:
-            import session_invitations_preview as preview
-            for s in preview.store(slug).values():
-                s["status"] = "Completed"
+        assert page.request.get(base + "/reset" + ("" if ahead else "?ahead=off")).ok
         page.goto(f"{base}/{slug}/record/E1?tab=sessions&invitations={'on' if invitations else 'off'}")
         page.wait_for_selector("#newSessionBtn", state="visible")
 
@@ -142,40 +137,33 @@ def asked(when: datetime, *, time_too: bool = False) -> str:
     return f"This date is in the past: {text}. Is that right?"
 
 
-def _serve(plain: bool):
-    import uvicorn
-    import session_invitations_preview as preview
-
+@pytest.fixture(scope="module", params=[False, True], ids=["popup", "page"])
+def site(request):
+    """The local copy, as a program of its own: it replaces the sign-in and
+    sets its chapter's name and switches for its whole process, and later
+    tests in the same pytest-xdist worker met them (#168)."""
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    server = uvicorn.Server(uvicorn.Config(preview.build(plain), port=port, log_level="error"))
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    end = time.time() + 30
-    while not server.started and time.time() < end:
-        time.sleep(0.05)
-    return server, thread, f"http://127.0.0.1:{port}"
-
-
-@pytest.fixture(scope="module")
-def environment():
-    """The local copy runs in this process and sets its chapter's name and
-    switches in the environment, some of them only on its first import. Put
-    back once the whole file is done, or a later test in the same
-    pytest-xdist worker reads them (tests/test_shared_branding.py did, #168)."""
-    before = dict(os.environ)
-    yield
-    os.environ.clear()
-    os.environ.update(before)
-
-
-@pytest.fixture(scope="module", params=[False, True], ids=["popup", "page"])
-def site(request, environment):
-    server, thread, base = _serve(request.param)
-    yield base, request.param
-    server.should_exit = True
-    thread.join(10)
+    proc = subprocess.Popen(
+        [sys.executable, str(ROOT / "scripts" / "dev" / "session_invitations_preview.py"),
+         "--port", str(port), *(["--plain"] if request.param else [])],
+        cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    base = f"http://127.0.0.1:{port}"
+    try:
+        for _ in range(600):
+            try:
+                urllib.request.urlopen(base + "/reset", timeout=5)
+                break
+            except OSError:
+                assert proc.poll() is None, "the local copy stopped"
+                time.sleep(0.1)
+        else:
+            raise AssertionError("the local copy did not start")
+        yield base, request.param
+    finally:
+        proc.terminate()
+        proc.wait(10)
 
 
 @pytest.fixture(scope="module")

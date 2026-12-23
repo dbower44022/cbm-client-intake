@@ -20,7 +20,7 @@ Marketing Management, no false message after a new dynamic list is created.
 - **Every Analytics row of the action history was refused by the CRM**: it
   named "Analytics" as a record type. Exports, and metrics and pages saved or
   deleted, are recorded from this version on.
-- The tests of the past-date question put the environment back.
+- The past-date tests run their local copy as a program of its own.
 - Checked: the full test suite on the merged tree; each fault seen and seen
   gone on a local copy. Owed: an export seen in the history of a live system.
 

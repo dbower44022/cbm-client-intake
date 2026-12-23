@@ -46,7 +46,8 @@ the record). Any other address offers the short form.
 invitations switched off: the old "Create a calendar invite?" dialog and the
 old editor (``?invitations=on`` returns). ``?sends=fail`` makes every send
 fail as Google does when it is busy (``?sends=ok`` returns). Each choice is
-kept in a cookie. ``/reset`` puts the sample sessions and people back. ``--plain``
+kept in a cookie. ``/reset`` puts the sample sessions and people back
+(``/reset?ahead=off``: with every session Completed). ``--plain``
 starts it with the UI standards switches off; ``--slow 2`` makes the
 invitation preview answer after two seconds, so a save pressed while the
 editor is still loading can be tried.
@@ -580,6 +581,11 @@ def build(plain: bool = False):
         STORE.clear()
         PEOPLE.clear(); PEOPLE.update(copy.deepcopy(_START[0]))
         BY_ADDRESS.clear(); BY_ADDRESS.update(_START[1])
+        # ``/reset?ahead=off``: no record has a Scheduled session still to come.
+        if request.query_params.get("ahead") == "off":
+            for slug in SLUGS:
+                for s in store(slug).values():
+                    s["status"] = "Completed"
         return Response("The sample sessions are back.\n", media_type="text/plain")
 
     api = "/{slug}/api"
