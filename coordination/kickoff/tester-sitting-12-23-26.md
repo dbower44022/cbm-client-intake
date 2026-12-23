@@ -376,6 +376,8 @@ Read-only but for the one contribution, which tonight's reset undoes (rule 7). R
 - **153, as Sally Sponsor:** on Harrowgate Family Trust add a contribution "T154 test", edit its amount, then open History: both saves are listed with old and new values.
 - **153, as Partner Manager, 1440 x 900:** on Cuyahoga Small Business Alliance, Details, Partner Contacts, the second contact's *Other Actions ▾* shows every item, *End on this record* included, without scrolling.
 
+- **162, release 0.512.4, as Joe Mentor:** in the Directories, Mentors, search a mentor's first and last name, then three words: the mentor is found, with no error.
+
 000.15: Doug's go for the password email to Tess Tester is given (12-22-26 14:31).
 
 ## Change log
