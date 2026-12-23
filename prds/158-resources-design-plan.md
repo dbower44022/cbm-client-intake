@@ -1,13 +1,13 @@
 # 158 — Technical design of the Resources feature
 
-Last Updated: 12-22-26 14:52 · Revision 0.6 (draft, in design) — change log at the end.
+Last Updated: 12-22-26 22:52 · Revision 0.7 (draft, in design) — change log at the end.
 
 ## Where we stopped
 
-- **Decided:** RD1, object storage at the current hosting provider; RD2, files and videos travel straight from it by a link that expires; RD3, the backup copy is at a different provider; RD4, uploads are checked by strict rules built into the application; RD5, access records are kept for good.
-- **Question asked:** the assistant's starting limits, per chapter and per client (question 6).
-- **Open:** who may raise a chapter's limit, since the central system pays; the items the requirements leave to confirm.
-- **Next question:** who may raise a chapter's limit.
+- **Decided:** RD1, object storage at the current hosting provider; RD2, files and videos travel straight from it by a link that expires; RD3, the backup copy is at a different provider; RD4, uploads are checked by strict rules built into the application; RD5, access records are kept for good; RD6, 25 dollars a month per chapter and 10 questions a month per client.
+- **Question asked:** who may change a chapter's monthly limit, since the central system pays (question 7).
+- **Open:** the items the requirements leave to confirm.
+- **Next question:** whether a client sees only Clients and Public resources (inferred under RS9).
 
 ## The problem, in Doug's words
 
@@ -40,6 +40,7 @@ The requirements are the document "Resources — Level 1 requirements", revision
 - **RD3 — The backup copy of the files is kept at a different provider** (option B, Doug, 12-22-26: "b"). It is made every night, and a restore is proved before members use Resources. Cost, named when decided: a second account, bill and set of keys, which someone must own and keep paid. Not chosen: the same provider in a different region (A).
 - **RD4 — An uploaded file is checked by strict rules built into the application** (option A, Doug, 12-22-26: "strict rules built into the application"). Only current Word, PowerPoint, Excel, PDF, picture and video files are accepted; the content must match the file type; a file that carries macros or embedded files is refused. A person still approves every file before it is published. Costs, named when decided: no search for known viruses, so a harmful PDF could pass; a useful spreadsheet that relies on macros is refused. Not chosen: an outside scanning service (B), a scanner we run (C). Either can be added later.
 - **RD5 — The record of who opened what is kept for good** (option A, Doug, 12-22-26: "a"). The build includes a way for an administrator to remove one person's history on request. Cost, named when decided: the central system gathers a growing history of what identifiable people read. Not chosen: removing the person after three years and keeping the count (B).
+- **RD6 — The assistant's starting limits are 25 dollars a month per chapter and 10 questions a month per client** (option A, Doug, 12-22-26: "a"). Both are settings. Cost, named when decided: a keen client may reach 10 in one sitting and is then pointed to their mentor until the next month. Not chosen: 50 dollars and 20 questions (B).
 
 ## Decided without a stop (announced)
 
@@ -65,3 +66,4 @@ The requirements are the document "Resources — Level 1 requirements", revision
 | 0.4 | 12-22-26 14:42 | Claude (Claude Code, design session) | Ruling RD3: the backup at a different provider. Facts for the upload check. |
 | 0.5 | 12-22-26 14:44 | Claude (Claude Code, design session) | Ruling RD4: strict upload rules. Announced: charts, client names kept out of the central system, public visits counted. |
 | 0.6 | 12-22-26 14:52 | Claude (Claude Code, design session) | Ruling RD5: access records kept for good. Announced: search, what the assistant reads, its model, video summaries. |
+| 0.7 | 12-22-26 22:52 | Claude (Claude Code, design session) | Ruling RD6: the assistant's starting limits. |
