@@ -1,6 +1,6 @@
 # The queue
 
-Last Updated: 12-22-26 10:24 · Revision 3.22 — change log at the end.
+Last Updated: 12-23-26 15:46 · Revision 3.23 — change log at the end.
 
 One line per topic. Only the coordinator edits this page, in the same commit as `OPEN-ITEMS.md`, where each number's detail is. States: Waiting on Doug · Ready to design · In design · Ready to build · Building · Ready to release · Released, check owed · Closed. Open items numbered below 118 are not yet on this page; the coordinator adds one when it is picked up.
 
@@ -71,6 +71,13 @@ One line per topic. Only the coordinator edits this page, in the same commit as 
 Ranked; the top idea starts when a topic closes (PI7).
 
 1. Generate Your list from QUEUE.md (PI9): QUEUE.md gains the fields the page shows (status, waiting on, next step, expected date, Doug's questions with their answer choices), and a script builds the page at every change; HANDOVER.md points to the queue for status.
+2. Home page ideas, put to Doug on 12-23-26 by the session "Date picker month selection in engagement"; he has chosen none (added 12-23-26 15:46):
+   - Clear an overdue session from its reminder with Held, Missed or Canceled (that session's first recommendation). It bends his ruling 1 of 11-16-26, that the page shows work and links to it; and Held leaves a session with no notes, so a Notes reminder may follow.
+   - One search box for any client, contact, partner or mentor (its second).
+   - Schedule from My clients where Next session is empty.
+   - A short briefing under each My Events meeting: what was agreed last time, and open action items.
+   - My action items by due date, as a type of reminder.
+   - Recently opened records.
 
 ## Answers
 
@@ -251,6 +258,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 3.23 | 12-23-26 15:46 | Claude (Claude Code, coordinator) | Topics 164 to 169 and their answers; Next ideas 2, six home page ideas. |
 | 3.22 | 12-22-26 10:24 | Claude (Claude Code, coordinator) | 0.510.0 live; 141 passed its live check, task 4 started; 138's guide being corrected; 150 opened. |
 | 3.21 | 12-22-26 09:48 | Claude (Claude Code, coordinator) | Release 0.510.0: 130 registration task 2; task 3 started. |
 | 3.20 | 12-22-26 09:41 | Claude (Claude Code, coordinator) | 130 registration task 2 built; two changes asked before its release. |
