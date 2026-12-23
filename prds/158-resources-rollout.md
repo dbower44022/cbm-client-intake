@@ -1,6 +1,6 @@
 # 158 — Resources: the rollout
 
-Last Updated: 12-23-26 00:05 · Revision 0.1 — change log at the end.
+Last Updated: 12-23-26 10:54 · Revision 0.2 — change log at the end.
 
 **Status:** draft. Nothing here has been run. No bucket, key or subscription exists because of this file. Every step that changes a live system waits for Doug's go, given in words for that step.
 
@@ -27,7 +27,7 @@ In the Association's hosting account, DigitalOcean, *Spaces Object Storage*, *Cr
 - Name: `bma-resources-test`. Names are shared by all the provider's customers; if this one is taken, any name with `test` in it. The trial refuses a name without it.
 
 **Dry run:** the page's Summary shows the price and the choices before *Create a Spaces Bucket* is pressed.
-**Undo:** delete the bucket. If it is the account's only bucket, the charge ends. The provider holds a deleted bucket for a week, and its name cannot be used again until then.
+**Undo:** delete the bucket. If it is the account's only bucket, the charge ends. The provider removes a deleted bucket after two weeks or more, without a charge meanwhile, and its name cannot be used again until then (its page, read 12-23-26).
 **Doug's go must name:** the bucket, the Association's account, and 5 dollars a month.
 
 ## Step 2 — the bucket's settings
@@ -87,4 +87,5 @@ DigitalOcean, the Association's account, Apps, `bma-intake`, Console, component 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-23-26 10:54 | Claude (Claude Code, coordinator) | How long a deleted bucket is held, corrected. Doug's steps are on a runbook page, `prds/158-storage-runbook.html`. |
 | 0.1 | 12-23-26 00:05 | Claude (Claude Code, helper 158-storage) | First version: task 2's live steps, the confirmed price, and the words of the go. |

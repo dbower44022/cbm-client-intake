@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Storage Trial Runbook</title>
+<meta name="claude:search" content="A step-by-step runbook with a done box per step, for setting up private file storage for a trial: make a storage bucket, add one upload rule, make a key limited to it, and enter four values in an application's settings. It has copy buttons, a progress count and a reset button.">
+<style>
+:root{--bg:#f3f5f8;--panel:#fff;--fg:#1c2733;--muted:#55616e;--line:#d3dae2;--navy:#17375e;--navy-soft:#d6e1ee;--fill:#e8eef6;--warn:#7a3e00;--warn-soft:#fff0dc;--ok-soft:#e4f1e8;--code:#eef2f6}
+@media (prefers-color-scheme:dark){:root{--bg:#11161c;--panel:#19212a;--fg:#e6ebf1;--muted:#a3b0bd;--line:#334050;--navy:#a9c8ee;--navy-soft:#24364b;--fill:#263648;--warn:#ffc27a;--warn-soft:#3b2a13;--ok-soft:#1d3325;--code:#222d39;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:64rem;margin:0 auto;padding:1.25rem 1rem 0}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .3rem}
+h2{font-size:1.2rem;margin:2.2rem 0 .3rem;color:var(--navy)}
+.meta,.why{color:var(--muted);margin:0 0 .8rem;max-width:75ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:0 0 8px 8px;padding:.55rem .8rem;display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center}
+#progress{font-weight:700;white-space:nowrap}
+.meter{flex:1;min-width:4rem;height:7px;background:var(--line);border-radius:4px;overflow:hidden}
+.meter span{display:block;height:100%;width:0;background:var(--navy)}
+#say{flex-basis:100%;font-size:.9rem}#say:empty{display:none}
+button{font-family:inherit;font-size:14px;font-weight:600;line-height:1;height:36px;padding:0 .9rem;border:0;border-radius:6px;background:var(--fill);color:var(--navy);cursor:pointer;white-space:nowrap}
+button:hover{background:var(--navy-soft)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.9rem 1rem;margin:.8rem 0}
+.box h3{margin:.2rem 0 .4rem;font-size:1.05rem;color:var(--navy)}
+.box li{margin:.3rem 0;max-width:78ch}.box p{margin:.4rem 0;max-width:78ch}
+.box ul,.box ol{padding-left:1.3rem;margin:.3rem 0}
+.caution{background:var(--warn-soft);border-color:var(--warn)}
+.caution h3{color:var(--warn)}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:.6rem 0;padding:.75rem .9rem}
+.head{display:flex;gap:.7rem;align-items:flex-start;font-weight:700;cursor:pointer}
+.head input{width:22px;height:22px;margin:.05rem 0 0;flex:none;accent-color:#17375e}
+.num{color:var(--navy);margin-right:.4rem}
+.done .detail{display:none}.done .head{color:var(--muted);font-weight:500}
+.done{padding:.45rem .9rem}
+.row{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:.1rem .8rem;margin:.5rem 0 0}
+.lbl{font-weight:700;color:var(--navy);font-size:.93rem}
+.row p{margin:0;max-width:78ch;overflow-wrap:anywhere}
+.warn{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:.55rem .75rem;margin:.6rem 0 0}
+.warn p{margin:.15rem 0;max-width:78ch;overflow-wrap:anywhere}
+.row ul{margin:.3rem 0;padding-left:1.2rem}.row li{margin:.2rem 0;overflow-wrap:anywhere}
+.what{color:var(--muted)}
+.field{margin:.15rem 0 .5rem}.field>span{display:block;font-size:.9rem;color:var(--muted)}
+.entry{display:flex;gap:.5rem;align-items:center}
+.entry code{flex:1;min-width:0;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:.4rem .6rem;font:15px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+.back{background:var(--ok-soft)}
+code.in{font:.92em ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:.05rem .3rem;border-radius:4px;overflow-wrap:anywhere}
+table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px solid var(--line);padding:.35rem .5rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.tail{height:100vh}
+@media (max-width:700px){.row{grid-template-columns:1fr}h1{font-size:1.35rem}}
+</style></head><body><div class="wrap">
+<h1>Set up file storage for the trial</h1>
+<p class="meta">Last Updated: 12-23-26 10:52 · Revision 0.1 · topic 158 · change log at the end</p>
+<div class="bar"><span id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button type="button" id="reset">Reset</button><div id="say" role="status"></div></div>
+
+<div class="box"><h3>What this does</h3>
+<p>When you finish, the Association's test system has one private place for files, a DigitalOcean bucket named <code class="in">bma-resources-test</code>, and the key to it. A bucket is a named store for files. Claude then runs the trial that proves a file opens only through a link that expires. No page changes for any member.</p>
+<p><strong>Cost:</strong> $5 a month for the Association's account. It starts at step 2.8, when the first bucket is made, and ends when the last bucket is deleted (DigitalOcean's price page, read 12-23-26).</p>
+<p><strong>Time:</strong> about 40 minutes, in one sitting (an estimate). The key's secret is shown once, so do sections 4 and 5 without a break.</p></div>
+
+<div class="box"><h3>Before you start</h3><ul>
+<li>Google Chrome is open on your desktop computer (host name doug-System-Product-Name), in an ordinary window. No terminal is used.</li>
+<li>You can sign in to DigitalOcean as <code class="in">doug@dougbower.com</code>, in the team <strong>Business Mentors Association</strong>. It is not Cleveland's account.</li>
+<li>You can sign in to the Association's applications as an administrator. Earlier runbooks used the username <code class="in">admin</code>.</li>
+<li>You type every password yourself.</li>
+<li>“Tell me” on this page means: tell Claude in the terminal session.</li>
+<li>“May read slightly differently” marks a DigitalOcean label Claude could not confirm in its documentation. If nothing on the screen means the same, stop and tell me.</li></ul></div>
+
+<div class="box caution"><h3>The key never goes into the chat</h3>
+<p>Never send Claude the access key or the secret key, as text or in a screenshot. They go from DigitalOcean's page straight into System Settings, and nowhere else.</p></div>
+
+<div id="steps"></div>
+
+<div class="box back"><h3>When every step is done</h3>
+<p>There is no terminal step for you: Claude runs the trial itself, from the application's console. Send me this line, without the key:</p>
+<div class="entry"><code id="final">158.2: the storage is set up</code><button type="button" id="finalcopy" aria-label="Copy the line to send">Copy</button></div></div>
+
+<div class="box"><h3>Where the values come from</h3><ul>
+<li>The bucket, its rule and its key: <code class="in">~/Dropbox/Projects/cbm-client-intake/prds/158-resources-rollout.md</code>, steps 1 to 3.</li>
+<li>DigitalOcean's labels: its documentation, read 12-23-26: “Create a Spaces Bucket”, “Set File Listing Permissions”, “Configure CORS”, “Manage Access”, “Destroy”, “Spaces Pricing” and “Manage Team Membership”. No step was tried on DigitalOcean's own pages.</li>
+<li>System Settings' labels and messages: the application's code, version 0.518.0.</li></ul></div>
+<div class="box"><h3>Change log</h3><table><tr><th>Rev</th><th>Date</th><th>Author</th><th>Change</th></tr>
+<tr><td>0.1</td><td>12-23-26 10:52</td><td>Claude (Claude Code, helper 158-storage-runbook)</td><td>First version. Not yet run by anyone.</td></tr></table></div>
+<div class="tail"></div></div>
+<script>
+"use strict";
+var STOP = "Stop and tell me exactly what you see.";
+var DIFF = " (may read slightly differently)";
+var BUCKET = "bma-resources-test", KEYNAME = "bma-intake-resources-test";
+var DO = "Google Chrome, the DigitalOcean tab", SET = "Google Chrome, the System Settings tab";
+var SPACES = "https://cloud.digitalocean.com/spaces/access_keys";
+// One step: title, where, action, then entries, see, no (if not), does, warn.
+function st(title, where, action, o) { o.title = title; o.where = where; o.action = action; return o; }
+
+function settingsIn() {
+  return [
+    st("Open System Settings", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
+      e: [["Address", "https://apps.businessmentorsassociation.org/setup/"]],
+      see: "The page **System Settings**, or a sign-in box with **Username** and **Password**.", no: STOP, does: "Opens the settings of the Association's test system." }),
+    st("Sign in as an administrator", "Google Chrome, that tab, the box **Sign in**", "Fill in the two boxes and press Enter. If **System Settings** is already open, tick this step.", {
+      e: [["Username", "admin"]], pw: "Password: the one you keep for that administrator. Another administrator's sign-in works as well.",
+      see: "The heading **System Settings**, **Signed in as** and a name at the top, and the tab **Settings** chosen.",
+      no: "If the page says “System Settings is restricted to EspoCRM administrators.”, that sign-in is not an administrator's: sign out, and sign in as an administrator. For anything else, stop and tell me exactly what you see.",
+      does: "Only an administrator can change these settings." }),
+    st("Search for the four settings", SET + ", the tab **Settings**, the box **Search settings**", "Paste the text below into the box.", {
+      e: [["Search settings", "Resources file storage"]],
+      see: "At least these four names in the column **Setting**: **Resources file storage — region**, **— bucket**, **— access key** and **— secret key**. Names that begin **Resources backup copy** may be listed too; leave them alone.",
+      no: "Read the version at the foot of the page. If it is lower than v0.518.0, the settings have not arrived yet. Stop and tell me the version.",
+      does: "Shows only the settings you need." })
+  ];
+}
+
+function spacesIn() {
+  return st("Open the Spaces page of DigitalOcean", "Google Chrome, an ordinary window, the tab you use for DigitalOcean, the address bar", "Paste the address below and press Enter.", {
+    e: [["Address", SPACES]],
+    see: "The page **Spaces Object Storage**, on its tab **Access Keys**, with the team **Business Mentors Association**.",
+    no: "If DigitalOcean asks you to sign in, sign in as `doug@dougbower.com`. If another team shows, click the profile icon at the top right, click **Switch Teams**, and click **Business Mentors Association**. For anything else, stop and tell me exactly what you see.",
+    does: "Opens the part of DigitalOcean that holds files." });
+}
+
+// The four steps that change one setting. value is null for the two parts of the key.
+function setting(part, value, from, does) {
+  var name = "Resources file storage — " + part, dlg = SET + ", the box headed **" + name + "**", secret = value === null;
+  var v = secret
+    ? st("Paste the " + part, dlg + ", the field **Value**", "Go to the DigitalOcean tab, copy the " + from + " of `" + KEYNAME + "`, come back, and paste it into **Value**.", {
+        see: "**Value** holds what you copied, with no space before or after it.",
+        no: "If DigitalOcean no longer shows the secret, do not save. Stop and tell me “the secret is gone”. Never send the key.", does: does })
+    : st("Fill in the " + part, dlg + ", the field **Value**", "Paste the text below into **Value**.", {
+        e: [["Value", value]], see: "**Value** reads `" + value + "`.", no: STOP, does: does });
+  return [
+    st("Open the setting for the " + part, SET + ", the tab **Settings**, the column **Setting**", "Click the name **" + name + "**.", {
+      see: "A box headed **" + name + "**, with the fields **Value** and **Reason** and the button **Save**.", no: STOP, does: "Opens this one setting." }),
+    v,
+    st("Give the reason for the " + part, dlg + ", the field **Reason**", "Paste the text below into **Reason**. Leave every other field as it is.", {
+      e: [["Reason", "Storage trial for Resources, topic 158"]], see: "**Reason** holds the text.", no: STOP, does: "Puts the reason in the settings' history." }),
+    st("Save the " + part, dlg, "Click **Save**.", {
+      warn: ["This changes a setting of the Association's test system. Nothing on any member's page changes.",
+        "To undo it: click the name **" + name + "**, then **Reset to deployment value**."],
+      see: "The button reads **Saved ✓** and the box closes. The top of the page says: “" + name + " is saved as " + (secret ? "a new value, which is not shown" : "“" + value + "”") + ". This setting has no check, so nothing was checked.” The column **Value** reads **" + (secret ? "set" : value) + "**.",
+      no: secret ? "Stop and tell me the red message. Never send the key." : STOP,
+      does: secret ? "Stores the value encrypted. Nobody can read it back." : "Stores the value." })
+  ];
+}
+
+var CREATE = DO + ", the page **Create a Spaces Bucket**";
+var BSET = DO + ", the bucket `" + BUCKET + "`, the tab **Settings**";
+var CORS = BSET + ", the window **Advanced CORS Options**";
+var KEYW = DO + ", **Spaces Object Storage**, **Access Keys**, the window **Create Access Key**";
+
+var SECTIONS = [
+{ title: "1. In System Settings: see that the settings are there", why: "This comes first, so that nothing is paid for before the test system is ready.", steps: settingsIn(),
+  report: "Nothing to send if every step passed. Go on to section 2." },
+
+{ title: "2. In DigitalOcean: make the private bucket", why: "The $5 a month starts at the last step of this section, and not before.", steps: [
+  st("Open the page for a new bucket", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
+    e: [["Address", "https://cloud.digitalocean.com/spaces/new"]],
+    see: "The page **Create a Spaces Bucket**.", no: "If DigitalOcean asks you to sign in, sign in as `doug@dougbower.com`, then paste the address again. For anything else, stop and tell me exactly what you see.", does: "Opens the form. Nothing is made yet." }),
+  st("Check the team", DO + ", the top of the page", "Read the team's name.", {
+    e: [["Address, needed only if you had to switch the team", "https://cloud.digitalocean.com/spaces/new"]],
+    see: "**Business Mentors Association**.", no: "Click the profile icon at the top right, click **Switch Teams**, and click **Business Mentors Association**. Then paste the address above into the address bar again. If that team is not listed, stop and tell me.", does: "Makes sure that the Association's account pays, and not Cleveland's." }),
+  st("Choose the region", CREATE + ", **Choose a datacenter region**", "Choose the New York region below. If it is not shown, click **Additional datacenter regions** and choose it there.", {
+    e: [["Region", "nyc3"]], see: "New York, **NYC3**, is chosen" + DIFF + ".", no: STOP, warn: ["The region cannot be changed after the bucket is made."], does: "Puts the files in New York, where the application runs." }),
+  st("Choose the storage type", CREATE + ", **Choose a Storage type**", "Choose the type below.", {
+    e: [["Storage type", "Standard Storage"]], see: "**Standard Storage** is chosen, and not **Cold Storage**.", no: STOP, does: "Chooses the kind that costs $5 a month and accepts an upload rule." }),
+  st("Leave the Content Delivery Network off", CREATE + ", **Content Delivery Network (CDN)**", "Read the section. If **Enable CDN** is on, switch it off.", {
+    see: "**Enable CDN** is not chosen.", no: STOP, does: "The trial needs files to come from the bucket itself." }),
+  st("Name the bucket", CREATE + ", **Finalize**, **Choose a unique Spaces Bucket name**", "Paste the name below into the box. Leave **Select a project** as it is.", {
+    e: [["Bucket name", BUCKET]], see: "The box reads `" + BUCKET + "`, with no error.", no: "If it says “Space already exists.”, another customer has the name. Stop and tell me, and I will give you another name and a corrected page.", does: "Names the bucket. The trial refuses a name without the word test." }),
+  st("Read the summary", CREATE + ", **Summary**, at the top right", "Read it. Do not click anything yet.", {
+    see: "`" + BUCKET + "`, NYC3, Standard Storage and $5.00 a month" + DIFF + ".", no: "If the price or a choice is different, stop and tell me.", does: "It is the last look before the cost starts." }),
+  st("Make the bucket", CREATE, "Click **Create a Spaces Bucket**.", {
+    warn: ["This starts the $5 a month on the Association's account.",
+      "To undo it: open the bucket `" + BUCKET + "`, click its tab **Settings**, find **Delete this Spaces Bucket**, click **Delete**, type `" + BUCKET + "`, and click **Delete**. If it is the account's only bucket, the charge ends. DigitalOcean removes it after two weeks or more, and the name cannot be used again until then."],
+    see: "The bucket `" + BUCKET + "`, open on its tab **Files**, with no files.", no: STOP, does: "Makes the empty bucket." })
+ ], report: "Nothing to send if every step passed. Go on to section 3." },
+
+{ title: "3. In DigitalOcean: check the bucket and add its upload rule", why: "The bucket must be closed to everyone. The rule then lets a browser on the Association's address send a file, and only with a link the system has signed. DigitalOcean calls it a CORS rule.", steps: [
+  spacesIn(),
+  st("Click the tab **Buckets**", DO + ", the page **Spaces Object Storage**", "Click **Buckets**.", { see: "A list that holds `" + BUCKET + "`.", no: STOP, does: "Lists the account's buckets." }),
+  st("Open the bucket", DO + ", **Spaces Object Storage**, **Buckets**, the list", "Click `" + BUCKET + "`.", { see: "The bucket's page, with the tabs **Files** and **Settings**.", no: STOP, does: "Opens the bucket." }),
+  st("Click the tab **Settings**", DO + ", the bucket `" + BUCKET + "`", "Click **Settings**.", { see: "Sections that include **File Listing** and **CORS Configurations**.", no: STOP, does: "Opens the bucket's settings." }),
+  st("Read **File Listing**", BSET + ", the section **File Listing**", "Read the value. Change nothing.", {
+    see: "**Restrict File Listing**.", no: "If it reads **Enable File Listing**, click **Edit**, choose **Restrict File Listing**, and click **Save**. If it reads anything else, stop and tell me.", does: "Confirms that a stranger cannot list the files." }),
+  st("Start the upload rule", BSET + ", the section **CORS Configurations**", "Click **Add**.", {
+    see: "The window **Advanced CORS Options**, with **Origin**, **Allowed Methods**, **Allowed Headers** and **Access Control Max Age**.", no: "If a rule is already listed, do not change it. " + STOP, does: "Opens an empty rule." }),
+  st("Fill in **Origin**", CORS + ", the box **Origin**", "Paste the address below. It has no slash at the end.", {
+    e: [["Origin", "https://apps.businessmentorsassociation.org"]], see: "**Origin** reads `https://apps.businessmentorsassociation.org`.", no: STOP, does: "Allows this one address and no other." }),
+  st("Choose the method", CORS + ", **Allowed Methods**", "Tick the method below. Leave GET, POST, DELETE and HEAD without a tick.", {
+    e: [["Allowed Methods", "PUT"]], see: "Only **PUT** is ticked.", no: STOP, does: "Allows sending a file, and nothing else." }),
+  st("Add the first header", CORS + ", **Allowed Headers**", "Paste the text below into the box. If the window shows no box, click the button there that adds a header" + DIFF + ".", {
+    e: [["First allowed header", "content-type"]], see: "`content-type` under **Allowed Headers**.", no: STOP, does: "Lets the browser say what kind of file it sends." }),
+  st("Add the second header", CORS + ", **Allowed Headers**", "Click the button that adds another header" + DIFF + ", and paste the text below into the new box.", {
+    e: [["Second allowed header", "x-amz-acl"]], see: "Two separate headers: `content-type` and `x-amz-acl`.", no: "If the window has only one box and no button to add another, do not save. " + STOP, does: "Lets the browser say that the file is private." }),
+  st("Fill in **Access Control Max Age**", CORS + ", the box **Access Control Max Age**", "Replace what is there with the number below.", {
+    e: [["Access Control Max Age", "5"]], see: "The box reads `5`.", no: STOP, does: "Makes browsers ask again after 5 seconds, so a change to the rule works at once." }),
+  st("Save the rule", CORS, "Click **Save CORS Configuration**.", {
+    warn: ["This changes the bucket's settings. It gives nobody access by itself.",
+      "To undo it: in the same section, **CORS Configurations**, delete the rule for `https://apps.businessmentorsassociation.org`. DigitalOcean's documentation does not name the button for that."],
+    see: "One rule under **CORS Configurations**, for `https://apps.businessmentorsassociation.org`, with PUT.", no: STOP, does: "Puts the rule in force." })
+ ], report: "Nothing to send if every step passed. Go on to section 4 only if you also have about 10 minutes for section 5." },
+
+{ title: "4. In DigitalOcean: make the key", why: "The key opens this one bucket and nothing else in the account.", steps: [
+  spacesIn(),
+  st("Start a new key", DO + ", **Spaces Object Storage**, the tab **Access Keys**", "Click **Create Access Key**.", { see: "The window **Create Access Key**, with **Select access scope**.", no: STOP, does: "Opens the form. Nothing is made yet." }),
+  st("Limit the key", KEYW + ", **Select access scope**", "Choose the scope below.", {
+    e: [["Access scope", "Limited access"]], see: "**Limited access** is chosen, and **Select the buckets and permissions** lists the buckets.", no: STOP, does: "Keeps the key away from everything else." }),
+  st("Choose the bucket", KEYW + ", **Select the buckets and permissions**", "Tick the bucket below, and no other.", {
+    e: [["Bucket", BUCKET]], see: "Only `" + BUCKET + "` is ticked.", no: STOP, does: "Limits the key to this bucket." }),
+  st("Choose the permission", KEYW + ", **Select the buckets and permissions**, the list **Permissions** to the right of `" + BUCKET + "`", "Choose the permission below.", {
+    e: [["Permissions", "Read/Write/Delete"]], see: "**Read/Write/Delete** beside `" + BUCKET + "`.", no: STOP, does: "Lets the system store a file, read it and delete it." }),
+  st("Name the key", KEYW + ", **Given this access key a name**", "Replace the name that is there with the one below.", {
+    e: [["Name", KEYNAME]], see: "The box reads `" + KEYNAME + "`.", no: STOP, does: "Says what the key is for." }),
+  st("Make the key", KEYW, "Click **Create Access Key**.", {
+    warn: ["This makes a key to the bucket. Its secret is shown only once: do not close or reload this tab until section 5 is finished.",
+      "To undo it: on the tab **Access Keys**, find `" + KEYNAME + "`, choose to delete it" + DIFF + ", type its name, and click **Delete**. Every link signed with it stops working."],
+    see: "`" + KEYNAME + "` in the list on the tab **Access Keys**, with an access key and a secret key" + DIFF + ".", no: "Stop and tell me what you see, without the key.", does: "Makes the two values section 5 needs." })
+ ], report: "Send nothing, and no screenshot, because the key is on the screen. Leave the tab open and go on to section 5." },
+
+{ title: "5. In System Settings: enter the four values", why: "Leave the DigitalOcean tab open beside this one.", steps: settingsIn().concat(
+  setting("region", "nyc3", "", "Says where the bucket is."),
+  setting("bucket", BUCKET, "", "Says which bucket to use."),
+  setting("access key", null, "access key, which is the shorter value and not the secret,", "Names the key."),
+  setting("secret key", null, "secret key", "Lets the system sign its links."), [
+  st("Read the four values", SET + ", the tab **Settings**, the column **Value**", "Read the four rows whose names begin **Resources file storage**.", {
+    see: "**region** reads `nyc3`, **bucket** reads `" + BUCKET + "`, **access key** reads **set**, and **secret key** reads **set**.", no: "Tell me which row is different. Never send the key.", does: "Confirms that everything the trial needs is in place." }),
+  st("Close the DigitalOcean tab", "Google Chrome, the DigitalOcean tab that shows the key", "Close the tab.", {
+    see: "No tab shows the key.", no: STOP, does: "Takes the secret off the screen. It cannot be shown again, and nobody needs it." })
+ ]), report: "Send me the line in the green box below: “158.2: the storage is set up”." }
+];
+;(function () {
+  var KEY = "bma-storage-trial-runbook-0.1", done = {}, all = [], timer;
+  var $ = function (id) { return document.getElementById(id); };
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
+  // **label** is bold, `value` is code; everything else is plain text.
+  function rich(node, text) {
+    text.split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach(function (p) {
+      if (/^\*\*/.test(p)) node.appendChild(el("strong", null, p.slice(2, -2)));
+      else if (p.length > 2 && p[0] === "`") node.appendChild(el("code", "in", p.slice(1, -1)));
+      else if (p) node.appendChild(document.createTextNode(p));
+    });
+    return node;
+  }
+  function say(text, label, act) {
+    clearTimeout(timer); var s = $("say"); s.textContent = text;
+    if (label) { var b = el("button", null, label); b.type = "button"; b.style.marginLeft = ".6rem"; b.onclick = act; s.appendChild(b); }
+    else timer = setTimeout(function () { s.textContent = ""; margin(); }, 6000);
+    margin();
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(done)); }
+    catch (e) { say("This browser did not save your tick. Do not close or reload this page, or the ticks are lost."); }
+  }
+  function margin() {
+    var h = document.querySelector(".bar").offsetHeight + 8;
+    all.forEach(function (s) { s.row.style.scrollMarginTop = h + "px"; });
+  }
+  function paint() {
+    var n = 0;
+    all.forEach(function (s) { var d = !!done[s.id]; s.cb.checked = d; s.row.classList.toggle("done", d); if (d) n++; });
+    $("progress").textContent = n + " of " + all.length + " done";
+    $("meter").style.width = (100 * n / all.length) + "%";
+  }
+  function row(det, label, text, cls) {
+    var r = el("div", "row" + (cls ? " " + cls : "")); r.appendChild(el("div", "lbl", label));
+    var b = el("div"); if (text) b.appendChild(rich(el("p"), text)); r.appendChild(b); det.appendChild(r); return b;
+  }
+  function copy(b, code) {
+    var ok = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
+    var hand = function () {
+      var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      var good = false; try { good = document.execCommand("copy"); } catch (e) { good = false; }
+      if (good) { s.removeAllRanges(); ok(); } else say("This browser did not allow the copy. The text is selected: press Ctrl+C.");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code.textContent).then(ok, hand); else hand();
+  }
+  SECTIONS.forEach(function (sec, si) {
+    var root = $("steps"); root.appendChild(el("h2", null, sec.title)); root.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (s, i) {
+      var num = (si + 1) + "." + (i + 1), id = "s" + num, box = el("div", "step"); box.id = id;
+      var head = el("label", "head"), cb = el("input"); cb.type = "checkbox"; cb.setAttribute("aria-label", "Step " + num + " done");
+      var t = el("span"); t.appendChild(el("span", "num", num)); rich(t, s.title); head.appendChild(cb); head.appendChild(t);
+      var det = el("div", "detail");
+      row(det, "Where", s.where);
+      if (s.warn) { var w = el("div", "warn"); s.warn.forEach(function (x, k) { rich(w.appendChild(el("p")), (k ? "" : "**Warning.** ") + x); }); det.appendChild(w); }
+      var a = row(det, "Action", s.action);
+      if (s.list) { var u = a.appendChild(el("ul")); s.list.forEach(function (x) { rich(u.appendChild(el("li")), x); }); }
+      (s.e || []).forEach(function (f) {
+        var d = el("div", "field"); d.appendChild(el("span", null, f[0])); var e = el("div", "entry"), c = el("code", null, f[1]), b = el("button", null, "Copy");
+        b.type = "button"; b.setAttribute("aria-label", "Copy " + f[0]); b.onclick = function () { copy(b, c); }; e.appendChild(c); e.appendChild(b); d.appendChild(e); a.appendChild(d);
+      });
+      if (s.pw) a.appendChild(rich(el("p"), s.pw));
+      row(det, "You should see", s.see); row(det, "If not", s.no); row(det, "What it does", s.does, "what");
+      box.appendChild(head); box.appendChild(det); root.appendChild(box); all.push({ id: id, row: box, cb: cb });
+      cb.addEventListener("change", function () {
+        if (cb.checked) done[id] = 1; else delete done[id];
+        save(); paint(); margin();
+        if (!cb.checked) return;
+        var at = all.findIndex(function (x) { return x.id === id; });
+        var next = all.slice(at + 1).find(function (x) { return !done[x.id]; }) || all.find(function (x) { return !done[x.id]; });
+        if (next) next.row.scrollIntoView({ block: "start", behavior: "auto" }); else say("Every step is done.");
+      });
+    });
+    var back = el("div", "box back"); rich(back.appendChild(el("p")), "**Report back.** " + sec.report); root.appendChild(back);
+  });
+  $("finalcopy").onclick = function () { copy($("finalcopy"), $("final")); };
+  $("reset").addEventListener("click", function () {
+    var old = done; done = {}; save(); paint(); window.scrollTo(0, 0);
+    say("All ticks are cleared.", "Put them back", function () { done = old; save(); paint(); $("say").textContent = ""; margin(); });
+  });
+  window.addEventListener("resize", margin);
+  paint(); margin();
+})();
+</script></body></html>
