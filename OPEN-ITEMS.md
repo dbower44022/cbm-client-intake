@@ -6,7 +6,9 @@ found; move resolved items to the bottom with the resolution date.
 
 ## Needs a fix / decision
 
-166. **The look of the home page's Reminders** (12-23-26 01:32; Doug's approved drawing). `prds/166-reminders-look/README.md`; building.
+167. **A session saved with a past date by mistake** (12-23-26 01:48; through the session "Date picker month selection in engagement"). Ask before saving a past Scheduled session; the year on Overdue reminders over 90 days old; the read-only check at Cleveland is done, five to look at. `coordination/kickoff/167-past-session-dates.md`; building.
+
+166. **The look of the home page's Reminders** (12-23-26 01:32; Doug's approved drawing). `prds/166-reminders-look/README.md`. Live in v0.516.0 at the Association and Cleveland (12-23-26 01:46). Owed: a look on a real phone. A session's day in a reminder is the UTC day, so a session at 8 PM in Cleveland shows the next day's date; the fix needs the chapter's time zone.
 
 165. **Fault: no date box let a member choose another month** (12-23-26 00:16; Doug, through the session "Date picker month selection in engagement"). Since v0.436.0 a month arrow redrew the calendar with itself inside it, so its own click read as a click outside and closed the calendar. Repaired in v0.514.0. Owed: the arrows pressed on a live system; the chapters get it with the release of 01-04-27. **12-23-26 00:30:** seen live on the Association: the arrows work in both date boxes.
 
