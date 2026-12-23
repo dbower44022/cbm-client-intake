@@ -593,7 +593,7 @@
       var res = await api("/lists", { method: "POST", body: { name: name, kind: kind, recipe: recipe } });
       M.closeModal();
       await loadLists();
-      await openEdit(res.list.id, true);
+      await openEdit(res.list.id, true, true);
       if (kind === "dynamic") { addGroup("include", "match"); notice("List created. Build who it includes — the count updates as you go — then Save list.", "ok"); }
       else { openDrawer(); notice("List created. Find people by name or by conditions, tick them and press Add.", "ok"); }
     }, "Create");
@@ -620,14 +620,14 @@
     writeHash();
   }
 
-  async function openEdit(id, force) {
+  async function openEdit(id, force, isNew) {
     if (!force && !(await leaveEdit())) return;
     try {
       var d = await busy($("lv_root"), api("/lists/" + enc(id)));
       st.details[id] = null;
       st.edit = {
         id: id, detail: d, recipe: openedRecipe(d.list.recipe),
-        dirty: false, counts: {}, liveSeq: 0, liveTimer: null, live: null,
+        isNew: !!isNew, dirty: false, counts: {}, liveSeq: 0, liveTimer: null, live: null,
         mem: { limit: 50, total: 0, all: null, ticked: {}, rows: [], seq: 0 },
         drawer: { type: "all", found: [], keys: [], ticked: {}, find: freshMatch("lead") }
       };
@@ -679,7 +679,11 @@
     if (l.system) msgs.push("A ready-made list comes with the system and cannot be changed. Copy it to a new list to make your own.");
     if (l.status === "retired") msgs.push("This list is retired: no campaign can choose it, and it cannot be changed. Reactivate it under More.");
     if (l.needsRebuild) msgs.push("This list was built with steps the new builder does not have. Check who is on it, then Save list.");
-    (d.problems || []).forEach(function (p) { msgs.push(plainWords(p.message)); });
+    (d.problems || []).forEach(function (p) {
+      if (p.side !== "include" || p.group) { msgs.push(plainWords(p.message)); return; }
+      // No Include group yet: nothing is wrong with a list made a moment ago (#168).
+      if (!st.edit.isNew) msgs.push("This list includes nobody yet. Under Include, press + Records matching conditions or another of the buttons there.");
+    });
     note.textContent = "";
     msgs.forEach(function (m) { note.appendChild(el("p", null, m)); });
     note.hidden = !msgs.length;

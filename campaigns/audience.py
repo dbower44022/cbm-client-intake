@@ -53,6 +53,7 @@ or Administrator contact is emailed at their ``cbmEmail`` only (ruling 60).
 
 from __future__ import annotations
 
+import html
 import logging
 import re
 from collections import Counter
@@ -282,6 +283,17 @@ async def _meta(client, key: str) -> dict[str, Any]:
     return defs if isinstance(defs, dict) else {}
 
 
+_ESCAPED = re.compile(r"&(?:amp|lt|gt|quot|#0?39);")
+
+
+def label_text(label: Any) -> str:
+    """One of the CRM's own words as plain text. The CRM keeps a label typed
+    in Entity Manager escaped for HTML (``People&#039;s company entries``) and
+    answers it so. It is read back once, here, where labels enter the lists;
+    the pages escape every label themselves when they draw it."""
+    return _ESCAPED.sub(lambda m: html.unescape(m.group()), str(label))
+
+
 async def _labels(client, entity: str) -> dict[str, str]:
     i18n = getattr(client, "i18n", None)
     if not i18n:
@@ -291,7 +303,7 @@ async def _labels(client, entity: str) -> dict[str, str]:
     except Exception:  # noqa: BLE001
         return {}
     fields = data.get("fields") if isinstance(data, dict) else None
-    return fields if isinstance(fields, dict) else {}
+    return {k: label_text(v) for k, v in fields.items() if v} if isinstance(fields, dict) else {}
 
 
 def _humanize(name: str) -> str:
@@ -650,7 +662,7 @@ def check_recipe(recipe: dict[str, Any], cat: dict[str, Any]) -> list[dict[str, 
         problems.append({"side": side, "group": i, "message": msg})
 
     if not recipe.get("include"):
-        bad("include", 0, "A dynamic list needs at least one Include group — press + Group under Include.")
+        bad("include", 0, "A dynamic list needs at least one Include group. Edit the list and add one under Include.")
     for side, i, g in groups(recipe):
         at = group_label(side, i)
         if g["kind"] not in GROUP_KINDS:

@@ -453,14 +453,14 @@ class Catalogue:
     async def _record_label(self, entity: str) -> str:
         names = (await self._labels("Global")).get("scopeNames")
         label = names.get(entity) if isinstance(names, dict) else None
-        return str(label) if label else audience._humanize(entity)
+        return audience.label_text(label) if label else audience._humanize(entity)
 
     async def _label(self, entity: str, name: str, *, link: bool = False) -> str:
         words = await self._labels(entity)
         for part in (("links", "fields") if link else ("fields",)):
             found = words.get(part)
             if isinstance(found, dict) and found.get(name):
-                return str(found[name])
+                return audience.label_text(found[name])
         return audience._humanize(name)
 
     # -- the withheld fields ----------------------------------------------

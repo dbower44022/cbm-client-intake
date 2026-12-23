@@ -242,6 +242,16 @@
     if (uiOn()) {
       hide(n);
       if (kind === "error" || kind === "warn") {
+        // A message about a window that is open is said in that window's own
+        // foot, never in a second pop-up: that one opened out of sight behind
+        // the window and was read only after it closed (#168).
+        var win = n.closest(".sx__modal");
+        if (win && !win.hidden) {
+          n.textContent = text;
+          n.className = "sx__notice sx__footnote " + (kind === "error" ? "is-error" : "is-warn");
+          show(n);
+          return;
+        }
         window.CBMDialog.message({ title: kind === "error" ? "That did not work" : "Please check", text: String(text) });
         return;
       }
@@ -253,7 +263,8 @@
       return;
     }
     n.textContent = text;
-    n.className = "sx__notice " + (kind === "error" ? "is-error" : kind === "warn" ? "is-warn" : "is-success");
+    n.className = "sx__notice " + (n.closest(".sx__modal") ? "sx__footnote " : "") +
+      (kind === "error" ? "is-error" : kind === "warn" ? "is-warn" : "is-success");
     show(n); n.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
@@ -7898,7 +7909,7 @@
         "Grant Deliverable entities have to exist first.", "error");
       return;
     }
-    hide($("grtFormNotice")); hide($("grtDelivNotice"));
+    hide($("grtFormNotice"));
     grt.discardArmed = false;
     grt.editingDeliv = null;
     var full = row;
@@ -8054,7 +8065,7 @@
   }
 
   function openDelivEditor(row) {
-    hide($("grtDelivNotice"));
+    hide($("grtFormNotice"));
     grt.editingDeliv = row || null;
     grtBuildForm(grt.d, $("grtDelivForm"), row);
     var typeEl = grt.d.fieldEls.deliverableType;
@@ -8065,20 +8076,21 @@
   }
 
   function closeDelivEditor() {
+    hide($("grtFormNotice"));
     hide($("grtDelivForm")); hide($("grtDelivActions"));
     grt.editingDeliv = null; grt.d.fieldEls = {}; grt.d.snapshot = {};
   }
 
   async function saveDeliverable() {
     if (grt.savingDeliv) return;
-    hide($("grtDelivNotice"));
+    hide($("grtFormNotice"));
     if (!grt.editing || !grt.editing.id) {
-      notice("grtDelivNotice", "Save the grant first — a deliverable attaches to it.", "error");
+      notice("grtFormNotice", "Save the grant first — a deliverable attaches to it.", "error");
       return;
     }
     var missing = grtMissing(grt.d);
     if (missing.length) {
-      notice("grtDelivNotice", "Please complete: " + missing.join(", ") + ".", "error");
+      notice("grtFormNotice", "Please complete: " + missing.join(", ") + ".", "error");
       return;
     }
     var changes = grtChanges(grt.d);
@@ -8099,10 +8111,10 @@
       paintDeliverables();
       grt.forId = null;
       await renderGrants();
-      notice("grtDelivNotice", "Deliverable saved.", "success");
+      notice("grtFormNotice", "Deliverable saved.", "success");
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
-      notice("grtDelivNotice", e.message, "error");
+      notice("grtFormNotice", e.message, "error");
     } finally { grt.savingDeliv = false; $("grtDelivSaveBtn").disabled = false; }
   }
 
