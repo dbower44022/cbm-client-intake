@@ -1,14 +1,14 @@
 # Plan · 164 — Dismissing reminders on the home page
 
-Last Updated: 12-22-26 23:34 · Revision 0.13 — change log at the end.
+Last Updated: 12-22-26 23:36 · Revision 0.14 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** whether the two reminders about defect and enhancement reports, Question and Report, are ones Doug wants.
-- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7, DR8, DR9, DR10, DR11. **Asked for by Doug, detail still open:** DR2.
+- **Question last asked:** whether the Calls reminder is one Doug wants.
+- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7, DR8, DR9, DR10, DR11, DR12. **Asked for by Doug, detail still open:** DR2.
 - **Set aside, not answered:** which emails count as contact with a client (every email, only the mentor's, or as today). *No reply needed* on an email is dropped: DR3 removes the reminder it was for.
 - **Still open:** the choices a cadence offers; whether it uses the existing *Meeting cadence* field; what happens where no cadence is set; where the percentage is set; the other kinds of reminder; Partner and Funder managers' rows.
-- **Next question:** the next type of reminder (Calls, Declined, Staff and Course are not yet discussed); then the details of DR2.
+- **Next question:** the next type of reminder (Declined, Staff and Course are not yet discussed); then the details of DR2.
 
 ## The problem, in Doug's words
 
@@ -43,6 +43,8 @@ Asked for the usual reason a member wants a reminder gone, Doug chose "The remin
 - **DR10 (12-22-26), the New reminder stays, in both its forms.** Doug: "keep both": a client waiting for the mentor to accept, and a client assigned in the last 7 days.
 
 - **DR11 (12-22-26), the Feedback reminder stays.** Doug: "yes", to keeping it as it works today: it goes when the answer is opened or dismissed, or after 30 days.
+
+- **DR12 (12-22-26), both reminders about reports stay.** Doug: "keep both": Question (the report waits on the member's answer) and Report (news on the member's own report or one they follow).
 
 ## Scenarios put to Doug
 
@@ -80,6 +82,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.14 | 12-22-26 23:36 | Claude (Claude Code, design session) | Ruling DR12: Question and Report stay. |
 | 0.13 | 12-22-26 23:34 | Claude (Claude Code, design session) | Ruling DR11: the Feedback reminder stays. |
 | 0.12 | 12-22-26 23:33 | Claude (Claude Code, design session) | Ruling DR10: the New reminder stays, both forms. |
 | 0.11 | 12-22-26 23:24 | Claude (Claude Code, design session) | Ruling DR9: the Overdue reminder stays. |
