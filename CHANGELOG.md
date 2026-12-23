@@ -5,6 +5,22 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.517.0] — 2026-12-23
+
+Members see: before a Scheduled session with a past date is saved, the
+question "This date is in the past. Is that right?", with *Save with this
+date* and *Change the date*. An Overdue reminder for a session more than 90
+days old shows its year.
+
+- **#167, a session saved with a past date by mistake**: client, partner and
+  funder sessions alike. Asked when the session is new, or when its start or
+  its status changed in this edit; an old Scheduled session saved for its
+  notes is not asked about. A question, never a refusal.
+- A hidden button in the older full-page session form's confirm boxes is no
+  longer drawn.
+- Checked: the full test suite on the merged tree; both forms on a local copy
+  at two widths. Owed: a look on a live system.
+
 ## [0.516.0] — 2026-12-23
 
 Members see: Reminders on the home page as one list, one line each, with a

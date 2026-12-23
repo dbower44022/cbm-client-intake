@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-23-26 01:38 · Revision 0.54 — see the change log at the end.
+Last Updated: 12-23-26 01:59 · Revision 0.55 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -307,7 +307,7 @@ Build: the training reminder (`frontend/shared/training.js` and `training.css`) 
 - **Dismiss is a small ×, not a button with the word** (Doug, 12-23-26, #166; an exception to this rule's **Dismiss** button, to UI-6's meaning of red and to UI-20's button size and quiet row action). His reason: the word "Dismiss" repeated down the panel blended with the other text and did not look like a button. The × is 8 pixels in a white square of 20, soft red `#c8605a` with a border of `#ecc9c7`, darker red under the pointer or with the focus. It is a real button: about 40 pixels square answer the press, the tooltip says "Dismiss", the spoken name is "Dismiss: " and the row's name, and the focus ring shows (UI-34). The area that answers never covers the row's own link or the next row's ×.
 - **The whole row shades** while the pointer or the focus is in it.
 - **"Show 2 more overdue sessions" is one button as wide as the panel,** pale navy, darker under the pointer, with a down arrow in line with the ×s that turns up while the rows are open, when it reads "Show fewer overdue sessions". One hidden row is said in the singular: "Show 1 more client to contact".
-- **A session is named by its date alone:** "Session of Oct 23: still marked Scheduled", "Session of Dec 18: no notes yet", with the year when it is not this year.
+- **A session is named by its date alone:** "Session of Oct 23: still marked Scheduled", "Session of Dec 18: no notes yet", with the year when it is not this year or, on an Overdue row, once the session is more than 90 days old (#167).
 - **Chapter News on the home page** uses the same line and the same × for an item that can be dismissed. **I have read this** keeps its filled button. The bar at the top of a page, and the preview on the publishers' Chapter News page, keep the word **Dismiss**.
 - **Every row has its ×,** rightmost. It acts at once, in every open tab and on every computer, for the member who pressed it alone: a colleague's row stays.
 - **A dismissal is final.** There is no list of dismissed reminders and no undo. A later reminder on the same subject, such as the next contact rule for the same client, is a new reminder.
@@ -849,6 +849,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.55 | 12-23-26 01:59 | Claude (Claude Code, coordinator) | UI-19: an Overdue row names the year of a session more than 90 days old, also in the current year (#167). |
 | 0.54 | 12-23-26 01:38 | Claude (Claude Code, helper 166-reminders-look) | Doug's approval of 12-23-26 of the look of the home page's Reminders (#166, `prds/166-reminders-look/`). Three exceptions, each with his reason: UI-6 (the × is soft red), UI-19 (an × in place of the **Dismiss** button on the home page's rows) and UI-20 (the × and *Show N more* have their own size and look). UI-19 also gains one column and one line for each reminder, which withdraws his ruling of 12-02-26 (staff and course rows two to a line), the row's shading, the full-width *Show N more* and a session named by its date alone. No rule number changed. |
 | 0.53 | 12-23-26 00:12 | Claude (Claude Code, helper 164-home) | UI-19: the home page's Reminders rows can each be dismissed, for good and for that member alone (Doug's rulings DR6, DR14, DR15 and DR20 of 12-22-26, #164). Built behind `HOME_REMINDER_RULES`. |
 | 0.52 | 12-20-26 23:34 | Claude (Claude Code, helper 132-release-notes) | UI-30's Help gains **Release notes**, below What's new, which is unchanged (Doug's rulings RN1 to RN7, `prds/132-release-notes-plan.md`, task 3): executive notes for every member, technical notes for the System Management Team and CRM administrators, a note in place of Help with Back to Help and Close, and the sentences when the notes cannot be read. Built behind `RELEASE_NOTES`. Draft for the coordinator to merge. |
