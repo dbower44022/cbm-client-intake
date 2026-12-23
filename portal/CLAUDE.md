@@ -1,6 +1,6 @@
 # CLAUDE.md — the portal and the home page (`portal/`)
 
-Last Updated: 12-23-26 01:38 · Revision 0.6 — change log at the end.
+Last Updated: 12-23-26 01:55 · Revision 0.7 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the new home page's detail; sign-in and the team gates stay in the root file.
 
@@ -53,7 +53,7 @@ Ruled in `UI-STANDARDS.md` UI-19; drawing `prds/166-reminders-look/drawing-0.4.h
 - **`home.js` `dismissButton(name)` is the one drawing of the ×.** Chapter News takes it through `CBMNews.item`'s `dismissButton` option; the publishers' preview passes none and keeps the word. Style: `.home2__dismiss` in `home.css`, never `home2__rowact`, whose forced values would undo it.
 - **The area that answers a press is the ×'s `::after`,** 40 pixels in a row of at least 42 with a gap of 12. A lower row or a smaller gap makes it cover a neighbour.
 - **A new limited kind needs its words in `NEED_MORE_WORDS`,** singular and plural.
-- **An Overdue or Notes row names the session by its date** (`needs._held`), never by its title.
+- **An Overdue or Notes row names the session by its date** (`needs._held`), never by its title. The year shows when it is not this year; an Overdue row also shows it once the session is more than `OVERDUE_YEAR_DAYS` (90) days old (#167), so a wrong year is easy to see.
 
 ## Reminders by rules (`HOME_REMINDER_RULES`, #164)
 
@@ -79,6 +79,7 @@ Plan and rulings: `prds/164-dismiss-reminders-plan.md`. Off, Reminders are as be
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-23-26 01:55 | Claude (Claude Code, helper 167-past-session-dates) | An Overdue row's year after 90 days (#167). |
 | 0.6 | 12-23-26 01:38 | Claude (Claude Code, helper 166-reminders-look) | New section *The look of a Reminders row* (#166). |
 | 0.5 | 12-23-26 00:25 | Claude (Claude Code, helper 164-home) | *Reminders by rules*: partners and funders (#164, task 5). |
 | 0.4 | 12-23-26 00:12 | Claude (Claude Code, helper 164-home) | New section *Reminders by rules* (#164, task 3). |

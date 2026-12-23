@@ -290,10 +290,17 @@ def new_items(clients: Iterable[dict[str, Any]], now: datetime,
     return out
 
 
-def _held(when: datetime, now: datetime) -> str:
+#: An Overdue row names the year of a session older than this many days,
+#: also in the current year (#167): a wrong year is then easy to see.
+OVERDUE_YEAR_DAYS = 90
+
+
+def _held(when: datetime, now: datetime, *, year_after: Optional[int] = None) -> str:
     """The day of a session inside a row's words: "Oct 23", with its year
-    when that is not this year (#166)."""
-    return when.strftime("%b %-d") + (f", {when.year}" if when.year != now.year else "")
+    when that is not this year (#166), or when the session is more than
+    ``year_after`` days old (#167; not given: the year alone decides)."""
+    old = year_after is not None and _days(now, when) > year_after
+    return when.strftime("%b %-d") + (f", {when.year}" if old or when.year != now.year else "")
 
 
 def session_items(sessions: Iterable[dict[str, Any]], names: dict[str, str],
@@ -353,7 +360,7 @@ def overdue_items(sessions: Iterable[dict[str, Any]], records: dict[str, dict[st
         end = session_due_end(s)
         if not rec or end is None or end >= now:
             continue
-        held = _held(parse_stamp(s.get("dateStart")), now)
+        held = _held(parse_stamp(s.get("dateStart")), now, year_after=OVERDUE_YEAR_DAYS)
         rid = s["recordId"]
         link = {"url": f"/{rec['slug']}/record/{rid}?tab=sessions",
                 "target": f"cbm-rec-{rec['slug']}-{rid}"}
