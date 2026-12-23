@@ -46,7 +46,8 @@ def test_the_page_loads_its_pop_up_script_after_app_js():
 
 
 def test_messages_go_to_a_pop_up_or_the_pressed_button():
-    body = APP[APP.index("function notice("):APP.index("function notice(") + 900]
+    start = APP.index("function notice(")
+    body = APP[start:APP.index("\n  }\n", start)]      # the whole function
     assert "CBMDialog.message" in body and "CBMDialog.done" in body
 
 
