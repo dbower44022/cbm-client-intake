@@ -295,3 +295,20 @@
 .cbm-footer { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--cbm-border);
   text-align: center; color: var(--cbm-text); font-size: 0.85rem; }
 .cbm-footer p { margin: 0; }
+
+/* The Reminders tab (#164) */
+.su__remrow td { vertical-align: middle; }
+.su__remname { font-weight: 600; white-space: nowrap; }
+.su__remacts { text-align: right; }
+.su__remacts .cbm-button + .cbm-button { margin-left: 0.5rem; }
+.su__remhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; margin: 1.6rem 0 0.4rem; }
+.su__remhead .su__h2 { margin: 0; }
+.su__remfoot { display: flex; justify-content: flex-end; margin-top: 1.6rem; }
+@media (max-width: 719px) {
+  .su__tabs { flex-wrap: wrap; }
+  .su__remtable thead { display: none; }
+  .su__remtable tr { display: block; padding: 0.5rem 0; border-bottom: 1px solid #ececec; }
+  .su__remtable td { display: block; border: 0; padding: 0.15rem 0; }
+  .su__remacts { text-align: left; }
+}
+#remError { color: #9B1C1C; }

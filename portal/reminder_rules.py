@@ -12,14 +12,27 @@ prds/164-dismiss-reminders-plan.md, rulings DR1 to DR22).
   to capitals, hyphens or spaces. A word the application does not know counts
   as no cadence, and is logged once.
 
-:func:`current` is the one way to read the rules in force.
+:func:`current` is the one way to read the rules in force. A chapter's
+administrators change them on System Settings' Reminders tab (rulings DR8 and
+DR21); they are kept in one setting, ``HOME_REMINDER_SETTINGS``, as JSON::
+
+    {"types": {"calls": {"on": false}, "notes": {"days": 14}},
+     "contact": {"client": [{"id": "first", "percent": 200, "days": 31}]}}
+
+What it does not name keeps its starting value, and a type this release does
+not know is left alone, so a release can add one or go back. The same shape
+can later hold one member's own rules (DR8). Rules that cannot be read give
+the starting rules, never an empty list.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import re
+import uuid
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any, Mapping, Optional
 
 log = logging.getLogger("cbm_intake.portal")
@@ -29,23 +42,30 @@ log = logging.getLogger("cbm_intake.portal")
 class ReminderType:
     key: str
     label: str
+    shows: str                    # what it is for, on the settings screen
     on: bool = True               # until an administrator says otherwise
     days: Optional[int] = None    # None: this type has no number of days
 
 
 #: Every type, in the order the settings screen lists them.
 TYPES: tuple[ReminderType, ...] = (
-    ReminderType("client", "Client contact"),
-    ReminderType("overdue", "Overdue"),
-    ReminderType("notes", "Notes", days=30),
-    ReminderType("new", "New", days=7),
-    ReminderType("feedback", "Feedback", days=30),
-    ReminderType("reportq", "Question"),
-    ReminderType("report", "Report"),
-    ReminderType("calls", "Calls"),
-    ReminderType("declined", "Declined"),
-    ReminderType("staff", "Staff"),
-    ReminderType("course", "Course"),
+    ReminderType("client", "Client contact", "A client the mentor has not contacted for too long."),
+    ReminderType("partner", "Partner contact", "A partner its managers have not contacted for too long.", on=False),
+    ReminderType("funder", "Funder contact", "A funder its managers have not contacted for too long.", on=False),
+    ReminderType("overdue", "Overdue", "A session whose time has passed and is still marked Scheduled."),
+    ReminderType("notes", "Notes", "A completed session with no notes. It shows for this many days after the session.",
+                 days=30),
+    ReminderType("new", "New", "A client newly assigned to the mentor. It shows for this many days after the "
+                               "assignment, or until the mentor accepts the client.", days=7),
+    ReminderType("feedback", "Feedback", "A client's feedback the mentor has not opened. It shows for this many "
+                                         "days after it arrives.", days=30),
+    ReminderType("reportq", "Question", "A question waiting for the member's answer, about a report they sent."),
+    ReminderType("report", "Report", "News on a report the member sent or follows."),
+    ReminderType("calls", "Calls", "A call campaign with calls to make, for the teams it names."),
+    ReminderType("declined", "Declined", "A client whose assignment a mentor declined, for the Client "
+                                         "Administration team."),
+    ReminderType("staff", "Staff", "Items waiting in a staff team's queue."),
+    ReminderType("course", "Course", "A training course the member has to take."),
 )
 
 
@@ -62,7 +82,7 @@ STARTING_RULES: tuple[ContactRule, ...] = (
     ContactRule("second", 300, 60),
 )
 #: The types whose Reminders come from contact rules.
-CONTACT_TYPES: tuple[str, ...] = ("client",)
+CONTACT_TYPES: tuple[str, ...] = ("client", "partner", "funder")
 
 
 @dataclass(frozen=True)
@@ -80,9 +100,192 @@ class Rules:
 DEFAULTS = Rules()
 
 
+TYPE_BY_KEY = {t.key: t for t in TYPES}
+MOST_DAYS = 3650
+MOST_PERCENT = 10_000
+
+
+class RulesError(ValueError):
+    """A refusal, in the words the settings screen shows."""
+
+
+def _whole(value: Any, what: str, most: int) -> int:
+    """``value`` as a whole number from 1 to ``most``; the screen sends the
+    text the administrator typed."""
+    text = str(value).strip() if isinstance(value, (int, str)) and not isinstance(value, bool) else ""
+    if not re.fullmatch(r"[0-9]{1,9}", text) or not 1 <= int(text) <= most:
+        raise RulesError(f"{what} must be a whole number from 1 to {most:,}.")
+    return int(text)
+
+
+def _figures(rule: ContactRule) -> str:
+    return f"{rule.percent}% or {rule.days} day{'' if rule.days == 1 else 's'}"
+
+
+def _contact_rules(entries: Any, label: str) -> tuple[ContactRule, ...]:
+    if not isinstance(entries, list) or not entries:
+        raise RulesError(f"{label} needs at least one rule. To stop these reminders, switch {label} off.")
+    out: list[ContactRule] = []
+    for e in entries:
+        if not isinstance(e, dict) or not re.fullmatch(r"[a-z0-9-]{1,32}", str(e.get("id") or "")):
+            raise RulesError(f"A {label} rule has no name of its own.")
+        out.append(ContactRule(e["id"], _whole(e.get("percent"), "The percentage", MOST_PERCENT),
+                               _whole(e.get("days"), "The number of days", MOST_DAYS)))
+    if len({r.id for r in out}) < len(out):
+        raise RulesError(f"Two {label} rules have the same name.")
+    figures = [(r.percent, r.days) for r in out]
+    for r in out:
+        if figures.count((r.percent, r.days)) > 1:
+            raise RulesError(f"There is already a rule for {_figures(r)}. Give this one other figures.")
+    return tuple(out)
+
+
+def _document(text: str) -> dict[str, Any]:
+    """The stored setting as it is; raises :class:`RulesError` when it is not
+    one. Empty is a chapter that has changed nothing."""
+    if not (text or "").strip():
+        return {"types": {}, "contact": {}}
+    try:
+        doc = json.loads(text)
+    except ValueError:
+        doc = None
+    if not isinstance(doc, dict) or not all(isinstance(doc.get(k, {}), dict) for k in ("types", "contact")):
+        raise RulesError("The reminder rules are not in a form the application can read.")
+    return {**doc, "types": dict(doc.get("types") or {}), "contact": dict(doc.get("contact") or {})}
+
+
+def parse(text: str) -> Rules:
+    """The rules a stored setting holds; raises :class:`RulesError`."""
+    doc = _document(text)
+    off, days, contact = set(), {}, {}
+    for t in TYPES:
+        said = doc["types"].get(t.key, {})
+        if not isinstance(said, dict) or not isinstance(said.get("on", t.on), bool):
+            raise RulesError(f"{t.label} must be on or off.")
+        if not said.get("on", t.on):
+            off.add(t.key)
+        if t.days is not None:
+            days[t.key] = _whole(said.get("days", t.days), "The number of days", MOST_DAYS)
+    for k in CONTACT_TYPES:
+        contact[k] = (_contact_rules(doc["contact"][k], TYPE_BY_KEY[k].label) if k in doc["contact"]
+                      else STARTING_RULES)
+    return Rules(frozenset(off), days, contact)
+
+
+def problem(text: str) -> Optional[str]:
+    """Why this is not a value the setting can take, or None."""
+    try:
+        parse(text)
+    except RulesError as exc:
+        return str(exc)
+    return None
+
+
+@lru_cache(maxsize=16)
+def _read(text: str) -> Rules:
+    try:
+        return parse(text)
+    except Exception as exc:  # noqa: BLE001 — the starting rules, never none
+        log.warning("reminders: the stored rules cannot be read, so the starting rules are in force: %s", exc)
+        return DEFAULTS
+
+
 def current(settings: Any) -> Rules:
     """The rules in force on this system."""
-    return DEFAULTS
+    return _read(settings.home_reminder_settings or "")
+
+
+# --- a change on the settings screen: the new setting, and what changed in words ---
+
+def _editable(text: str) -> dict[str, Any]:
+    """The document to change: what is stored, or, where that cannot be
+    read, the starting rules that are in force instead."""
+    return _document(text if problem(text) is None else "")
+
+
+def _written(doc: dict[str, Any]) -> str:
+    text = json.dumps(doc, separators=(",", ":"), sort_keys=True)
+    parse(text)
+    return text
+
+
+def change_type(text: str, key: str, on: bool, days: Any = None) -> tuple[str, str]:
+    """Switch one type on or off and set its days."""
+    t = TYPE_BY_KEY.get(key)
+    if t is None:
+        raise RulesError("There is no such reminder. Reload the page.")
+    doc, before = _editable(text), _read(text or "")
+    said: dict[str, Any] = {"on": bool(on)}
+    words = [] if before.on(key) == bool(on) else [f"switched {'on' if on else 'off'}"]
+    if t.days is not None:
+        said["days"] = _whole(days, "The number of days", MOST_DAYS)
+        if said["days"] != before.days[key]:
+            words.append(f"{said['days']} days, was {before.days[key]}")
+    if not words:
+        return text, ""
+    doc["types"][key] = said
+    return _written(doc), f"{t.label}: {', '.join(words)}."
+
+
+def change_rule(text: str, kind: str, rule_id: Optional[str], percent: Any, days: Any) -> tuple[str, str]:
+    """Add a contact rule (``rule_id`` None) or change one's figures. A
+    changed rule keeps its id, so what members dismissed under it stays
+    dismissed."""
+    label, doc, rules = _contact(text, kind)
+    new = ContactRule(rule_id or uuid.uuid4().hex[:12], _whole(percent, "The percentage", MOST_PERCENT),
+                      _whole(days, "The number of days", MOST_DAYS))
+    if rule_id is None:
+        words = f"rule added, {_figures(new)}"
+        rules = [*rules, new]
+    else:
+        old = _found(rules, rule_id)
+        if old == new:
+            return text, ""
+        words = f"rule changed from {_figures(old)} to {_figures(new)}"
+        rules = [new if r.id == rule_id else r for r in rules]
+    return _with_rules(doc, kind, rules), f"{label}: {words}."
+
+
+def remove_rule(text: str, kind: str, rule_id: str) -> tuple[str, str]:
+    label, doc, rules = _contact(text, kind)
+    old = _found(rules, rule_id)
+    return (_with_rules(doc, kind, [r for r in rules if r.id != rule_id]),
+            f"{label}: rule removed, {_figures(old)}.")
+
+
+def _contact(text: str, kind: str) -> tuple[str, dict[str, Any], list[ContactRule]]:
+    if kind not in CONTACT_TYPES:
+        raise RulesError("There are no such rules. Reload the page.")
+    return TYPE_BY_KEY[kind].label, _editable(text), list(_read(text or "").contact[kind])
+
+
+def _found(rules: list[ContactRule], rule_id: str) -> ContactRule:
+    for r in rules:
+        if r.id == rule_id:
+            return r
+    raise RulesError("This rule is no longer there. Another administrator may have removed it.")
+
+
+def _with_rules(doc: dict[str, Any], kind: str, rules: list[ContactRule]) -> str:
+    doc["contact"][kind] = [{"id": r.id, "percent": r.percent, "days": r.days} for r in rules]
+    return _written(doc)
+
+
+def screen(settings: Any) -> dict[str, Any]:
+    """What the Reminders tab shows."""
+    text = settings.home_reminder_settings or ""
+    rules = current(settings)
+    return {
+        "inUse": bool(settings.home_reminder_rules),
+        "changed": bool(text.strip()),
+        "problem": problem(text),
+        "types": [{"key": t.key, "label": t.label, "shows": t.shows, "on": rules.on(t.key),
+                   "days": rules.days.get(t.key)} for t in TYPES],
+        "contact": [{"key": k, "label": TYPE_BY_KEY[k].label, "on": rules.on(k),
+                     "rules": [{"id": r.id, "percent": r.percent, "days": r.days}
+                               for r in sorted(rules.contact[k], key=lambda r: (r.percent, r.days))]}
+                    for k in CONTACT_TYPES],
+    }
 
 
 # --- the cadence ------------------------------------------------------------------
