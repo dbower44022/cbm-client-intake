@@ -10,7 +10,7 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 **The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
 
-**DO NOT PUSH TO MAIN (12-22-26 16:31):** Doug may type the training sign-ins in Cleveland's production web console at any moment (read as not set at 16:30); a deployment would cut that off before it saves. The hold ends when the session "Cleveland feature flags" messages that they are saved. **12-22-26 21:58:** that session is also switching on `evaluation_analysis_seconds` (0 to 300), `mentor_match` and `analytics_agent` there (Doug: "yes, switch on the AI features"); after it, it leaves a window for release 0.512.4.
+**Window for release 0.512.4 (12-22-26 22:00):** the session "Cleveland feature flags" starts nothing at Cleveland until told that 0.512.4 is live, and Doug types the training sign-ins after it. The push needs only Doug's word.
 
 **Release 0.512.4 (12-22-26 18:22):** assembled and tested in `~/work/release-0.512.4`; it contains 0.512.2 (160), 0.512.3 (162, 161) and 163's repair, so ONE push carries all. NOT pushed: it needs Doug's word (the automatic permission check stopped the push of 0.512.2) and the hold's end. After it: read `/api/events/recordings` at Cleveland (12 expected); search a mentor's first and last name in the Mentors grid; on Cleveland's production count the conversations marked by a failure (`scripts/reset_failed_summaries.py`, dry run). The worktrees `release-0.512.2` and `release-0.512.3` are only stages of it.
 
@@ -263,6 +263,12 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Undo:** *Reset to deployment value* on each.
 - **Next:** `courses_from_central` and `central_courses` should go back to Off (the production central system holds no courses); summaries are working through 5,204 old conversations at a cost, with fault 163; whether Constant Contact is meant to be connected at Cleveland, where the contacts are real.
 - **Safe to leave as it is: yes** since 21:41. Open: whether Doug knew of the Constant Contact entry (`mailing_sync` is off); `anthropic_api_key`, `enrichment_ai` and `training_help` stay as set.
+
+**Cleveland's production: three AI features on, 12-22-26 about 21:58** (by the session "Cleveland feature flags"; its report)
+- **What changed:** System Settings overrides, as Admin: `mentor_match` and `analytics_agent` Off to On, `evaluation_analysis_seconds` 0 to 300; overrides 70 to 73. `evaluation_analyze_unassigned` and `comms_ai_summary` stay off.
+- **Doug's go:** "yes, switch on the AI features". **Undo:** Off, Off, and 0.
+- **What could silently undo it:** a reset of a setting. **Next:** the first evaluation report written there (that path is unproved); mentor match run once.
+- **Safe to leave as it is: yes.** Each spends on the chapter's Anthropic key when used.
 
 **145 · The Association: courses read from the release again**
 - **System:** the Association's application, System Settings override `courses_from_central` (*Training courses — from the central system*).
