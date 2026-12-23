@@ -670,6 +670,21 @@ def test_overdue_has_no_look_back_limit_and_names_an_earlier_year():
     assert "2026" not in rows[0]["reason"]          # this year: month and day only
 
 
+def test_an_overdue_session_more_than_90_days_old_shows_its_year():
+    """#167: also in the current year, so a wrong year is easy to see."""
+    def reason(days):
+        [row] = needs.overdue_items([_sched("s1", "e1", days, minutes=60)], RECORDS, NOW)
+        return row["reason"]
+    day = lambda n, form: (NOW - timedelta(days=n)).strftime(form)  # noqa: E731
+    assert reason(91) == f"Session of {day(91, '%b %-d, 2026')}: still marked Scheduled"
+    assert reason(90) == f"Session of {day(90, '%b %-d')}: still marked Scheduled"
+    assert reason(318) == "Session of Jan 4, 2026: still marked Scheduled"
+    # The other rows that name a session's day keep the year rule of #166.
+    [notes] = needs.session_items([_session("s1", "e1", 120)], NAMES, NOW,
+                                  summary_field=None, notes_days=365)
+    assert "2026" not in notes["reason"]
+
+
 def test_overdue_opens_each_applications_sessions_tab():
     rows = needs.overdue_items([_sched("a", "e1", 3), _sched("b", "p1", 3),
                                 _sched("c", "f1", 3)], RECORDS, NOW)

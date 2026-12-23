@@ -14,7 +14,8 @@ Start it (from the repository root)::
     uv run python scripts/dev/session_invitations_preview.py
 
 It prints its links. On each application's record, the **Sessions** tab
-lists seven sessions, one for each state of the Invitation section:
+lists eight sessions, the first seven one for each state of the Invitation
+section:
 
 - *Quarterly check-in*: sent, on another member's calendar (Mia
   Membertest's), with an answer from each invitee.
@@ -26,6 +27,11 @@ lists seven sessions, one for each state of the Invitation section:
 - *Board introduction*: sent, and the answers could not be read.
 - *Site visit*: made before the feature, no invitation.
 - *Kick-off*: completed, no Invitation section.
+- *Winter review*: 60 days ago and still Scheduled, with an invitation (#167).
+
+**A date in the past** (#167): saving a Scheduled session whose start has
+passed asks "Is that right?" first, for a new session or a changed start or
+status; *Winter review* saved for its notes alone is not asked about.
 
 **Add session** opens the Send invitation pop-up on Save; **Edit** on a
 sent session, with the time or the invitees changed, opens Send update; a
@@ -141,6 +147,8 @@ def sample() -> dict[str, dict[str, Any]]:
         _session("iS5", "Board introduction", "Scheduled", _at(20), ["C1", "C7", "c-joe"], state="Sent", event=True,
                  sent_at=_at(-3, 14), sent_by="Joe Mentor", replies_read=False),
         _session("iS6", "Site visit", "Scheduled", _at(25), ["C1", "C3"]),
+        _session("iS8", "Winter review", "Scheduled", _at(-60), ["C1", "c-joe"], state="Sent", event=True,
+                 sent_at=_at(-70, 18), sent_by="Joe Mentor"),
         _session("iS7", "Kick-off", "Completed", _at(-30), ["C1", "C3", "c-joe"]),
     ]
     rows[-1]["sessionNotes"] = "<p>Agreed the first three goals.</p>"

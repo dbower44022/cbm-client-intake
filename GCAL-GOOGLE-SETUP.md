@@ -1,6 +1,6 @@
 # Google-side setup for session calendar events (v0.40.0) — step by step
 
-Last Updated: 12-17-26 17:48 · Revision 1.1 — change log at the end.
+Last Updated: 12-23-26 01:55 · Revision 1.2 — change log at the end.
 
 Session invitations (`SESSION_INVITATIONS`, #140), which change what a member sees when a session's invitation is sent, are in the section *Session invitations* below.
 
@@ -180,6 +180,8 @@ Switching it off brings the old pop-up back at once. What the seven fields hold 
 
 A person added this way is invited to this one session only. **Being invited gives no access** to the record, the session or its notes, and that holds for a chapter member too. A chapter member becomes a co-mentor or co-manager only by being added as one on the record. For another meeting, invite the person again; a follow-up session booked from a "Next session" date does not carry them. In Partner Management and Funder Management the record's managers are given read of the new person's contact record, so a co-manager's save keeps them on the session; mentors already read every contact.
 
+**A date in the past.** Pressing **Save session** first asks "This date is in the past: Jan 4, 2026. Is that right?" when the session's status is *Scheduled* and its start has already passed. It asks for a new session, and for a saved one whose start or status was changed; a saved session whose notes alone were changed is not asked about. **Save with this date** goes on with the save, and any pop-up below follows. **Change the date** returns to the form with everything typed kept. This question does not depend on the Session invitations switch.
+
 **The "Send invitation" pop-up.** Pressing **Save session** opens it when the session's status is *Scheduled*, it starts in the future, and it has no invitation yet. It shows, in this order:
 
 - whose calendar the invitation comes from, for example "The invitation comes from your calendar (dana@example.org).";
@@ -248,5 +250,6 @@ The member then chooses **Transcribe this meeting** or **Do not transcribe this 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-23-26 01:55 | Claude (Claude Code, helper 167-past-session-dates) | The question before a Scheduled session is saved with a date in the past (#167). |
 | 1.1 | 12-17-26 17:48 | Claude (Claude Code) | Session invitations (#140, v0.491.0 to v0.503.0): switching them on, what the member sees (Others invited, Invite someone else, Message to invitees, the Send invitation and Send update pop-ups, the Invitation section, the words after a save), what an invitee receives, the transcript choice and its limit, what to tell members, four troubleshooting rows. Two earlier paragraphs gain a sentence on the organizer's mailbox and on members who cannot be invited. Revision header and change log added. |
 | 1.0 | — | — | The document as it stood before the revision header was added. |

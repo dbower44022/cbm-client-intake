@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-23-26 00:25 · Revision 1.42
+Last Updated: 12-23-26 01:55 · Revision 1.43
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -480,6 +480,16 @@ one shared frontend that derives its domain from the first segment of its URL.
   funder's date is then the chapter's day, not the UTC day. Email sent from
   Gmail counts too: `comms/CLAUDE.md`, *Email and the last contact date*. Off:
   any save of a session dated in the past moves the date, whatever its status.
+- **A Scheduled session whose start has passed is asked about before it is
+  saved** (#167, `pastStartToAsk` and `askPastStart` in `app.js`): "This date
+  is in the past: Jan 4, 2026. Is that right?", with **Save with this date**
+  and **Change the date**, in all three applications. A question, never a
+  refusal. Asked when the session is new, or when its start or status changed
+  in this edit; an old Scheduled session saved for its notes is not. It is the
+  first question of `saveSession`, before the calendar, invitation and
+  follow-up ones; the start agreed to is kept in `pastStartAgreed` until the
+  editor opens again, so nobody is asked twice about one date. A new question
+  in `saveSession` goes after it.
 - **Editor**: `SESSION_FIELDS` is layout + whitelist. `duration` is EspoCRM's
   *virtual* type — the frontend translates the Duration select into a recomputed
   `dateEnd`. The time picker **shades slots that conflict** with the user's own
@@ -695,6 +705,7 @@ The invitation rules under `SESSION_INVITATIONS` are above; these two bullets ar
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.43 | 12-23-26 01:55 | Claude (Claude Code, helper 167-past-session-dates) | The question before a Scheduled session is saved with a past start (#167). |
 | 1.42 | 12-23-26 00:25 | Claude (Claude Code, helper 164-home) | The contact cadence, and the funder's (#164, task 5). |
 | 1.41 | 12-23-26 00:08 | Claude (Claude Code, helper 164-contact-date) | What counts as contact, behind `CONTACT_DATE_RULES` (#164, ruling DR18). |
 | 1.40 | 12-22-26 13:33 | Claude (Claude Code, helper 153-faults) | Contribution, grant and deliverable saves are in the funder's action history (#153). |

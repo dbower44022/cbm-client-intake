@@ -33,6 +33,7 @@
   var savingSession = false;
   var editorCreateToken = null;
   var confirmOnSave = null, confirmOnDiscard = null;  // unsaved-changes dialog callbacks
+  var confirmOnCancel = null;  // what the way back does besides closing (#167)
   var currentDetails = null;// Details tab payload for the open record (lazy-loaded)
   var detailsSnapshot = {}; // editKey -> {field: JSON of value at edit-render}
   var detailsEditSet = {};  // editKey ("parent"/"orgN"/"cN"/"bN") -> true when editing
@@ -311,8 +312,8 @@
   // Unsaved-changes confirm dialog (leaving the session editor).
   $("confirmSave").addEventListener("click", function () { hide($("confirmModal")); if (confirmOnSave) confirmOnSave(); });
   $("confirmDiscard").addEventListener("click", function () { hide($("confirmModal")); if (confirmOnDiscard) confirmOnDiscard(); });
-  $("confirmCancel").addEventListener("click", function () { hide($("confirmModal")); });
-  $("confirmBackdrop").addEventListener("click", function () { hide($("confirmModal")); });
+  $("confirmCancel").addEventListener("click", function () { cancelConfirm(); });
+  $("confirmBackdrop").addEventListener("click", function () { cancelConfirm(); });
   // Calendar-invite prompt before saving a new Scheduled session.
   $("gcalCreate").addEventListener("click", function () { hide($("gcalModal")); saveSession("create"); });
   $("gcalSkip").addEventListener("click", function () { hide($("gcalModal")); saveSession("skip"); });
@@ -344,7 +345,7 @@
       }
     }
     if (e.key !== "Escape") return;
-    if (!$("confirmModal").hidden) { hide($("confirmModal")); }  // Escape = keep editing
+    if (!$("confirmModal").hidden) { cancelConfirm(); }  // Escape = keep editing
     else if (!$("gcalModal").hidden) { hide($("gcalModal")); }
     else if (!$("commModal").hidden) requestCloseComm();
     else if (!$("peekModal").hidden) closePeek();
@@ -3099,13 +3100,16 @@
     var save = $("confirmSave");
     save.hidden = !opts.onSave;
     save.textContent = opts.saveLabel || "Save";
+    $("confirmDiscard").hidden = !opts.onDiscard;
     $("confirmDiscard").textContent = opts.discardLabel || "Discard";
     $("confirmCancel").textContent = opts.cancelLabel || "Cancel";
     confirmOnSave = opts.onSave || null;
     confirmOnDiscard = opts.onDiscard || null;
+    confirmOnCancel = opts.onCancel || null;
     show($("confirmModal"));
     (opts.onSave ? save : $("confirmCancel")).focus();
   }
+  function cancelConfirm() { hide($("confirmModal")); if (confirmOnCancel) confirmOnCancel(); }
 
   // --- Communications: view / compose / reply modal ---
   function openComm(kind, title) {
@@ -9028,6 +9032,7 @@
 
   async function openEditor(sessionId) {
     evlReviewRound = null;  // set again by the caller when this is a review session
+    pastStartAgreed = null; pastStartBack = null;  // the past-date question (#167)
     editorCreateToken = sessionId ? null : newCreateToken();
     busyCache = {};  // fresh calendar-conflict data per editor open
     if (sessionId) {
@@ -10667,6 +10672,8 @@
     // A session invitations pop-up standing in the editor's pop-up (#140):
     // Cancel and Escape bring the editor back.
     if (inv.cancelInEditor) { inv.cancelInEditor(); return; }
+    // Escape on the past-date question (#167) does what its way back does.
+    if (pastStartBack) { pastStartBack(); return; }
     if (!currentDetail) return;
     if (!editorHasUnsavedChanges()) { openDetail(currentDetail.id); return; }
     if (uiEditorDlg) {   // one pop-up at a time: the question takes the session pop-up's foot (UI-18)
@@ -10718,6 +10725,69 @@
     return blocked ? null : { when: nd };
   }
 
+  // A Scheduled session whose start has already passed is asked about before
+  // it is saved (#167): a question, never a refusal. Asked when the session is
+  // new, or when its start or its status changed in this edit, so an old
+  // Scheduled session saved for its notes is not. The start agreed to is
+  // remembered until the editor opens again, so every later step of the same
+  // save (the calendar and invitation pop-ups enter saveSession again) goes
+  // on without asking twice, and another past date is asked about afresh.
+  var pastStartAgreed = null;
+  var pastStartBack = null;   // the way back, while the question stands in the pop-up's foot
+  function pastStartToAsk(isNew) {
+    var start = editorFieldValue("dateStart"), status = editorFieldValue("status");
+    if ((status || (isNew ? "Scheduled" : "")) !== "Scheduled") return null;
+    var d = parseNaive(start);
+    if (!d || d.getTime() >= Date.now() || start === pastStartAgreed) return null;
+    if (!isNew && JSON.stringify(start) === editorSnapshot.dateStart &&
+        JSON.stringify(status) === editorSnapshot.status) return null;
+    return start;
+  }
+  // The date as the page shows dates, in the member's own time; with the time
+  // when the day is today, where the date alone would not read as past.
+  function pastStartWords(start) {
+    var d = parseNaive(start), today = isTodayLocal(start);
+    var day = window.CBMFormat ? CBMFormat.date(d)
+      : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    return "This date is in the past: " + day +
+      (today ? ", " + fmtTimeText(d.getHours(), d.getMinutes()) : "") + ". Is that right?";
+  }
+  function focusSessionStart() {
+    var el = $("sessionForm").querySelector('[data-field="dateStart"]');
+    if (!el) return;
+    var panel = el.closest(".tab-panel");
+    if (panel && panel.hidden) activateTab(panel.dataset.panel);
+    var box = el.querySelector(".cbm-date__box") || el.querySelector(".cbm-dt__date") || el;
+    if (box.scrollIntoView) box.scrollIntoView({ block: "center" });
+    box.focus();
+  }
+  function askPastStart(start) {
+    var text = pastStartWords(start), yes = "Save with this date", no = "Change the date";
+    if (!uiEditorDlg) {   // the page's own form
+      openConfirm({
+        title: "Check the date", msg: text, saveLabel: yes, cancelLabel: no,
+        onSave: function () { pastStartAgreed = start; saveSession(); },
+        onCancel: focusSessionStart,
+      });
+      return;
+    }
+    // One pop-up at a time: the question takes the session pop-up's foot
+    // (UI-18). Either answer first puts the pop-up's own buttons back.
+    var dlg = uiEditorDlg.el, back = null;
+    uiEditorDlg.ask(text, [{ label: yes, main: true, run: function () {
+      pastStartAgreed = start;
+      back.click();
+      dlg.querySelector(".cbm-dlg__btn--main").click();   // the pop-up's own Save session
+      return false;
+    } }], no);
+    back = dlg.querySelector(".cbm-dlg__buttons .cbm-dlg__btn--close");
+    back.addEventListener("click", function () {
+      pastStartBack = null;
+      if (pastStartAgreed !== start) focusSessionStart();
+    });
+    pastStartBack = function () { back.click(); };
+  }
+
   // calendarDecision: undefined = not asked yet; "create" = auto-create the
   // Google Calendar event as usual; "skip" = the user chose to schedule the
   // meeting manually (the session still saves, no event/invitations).
@@ -10742,6 +10812,12 @@
     });
     if (missing.length) { notice("editorNotice", "Please complete: " + missing.join(", "), "error"); return; }
     var isNew = !(currentSession && currentSession.id);
+    // The past-date question (#167) comes before every other question; a
+    // decision already taken means it has been passed.
+    if (calendarDecision === undefined && followUpDecision === undefined) {
+      var pastStart = pastStartToAsk(isNew);
+      if (pastStart) { askPastStart(pastStart); return; }
+    }
     // Session invitations (#140): a save pressed while the editor is still
     // asking the server about its invitation waits for the answer.
     if (calendarDecision === undefined && inv.ready) {
