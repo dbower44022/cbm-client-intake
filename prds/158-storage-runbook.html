@@ -48,7 +48,7 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 @media (max-width:700px){.row{grid-template-columns:1fr}h1{font-size:1.35rem}}
 </style></head><body><div class="wrap">
 <h1>Set up file storage for the trial</h1>
-<p class="meta">Last Updated: 12-23-26 16:02 · Revision 0.2 · topic 158 · change log at the end</p>
+<p class="meta">Last Updated: 12-23-26 16:05 · Revision 0.3 · topic 158 · change log at the end</p>
 <div class="bar"><span id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button type="button" id="reset">Reset</button><div id="say" role="status"></div></div>
 
 <div class="box"><h3>What this does</h3>
@@ -78,6 +78,7 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 <li>DigitalOcean's labels: read on its own pages on 12-23-26, up to the button that makes the key. What it shows after the key is made was not seen.</li>
 <li>System Settings' labels and messages: the application's code, version 0.518.1.</li></ul></div>
 <div class="box"><h3>Change log</h3><table><tr><th>Rev</th><th>Date</th><th>Author</th><th>Change</th></tr>
+<tr><td>0.3</td><td>12-23-26 16:05</td><td>Claude (Claude Code, coordinator)</td><td>The region and the bucket name are entered. A warning about the rows named Resources backup copy.</td></tr>
 <tr><td>0.2</td><td>12-23-26 16:02</td><td>Claude (Claude Code, coordinator)</td><td>Only Doug's own steps are left, after his answer of 12-23-26 that Claude does the rest. Labels corrected from DigitalOcean's pages. Not yet run.</td></tr>
 <tr><td>0.1</td><td>12-23-26 10:52</td><td>Claude (Claude Code, helper 158-storage-runbook)</td><td>First version. Not yet run by anyone.</td></tr></table></div>
 <div class="tail"></div></div>
@@ -95,9 +96,9 @@ function setting(part, from, does) {
   var name = "Resources file storage — " + part, dlg = SET + ", the box headed **" + name + "**";
   return [
     st("Open the setting for the " + part, SET + ", the tab **Settings**, the column **Setting**", "Click the name **" + name + "**.", {
-      see: "A box headed **" + name + "**, with the fields **Value** and **Reason** and the button **Save**.", no: STOP, does: "Opens this one setting." }),
+      see: "A box headed **" + name + "**, with the fields **Value** and **Reason** and the button **Save**.", no: "If the heading begins **Resources backup copy**, click **Cancel** and click the right name. For anything else, stop and tell me exactly what you see.", does: "Opens this one setting." }),
     st("Paste the " + part, dlg + ", the field **Value**", "Go to the DigitalOcean tab, copy the " + from + " of `" + KEYNAME + "`, come back, and paste it into **Value**.", {
-      see: "**Value** holds what you copied, with no space before or after it.",
+      see: "**Value** is filled in, as text or as dots.",
       no: "If DigitalOcean no longer shows the secret, do not save. Stop and tell me “the secret is gone”. Never send the key.", does: does }),
     st("Give the reason for the " + part, dlg + ", the field **Reason**", "Paste the text below into **Reason**. Leave every other field as it is.", {
       e: [["Reason", "Storage trial for Resources, topic 158"]], see: "**Reason** holds the text.", no: STOP, does: "Puts the reason in the settings' history." }),
@@ -138,7 +139,8 @@ var SECTIONS = [
     no: "If a sign-in box shows, sign in with the username `admin` and the password you keep for it. For anything else, stop and tell me exactly what you see.", does: "Opens the settings of the Association's test system." }),
   st("Search for the storage settings", SET + ", the tab **Settings**, the box **Search settings**", "Paste the text below into the box.", {
     e: [["Search settings", "Resources file storage"]],
-    see: "Four names that begin **Resources file storage**. **region** reads `nyc3` and **bucket** reads `" + BUCKET + "`, which Claude entered.",
+    see: "Among the rows, **Resources file storage — region** reads `nyc3` and **Resources file storage — bucket** reads `" + BUCKET + "`. Claude entered both.",
+    warn: ["The list also holds rows that begin **Resources backup copy**, two of them with almost the same names. Leave those alone. You need only the two rows that begin **Resources file storage — access key** and **Resources file storage — secret key**."],
     no: STOP, does: "Shows only the settings you need." })
   ].concat(
     setting("access key", "access key, which is the shorter value and not the secret,", "Names the key."),
