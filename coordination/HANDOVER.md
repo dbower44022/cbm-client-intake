@@ -258,6 +258,7 @@ One entry per change to a live system that is not finished or not safe to leave.
 **Cleveland's production: settings changed outside any session, 12-22-26** (read 18:13 by the session "Cleveland feature flags"; 12-22-26 18:13)
 - **What changed:** under the administrator sign-in, 18:07 to 18:11: `anthropic_api_key` set, and `enrichment_ai`, `comms_ai_summary`, `courses_from_central`, `training_help`, `central_courses` On, `analytics_agent_model` "opus" (not a full model id). By another member, 16:50: `mailing_client_id` and `mailing_client_secret`. Overrides 62 to 71.
 - **Doug's go:** not established; that session is asking him.
+- **12-22-26 21:41:** Doug said "yes." to four corrections, being made by that session: `comms_ai_summary`, `central_courses` and `courses_from_central` Off, `analytics_agent_model` emptied. No push until its next message.
 - **Read 12-22-26 18:14 by that session:** the Training center there still lists its 10 courses; 5,199 conversations wait for a summary, one pass of 20 seen; its estimate for the whole backlog is $50 to $190. Doug has been asked for the corrections and has not answered.
 - **Undo:** *Reset to deployment value* on each.
 - **Next:** `courses_from_central` and `central_courses` should go back to Off (the production central system holds no courses); summaries are working through 5,204 old conversations at a cost, with fault 163; whether Constant Contact is meant to be connected at Cleveland, where the contacts are real.
