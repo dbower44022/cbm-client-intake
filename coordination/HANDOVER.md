@@ -6,7 +6,7 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 ## State at 12-22-26 13:39
 
-**In flight (12-23-26 15:46):** no helper is running and nothing is half-done on a live system. Doug stops for the day (told by another session). **158.2 is answered "a"** (13:17): the coordinator makes the bucket `bma-resources-test` and its upload rule and enters the region and the bucket name, in Doug's Chrome, following sections 2, 3 and 5 of `prds/158-storage-runbook.html`; Doug alone makes the key and enters its two parts (section 4 and the key steps of section 5). It waits for his DigitalOcean sign-in in Chrome; nothing is made or paid for. System Settings at the Association was open there as Admin. Next for Doug, one at a time: how trainees reach the Google mailbox (156.6), the Sponsor Manager Role's two rights (153.2), the action log's record type for Submission Admin (#168 (11)), and two out-of-date lines in the root `CLAUDE.md` (609, dismissible reminders; 1257, the live version). Topics 169 and 170 are in design, each in its own session.
+**In flight (12-23-26 15:53):** the storage trial of #158. The bucket and its rule are made (Live changes). The region and the bucket name cannot be entered yet: 0.518.0 hid the settings; the repair is 0.518.1 in `~/work/release-0.518.1`, full suite running, its push asked of Doug. Then: the coordinator enters region `nyc3` and bucket `bma-resources-test` in System Settings, Platform, *Resources file storage*; Doug makes the key and enters its two parts; the trial runs from the console. Next for Doug after that, one at a time: how trainees reach the Google mailbox (156.6), the Sponsor Manager Role's two rights (153.2), the action log's record type for Submission Admin (#168 (11)), two out-of-date lines in the root `CLAUDE.md` (609 and 1257; asked, not answered). Topics 169 and 170 are in design, each in its own session.
 
 **Live:** 0.518.0 on the Association's system and on Cleveland's production, read 12-23-26 10:51; pushed 12-23-26 10:49; 0.517.1 on both systems before it. Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.518.1 (repair) / 0.519.0 (feature). Next open-item number: 171. Every entry under "Live changes" is safe to leave.
 
@@ -297,6 +297,11 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Undo:** Off, `home_reminder_rules` first.
 - **What could silently undo it:** a reset of a setting. **Next:** a mentor's own home page seen there; an email from Gmail seen to move a date.
 - **Safe to leave as it is: yes.**
+
+**158 · The Association's DigitalOcean account: file storage and a test bucket, 12-23-26 15:51** (by the coordinator, in Doug's Chrome)
+- **What changed:** the Spaces subscription started at $5.00 a month; the bucket `bma-resources-test` in nyc3, Standard Storage, no CDN, listing restricted, in first-project; one CORS rule: `https://apps.businessmentorsassociation.org`, PUT, headers `content-type` and `x-amz-acl`, max age 5. No key exists.
+- **Doug's go:** "a" (158.2). **Undo:** the bucket's Settings, Delete; the charge ends with the last bucket.
+- **Next:** the settings, the key and the trial. **Safe to leave as it is: yes** (it costs $5 a month).
 
 **164 · Cleveland's production: Partner contact and Funder contact reminders on, 12-23-26, recorded 12-23-26 01:37** (by the coordinator, in Doug's Chrome signed in as Admin)
 - **What changed:** System Settings, Reminders tab: the two types from Off to On. Read back after a reload; the read-only count shows 0 Active partners, 0 Active funders and 0 reminders, so nobody sees a new row yet.
