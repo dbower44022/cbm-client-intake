@@ -160,6 +160,7 @@ One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Do
 | 164.3 | "yes" (typed in the terminal, to correcting the last contact date on 94 records at Cleveland tonight) | 12-23-26 00:25 | Done 00:25: 94 moved, 0 not written. |
 | 164.2 | "yes" (typed in the terminal, to the cadence choices at the Association now, and at Cleveland once its trial run shows exactly the same changes) | 12-23-26 00:10 | Applied and verified at the Association 00:10 (fingerprint `7d90965d21f3`). Cleveland after release 0.513.0, only on the same fingerprint. |
 | 164.1 | "164 is ready." (typed in the terminal; he held the design session) | 12-22-26 23:58 | Design merged into `main`; task 2 started. |
+| 158.4 | "a" (typed in the terminal, to releasing 0.518.1 to Cleveland and the Association as soon as its full suite passes) | 12-23-26 15:56 | The storage settings can be reached. |
 | 158.2 | "a" (typed in the terminal; to making the bucket `bma-resources-test` in the Association's DigitalOcean account at $5 a month and running the storage trial on it; the coordinator does all but the key, in his Chrome) | 12-23-26 13:17 | Started. |
 | 158.3 | "ok. lets send 518 to association and cleveland." (typed in the terminal) | 12-23-26 10:49 | 0.518.0 pushed 10:49 (`0f75dc41`); full suite 9,483 passed. Next: 158.2, the storage trial, with its runbook. |
 | 158.1 | "158 is ready" (typed in the terminal; he held the design session) | 12-22-26 23:52 | Design merged into `main`; tasks 1 and 2 started. |
