@@ -761,6 +761,13 @@ class Settings(BaseSettings):
     # stay and are harmless. The worker reads it per pass; set it on both
     # components.
     contact_details: bool = False
+    # What counts as contact with a client, partner or funder (#164, ruling
+    # DR18). On: an email the record's mentor or manager sent from Gmail moves
+    # its last contact date, creating a session moves it to today, completing
+    # one moves it to the day held, and any other session save moves nothing.
+    # Off: exactly the behaviour before it. Read per request by the web
+    # process and per pass by the worker; set it on both components.
+    contact_date_rules: bool = False
     # One-shot ops lever: on worker start, clear every mailbox's sync cursor so
     # the next pass re-runs the initial backfill (Message-ID dedup makes that
     # idempotent — already-stored mail is skipped). Set true, deploy, let one

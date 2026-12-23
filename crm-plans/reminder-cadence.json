@@ -1,0 +1,15 @@
+{
+  "name": "reminder-cadence",
+  "description": "The cadence choices of topic #164 (prds/164-dismiss-reminders-plan.md, rulings DR2, DR17 and DR22, task 2): Weekly, Every 2 weeks, Monthly, Every 2 months, Every 3 months, Every 6 months, Yearly, As needed. Choices are only added; every present choice stays, spelled as it is stored, and a new choice that means the same as a present one is NOT added. LIVE CHOICES READ on the Association's CRM 12-22-26: CEngagement.meetingCadence = Weekly, Bi-Weekly, Monthly, As Needed (18 engagements: 1 Monthly, 17 empty); CPartnerProfile.partnerContactCadence = Monthly, Quarterly, Semi-Annually, Annually, As-Needed (8 partners: 1 Quarterly, 7 empty). SAME MEANING, KEPT: Bi-Weekly is Every 2 weeks; Quarterly is Every 3 months; Semi-Annually is Every 6 months; Annually is Yearly; As Needed and As-Needed are As needed. The two present fields are under fieldParams, not enumOptions, because enumOptions can only append, which would leave As Needed in the middle of the list. fieldParams WRITES THE WHOLE LIST, so a choice that a CRM holds and this file does not name would be removed there: the dry run prints the old list and the new one, and its fingerprint differs from the Association's. Never apply where the two old lists are not exactly the ones above. The new enum CSponsorProfile.funderContactCadence is stored as typed (custom entity), opens with an empty choice, and is never Read-only: the application writes it (ruling 40). Handoff: reminder-cadence-crm-handoff.md.",
+  "fields": [
+    {"entity": "CSponsorProfile", "name": "funderContactCadence", "type": "enum", "label": "Funder Contact Cadence",
+     "options": ["", "Weekly", "Every 2 weeks", "Monthly", "Every 2 months", "Every 3 months", "Every 6 months", "Yearly", "As needed"],
+     "tooltipText": "How often the funder manager and the funder have agreed to be in contact. Empty means nothing is agreed. As needed means there is no fixed interval."}
+  ],
+  "fieldParams": [
+    {"entity": "CEngagement", "name": "meetingCadence",
+     "params": {"options": ["Weekly", "Bi-Weekly", "Monthly", "Every 2 months", "Every 3 months", "Every 6 months", "Yearly", "As Needed"]}},
+    {"entity": "CPartnerProfile", "name": "partnerContactCadence",
+     "params": {"options": ["Weekly", "Every 2 weeks", "Monthly", "Every 2 months", "Quarterly", "Semi-Annually", "Annually", "As-Needed"]}}
+  ]
+}

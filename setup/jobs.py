@@ -253,7 +253,35 @@ async def _contact_details_apply(settings: Settings) -> str:
     return await job_apply(settings)
 
 
+async def _contact_dates_dry(settings: Settings) -> str:
+    from comms.contact_dates import job_dry_run
+
+    return await job_dry_run(settings)
+
+
+async def _contact_dates_apply(settings: Settings) -> str:
+    from comms.contact_dates import job_apply
+
+    return await job_apply(settings)
+
+
 JOBS: tuple[JobSpec, ...] = (
+    JobSpec(
+        key="contact_dates",
+        name="Bring last contact dates up to date",
+        description=(
+            "For email already stored: finds the newest email each client's, "
+            "partner's or funder's own mentor or manager sent to one of its "
+            "contacts, and lists the records whose last contact date is on an "
+            "earlier day, how far each would move, and how many reminders that "
+            "would clear. Applying moves exactly those dates, forward only. It "
+            "can be stopped and run again. The report lists every record's old "
+            "and new date, so a move can be undone."
+        ),
+        mutating=True,
+        dry_run=_contact_dates_dry,
+        apply=_contact_dates_apply,
+    ),
     JobSpec(
         key="contact_details_check",
         name="Check contact details now",

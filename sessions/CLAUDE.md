@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-22-26 13:33 · Revision 1.40
+Last Updated: 12-23-26 00:08 · Revision 1.41
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -472,6 +472,14 @@ one shared frontend that derives its domain from the first segment of its URL.
 - **`touch_last_contact`** advances `CEngagement.lastContactDate` /
   `lastContacted` (advance-only, never backward or future) on a recorded session
   and an outbound email from the record.
+- **What counts as contact (`CONTACT_DATE_RULES`, off by default; #164, ruling
+  DR18).** On: a session created moves the date to today, whatever day it is
+  for; a session saved as Completed moves it to the day it was held; any other
+  status moves nothing, on a create too, and an Ambassador Contact never does.
+  `service.session_contact_date` is the one place that decides. A partner's or
+  funder's date is then the chapter's day, not the UTC day. Email sent from
+  Gmail counts too: `comms/CLAUDE.md`, *Email and the last contact date*. Off:
+  any save of a session dated in the past moves the date, whatever its status.
 - **Editor**: `SESSION_FIELDS` is layout + whitelist. `duration` is EspoCRM's
   *virtual* type — the frontend translates the Duration select into a recomputed
   `dateEnd`. The time picker **shades slots that conflict** with the user's own
@@ -685,6 +693,7 @@ The invitation rules under `SESSION_INVITATIONS` are above; these two bullets ar
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.41 | 12-23-26 00:08 | Claude (Claude Code, helper 164-contact-date) | What counts as contact, behind `CONTACT_DATE_RULES` (#164, ruling DR18). |
 | 1.40 | 12-22-26 13:33 | Claude (Claude Code, helper 153-faults) | Contribution, grant and deliverable saves are in the funder's action history (#153). |
 | 1.39 | 12-22-26 13:09 | Claude (Claude Code, helper 154-my-partners) | The record list's Manager filter, My partners and My funders (#154). |
 | 1.38 | 12-18-26 01:15 | Claude (Claude Code, helper 133) | Section *Calendar and transcripts* moved word for word from the root `CLAUDE.md` (Google Calendar and transcripts bullets); the root keeps a pointer and the `cbmEmail` and Zoom rules. Doug's brief for topic 133 (12-18-26): the root file was 81,496 characters, over its 80,000 limit. |

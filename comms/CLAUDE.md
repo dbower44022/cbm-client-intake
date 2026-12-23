@@ -1,6 +1,6 @@
 # CLAUDE.md — email (`comms/`)
 
-Last Updated: 12-15-26 00:37 · Revision 0.2 — change log at the end.
+Last Updated: 12-23-26 00:08 · Revision 0.3 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the email subsystem's detail.
 
@@ -93,9 +93,20 @@ Where `CONTACT_DETAILS` is on and the CRM has the Contact Detail record type. Te
 - **The change check** (`comms/scopes.py`) asks about Contact Detail with one more one-row read a pass while the switch is on (`DETAIL_ENTITY`, apart from `WATCHED_ENTITIES`); a 404 there means the CRM has no record type, not "rebuild".
 - **Sending.** `_record_ref` and `contact_ref` set `sendable` (current addresses of active contacts). The guard refuses an ended address in words (`ended_address_words`), whatever was confirmed, and checks the whole CRM (`ended_recipients`); an address current for anyone is not ended. A former contact is an unknown recipient the member confirms. The composer's choices come from `offer_addresses` (called in `sessions.service.get_detail`): a contact row gains `emails` only when it has more than one current address.
 
+## Email and the last contact date (#164, ruling DR18)
+
+`comms/contact_dates.py`, behind `CONTACT_DATE_RULES` (off by default; the worker reads it per pass).
+
+- **The rule is `written_to`:** the mailbox being read belongs to the sender, and a contact of the record is among the To and Cc addresses. Never use the stored `direction`: a message is stored once, from whichever mailbox is read first, so an email copied to a co-mentor can be stored as Inbound. The sync therefore asks on both paths of `ingest_message`, new and already stored.
+- **One read and at most one write per record per mailbox pass**, after the messages and before the cursor is saved. A date that cannot be written is a warning, never a failed message. A conversation removed from the record does not count.
+- **Cost:** a date written changes the record's modified time, so the next pass rebuilds the scopes (`comms/scopes.py`).
+- **An explicit include (Add emails) moves no date:** it matches the thread by force, so its recipients need not be contacts.
+- **Bring last contact dates up to date** (System Settings, Operations) does the same for email already stored, through the sync's own matching (`crm.build_scopes`, several managers at once). It moves only records whose newest email is on a later day, forward only, and its report lists each record's old and new date. It refuses to show a plan when a manager's records could not be read.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-23-26 00:08 | Claude (Claude Code, helper 164-contact-date) | New section *Email and the last contact date* (#164). |
 | 0.2 | 12-15-26 03:55 | Claude (Claude Code) | New section *Mail and a contact's details* (open item 136, task 7, v0.482.0). |
 | 0.1 | 12-15-26 00:37 | Claude (Claude Code) | Moved verbatim from the root `CLAUDE.md` (open item 133, Doug's choice of option A, 12-15-26), which had passed its limit of 80,000 characters. |

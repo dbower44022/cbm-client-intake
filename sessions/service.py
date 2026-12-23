@@ -26,6 +26,7 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Optional, Protocol
+from zoneinfo import ZoneInfo
 
 from assignments.service import (
     ACCOUNT,
@@ -2033,11 +2034,75 @@ def _parse_stamp(value: Any) -> Optional[datetime]:
     return None
 
 
-def _fmt_last_contact(cfg: DomainConfig, when: datetime) -> str:
-    """The last-contact value formatted for the domain's field type."""
+def contact_date_rules_on() -> bool:
+    """``CONTACT_DATE_RULES`` (#164, ruling DR18), read on every call."""
+    return bool(getattr(get_settings(), "contact_date_rules", False))
+
+
+#: The chapter's own calendar day, for a last-contact field that holds a day
+#: and no time (partners and funders). In UTC an evening contact would be
+#: stored as tomorrow.
+_CHAPTER_TZ = ZoneInfo("America/New_York")
+
+
+def _fmt_last_contact(cfg: DomainConfig, when: datetime, *, rules: bool = False) -> str:
+    """The last-contact value formatted for the domain's field type. With
+    ``rules`` (``CONTACT_DATE_RULES``) a day is the chapter's day; without,
+    the UTC day, as before."""
     if cfg.last_contact_type == "datetime":
         return when.strftime("%Y-%m-%d %H:%M:%S")
-    return when.strftime("%Y-%m-%d")
+    return (when.astimezone(_CHAPTER_TZ) if rules else when).strftime("%Y-%m-%d")
+
+
+def session_contact_date(
+    session: dict[str, Any], *, created: bool, now: Optional[datetime] = None,
+) -> Optional[datetime]:
+    """The moment of contact a session save records (ruling DR18), or None.
+
+    A session created counts now, whatever day it is for. A session saved as
+    Completed counts on the day it was held. Any other status (Cancelled, No
+    Show, or one the application does not know) counts for nothing, and an
+    Ambassador Contact never does (``core/session_kinds.py``)."""
+    if is_ambassador(session):
+        return None
+    status = session.get("status") or _SESSION_SCHEDULED
+    if created:
+        if status in (_SESSION_SCHEDULED, _SESSION_COMPLETED):
+            return now or datetime.now(timezone.utc)
+        return None
+    return _parse_stamp(session.get("dateStart")) if status == _SESSION_COMPLETED else None
+
+
+async def advance_last_contact(
+    cfg: DomainConfig,
+    client: SessionClient,
+    parent_id: str,
+    when: datetime,
+    *,
+    rules: Optional[bool] = None,
+) -> Optional[tuple[Optional[str], str]]:
+    """:func:`touch_last_contact` for a caller that must know the outcome:
+    ``(old value, new value)`` when it wrote, None when there was nothing to
+    move. A CRM failure is raised. ``rules`` None reads the switch."""
+    attr = cfg.last_contact_attr
+    if not attr or when > datetime.now(timezone.utc):
+        return None  # a future date is not a contact
+    new_val = _fmt_last_contact(
+        cfg, when, rules=contact_date_rules_on() if rules is None else rules)
+    rec = await client.get(cfg.parent_entity, parent_id, select=attr)
+    current = rec.get(attr)
+    # Advance-only: ISO date/datetime strings sort lexicographically. Compare
+    # on the shorter granularity so a stored date ("2026-07-25") vs a new
+    # datetime ("2026-07-25 14:00:00") is a same-day no-op, never a regress.
+    if current:
+        cur_s = str(current)
+        n = min(len(cur_s), len(new_val))
+        if cur_s[:n] >= new_val[:n]:
+            return None
+    await client.update(cfg.parent_entity, parent_id, {attr: new_val})
+    log.info("advanced last contact on %s/%s from %s to %s",
+             cfg.parent_entity, parent_id, current or "(empty)", new_val)
+    return (str(current) if current else None), new_val
 
 
 async def touch_last_contact(
@@ -2045,36 +2110,24 @@ async def touch_last_contact(
     client: SessionClient,
     parent_id: Optional[str],
     when: Optional[datetime],
+    *,
+    rules: Optional[bool] = None,
 ) -> None:
     """Advance the parent record's last-contact field to ``when`` — written only
     when it is more recent than the stored value and NOT in the future (a
     future-scheduled session is not a contact yet). Called when an outbound email
     is sent from the record or a session is recorded on it (Doug's request
-    2026-07-25; ``DomainConfig.last_contact_attr``).
+    2026-07-25; ``DomainConfig.last_contact_attr``), and by the mail sync for an
+    email sent from Gmail (#164).
 
     Best-effort by contract: any failure (no field configured, the caller's ACL
     can't edit the parent, a CRM error, the field absent on this CRM) is logged
     and swallowed — it never fails the email/session it rode in on. Runs as the
     passed client (normally the signed-in user, so their ACL applies)."""
-    attr = cfg.last_contact_attr
-    if not attr or not parent_id or when is None:
+    if not parent_id or when is None:
         return
-    if when > datetime.now(timezone.utc):
-        return  # a future date is not a contact
-    new_val = _fmt_last_contact(cfg, when)
     try:
-        rec = await client.get(cfg.parent_entity, parent_id, select=attr)
-        current = rec.get(attr)
-        # Advance-only: ISO date/datetime strings sort lexicographically. Compare
-        # on the shorter granularity so a stored date ("2026-07-25") vs a new
-        # datetime ("2026-07-25 14:00:00") is a same-day no-op, never a regress.
-        if current:
-            cur_s, new_s = str(current), new_val
-            n = min(len(cur_s), len(new_s))
-            if cur_s[:n] >= new_s[:n]:
-                return
-        await client.update(cfg.parent_entity, parent_id, {attr: new_val})
-        log.info("advanced last contact on %s/%s to %s", cfg.parent_entity, parent_id, new_val)
+        await advance_last_contact(cfg, client, parent_id, when, rules=rules)
     except Exception as exc:  # noqa: BLE001 — best-effort decoration, never fatal
         log.warning(
             "could not advance last contact on %s/%s: %s",
@@ -2535,10 +2588,14 @@ async def create_session(
             session["followUp"] = follow_up
     # Recording a session is a contact: advance the parent's last-contact date to
     # the meeting date (advance-only; a future scheduled session is skipped).
-    await touch_last_contact(
-        cfg, client, parent_id,
-        _parse_stamp(session.get("dateStart") or changes.get("dateStart")),
-    )
+    # CONTACT_DATE_RULES (#164, DR18): to today instead, whatever day the
+    # session is for, and never for a session that did not take place.
+    if contact_date_rules_on():
+        contact_at = session_contact_date(
+            {**payload, **{k: v for k, v in session.items() if v}}, created=True)
+    else:
+        contact_at = _parse_stamp(session.get("dateStart") or changes.get("dateStart"))
+    await touch_last_contact(cfg, client, parent_id, contact_at)
     return session
 
 
@@ -2676,7 +2733,13 @@ async def update_session(
     # Recording/updating a session is a contact: advance the parent's last-contact
     # date (advance-only; a future-dated session is skipped inside the helper).
     # Resolve the parent only if a trigger above didn't already.
-    if cfg.last_contact_attr:
+    # CONTACT_DATE_RULES (#164, DR18): only a session that is Completed counts,
+    # on the day it was held; for any other save nothing is read or written.
+    if contact_date_rules_on():
+        contact_at = session_contact_date(session, created=False)
+    else:
+        contact_at = _parse_stamp(session.get("dateStart") or changes.get("dateStart"))
+    if cfg.last_contact_attr and contact_at is not None:
         if parent_id is None:
             try:
                 parent = await client.get(
@@ -2688,10 +2751,7 @@ async def update_session(
                     "could not resolve parent for last-contact on session %s: %s",
                     session_id, exc,
                 )
-        await touch_last_contact(
-            cfg, client, parent_id,
-            _parse_stamp(session.get("dateStart") or changes.get("dateStart")),
-        )
+        await touch_last_contact(cfg, client, parent_id, contact_at)
     return session
 
 

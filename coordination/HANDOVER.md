@@ -6,7 +6,7 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 ## State at 12-22-26 13:39
 
-**Live:** 0.512.4 on the Association's system and on Cleveland's production (read 12-22-26 22:56). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.512.5 (repair) / 0.513.0 (feature). Next open-item number: 165. Every entry under "Live changes" is safe to leave.
+**Live:** 0.512.4 on the Association's system and on Cleveland's production (read 12-22-26 22:56). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.512.5 (repair) / 0.513.0 (feature). Next open-item number: 166. Every entry under "Live changes" is safe to leave.
 
 **The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
 
@@ -269,6 +269,13 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Doug's go:** "yes, switch on the AI features". **Undo:** Off, Off, and 0.
 - **What could silently undo it:** a reset of a setting. **Next:** the first evaluation report written there (that path is unproved); mentor match run once.
 - **Safe to leave as it is: yes.** Each spends on the chapter's Anthropic key when used.
+
+**164 · The Association's CRM: cadence choices, 12-23-26 00:10**
+- **What changed:** `crm-plans/reminder-cadence.json` applied by `scripts/apply_plan.sh bma` (fingerprint `7d90965d21f3`), read back: choices added to `CEngagement.meetingCadence` and `CPartnerProfile.partnerContactCadence`; new enum `CSponsorProfile.funderContactCadence`. No record changed.
+- **Doug's go:** "yes" (164.2), for the Association now and Cleveland once its trial run shows exactly the same.
+- **Undo:** by hand in Entity Manager: remove the new choices and the new field.
+- **What could silently undo it:** a restore of the CRM's files from before 12-23-26; the nightly reset keeps fields and choices.
+- **Next:** Cleveland's production, after release 0.513.0. **Safe to leave as it is: yes.**
 
 **145 · The Association: courses read from the release again**
 - **System:** the Association's application, System Settings override `courses_from_central` (*Training courses — from the central system*).
