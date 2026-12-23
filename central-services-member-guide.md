@@ -1,6 +1,6 @@
 # Central services: reporting problems and ideas
 
-Last Updated: 12-14-26 21:39 · Revision 0.3 — draft for Doug's review; see change log at the end.
+Last Updated: 12-23-26 01:38 · Revision 0.4 — draft for Doug's review; see change log at the end.
 
 ## What this guide covers
 
@@ -153,7 +153,7 @@ For reports you follow, a Reminder appears only for these changes, and only for 
 - the fix or the new feature is live at your chapter, or reaches your chapter with its next update;
 - the report closes without a fix, or closes as a duplicate, naming the report it repeats.
 
-Click a Reminder to open the report in My reports. Click **Dismiss** to clear it. Each report shows one Reminder at a time. A newer change replaces the older one, and a dismissed Reminder comes back only when there is a newer change.
+Click a Reminder to open the report in My reports. Click the small **×** at the right end of its row to dismiss it. Each report shows one Reminder at a time. A newer change replaces the older one, and a dismissed Reminder comes back only when there is a newer change.
 
 ## What the statuses mean
 
@@ -192,6 +192,7 @@ If central services cannot be reached, My reports says so in plain words. Your r
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-23-26 01:38 | Claude (Claude Code, helper 166-reminders-look) | On the home page, Dismiss is now a small × at the right end of the row (#166). |
 | 0.3 | 12-14-26 21:39 | Claude (Claude Code) | Your own reports and Across the network on the grid standard (v0.474.0): Filter opens the panel; Clear. |
 | 0.2 | 12-13-26 18:00 | Claude (Claude Code) | More detail in a report (#121): the form, what the member did, the browser's errors and what the page sent and received, with its Leave out button. |
 | 0.1 | 12-13-26 16:19 | Claude (Claude Code) | First draft, central services phase 6. |

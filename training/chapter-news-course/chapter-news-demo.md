@@ -1,6 +1,6 @@
 # Chapter News — the training demo
 
-Last Updated: 12-13-26 22:53 · Revision 0.4 — see change log at the end.
+Last Updated: 12-23-26 01:38 · Revision 0.5 — see change log at the end.
 
 A step-by-step demo of every key Chapter News feature. You play two parts in turn: a **publisher**, who writes the news, and a **member**, who reads it. It runs on the Business Mentors Association's training system and takes about 40 minutes. Every screen is explained in *Chapter News — user guide*.
 
@@ -107,9 +107,9 @@ Chapter News replaces the old email round-ups. Each item stays on your home page
 
 - **Where:** the pop-up, *Preview — as a member sees it*, on the right.
 - **Action:** click the tab **Opened**, then the tab **Closed**.
-- **You should see:** Opened shows the body under the title and summary; Closed shows only the title and summary, with a **Dismiss** button.
+- **You should see:** Opened shows the body under the title and summary; Closed shows only the title and summary, with a **Dismiss** button. On the home page that button is a small **×**.
 - **If not:** stop and tell the trainer.
-- **What it does:** the preview is exactly what a member will see.
+- **What it does:** the preview shows the item's words and pictures as a member will see them.
 
 ### 2.5 Publish it
 
@@ -264,7 +264,7 @@ Join us for the volunteer social. Details and sign-up to follow.
 
 - **Where:** the private window, the *Sign in* page.
 - **Action:** type the **Mentor** login's username and password from *Before you start*, then press **Sign in**.
-- **You should see:** the home page, signed in as Joe Mentor, with **Chapter News** as the first section. Your code-of-conduct item is at the top, with a *Read & confirm* chip and an **I have read this** button. Your welcome item is below it, with **Dismiss**. The volunteer social is not there.
+- **You should see:** the home page, signed in as Joe Mentor, with **Chapter News** as the first section. Your code-of-conduct item is at the top, with a *Read & confirm* chip and an **I have read this** button. Your welcome item is below it, with a small **×** at the right end of its row. The volunteer social is not there.
 - **If not:** stop and tell the trainer which items you see.
 - **What it does:** items to acknowledge come first; the scheduled item is not live yet.
 
@@ -287,7 +287,7 @@ Join us for the volunteer social. Details and sign-up to follow.
 ### 5.5 Dismiss the welcome item
 
 - **Where:** the private window, the Chapter News section.
-- **Action:** click **Dismiss** on the welcome item.
+- **Action:** click the small **×** at the right end of the welcome item's row. Its tooltip reads *Dismiss*.
 - **You should see:** the item leaves the list. With nothing else unread, the section reads "No unread news."
 - **If not:** stop and tell the trainer.
 - **What it does:** dismissing counts as read.
@@ -497,6 +497,7 @@ Demo XX
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-23-26 01:38 | Claude (Claude Code, helper 166-reminders-look) | Steps 2.4, 5.2 and 5.5: on the home page, Dismiss is now a small × at the right end of the row (#166). A minor revision: no step added, removed or renumbered. |
 | 0.4 | 12-13-26 22:53 | Claude (Claude Code) | Step 3.5's *You should see* names the page My Profile, which now opens for every member, so the words about a login that may not open it are gone (Doug, 12-13-26; `prds/my-profile-plan.md`). A minor revision: no step added, removed or renumbered. |
 | 0.3 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |
 | 0.2 | 12-09-26 15:50 | Claude (Claude Code) | Brought to the served-course format (stop 1 of the Training center grid plan, Doug's approval 12-09-26; `OPEN-ITEMS.md` #89 (13)(b)): a `course.yaml`; the training system's address and both sign-ins as tokens; the course page in a normal window and both parts taking turns in one private window, so sign-ins added at 5.1, 6.1, 7.7 and 8.1; the member's two checks after an edit and a withdrawal joined as 7.8; every checkpoint typed; one line per paragraph. |

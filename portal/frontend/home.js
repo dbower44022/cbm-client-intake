@@ -952,7 +952,7 @@
           it.reason = d.reason;
           drawNeeds();
           sayNotDismissed("More items have joined \u201c" + it.name + "\u201d since this page was opened: "
-            + d.reason + " now. Press Dismiss again to dismiss them all.");
+            + d.reason + " now. Press the \u00d7 again to dismiss them all.");
           return;
         }
         dropNeeds(function (k) { return k === key; });
@@ -965,6 +965,20 @@
       sayNotDismissed("The reminder stays on the list. "
         + ((e && e.detail) || "The server did not answer. Try again in a minute."));
     });
+  }
+
+  // The one drawing of Dismiss on this page (Doug, 12-23-26, #166): a small
+  // x in a bordered square, a real button whose tooltip and spoken name say
+  // Dismiss. The home page's news rows take it too.
+  var X_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M1.5 1.5l9 9m0-9l-9 9" '
+    + 'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+  function dismissButton(name) {
+    var b = el("button", "home2__dismiss");
+    b.type = "button";
+    b.title = "Dismiss";
+    b.setAttribute("aria-label", "Dismiss: " + name);
+    b.innerHTML = X_SVG;
+    return b;
   }
 
   function needRow(it) {
@@ -999,9 +1013,7 @@
     // server so it stays away on every computer. It cannot be undone.
     if (it.dismiss) {
       li.dataset.dismiss = it.dismiss;
-      var dis = el("button", "cbm-action--second home2__rowact home2__dismiss", "Dismiss");
-      dis.type = "button";
-      dis.setAttribute("aria-label", "Dismiss: " + it.name);
+      var dis = dismissButton(it.name);
       dis.addEventListener("click", function (ev) {
         ev.stopPropagation();
         // The next row moves up under the pointer, and a dismissal is
@@ -1022,44 +1034,54 @@
   // How many rows of one kind show before "Show N more" (Doug's option C).
   var NEED_LIMIT = 3;
   var DISMISS_PAUSE = 500;   // milliseconds
+  // Each kind's words for one row and for several (UI-32).
   var NEED_MORE_WORDS = {
-    contact: "clients to contact",
-    partner: "partners to contact",
-    funder: "funders to contact",
-    nocontact: "clients with no contact",
-    overdue: "overdue sessions",
-    notes: "sessions without notes",
-    email: "emails waiting for a reply",
-    summary: "meeting summaries to review",
-    "new": "newly assigned clients",
-    reportq: "questions about your reports",
-    report: "report updates",
-    calls: "call campaigns",
-    declined: "declined assignments",
-    feedback: "new feedback answers",
+    contact: ["client to contact", "clients to contact"],
+    partner: ["partner to contact", "partners to contact"],
+    funder: ["funder to contact", "funders to contact"],
+    nocontact: ["client with no contact", "clients with no contact"],
+    overdue: ["overdue session", "overdue sessions"],
+    notes: ["session without notes", "sessions without notes"],
+    email: ["email waiting for a reply", "emails waiting for a reply"],
+    summary: ["meeting summary to review", "meeting summaries to review"],
+    "new": ["newly assigned client", "newly assigned clients"],
+    reportq: ["question about your reports", "questions about your reports"],
+    report: ["report update", "report updates"],
+    calls: ["call campaign", "call campaigns"],
+    declined: ["declined assignment", "declined assignments"],
+    feedback: ["new feedback answer", "new feedback answers"],
   };
 
-  // The row under a kind's third row: a real button, never a link, that
-  // opens the kind's other rows in place and closes them again.
+  var DOWN_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 5.5l5 5 5-5" fill="none" '
+    + 'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // The row under a kind's third row: one button as wide as the panel, never
+  // a link, that opens the kind's other rows in place and closes them again.
+  // Its arrow stands under the x's and turns up while the rows are open.
   function needMore(kind, rows, opened) {
     var extra = rows.slice(NEED_LIMIT);
     var li = el("li", "cbm-row home2__more");
-    var btn = el("button", "cbm-action--second home2__rowact home2__morebtn");
+    var btn = el("button", "home2__morebtn");
     btn.type = "button";
-    var closed = "Show " + extra.length + " more " + (NEED_MORE_WORDS[kind] || "reminders");
-    btn.textContent = closed;
+    var words = NEED_MORE_WORDS[kind] || ["reminder", "reminders"];
+    var closed = "Show " + extra.length + " more " + words[extra.length === 1 ? 0 : 1];
+    var fewer = "Show fewer " + words[1];
+    var label = el("span", null, closed);
+    btn.appendChild(label);
+    var arrow = el("span", "home2__morearrow");
+    arrow.innerHTML = DOWN_SVG;
+    btn.appendChild(arrow);
     btn.setAttribute("aria-expanded", "false");
     if (opened[kind]) {      // still open after a row was dismissed
       extra.forEach(function (r) { r.hidden = false; });
       btn.setAttribute("aria-expanded", "true");
-      btn.textContent = "Show fewer";
+      label.textContent = fewer;
     }
     btn.addEventListener("click", function () {
       var open = btn.getAttribute("aria-expanded") !== "true";
       opened[kind] = open;
       extra.forEach(function (r) { r.hidden = !open; });
       btn.setAttribute("aria-expanded", open ? "true" : "false");
-      btn.textContent = open ? "Show fewer" : closed;
+      label.textContent = open ? fewer : closed;
       // Closing returns the button to just under the kind's third row.
       if (!open && btn.scrollIntoView) btn.scrollIntoView({ block: "nearest" });
     });
@@ -1073,16 +1095,14 @@
     var items = data.items || [];
     if (!items.length) nothing(body, "No reminders right now.");
     else {
-      // A member's own rows one to a line; the short staff-queue and course
-      // rows two to a line on a wide panel (Doug, 12-02-26).
+      // One column, always, every kind in it (Doug, 12-23-26, #166).
       var ul = el("ul", "cbm-rows home2__needs");
-      var two = el("ul", "cbm-rows home2__needs home2__needs--two");
       // A member's own kinds show NEED_LIMIT rows each, then a button that
       // opens the rest in place (Doug's option C, 12-07-26). Not
       // remembered: every page load starts closed. The counts stay full.
       var groups = {};
       items.forEach(function (it) {
-        if (it.kind === "staff" || it.kind === "course") { two.appendChild(needRow(it)); return; }
+        if (it.kind === "staff" || it.kind === "course") { ul.appendChild(needRow(it)); return; }
         var g = groups[it.kind];
         if (!g) { g = groups[it.kind] = { rows: [] }; }
         var li = needRow(it);
@@ -1095,8 +1115,7 @@
         var g = groups[kind];
         if (g.rows.length > NEED_LIMIT) ul.insertBefore(needMore(kind, g.rows, opened), g.last.nextSibling);
       });
-      if (ul.children.length) body.appendChild(ul);
-      if (two.children.length) body.appendChild(two);
+      body.appendChild(ul);
     }
     var rc = body.closest && body.closest(".home2__frame");
     rc = rc && rc.querySelector(".home2__needscount");
@@ -1356,6 +1375,7 @@
       items.forEach(function (it) {
         ul.appendChild(CBMNews.item(it, {
           onAct: function (item, action, btn) { newsAct(sec, item, action, btn); },
+          dismissButton: dismissButton,
         }));
       });
       body.appendChild(ul);

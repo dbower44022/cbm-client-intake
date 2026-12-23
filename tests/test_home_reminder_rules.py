@@ -497,15 +497,33 @@ def test_no_button_is_disabled_and_the_words_for_the_limit():
     js = (ROOT / "portal/frontend/home.js").read_text()
     part = js[js.index("// --- Reminders"):js.index("  function loadNeeds(")]
     assert ".disabled" not in part and "aria-disabled" not in part
-    assert 'contact: "clients to contact"' in part
+    assert 'contact: ["client to contact", "clients to contact"]' in part
 
 
 def test_the_page_offers_dismiss_on_every_row_and_none_without_a_key():
     rows = [_row(0), _row(1), {k: v for k, v in _row(2).items() if not k.startswith("dismiss")}]
     out = _page(_data([CM], ["today", "needs"]), """
-      out = frame("needs")._body.querySelectorAll("button").map(function (b) { return b.getAttribute("aria-label"); });
+      out = frame("needs")._body.querySelectorAll("button").map(function (b) {
+        return [b.tagName.toLowerCase(), b.type, b.title, b.getAttribute("aria-label"), b.textContent]; });
     """, answers={"/api/portal/home/needs": {"items": rows, "unreadTotal": None, "unavailable": []}})
-    assert out == ["Dismiss: Client 0", "Dismiss: Client 1"]
+    # A real button, drawn as an x: its tooltip and spoken name say Dismiss (#166).
+    assert out == [["button", "button", "Dismiss", f"Dismiss: Client {n}", ""] for n in (0, 1)]
+
+
+def test_the_x_answers_forty_pixels_and_never_covers_the_link_or_another_x():
+    """Doug's exceptions to UI-6, UI-19 and UI-20 (12-23-26, #166)."""
+    css = (ROOT / "portal/frontend/home.css").read_text()
+    x = css[css.index("\n.home2__dismiss {"):]
+    x = x[:x.index("}")]
+    for want in ("width: 20px;", "height: 20px;", "color: #c8605a;", "border: 1px solid #ecc9c7;"):
+        assert want in x, want
+    # 18 pixels inside the border and 11 on each side: 40, in a row of 42,
+    # and 10 to the left of the square, less than the row's gap of 12.
+    assert '.home2__dismiss::after { content: ""; position: absolute; inset: -11px; }' in css
+    row = css[css.index("\n.home2__need,\n"):]
+    assert "gap: 12px;" in row[:row.index("}")] and "min-height: 42px;" in row[:row.index("}")]
+    assert ".home2__dismiss:focus-visible { outline: 2px solid var(--cbm-navy)" in css
+    assert ".home2__need:focus-within" in css
 
 
 def test_the_page_says_when_the_dismissed_reminders_could_not_be_read():

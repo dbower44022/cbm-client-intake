@@ -219,12 +219,12 @@ body.home2-on main.portal.cbm-container { padding-top: 0; padding-bottom: 2rem; 
 /* A row's own action is quiet (UI-20's exception; Doug, 12-13-26): the
    row's information comes first. No fill and no border, the size of the
    row's second line, navy and semibold so it still reads as an action;
-   always shown, a real button or link, with the focus ring. The names are
+   always shown, a real button or link, with the focus ring. Dismiss and
+   Show more have looks of their own (#166, below). The names are
    doubled and the values forced because the shared look gives every button
    a fill by rules of several depths. An action the member must take keeps
    its filled button: I have read this, on a news item that waits. */
 body.home2-on .home2 .home2__rowact,
-body.home2-on .home2 .news-item:not(.news-item--ack) .news-item__acts > button,
 body.home2-on .home2 .home2__chapter .portal__event-act,
 body.home2-on .home2 .home2__chapter .portal__fold {
   display: inline-flex;
@@ -246,7 +246,6 @@ body.home2-on .home2 .home2__chapter .portal__fold {
   cursor: pointer;
 }
 body.home2-on .home2 .home2__rowact:hover,
-body.home2-on .home2 .news-item:not(.news-item--ack) .news-item__acts > button:hover,
 body.home2-on .home2 .home2__chapter .portal__event-act:hover,
 body.home2-on .home2 .home2__chapter .portal__fold:hover { background: var(--cbm-page) !important; }
 body.home2-on .home2 .home2__rowact:focus-visible,
@@ -257,8 +256,7 @@ body.home2-on .home2 .home2__chapter .portal__event-act { margin-left: auto; }
 /* On a narrow window a finger needs the full touch target. */
 @media (max-width: 719px) {
   body.home2-on .home2 .home2__rowact,
-  body.home2-on .home2 .news-item:not(.news-item--ack) .news-item__acts > button,
-  body.home2-on .home2 .home2__chapter .portal__event-act,
+    body.home2-on .home2 .home2__chapter .portal__event-act,
   body.home2-on .home2 .home2__chapter .portal__fold { min-height: 40px !important; }
 }
 
@@ -272,17 +270,6 @@ body.home2-on .home2 .home2__chapter .portal__event-act { margin-left: auto; }
 .home2__options .home2__dirbtn.home2__dirbtn--filtered { border: 1px solid var(--cbm-navy); font-weight: 700; }
 .home2__eventname { color: var(--cbm-text-strong); text-decoration: none; }
 .home2__eventname:hover { text-decoration: underline; }
-
-/* Reminders: the staff-queue and course rows two to a line on a wide
-   panel (Doug, 12-02-26); one to a line on a narrow one. */
-.home2__needs--two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.home2__needs--two > .cbm-row { min-width: 0; }
-@media (max-width: 719px) { .home2__needs--two { grid-template-columns: minmax(0, 1fr); } }
-/* A divider between the two lists, and none under the bottom pair. */
-.home2__needs + .home2__needs--two { border-top: 1px solid var(--cbm-panel-border); }
-@media (min-width: 720px) {
-  .home2__needs--two > .cbm-row:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
-}
 
 /* Hidden panels are shown again in My Settings. Where My Settings is
    switched off, one "Hidden panels" drop-down at the bottom of the page is
@@ -326,19 +313,93 @@ body.home2-on .home2 .home2__chapter .portal__event-act { margin-left: auto; }
 .home2__sublabel { margin: 0; padding: 12px 16px 4px; font-size: 12px; }
 
 /* --- Needs you (phase 3) --------------------------------------------------- */
-.home2__need { gap: 12px; align-items: flex-start; cursor: pointer; }
-.home2__need:hover { background: var(--cbm-page); }
-.home2__need .cbm-kind-chip { min-width: 64px; margin-top: 1px; }
-.home2__need .cbm-row__name { text-decoration: none; }
-.home2__need .cbm-row__name:hover { text-decoration: underline; }
-/* A kind's rows past the third, and its Show more button (option C). The
-   row's display:flex would beat the bare [hidden] attribute. */
+/* One column, one line for each reminder: the coloured word, the name, the
+   reason beside it (it wraps when there is no room), and the x at the right
+   end (Doug, 12-23-26, #166, prds/166-reminders-look/). A Chapter News item
+   that can be dismissed is the same row. */
+.home2__need,
+.home2 .news-item--line { gap: 12px; align-items: center; box-sizing: border-box; min-height: 42px; padding: 7px 16px; cursor: pointer; }
+.home2__need .cbm-kind-chip,
+.home2 .news-item--line .cbm-kind-chip { box-sizing: border-box; min-width: 68px; margin-top: 0; padding-left: 0; padding-right: 0; }
+/* Beside an item to confirm, whose chip is wider, the titles stay in line
+   (narrower, that item is laid out on lines of its own). */
+@media (min-width: 560px) {
+  .home2__news:has(.news-item--ack) .news-item--line .cbm-kind-chip { min-width: 96px; }
+}
+.home2__need .home2__what,
+.home2 .news-item--line .news-item__what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; overflow-wrap: anywhere; }
+.home2__need .cbm-row__name,
+.home2 .news-item--line .news-item__title { min-width: 0; font-size: 15px; text-decoration: none; }
+.home2__need .cbm-row__name:hover,
+.home2 .news-item--line .news-item__title:hover { text-decoration: underline; }
+.home2__need .home2__sub,
+.home2 .news-item--line .news-item__sub { min-width: 0; font-size: 14px; }
+.home2 .news-item--line .news-item__body { flex: 0 0 100%; min-width: 0; }
+.home2 .news-item--line.news-item--open { align-items: flex-start; }
+.home2 .news-item--line { flex-wrap: nowrap; }
+.home2 .news-item--line .news-item__acts { flex: none; }
+/* The whole row shades with the pointer or the keyboard in it. */
+.home2__need:hover, .home2__need:focus-within,
+.home2 .news-item--line:hover, .home2 .news-item--line:focus-within { background: var(--cbm-c-blue-50-eef2f6, #eef2f6); }
+/* A kind's rows past the third (option C). The row's display:flex would
+   beat the bare [hidden] attribute. */
 .home2__need[hidden] { display: none; }
-/* A report Reminder's Dismiss, rightmost on its row (UI-19). */
-.home2__need .home2__dismiss { margin-left: auto; flex: none; }
-/* Scoped to the list: the bar's More menu carries the same class name, and
-   this padding once made it taller than the row it measures. */
-.home2__needs > .home2__more { padding: 8px 16px; }
+/* Dismiss: a small x in a bordered square, in soft red (Doug's recorded
+   exceptions to UI-6, UI-19 and UI-20). The area that answers a press is 40
+   pixels square: it stays inside the row, so two never overlap, and inside
+   the 12-pixel gap, so it never covers the row's own link. */
+.home2__dismiss {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  margin: 0 4px 0 0;
+  padding: 0;
+  border: 1px solid #ecc9c7;
+  border-radius: 4px;
+  background: var(--cbm-panel);
+  color: #c8605a;
+  cursor: pointer;
+}
+.home2__dismiss svg { display: block; width: 8px; height: 8px; }
+.home2__dismiss::after { content: ""; position: absolute; inset: -11px; }
+.home2__dismiss:hover, .home2__dismiss:focus-visible {
+  border-color: #b3403a;
+  background: var(--cbm-c-red-50-fdecec, #fdecec);
+  color: var(--cbm-c-red-650-9b1c1c, #9b1c1c);
+}
+.home2__dismiss:focus-visible { outline: 2px solid var(--cbm-navy); outline-offset: 2px; }
+/* While a news item's dismissal is sent, the shared spinner takes the x's
+   place and the square keeps its size. */
+.home2__dismiss.cbm-busy { padding: 0 !important; }
+.home2__dismiss.cbm-busy svg { visibility: hidden; }
+.home2__dismiss.cbm-busy::after { inset: 4px; width: 10px; height: 10px; margin: 0; box-sizing: border-box; }
+/* "Show N more": one button as wide as the panel, its arrow in line with the
+   x's. Scoped to the list: the bar's More menu carries the same class name. */
+.home2__needs > .home2__more { padding: 0; background: var(--cbm-c-blue-50-e8eef6, #e8eef6); }
+.home2__needs > .home2__more:hover { background: var(--cbm-c-blue-100-d6e1ee, #d6e1ee); }
+.home2__morebtn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 42px;
+  padding: 4px 22px;
+  border: 0;
+  background: none;
+  color: var(--cbm-navy);
+  font: 600 14px/1.3 var(--cbm-font-button);
+  text-align: left;
+  cursor: pointer;
+}
+.home2__morebtn:focus-visible { outline: 2px solid var(--cbm-navy); outline-offset: -2px; }
+.home2__morearrow { flex: none; display: block; width: 16px; height: 16px; }
+.home2__morearrow svg { display: block; width: 16px; height: 16px; }
+.home2__morebtn[aria-expanded="true"] .home2__morearrow { transform: rotate(180deg); }
 /* My Analytics: the engine's panels in its own grid, with room above. */
 .home2__mine { padding-top: 12px; }
 .home2__chapter > #analyticsSection { padding-top: 12px; }

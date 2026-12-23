@@ -1,6 +1,6 @@
 # CLAUDE.md — the portal and the home page (`portal/`)
 
-Last Updated: 12-23-26 00:25 · Revision 0.5 — change log at the end.
+Last Updated: 12-23-26 01:38 · Revision 0.6 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the new home page's detail; sign-in and the team gates stay in the root file.
 
@@ -45,6 +45,16 @@ Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules
   `frontend/shared/news.js` also draws the publisher's preview. The CRM
   record types exist on the Association's CRM only.
 
+## The look of a Reminders row (#166)
+
+Ruled in `UI-STANDARDS.md` UI-19; drawing `prds/166-reminders-look/drawing-0.4.html`. It is the same with `HOME_REMINDER_RULES` on or off; off, most rows have no ×.
+
+- **One list, one column,** every kind in it, in the server's order. Never a second list for a kind.
+- **`home.js` `dismissButton(name)` is the one drawing of the ×.** Chapter News takes it through `CBMNews.item`'s `dismissButton` option; the publishers' preview passes none and keeps the word. Style: `.home2__dismiss` in `home.css`, never `home2__rowact`, whose forced values would undo it.
+- **The area that answers a press is the ×'s `::after`,** 40 pixels in a row of at least 42 with a gap of 12. A lower row or a smaller gap makes it cover a neighbour.
+- **A new limited kind needs its words in `NEED_MORE_WORDS`,** singular and plural.
+- **An Overdue or Notes row names the session by its date** (`needs._held`), never by its title.
+
 ## Reminders by rules (`HOME_REMINDER_RULES`, #164)
 
 Plan and rulings: `prds/164-dismiss-reminders-plan.md`. Off, Reminders are as before; on, the No-contact threshold and the Overdue sessions reminder are not read.
@@ -69,6 +79,7 @@ Plan and rulings: `prds/164-dismiss-reminders-plan.md`. Off, Reminders are as be
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-23-26 01:38 | Claude (Claude Code, helper 166-reminders-look) | New section *The look of a Reminders row* (#166). |
 | 0.5 | 12-23-26 00:25 | Claude (Claude Code, helper 164-home) | *Reminders by rules*: partners and funders (#164, task 5). |
 | 0.4 | 12-23-26 00:12 | Claude (Claude Code, helper 164-home) | New section *Reminders by rules* (#164, task 3). |
 | 0.3 | 12-18-26 18:27 | Claude (Claude Code) | Chapter Analytics: no ranking for a member outside the Analytics team (Doug's ruling 12-18-26, #133). |
