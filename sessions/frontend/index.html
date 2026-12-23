@@ -541,10 +541,11 @@
         </span>
       </div>
       <div class="sx__modal-body">
-        <p class="sx__notice" id="ctbFormNotice" role="status" hidden></p>
         <form id="ctbForm" class="ctb__form"></form>
         <p class="sx__muted">To remove a contribution, set its status to <strong>Cancelled</strong> — it stays visible for the record but is excluded from every total.</p>
         <div class="ctb__form-actions">
+          <!-- UI-18: a window's message is in its foot, above its buttons (notice() in app.js). -->
+          <p class="sx__notice sx__footnote" id="ctbFormNotice" role="status" hidden></p>
           <button type="button" class="cbm-button" id="ctbSaveBtn">Save contribution</button>
           <button type="button" class="cbm-button cbm-button--secondary" id="ctbCancelBtn">Cancel</button>
         </div>
@@ -569,7 +570,6 @@
         </span>
       </div>
       <div class="sx__modal-body">
-        <p class="sx__notice" id="grtFormNotice" role="status" hidden></p>
         <form id="grtForm" class="ctb__form"></form>
 
         <section class="grt__deliv" id="grtDeliverables" hidden>
@@ -592,7 +592,6 @@
             </tr></thead>
             <tbody id="grtDelivBody"></tbody>
           </table>
-          <p class="sx__notice" id="grtDelivNotice" role="status" hidden></p>
           <form id="grtDelivForm" class="ctb__form grt__deliv-form" hidden></form>
           <div class="grt__deliv-actions" id="grtDelivActions" hidden>
             <button type="button" class="cbm-button" id="grtDelivSaveBtn">Save deliverable</button>
@@ -603,6 +602,8 @@
           deliverables attach to it.</p>
       </div>
       <div class="sx__modal-foot grt__foot">
+        <!-- The grant's messages and its deliverables' alike (UI-18). -->
+        <p class="sx__notice sx__footnote" id="grtFormNotice" role="status" hidden></p>
         <p class="sx__muted grt__foot-hint">To withdraw a grant, set its status to
           <strong>Declined</strong> or <strong>Cancelled</strong> &mdash; it stays visible
           on the record but stops counting toward any total.</p>
@@ -629,7 +630,6 @@
         </span>
       </div>
       <div class="sx__modal-body">
-        <p class="sx__notice" id="qaddNotice" role="status" hidden></p>
         <p class="sx__loading" id="qaddLoading" hidden>Loading…</p>
         <form id="qaddForm" class="qadd__form"></form>
         <!-- "Create it as a new company?" — replaces the form when a typed
@@ -644,6 +644,7 @@
              the corner the eye ends on. (The contribution editor keeps
              Save-then-Cancel because its row is left-aligned.) -->
         <div class="qadd__form-actions" id="qaddActions">
+          <p class="sx__notice sx__footnote" id="qaddNotice" role="status" hidden></p>
           <button type="button" class="cbm-button cbm-button--secondary" id="qaddCancelBtn">Cancel</button>
           <button type="button" class="cbm-button" id="qaddSaveBtn">Create</button>
         </div>

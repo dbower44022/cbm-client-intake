@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-23-26 01:55 · Revision 1.43
+Last Updated: 12-23-26 06:42 · Revision 1.44
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -665,7 +665,12 @@ Watch for these when touching this package:
 - **The UI standards conversion** (`UI_SESSIONS`, v0.435.0, off by default):
   every converted path in `app.js` is guarded by `uiOn()`, so the switch off
   keeps today's page. `notice()` routes failures to `CBMDialog.message` and
-  successes to the pressed button; the two-click confirmations take
+  successes to the pressed button. **A message about a window that is open
+  goes in that window's own foot** (#168): its line (`sx__footnote`) sits in
+  the row of the window's buttons, and `notice()` shows it there. A
+  `CBMDialog.message` raised while an `.sx__modal` is open is drawn behind
+  it, so a new window gets its own line in its foot, one for the whole
+  window; the two-click confirmations take
   `uiConfirm`; `buildDetailTabs` orders tabs by `UI_TAB_ORDER`: Overview
   first, its own tab, and the record opens on it; Details second, the page
   for editing (Doug, 12-11-26, UI-36). The Overview's facts keep their
@@ -705,6 +710,7 @@ The invitation rules under `SESSION_INVITATIONS` are above; these two bullets ar
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.44 | 12-23-26 06:42 | Claude (Claude Code, helper 168-window-messages) | A window's message is in its own foot (#168). |
 | 1.43 | 12-23-26 01:55 | Claude (Claude Code, helper 167-past-session-dates) | The question before a Scheduled session is saved with a past start (#167). |
 | 1.42 | 12-23-26 00:25 | Claude (Claude Code, helper 164-home) | The contact cadence, and the funder's (#164, task 5). |
 | 1.41 | 12-23-26 00:08 | Claude (Claude Code, helper 164-contact-date) | What counts as contact, behind `CONTACT_DATE_RULES` (#164, ruling DR18). |

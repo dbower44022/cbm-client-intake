@@ -586,6 +586,8 @@ body.sx--resizing { cursor: col-resize; user-select: none; }
   letter-spacing: 0.04em; font-weight: 700; color: var(--cbm-slate-700, #556);
 }
 .sx__peek-empty { padding: 0.4rem 1rem; }
+/* A window's own message, across its foot above the buttons (UI-18). */
+.sx__footnote { flex: 1 0 100%; box-sizing: border-box; margin: 0; }
 /* Unsaved-changes confirm dialog (reuses the .sx__modal shell). */
 .sx__confirm { max-width: 26rem; padding: 1.1rem 1.25rem 1.2rem; }
 .sx__confirm-title { margin: 0 0 0.4rem; font-size: 1.1rem; color: var(--cbm-navy, #123); }
@@ -950,7 +952,7 @@ body.sx--resizing { cursor: col-resize; user-select: none; }
 .ctb__field--check { justify-content: flex-end; }
 .ctb__checkline { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; color: var(--cbm-slate-700, #556); }
 .ctb__checkline input { width: auto; }
-.ctb__form-actions { display: flex; gap: 0.6rem; margin-top: 0.4rem; }
+.ctb__form-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.4rem; }
 
 /* --- Quick add: a new partner / funder ------------------------------------
    Same grouped-panel shape as the contribution editor (its own classes, so the
@@ -981,7 +983,7 @@ body.sx--resizing { cursor: col-resize; user-select: none; }
 #qaddHint { margin: 0.6rem 0 0; }
 /* Actions bottom-right, the usual place to look for the button that commits. */
 .qadd__form-actions {
-  display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.8rem;
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; margin-top: 0.8rem;
 }
 /* An author display beats [hidden], so the parts the confirmation swaps out
    need it said explicitly. */
