@@ -137,7 +137,8 @@ def test_saving_a_baseline_records_from_and_to(monkeypatch):
         r = c.put("/analytics/api/admin/baselines/oldest_unassigned_engagements",
                   json={"higher_is_better": True, "figures": []})
         assert r.status_code == 422
-    assert logged[0]["details"] == {"fields": {"FY2027": {"from": "", "to": "year 40"},
+    assert logged[0]["details"] == {"key": "active_mentors",
+                                    "fields": {"FY2027": {"from": "", "to": "year 40"},
                                                "better": {"from": "", "to": "higher"}}}
 
 
