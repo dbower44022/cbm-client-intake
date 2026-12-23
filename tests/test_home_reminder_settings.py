@@ -46,7 +46,7 @@ def _rules(text):
 def test_nothing_stored_is_the_starting_rules():
     rules = _rules("")
     assert [(r.percent, r.days) for r in rules.contact["client"]] == [(200, 31), (300, 60)]
-    assert all(rules.on(t.key) for t in rr.TYPES)
+    assert {t.key for t in rr.TYPES if not rules.on(t.key)} == {"partner", "funder"}   # DR22
     assert rules.days == {"notes": 30, "new": 7, "feedback": 30}
 
 
@@ -64,11 +64,11 @@ def test_rules_that_cannot_be_read_give_the_starting_rules_never_none(text, capl
 
 
 def test_a_type_another_release_knows_is_left_alone():
-    """Task 5's partner and funder rules survive a release going back."""
-    text = json.dumps({"types": {"partner": {"on": True}}, "contact": {"partner": [{"id": "x"}]}})
+    """What a later release stored survives this one."""
+    text = json.dumps({"types": {"later": {"on": True}}, "contact": {"later": [{"id": "x"}]}})
     assert _rules(text) == rr.DEFAULTS
     after, _ = rr.change_type(text, "calls", False)
-    assert json.loads(after)["types"]["partner"] == {"on": True} and json.loads(after)["contact"]["partner"]
+    assert json.loads(after)["types"]["later"] == {"on": True} and json.loads(after)["contact"]["later"]
 
 
 # --- the changes ---------------------------------------------------------------------------
@@ -190,7 +190,7 @@ def test_a_refusal_is_in_words_and_saves_nothing(admin):
     for method, path, body in (
             ("PUT", "types/notes", {"on": True, "days": "soon"}), ("PUT", "types/nothing", {"on": True}),
             ("POST", "contact/client", {"percent": 200, "days": 31}), ("POST", "contact/client", {}),
-            ("POST", "contact/partner", {"percent": 200, "days": 31}), ("DELETE", "contact/client/gone", None)):
+            ("POST", "contact/staff", {"percent": 200, "days": 31}), ("DELETE", "contact/client/gone", None)):
         r = c.request(method, f"/setup/api/reminders/{path}", json=body)
         assert r.status_code == 400 and isinstance(r.json()["detail"], str) and r.json()["detail"].endswith("."), path
     assert not store.history

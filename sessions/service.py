@@ -195,6 +195,7 @@ PEEK_FIELDS: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("cBMValueProvided", "{{abbr}} value provided", "multiEnum"),
     ),
     "CSponsorProfile": (
+        ("funderContactCadence", "Contact cadence", "text"),
         ("totalContribution", "Total contribution", "currency"),
         ("lastContribution", "Last contribution", "date"),
         ("lastContacted", "Last contacted", "date"),

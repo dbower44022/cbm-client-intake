@@ -335,6 +335,16 @@ def _rules_answer(c: dict) -> dict:
         items += needs.call_items([{"id": "c1", "name": "Spring postcard follow-up calls",
                                     "reason": "38 calls to make", "calls": 38, "url": "/campaigns/#calls",
                                     "target": "cbm-campaigns"}])
+    if m["manager"]:
+        def managed(rid, name, last, cadence=None):
+            return {"id": rid, "name": name, "status": "Active", "cadence": cadence,
+                    "lastContact": ago(last)[:10] if last else None, "startedDate": ago(400)[:10],
+                    "createdAt": ago(90)}
+        items += needs.contact_items([managed("p1", "County Library", 200, "Quarterly"),
+                                      managed("p2", "Lakeshore Chamber", None)], now, rules.contact["partner"], "partner")
+        items += needs.contact_items([{**managed("f1", "First Harbor Bank", 63, "Monthly"), "startedDate": None},
+                                      {**managed("f2", "Harrow Family Trust", None), "startedDate": None}],
+                                     now, rules.contact["funder"], "funder")
     items += needs.report_items([
         {"kind": "reportq", "key": "q:r1", "name": "The calendar shows the wrong day", "reason":
          "We need your answer: which browser do you use?", "url": "/reporting/reports/", "target": "cbm-reporting"},

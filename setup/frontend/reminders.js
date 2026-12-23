@@ -131,23 +131,24 @@
       return send("types/" + encodeURIComponent(t.key), "PUT", { on: v.on === "on", days: v.days });
     } });
   }
-  function ruleFields(r) {
+  // "client", "partner" or "funder": the key is the member's own word.
+  function ruleFields(c, r) {
     return [
       { name: "percent", label: "Percentage of the agreed cadence", value: r ? String(r.percent) : "" },
-      { name: "days", label: "Number of days for a client with no cadence", value: r ? String(r.days) : "" },
+      { name: "days", label: "Number of days for a " + c.key + " with no cadence", value: r ? String(r.days) : "" },
     ];
   }
   function rulePath(c, r) {
     return "contact/" + encodeURIComponent(c.key) + (r ? "/" + encodeURIComponent(r.id) : "");
   }
   function addRule(c) {
-    ask({ title: "Add a rule: " + c.label, text: "At 200%, a client who agreed to meet monthly is listed after "
-      + "60 days with no contact.", fields: ruleFields(null), save: "Add rule", done: "Added",
+    ask({ title: "Add a rule: " + c.label, text: "At 200%, a " + c.key + " with a monthly cadence is listed after "
+      + "60 days with no contact.", fields: ruleFields(c, null), save: "Add rule", done: "Added",
       run: function (v) { return send(rulePath(c), "POST", v); } });
   }
   function changeRule(c, r) {
     ask({ title: "Change a rule: " + c.label, text: "A reminder a member dismissed under this rule stays dismissed.",
-      fields: ruleFields(r), run: function (v) { return send(rulePath(c, r), "PUT", v); } });
+      fields: ruleFields(c, r), run: function (v) { return send(rulePath(c, r), "PUT", v); } });
   }
   function removeRule(c, r) {
     ask({ title: "Remove a rule: " + c.label, text: "Remove the rule for " + figures(r) + "? Its reminders leave "

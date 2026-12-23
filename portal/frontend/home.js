@@ -1024,6 +1024,8 @@
   var DISMISS_PAUSE = 500;   // milliseconds
   var NEED_MORE_WORDS = {
     contact: "clients to contact",
+    partner: "partners to contact",
+    funder: "funders to contact",
     nocontact: "clients with no contact",
     overdue: "overdue sessions",
     notes: "sessions without notes",

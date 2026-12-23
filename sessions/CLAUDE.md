@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-23-26 00:08 · Revision 1.41
+Last Updated: 12-23-26 00:25 · Revision 1.42
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -671,6 +671,8 @@ Watch for these when touching this package:
   under More ▾ (v0.438.1, by width). The record list's filters are no longer
   part of this switch: every grid is on the shared toolbar (above).
 
+- **The contact cadence** (#164): `meetingCadence` on a client, `partnerContactCadence` on a partner, `funderContactCadence` on a funder, the last read and shown only where the CRM has it (Details, the Overview, the funder pop-up). `DomainConfig.contact_cadence_attr` names it for partners and funders. The home page's contact Reminders are worked out from it (`portal/CLAUDE.md`, *Reminders by rules*); the days each word stands for are in `portal/reminder_rules.py`.
+
 ## Calendar and transcripts (moved from the root `CLAUDE.md`, 12-18-26)
 
 The invitation rules under `SESSION_INVITATIONS` are above; these two bullets are the base behaviour.
@@ -693,6 +695,7 @@ The invitation rules under `SESSION_INVITATIONS` are above; these two bullets ar
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.42 | 12-23-26 00:25 | Claude (Claude Code, helper 164-home) | The contact cadence, and the funder's (#164, task 5). |
 | 1.41 | 12-23-26 00:08 | Claude (Claude Code, helper 164-contact-date) | What counts as contact, behind `CONTACT_DATE_RULES` (#164, ruling DR18). |
 | 1.40 | 12-22-26 13:33 | Claude (Claude Code, helper 153-faults) | Contribution, grant and deliverable saves are in the funder's action history (#153). |
 | 1.39 | 12-22-26 13:09 | Claude (Claude Code, helper 154-my-partners) | The record list's Manager filter, My partners and My funders (#154). |

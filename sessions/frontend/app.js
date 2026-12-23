@@ -3950,7 +3950,9 @@
         [{ name: "cBMSponsorManagerId", span: 4, label: "Funder manager" },
          { name: "lastContribution", span: 4 }, { name: "lastContacted", span: 4 }],
         // Ruling 67: the funder status; absent until the CRM has the field.
-        [{ name: "funderStatus", span: 4, label: "Funder status" }],
+        // The contact cadence likewise, the partner form's twin (#164).
+        [{ name: "funderStatus", span: 4, label: "Funder status" },
+         { name: "funderContactCadence", span: 4, label: "Contact cadence" }],
       ] },
       { label: "Funder notes", grow: 3, basis: 52, rows: [
         [{ name: "description", span: 12, label: "Funder notes" }],
@@ -4924,7 +4926,7 @@
     significantRevenueIncrease: "Sig. revenue growth", significantEmploymentIncrease: "Sig. employment growth",
     newBusinessStarted: "New business", newLocationOpened: "New location",
     partnershipStatus: "Status", partnershipType: "Type", partnershipStartDate: "Started",
-    partnershipAgreementDate: "Agreement", partnerContactCadence: "Cadence",
+    partnershipAgreementDate: "Agreement", partnerContactCadence: "Cadence", funderContactCadence: "Cadence",
     lastContacted: "Last contacted", lastContribution: "Last contribution",
   };
   // Lead cells in mockup order; "@mentor" is the display-only mentor link.

@@ -1,6 +1,6 @@
 # CLAUDE.md — the portal and the home page (`portal/`)
 
-Last Updated: 12-23-26 00:12 · Revision 0.4 — change log at the end.
+Last Updated: 12-23-26 00:25 · Revision 0.5 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the new home page's detail; sign-in and the team gates stay in the root file.
 
@@ -53,6 +53,7 @@ Plan and rulings: `prds/164-dismiss-reminders-plan.md`. Off, Reminders are as be
 - **A rule in `portal/needs.py` gives its row a `key`** that names exactly what a dismissal covers. Change a key's form and everything dismissed under it returns, so never do. A contact rule's `id` is in the key, never its figures.
 - **`POST /api/portal/home/reminders/dismiss` takes every dismissal** and passes it to the store that owns it: `portal/reminder_store.py`, or the feedback, reporting or courses store. A new kind joins `_OWN_REMINDERS`.
 - **A staff queue** keeps the ids that were waiting. A new queue in `_attention_items` needs its `queue` name and its read in `_queue_ids`, with the same conditions as its count.
+- **Partner contact and Funder contact** are read by `portal/managed_contacts.py`, one path for both, off until an administrator switches them on. Whose a record is comes from `sessions.service.managed_by_me` (the *My partners* rule); the records are read as the member, so a row is only for one they may open. *Count partner and funder contact reminders* (System Settings, Operations) says beforehand how many rows each manager would get.
 - **What cannot be read is shown**, never hidden.
 - Local copy: `scripts/dev/home_page_preview.py`, `&rules=1`.
 
@@ -68,6 +69,7 @@ Plan and rulings: `prds/164-dismiss-reminders-plan.md`. Off, Reminders are as be
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-23-26 00:25 | Claude (Claude Code, helper 164-home) | *Reminders by rules*: partners and funders (#164, task 5). |
 | 0.4 | 12-23-26 00:12 | Claude (Claude Code, helper 164-home) | New section *Reminders by rules* (#164, task 3). |
 | 0.3 | 12-18-26 18:27 | Claude (Claude Code) | Chapter Analytics: no ranking for a member outside the Analytics team (Doug's ruling 12-18-26, #133). |
 | 0.2 | 12-18-26 01:15 | Claude (Claude Code, helper 133) | Section *Tabs, links and the older home page* moved word for word from the root `CLAUDE.md`. Doug's brief for topic 133 (12-18-26): the root file was 81,496 characters, over its 80,000 limit. |

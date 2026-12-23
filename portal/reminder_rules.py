@@ -50,6 +50,8 @@ class ReminderType:
 #: Every type, in the order the settings screen lists them.
 TYPES: tuple[ReminderType, ...] = (
     ReminderType("client", "Client contact", "A client the mentor has not contacted for too long."),
+    ReminderType("partner", "Partner contact", "A partner its managers have not contacted for too long.", on=False),
+    ReminderType("funder", "Funder contact", "A funder its managers have not contacted for too long.", on=False),
     ReminderType("overdue", "Overdue", "A session whose time has passed and is still marked Scheduled."),
     ReminderType("notes", "Notes", "A completed session with no notes. It shows for this many days after the session.",
                  days=30),
@@ -80,7 +82,7 @@ STARTING_RULES: tuple[ContactRule, ...] = (
     ContactRule("second", 300, 60),
 )
 #: The types whose Reminders come from contact rules.
-CONTACT_TYPES: tuple[str, ...] = ("client",)
+CONTACT_TYPES: tuple[str, ...] = ("client", "partner", "funder")
 
 
 @dataclass(frozen=True)
