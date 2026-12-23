@@ -1,6 +1,6 @@
 # The home page and Chapter News — plan
 
-Last Updated: 12-23-26 01:45 · Revision 1.28 — change log at the end.
+Last Updated: 12-23-26 01:40 · Revision 1.28 — change log at the end.
 
 **Status: designed 11-16-26 to 11-17-26 in a Cowork session with Doug; every
 decision below is his. Phase 0 (the contrast fix to the design tokens) is
@@ -552,7 +552,7 @@ switch: its push changes production's colours at once, which is intended.
 
 | Revision | Last Updated | Change |
 |---|---|---|
-| 1.28 | 12-23-26 01:45 | § 4.1: Reminders in one column, one line each; the 12-02-26 two to a line withdrawn (#166). v0.516.0. |
+| 1.28 | 12-23-26 01:40 | § 4.1: Reminders in one column, one line each; the 12-02-26 two to a line withdrawn (#166). v0.516.0. |
 | 1.27 | 12-13-26 22:07 | § 8, phase 4: one dated paragraph on what Doug's rulings of 12-13-26 supersede (My Analytics, Chapter Analytics for every member, the asks as Reminders, the fallback). |
 | 1.26 | 12-13-26 22:05 | §§ 4.1 and 4.3: dated lines for what Doug's rulings of 12-13-26 supersede (the Applications button, System Admin, Analytics in Marketing, Log an activity, the Public pages panel, Today as My Events, Upcoming events as Chapter Events, Options ▾ on every panel, hidden panels in My Settings). The earlier text is kept. |
 | 1.25 | 12-07-26 01:14 | § 4.2: the Overdue kind (Doug, 12-07-26: once the end time passes, amber after no contact, no look-back limit, client, partner and funder records alike). v0.402.0. |
