@@ -1,13 +1,13 @@
 # Plan · 164 — Dismissing reminders on the home page
 
-Last Updated: 12-22-26 23:52 · Revision 0.22 — change log at the end.
+Last Updated: 12-22-26 23:52 · Revision 0.23 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** whether the administrators' settings screen holds the client contact rules only, or settings for every type of reminder.
-- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7, DR8, DR9, DR10, DR11, DR12, DR13, DR14, DR15, DR16, DR17, DR18, DR19, DR20. DR2 (a client's cadence) is carried by DR7, DR8 and DR17.
-- **Still open:** whether other types get rules on the settings screen; Partner and Funder managers' rows; one store for every dismissal.
-- **Next question:** whether partners and funders get a contact reminder too.
+- **Question last asked:** whether partners and funders get a contact reminder too, now or later.
+- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7, DR8, DR9, DR10, DR11, DR12, DR13, DR14, DR15, DR16, DR17, DR18, DR19, DR20, DR21. DR2 (a client's cadence) is carried by DR7, DR8 and DR17.
+- **Still open:** a contact reminder for partners and funders; one store for every dismissal, and how long a dismissal is kept (a design matter, to be decided in the plan).
+- **Next question:** none planned; write the design and the tasks.
 
 ## The problem, in Doug's words
 
@@ -65,6 +65,8 @@ Asked for the usual reason a member wants a reminder gone, Doug chose "The remin
 
 - **DR20 (12-22-26), a dismissal is final.** Doug: "b", to: no list of dismissed reminders and no way to bring one back. Cost told to him: a wrong click cannot be undone, and for a client the only safety net is the second reminder at 300%.
 
+- **DR21 (12-22-26), the settings screen covers every type of reminder.** Doug: "b": each type has an on or off choice and a number of days where it has one, alongside the client contact rules. Client contact only was recommended and not chosen. Cost told to him: more to build, test and explain, and chapters will differ more from one another.
+
 ## Scenarios put to Doug
 
 Doug, 12-22-26: "That is one form of issue where the reminder is not useful.  I would like to discuss the other scenarios where a reminder dismissal would be necessary."
@@ -101,6 +103,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.23 | 12-22-26 23:52 | Claude (Claude Code, design session) | Ruling DR21: the settings screen covers every type of reminder. |
 | 0.22 | 12-22-26 23:52 | Claude (Claude Code, design session) | Ruling DR20: a dismissal is final, with no undo. |
 | 0.21 | 12-22-26 23:51 | Claude (Claude Code, design session) | Ruling DR19: a call or a visit is recorded as a session, or the reminder is dismissed. |
 | 0.20 | 12-22-26 23:48 | Claude (Claude Code, design session) | Ruling DR18: contact is an email the mentor sent, or a session created or completed. |
