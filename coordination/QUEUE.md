@@ -68,6 +68,8 @@ Ranked; the top idea starts when a topic closes (PI7).
 
 2. 158-resources-design (Doug, 12-22-26 13:02): the technical design of the Resources feature; requirements RS1 to RS23 are a Claude doc. A design session with Doug. Kickoff `coordination/kickoff/158-resources-design.md`.
 
+3. 164-dismiss-reminders (Doug, 12-22-26 22:52): dismissing reminders and alerts on the home page. A design session with Doug. Kickoff `coordination/kickoff/164-dismiss-reminders.md`.
+
 ## Answers
 
 One line per answer from Doug, by the item's fixed ID (coordinator.md, Asking Doug, *Answer receipts*). When a combined prompt arrives, every answer is written here first, before any is acted on. Back-filled 12-19-26 from 12-17-26 01:55, when Your list was first published, to 01:43 that night; times are Cleveland local time.
