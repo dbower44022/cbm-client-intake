@@ -158,18 +158,24 @@ def _serve(plain: bool):
     return server, thread, f"http://127.0.0.1:{port}"
 
 
-@pytest.fixture(scope="module", params=[False, True], ids=["popup", "page"])
-def site(request):
-    # The local copy runs in this process and sets its chapter's name and
-    # switches in the environment: put back, or a later test in the same
-    # pytest-xdist worker reads them (tests/test_shared_branding.py did, #168).
+@pytest.fixture(scope="module")
+def environment():
+    """The local copy runs in this process and sets its chapter's name and
+    switches in the environment, some of them only on its first import. Put
+    back once the whole file is done, or a later test in the same
+    pytest-xdist worker reads them (tests/test_shared_branding.py did, #168)."""
     before = dict(os.environ)
+    yield
+    os.environ.clear()
+    os.environ.update(before)
+
+
+@pytest.fixture(scope="module", params=[False, True], ids=["popup", "page"])
+def site(request, environment):
     server, thread, base = _serve(request.param)
     yield base, request.param
     server.should_exit = True
     thread.join(10)
-    os.environ.clear()
-    os.environ.update(before)
 
 
 @pytest.fixture(scope="module")
