@@ -5,6 +5,25 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.517.1] — 2026-12-23
+
+Members see: in Funder and Partner Management, a window's message, such as
+"Please complete: Status.", now stands inside the window, above its buttons;
+before, it opened behind the window and Save seemed to do nothing. In
+Marketing Management, no false message after a new dynamic list is created.
+
+- **#168, faults from the tester sitting of 12-23-26:** the window messages
+  (contribution, grant, deliverable, Add a partner, Add a funder); the false
+  "at least one Include group" message; a CRM name shown with its apostrophe
+  as a code; a figures panel's *Other actions* button pushed out of its panel
+  when the stamp is a stored one (`frontend/shared/charts.css`).
+- **Every Analytics row of the action history was refused by the CRM**: it
+  named "Analytics" as a record type. Exports, and metrics and pages saved or
+  deleted, are recorded from this version on.
+- The tests of the past-date question put the environment back.
+- Checked: the full test suite on the merged tree; each fault seen and seen
+  gone on a local copy. Owed: an export seen in the history of a live system.
+
 ## [0.517.0] — 2026-12-23
 
 Members see: before a Scheduled session with a past date is saved, the

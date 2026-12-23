@@ -9,6 +9,7 @@ skip when Playwright's browser is not installed.
 
 from __future__ import annotations
 
+import os
 import socket
 import sys
 import threading
@@ -159,10 +160,16 @@ def _serve(plain: bool):
 
 @pytest.fixture(scope="module", params=[False, True], ids=["popup", "page"])
 def site(request):
+    # The local copy runs in this process and sets its chapter's name and
+    # switches in the environment: put back, or a later test in the same
+    # pytest-xdist worker reads them (tests/test_shared_branding.py did, #168).
+    before = dict(os.environ)
     server, thread, base = _serve(request.param)
     yield base, request.param
     server.should_exit = True
     thread.join(10)
+    os.environ.clear()
+    os.environ.update(before)
 
 
 @pytest.fixture(scope="module")
