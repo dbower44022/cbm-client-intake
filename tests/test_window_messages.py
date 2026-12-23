@@ -105,6 +105,13 @@ def said(page, notice: str, words: str) -> None:
         return r.bottom <= innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === n; }""")
 
 
+def loaded(page, table: str) -> None:
+    """The tab's own rows are drawn. Its Add button is there before the form's
+    fields have arrived, and pressed that early it opens an empty window
+    (OPEN-ITEMS.md #168), which a full parallel run met once."""
+    page.locator(f"{table} tbody tr").first.wait_for(state="visible")
+
+
 def quiet(page) -> None:
     page.wait_for_timeout(400)
     assert page.locator(DLG).count() == 0
@@ -113,6 +120,7 @@ def quiet(page) -> None:
 
 def test_a_contributions_message_is_in_its_window_and_goes_with_a_good_save(windows, open_page):
     page = open_page(windows, "/sponsorsessions/record/E1?tab=contributions")
+    loaded(page, "#ctbTable")
     page.click("#ctbAddBtn")
     page.locator("#ctbForm select").first.wait_for(state="visible")
     page.click("#ctbSaveBtn")
@@ -141,6 +149,7 @@ def test_a_contributions_message_is_in_its_window_and_goes_with_a_good_save(wind
 
 def test_a_grants_and_a_deliverables_messages_are_in_the_grants_foot(windows, open_page):
     page = open_page(windows, "/sponsorsessions/record/E1?tab=grants")
+    loaded(page, "#grtTable")
     page.click("#grtAddBtn")
     name = page.locator("#grtForm input[type=text]").first
     name.fill("")
