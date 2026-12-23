@@ -1,14 +1,14 @@
 # Plan · 164 — Dismissing reminders on the home page
 
-Last Updated: 12-22-26 23:04 · Revision 0.3 — change log at the end.
+Last Updated: 12-22-26 23:07 · Revision 0.4 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** which scenarios, beyond a client's cadence, Doug has met where a reminder needs dismissing, from the list under "Scenarios put to Doug", and which are missing.
+- **Question last asked:** which of the 13 types of reminder stay and which are removed. Doug, 12-22-26: "lets start by deciding if each type of reminder is appropriate or should be removed."
 - **Decided:** DR1. **Asked for by Doug, detail still open:** DR2.
-- **Set aside, not answered:** which emails count as contact with a client (every email, only the mentor's, or as today).
+- **Set aside, not answered:** which emails count as contact with a client (every email, only the mentor's, or as today). Also: where *No reply needed* on an email takes effect (the member's own home page; everywhere for that member; everywhere for everyone on the client, which was recommended).
 - **Still open:** the choices a cadence offers; whether it uses the existing *Meeting cadence* field; what happens where no cadence is set; where the percentage is set; the other kinds of reminder; Partner and Funder managers' rows.
-- **Next question:** the scenarios Doug names, one at a time; then the details of DR2.
+- **Next question:** for the types that stay, the scenarios one at a time, email first; then the details of DR2.
 
 ## The problem, in Doug's words
 
@@ -54,6 +54,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-22-26 23:07 | Claude (Claude Code, design session) | Doug's order of work: first decide whether each type of reminder stays. |
 | 0.3 | 12-22-26 23:04 | Claude (Claude Code, design session) | The other scenarios, as put to Doug. |
 | 0.2 | 12-22-26 23:01 | Claude (Claude Code, design session) | DR2, a client's cadence, in Doug's words; the existing *Meeting cadence* field. |
 | 0.1 | 12-22-26 22:55 | Claude (Claude Code, design session) | First version: the problem, ruling DR1, the facts read in the code. |
