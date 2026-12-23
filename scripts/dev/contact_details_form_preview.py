@@ -93,6 +93,8 @@ FIELDS["CPartnerProfile"] = {
 }
 FIELDS["CSponsorProfile"] = {
     "name": base._f("varchar"), "funderStatus": base._f("enum", options=["Prospect", "Active", "Lapsed"]),
+    "funderContactCadence": base._f("enum", options=["", "Weekly", "Every 2 weeks", "Monthly", "Every 2 months",
+                                                     "Every 3 months", "Every 6 months", "Yearly", "As needed"]),
     "description": base._f("wysiwyg"), "sponsorCompany": base._f("link"), "cBMSponsorManager": base._f("link"),
     "assignedUsers": base._f("linkMultiple"),
 }
@@ -242,7 +244,7 @@ def seed() -> Crm:
         "partnerNotes": "<p>Hosts our spring workshop.</p>", "createdAt": "2025-02-20 13:00:00",
         "assignedUsersIds": ["joe"]})
     crm.put("CSponsorProfile", {
-        "id": "S1", "name": "Riverside Bakery", "funderStatus": "Active", "sponsorCompanyId": "A1",
+        "id": "S1", "name": "Riverside Bakery", "funderStatus": "Active", "funderContactCadence": "Every 3 months", "sponsorCompanyId": "A1",
         "sponsorCompanyName": "Riverside Bakery LLC", "sponsorContactId": "C1", "sponsorContactName": "Rosa Rivera",
         "cBMSponsorManagerId": "mp-joe", "cBMSponsorManagerName": "Joe Mentor",
         "description": "<p>Sponsors the autumn fair.</p>", "createdAt": "2025-06-11 13:00:00",

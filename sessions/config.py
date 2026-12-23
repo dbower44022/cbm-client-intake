@@ -365,6 +365,12 @@ class DomainConfig:
     #: list reads ``engagementAssignedDate`` (HOME_V2, phase 3) and
     #: ``meetingCadence`` (HOME_REMINDER_RULES).
     list_passthrough: tuple[str, ...] = ()
+    #: The home page's Partner contact and Funder contact Reminders
+    #: (``portal/managed_contacts.py``, #164): the agreed cadence, and the date
+    #: the relationship began, where the record type has them. Both are asked
+    #: of the CRM only when its live metadata has them.
+    contact_cadence_attr: Optional[str] = None
+    contact_start_attr: Optional[str] = None
 
     # --- Last contact date (Doug's request 2026-07-25). The record field that is
     # advanced to the contact date whenever an outbound email is sent from the
@@ -934,6 +940,8 @@ PARTNER = DomainConfig(
     # Reuse the existing date field — advanced on outbound email / recorded session.
     last_contact_attr="lastContacted",
     last_contact_type="date",
+    contact_cadence_attr="partnerContactCadence",
+    contact_start_attr="partnershipStartDate",
     discussion_enabled=True,
     create_spec=CreateSpec(
         button_label="+ Add partner",
@@ -1034,7 +1042,7 @@ SPONSOR = DomainConfig(
     # engagement's and the partner's; read and shown only once the CRM has it.
     status_edit_attr="funderStatus",
     history_tab=True,
-    detail_optional_select=("funderStatus",),
+    detail_optional_select=("funderStatus", "funderContactCadence"),
     overview_items=(
         OverviewItem("Funder status", "funderStatus", "badge", section="key", always=True),
         # single "Company" link — the funder profile + the company Account are
@@ -1047,6 +1055,8 @@ SPONSOR = DomainConfig(
                      link_entity="Contact", id_attr="sponsorContactId", always=True),
         OverviewItem("Funder Manager", "cBMSponsorManagerName", "text", section="key",
                      link_entity="CMentorProfile", id_attr="cBMSponsorManagerId", always=True),
+        # The partner rail's Contact cadence, its twin; left out until the CRM has it.
+        OverviewItem("Contact cadence", "funderContactCadence", section="activity", always=True),
         OverviewItem("Total contribution", "totalContribution", "currency", section="activity", always=True),
         OverviewItem("Last contribution", "lastContribution", "date", section="activity", always=True),
         OverviewItem("Last contacted", "lastContacted", "date", section="activity", always=True),
@@ -1084,6 +1094,7 @@ SPONSOR = DomainConfig(
     # Reuse the existing date field — advanced on outbound email / recorded session.
     last_contact_attr="lastContacted",
     last_contact_type="date",
+    contact_cadence_attr="funderContactCadence",
     discussion_enabled=True,
     create_spec=CreateSpec(
         # "Funder" is this app's word; the CRM records stay CSponsorProfile and

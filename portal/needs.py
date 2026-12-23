@@ -73,11 +73,14 @@ The kinds, most urgent first (answer 7):
 Closing is left out until a planned end date exists (answer 4).
 
 **With ``HOME_REMINDER_RULES`` on** (prds/164-dismiss-reminders-plan.md,
-rulings DR1 to DR22) the list differs in four ways:
+rulings DR1 to DR22) the list differs in five ways:
 
 - *No contact* gives way to **Client contact** (kind ``contact``, red, the day
   count): :func:`contact_items`, by the contact rules and the client's cadence
   (``portal/reminder_rules.py``). One row per client, the highest rule reached.
+- **Partner contact** and **Funder contact** (kinds ``partner``, ``funder``)
+  are the same rows for the records a member manages, read by
+  ``portal/managed_contacts.py``; both types start switched off (DR22).
 - *Email* and *Summary* are gone. A session with a summary still gets no
   *Notes* row.
 - Every row can be dismissed for good, by the person who presses it alone.
@@ -97,13 +100,15 @@ from typing import Any, Iterable, Optional
 from portal import reminder_rules
 
 #: Urgency, most urgent first (answer 7).
-RANK = {"nocontact": 0, "contact": 0, "overdue": 1, "notes": 2, "email": 3, "reportq": 3.5, "summary": 4,
+RANK = {"nocontact": 0, "contact": 0, "partner": 0.1, "funder": 0.2, "overdue": 1, "notes": 2, "email": 3, "reportq": 3.5, "summary": 4,
         "new": 5, "feedback": 5.2, "report": 5.5, "calls": 5.8, "declined": 5.9, "staff": 6, "course": 7}
 #: Each kind's chip colour and word (plan § 5.3). No contact's word is the
 #: day count, set per row.
 CHIP = {
     "nocontact": ("red", ""),
     "contact": ("red", ""),
+    "partner": ("red", ""),
+    "funder": ("red", ""),
     "overdue": ("amber", "Overdue"),
     "notes": ("amber", "Notes"),
     "email": ("navy", "Email"),
@@ -164,9 +169,9 @@ def add_working_days(start: datetime, days: int) -> datetime:
     return out
 
 
-def _record(rid: str, tab: Optional[str] = None) -> dict[str, str]:
-    url = f"{CM}record/{rid}" + (f"?tab={tab}" if tab else "")
-    return {"url": url, "target": f"cbm-rec-mentorsessions-{rid}"}
+def _record(rid: str, tab: Optional[str] = None, slug: str = "mentorsessions") -> dict[str, str]:
+    url = f"/{slug}/record/{rid}" + (f"?tab={tab}" if tab else "")
+    return {"url": url, "target": f"cbm-rec-{slug}-{rid}"}
 
 
 def _item(kind: str, name: str, reason: str, link: dict[str, str], *,
@@ -207,25 +212,43 @@ def no_contact_items(clients: Iterable[dict[str, Any]], now: datetime,
     return out
 
 
+#: The Client, Partner and Funder contact rows: the statuses they are for, the
+#: application a row opens, and where the gap starts for a record never
+#: contacted, with its words.
+CONTACT_STATUSES = {"client": NO_CONTACT_STATUSES, "partner": ("Active",), "funder": ("Active",)}
+CONTACT_SLUGS = {"client": "mentorsessions", "partner": "partnersessions", "funder": "sponsorsessions"}
+_GAP_STARTS = {
+    "client": (("assignedDate", "the assignment"),),
+    "partner": (("startedDate", "the partnership began"), ("createdAt", "the record was made")),
+    "funder": (("startedDate", "the partnership began"), ("createdAt", "the record was made")),
+}
+
+
 def _mark(when: Optional[datetime]) -> str:
     """A moment inside a key, however the CRM wrote it."""
     return when.strftime("%Y%m%dT%H%M%S") if when else "none"
 
 
 def contact_items(clients: Iterable[dict[str, Any]], now: datetime,
-                  rules: tuple[reminder_rules.ContactRule, ...]) -> list[dict[str, Any]]:
-    """The Client contact rows (rulings DR2 and DR7). ``clients`` as for
+                  rules: tuple[reminder_rules.ContactRule, ...],
+                  what: str = "client") -> list[dict[str, Any]]:
+    """The Client contact rows, and with ``what`` "partner" or "funder" those
+    records' (rulings DR2, DR7 and DR22). ``clients`` as for
     :func:`no_contact_items`, with ``cadence``. The gap starts at the last
-    contact, else at the assignment. The key names the rule and the gap: a
+    contact, else at the first of the dates in ``_GAP_STARTS``. The key names the rule and the gap: a
     dismissed 200% row leaves the 300% row to come, and new contact starts
     both again. A dismissed row hides the client until the next rule is
     reached: a lower rule never takes its place."""
     out = []
     for c in clients:
-        if c.get("status") not in NO_CONTACT_STATUSES:
+        if c.get("status") not in CONTACT_STATUSES[what]:
             continue
-        last = parse_stamp(c.get("lastContact"))
-        since = last or parse_stamp(c.get("assignedDate"))
+        last = since = parse_stamp(c.get("lastContact"))
+        words = ""
+        for field, said in _GAP_STARTS[what]:
+            if since:
+                break
+            since, words = parse_stamp(c.get(field)), said
         if not since:
             continue
         days = _days(now, since)
@@ -235,12 +258,13 @@ def contact_items(clients: Iterable[dict[str, Any]], now: datetime,
             continue
         n = int(days)
         count = f"{n} day{'' if n == 1 else 's'}"
-        reason = (f"You haven't contacted this client in {count}." if last
-                  else f"You haven't contacted this client since the assignment {count} ago.")
+        reason = (f"You haven't contacted this {what} in {count}." if last
+                  else f"You haven't contacted this {what} since {words} {count} ago.")
         if interval:
             reason += f" Agreed cadence: {str(c['cadence']).strip()}."
-        out.append(_item("contact", c["name"], reason, _record(c["id"]),
-                         key=f"contact:client:{c['id']}:{rule.id}:{_mark(since)}",
+        out.append(_item("contact" if what == "client" else what, c["name"], reason,
+                         _record(c["id"], slug=CONTACT_SLUGS[what]),
+                         key=f"contact:{what}:{c['id']}:{rule.id}:{_mark(since)}",
                          age=days, chip=count))
     return out
 

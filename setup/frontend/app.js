@@ -46,6 +46,7 @@
     return body;
   }
 
+  var REMINDER_KEY = "home_reminder_settings";
   var RESTART_GROUP = "Restart required";
   var WEBSITE_GROUP = "Website";
 
@@ -103,6 +104,7 @@
 
   function valueCell(row) {
     if (row.secret) return row.isSet ? "set" : "not set";
+    if (row.key === REMINDER_KEY) return row.value === "" ? "Starting rules" : "Changed";
     if (row.kind === "bool") return row.value === "true" ? "On" : "Off";
     if (row.kind === "choice" && row.value !== "") return esc(choiceLabel(row, row.value));
     return row.value === "" ? "—" : esc(row.value) + (row.unit ? " " + esc(row.unit) : "");
@@ -111,7 +113,7 @@
   function settingRow(row) {
     // Ruling 2: when an override disagrees with the overlay, show BOTH so the
     // overlay never silently lies about what the app is doing.
-    var disagree = row.differs
+    var disagree = row.differs && row.key !== REMINDER_KEY
       ? '<div class="su__disagree">Deployment says <code>' + esc(row.envValue)
         + "</code> · override says <code>" + esc(row.value) + "</code></div>"
       : "";
@@ -597,6 +599,8 @@
   function openEditor(key) {
     var row = findRow(key);
     if (!row) return;
+    // The reminder rules are one setting, changed on their own tab.
+    if (key === REMINDER_KEY) { selectTab("reminders"); window.scrollTo(0, 0); return; }
     state.editing = row;
     text($("editTitle"), row.label);
     text($("editKey"), row.key);
@@ -1739,7 +1743,10 @@
     return "/history?" + bar.query({ q: bar.view().search, limit: HISTORY_BATCH, offset: offset }).toString();
   }
   function historyRow(h) {
-    var change = h.action === "clear"
+    // The reason says what changed in the reminder rules; the stored value
+    // itself reads as code.
+    var change = h.key === REMINDER_KEY ? (h.action === "clear" ? "returned to the starting rules" : "changed")
+      : h.action === "clear"
       ? "reset (was " + esc(h.oldValue) + ")"
       : esc(h.oldValue == null ? "—" : h.oldValue) + " → " + esc(h.newValue);
     return "<tr><td>" + esc((h.at || "").replace("T", " ").slice(0, 16)) + "</td>"
@@ -1791,7 +1798,7 @@
   function selectTab(name) {
     if (name === "integrations" && !(state.page && state.page.integrationsTab)) name = "settings";
     state.tab = name;
-    ["settings", "integrations", "readiness", "diff", "jobs", "history"].forEach(function (t) {
+    ["settings", "integrations", "reminders", "readiness", "diff", "jobs", "history"].forEach(function (t) {
       $("tab-" + t).hidden = t !== name;
     });
     Array.prototype.forEach.call(document.querySelectorAll(".su__tab"), function (b) {
@@ -1805,6 +1812,7 @@
     });
     if (name === "history") loadHistory().catch(function () {});
     if (name === "diff") ensureDiffGrid();
+    if (name === "reminders") window.SetupReminders.open(api);
     if (name === "integrations") {
       renderIntegrations();
       history.replaceState(null, "", window.location.pathname + "#integrations/" + (state.subtab || ""));
@@ -1937,6 +1945,7 @@
     loadWebsiteImages();
     var hash = window.location.hash || "";
     if (announceMailingOutcome() || hash === "#readiness") selectTab("readiness");
+    else if (hash === "#reminders") selectTab("reminders");
     else if (hash.indexOf("#integrations") === 0 && state.page.integrationsTab) {
       // A deep link to one integration: /setup/#integrations/zoom
       var sub = hash.split("/")[1] || "";

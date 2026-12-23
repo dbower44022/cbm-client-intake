@@ -1259,8 +1259,22 @@ async def home_needs(request: Request) -> dict:
         except Exception as exc:  # noqa: BLE001 — this kind only
             failed("declined", exc)
 
-    _, unread, _, _, _, _, _, _ = await asyncio.gather(mentoring(), email(), staff(), training(),
-                                                       overdue(), reports(), calls(), declined())
+    async def managed(kind: str, teams: list[str]) -> None:
+        # Ruling DR22: the partners and the funders this member manages.
+        if rules is None or not rules.on(kind) or not is_member(user, teams):
+            return
+        try:
+            from portal import managed_contacts
+
+            items.extend(await managed_contacts.items_for(
+                kind, client_for(settings, user), _org_client(settings), user, now, rules.contact[kind]))
+        except Exception as exc:  # noqa: BLE001 — this kind only
+            failed(f"contact-{kind}", exc)
+
+    _, unread, *_ = await asyncio.gather(
+        mentoring(), email(), staff(), training(), overdue(), reports(), calls(), declined(),
+        managed("partner", settings.session_partner_allowed_teams_list),
+        managed("funder", settings.session_sponsor_allowed_teams_list))
     if rules is None:
         return {"items": needs.ordered(needs.without_keys(items)), "unreadTotal": unread,
                 "unavailable": sorted(unavailable)}

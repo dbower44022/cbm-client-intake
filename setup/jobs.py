@@ -265,6 +265,14 @@ async def _contact_dates_apply(settings: Settings) -> str:
     return await job_apply(settings)
 
 
+async def _manager_reminders(settings: Settings) -> str:
+    from comms.contact_dates import _job_client
+    from portal import managed_contacts, reminder_rules
+
+    return await managed_contacts.first_day_count(
+        _job_client(settings), dict(reminder_rules.current(settings).contact))
+
+
 JOBS: tuple[JobSpec, ...] = (
     JobSpec(
         key="contact_dates",
@@ -430,6 +438,18 @@ JOBS: tuple[JobSpec, ...] = (
         mutating=True,
         dry_run=_attachment_cleanup_dry,
         apply=_attachment_cleanup_apply,
+    ),
+    JobSpec(
+        key="manager_reminders",
+        name="Count partner and funder contact reminders",
+        description=(
+            "Counts how many Partner contact and Funder contact reminders each manager "
+            "would have on their home page today, under the rules on the Reminders tab. "
+            "Read it before switching the two types on. It changes nothing, and shows "
+            "numbers only, never a name."
+        ),
+        mutating=False,
+        apply=_manager_reminders,
     ),
     JobSpec(
         key="analytics_refresh",

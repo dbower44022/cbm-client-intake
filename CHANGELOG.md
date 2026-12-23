@@ -5,6 +5,25 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.515.0] — 2026-12-23
+
+Members see: in Funder Management, a funder's Contact cadence beside the funder
+status, where the CRM has the field. Administrators see a Reminders tab in
+System Settings. Partner and funder reminders are off until switched on there.
+
+- **#164 task 4, the Reminders tab** (DR8, DR21): each type of reminder on or
+  off, its days, and the contact rules, added, changed or removed. Saved at
+  once and kept in the history. Rules that cannot be read give the starting
+  rules, never an empty list.
+- **#164 task 5, partners and funders** (DR22): the same two contact reminders
+  for partner and funder managers and additional managers, one code path for
+  both, status Active only, off to begin with.
+- System Settings, Operations, *Count partner and funder contact reminders*:
+  how many rows each manager would get, in numbers only. It changes nothing.
+- Checked: the full test suite on the merged tree; the pages on a local copy.
+  Owed: the live check on the Association; the count at Cleveland before
+  either type goes on there.
+
 ## [0.514.0] — 2026-12-23
 
 Members see: in every date box, the calendar's arrows change the month again.

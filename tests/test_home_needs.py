@@ -910,10 +910,10 @@ def test_the_limit_words_every_limited_kind_and_hidden_rows_really_hide():
     js = (ROOT / "portal/frontend/home.js").read_text()
     css = (ROOT / "portal/frontend/home.css").read_text()
     assert "var NEED_LIMIT = 3;" in js
-    for kind in ("nocontact", "contact", "overdue", "notes", "email", "summary", "new", "reportq", "report",
+    for kind in ("nocontact", "contact", "partner", "funder", "overdue", "notes", "email", "summary", "new", "reportq", "report",
                  "declined", "feedback"):
         assert kind in js[js.index("var NEED_MORE_WORDS"):js.index("function needMore")]
-    assert set(needs.RANK) == {"nocontact", "contact", "overdue", "notes", "email", "summary", "new",
+    assert set(needs.RANK) == {"nocontact", "contact", "partner", "funder", "overdue", "notes", "email", "summary", "new",
                                "staff", "course", "reportq", "report",  # report kinds: central services phase 5
                                # Call campaigns (ruling R6, 12-13-26): limited like the
                                # others; the page's own words for the kind ("call
