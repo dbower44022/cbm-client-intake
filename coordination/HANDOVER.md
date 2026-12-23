@@ -6,9 +6,9 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 ## State at 12-22-26 13:39
 
-**In flight (12-23-26 06:42):** no tester is running and pushes are free again. Partner and funder contact reminders passed on the Association with one Active record of each: shown, opened, dismissed for good, also for a funder manager on the Sponsor Management Team alone. A helper repairs the window messages of #168 (`feat/168-window-messages`); the figures repairs are done (`feat/168-figures-pages`, `7b51d3f4`). Release 0.517.0 (#167) is ready in `~/work/release-0.517.0` (`593484a9`, full suite passed) and waits on Doug's yes (167.1). Release 0.517.1 holds 0.517.0 and the repairs of #168 (`~/work/release-0.517.1`, `9c9f9375`, full suite passed 06:59) and replaces 0.517.0; not pushed.
+**In flight (12-23-26 10:07):** no helper is running. Release 0.518.0 (#158 task 2, members see nothing) is assembled in `~/work/release-0.518.0`, full suite running; it goes out without a question (PI6), then 158.2 is asked.
 
-**Live:** 0.516.0 on the Association's system and on Cleveland's production, read 12-23-26 01:46; pushed 12-23-26 01:44; 0.515.0 on both systems before it. Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.516.1 (repair) / 0.517.0 (feature). Next open-item number: 169. Every entry under "Live changes" is safe to leave.
+**Live:** 0.517.1 on the Association's system and on Cleveland's production, read 12-23-26 10:07; pushed 12-23-26 10:00; 0.516.0 on both systems before it. Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.517.2 (repair) / 0.518.0 (assembled, #158). Next open-item number: 169. Every entry under "Live changes" is safe to leave.
 
 **The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
 
