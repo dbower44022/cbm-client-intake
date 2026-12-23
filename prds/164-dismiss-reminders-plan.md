@@ -1,11 +1,11 @@
 # Plan · 164 — Dismissing reminders on the home page
 
-Last Updated: 12-22-26 23:12 · Revision 0.6 — change log at the end.
+Last Updated: 12-22-26 23:16 · Revision 0.7 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** which type of reminder Doug wants to take next. He is going through the types in his own order, deciding whether each is appropriate; listen first, no list of verdicts.
-- **Decided:** DR1, DR3. **Asked for by Doug, detail still open:** DR2.
+- **Question last asked:** whether the Notes reminder is one Doug wants. He is deciding type by type whether each is appropriate; explain how it works, listen, no list of verdicts.
+- **Decided:** DR1, DR3, DR4. **Asked for by Doug, detail still open:** DR2.
 - **Set aside, not answered:** which emails count as contact with a client (every email, only the mentor's, or as today). *No reply needed* on an email is dropped: DR3 removes the reminder it was for.
 - **Still open:** the choices a cadence offers; whether it uses the existing *Meeting cadence* field; what happens where no cadence is set; where the percentage is set; the other kinds of reminder; Partner and Funder managers' rows.
 - **Next question:** the next type of reminder; then the details of DR2.
@@ -25,6 +25,8 @@ Asked for the usual reason a member wants a reminder gone, Doug chose "The remin
 - **DR2 (12-22-26), a client's cadence.** Doug: "The "no contact" reminde for clients uses a static number of days to determine if an alert should be displayed.  But some clients have a "Cadence" much longer than others.  I have one client that we agree to meet every 6 months.  That is normal, and expected. Yet, I get alerts for almost 5 months.  So I want to introduce the concept of a client engagement "Cadence" that defines the normal / expected contact interval.  That allows the mentor to remember what timeframe they agreed with the client, and it also allows us to use a reminder decision that is a % of that interval.  For example the chapter might decide that 200% of the interval should trigger a reminder."
 
 - **DR3 (12-22-26), the Email reminder is removed from the home page.** Doug's test: "If we could locate emails where the sender expected a reply with a almost 100% certainty, that would be usefull.  However, if we miss any, or find too many it becomes an unreliable nag." Told that near certainty was judged out of reach (not tested), because the words are often unclear and a reply by telephone cannot be seen, and asked "Shall we remove the email reminder?", Doug: "yes". The *Awaiting reply* mark in My Email and on a record's Communications tab stays. Cost, as told to him: a mentor who relies on the home page to catch a forgotten email loses that prompt.
+
+- **DR4 (12-22-26), the Summary reminder is removed from the home page.** Doug: "no, remove the summary reminder". Told first how it works: it shows for 14 days on a Completed session that has a Fathom summary and empty Session Notes, and reading the summary does not clear it. The summary itself stays on the session. Stated to Doug as following from it, not a separate ruling: a session with a summary and no notes gets no reminder at all, because Notes already leaves out a session that has a summary.
 
 ## Scenarios put to Doug
 
@@ -62,6 +64,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-22-26 23:16 | Claude (Claude Code, design session) | Ruling DR4: the Summary reminder is removed. |
 | 0.6 | 12-22-26 23:12 | Claude (Claude Code, design session) | Ruling DR3: the Email reminder is removed. |
 | 0.5 | 12-22-26 23:10 | Claude (Claude Code, design session) | Doug on the email reminders: 66, useless. |
 | 0.4 | 12-22-26 23:07 | Claude (Claude Code, design session) | Doug's order of work: first decide whether each type of reminder stays. |
