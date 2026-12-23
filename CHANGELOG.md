@@ -5,6 +5,21 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.518.0] — 2026-12-23
+
+Members see: nothing. Administrators see a new group of settings for
+Resources in System Settings, all off.
+
+- **#158 task 2, file storage for the Resources feature** (`central/resources/files.py`,
+  rulings RD1 and RD2): signed upload and reading links, and a file moved,
+  read and deleted. Every setting of the whole plan is added here, off:
+  `CENTRAL_RESOURCES`, `RESOURCES`, `RESOURCES_PUBLIC_PAGE`,
+  `RESOURCES_CLIENT_LINKS`.
+- `scripts/resources_storage_trial.py`: the trial RD1 requires. It contacts
+  nothing without `--apply`, and refuses a bucket without "test" in its name.
+- Checked: the full test suite on the merged tree. Owed: the trial, with
+  Doug's go (`prds/158-resources-rollout.md`).
+
 ## [0.517.1] — 2026-12-23
 
 Members see: in Funder and Partner Management, a window's message, such as
