@@ -5,6 +5,58 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.512.4] — 2026-12-22
+
+Members see: nothing new. Where conversation summaries are on, one that could
+not be made is tried again instead of being left as "Uncertain".
+
+- **#163, a repair: a refused summary is no longer marked done.** Any failed
+  request to Anthropic (no credit, a spending limit, a wrong key, a busy
+  moment, an unreadable answer) used to set `summarizedAt`, so the
+  conversation was never tried again. Only a real answer does now. A failure
+  that would hit every conversation stops the pass and waits, longer each
+  time; one conversation's own failure is set aside and tried three times.
+- `scripts/reset_failed_summaries.py` counts the conversations a failure
+  marked; `--apply` puts them back. Run on no system yet.
+- Checked: the full test suite on the merged tree. Owed: the count on
+  Cleveland's production, then Doug's go for `--apply`.
+
+## [0.512.3] — 2026-12-22
+
+Members see: on a Client, Partner or Funder Management list with many email
+conversations, the "awaiting reply" marks show again; a Directories search of
+several words that failed now finds its records, or says it is too long.
+
+- **#162, a repair: requests too long for the CRM's server.** A list of ids
+  put in one web address was refused (HTTP 414) from about 159 conversations.
+  `core/long_lists.py` cuts such a list into parts by address length and reads
+  them four at a time; every place that could grow with a chapter's data uses
+  it (the marks, analytics, campaign lists, held volunteers, the activity
+  page). A failed part loses only its own marks.
+- The Directories' search reads a long search in groups of words, with the
+  same rows, order and total; no column is left out.
+- #161 (1): the browser's harmless ResizeObserver notice is no longer logged
+  as a script failure.
+- Checked: the full test suite on the merged tree. Owed: a mentor's first and
+  last name searched in the Mentors grid on the Association.
+
+## [0.512.2] — 2026-12-22
+
+Members and the public see: the library of recorded webinars lists its
+recordings again. In Event Administration a held event with a recording no
+longer reads "Awaiting join link", and one with neither a link nor a
+recording reads "Awaiting recording".
+
+- **#160, a repair:** since v0.277.0 (10-22-26) the rule that hides a public
+  online event until it has a join link (D3-1) also hid events already held,
+  so every imported recording was missing from `/webinars/` and from the
+  website's Recorded Webinars page. An online event that is over and has a
+  recording now needs no join link; an upcoming one without a link stays
+  hidden. One rule, in `events/visibility.py`.
+- An event shown only for its recording takes no registration.
+- Checked: the full test suite on the merged tree. Owed: the recordings read
+  at Cleveland after the release (12 expected).
+
 ## [0.512.1] — 2026-12-22
 
 Members see: nothing. Scripts only.

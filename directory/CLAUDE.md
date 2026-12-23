@@ -1,6 +1,6 @@
 # CLAUDE.md — the Workspace Directories (`directory/`)
 
-Last Updated: 12-18-26 01:15 · Revision 0.8 — change log at the end.
+Last Updated: 12-22-26 16:26 · Revision 0.9 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule.
 
@@ -41,6 +41,7 @@ Left out on purpose, with the reason in `views.py`: the name and address parts (
 
 - **The filters are declared at run time** (`dirFilters`) from the fields the session names: `config.py`'s `filters`, resolved against the CRM by `service.filters`. A field holding several values on one record (`multi`) is tick boxes, or a narrowing list above 24 choices; a field holding one value (`enum`) is a single-choice list whose "no filter" choice is the config's `filter_all_labels` words; a Yes or No field (`bool`) is a single-choice list. Each has the CRM's own label, visible.
 - **The CRM searches, filters, sorts and counts.** `GET …/records?q=&words=1&filters=<JSON>&sort=&page=&pageSize=100`: `filters` is the declared filters that are on, each a list of values, or true or false; `words=1` is always sent and matches every word in some stored text column the grid shows (`service._shown_search_fields`, `_word_where`); `allTotal` is the whole list's size, for "12 of 184 companies".
+- **A search too long for one web address is read in parts** (#162): every word against every searched column is about 165 characters a pair, and a web server refuses an address over about 8,000. `list_records` then reads the words in groups (`core.long_lists.and_groups`), keeps the ids in all of them, and walks the list in the CRM's own order, so the rows, the order and the total are those of one read. A search needing more than `SEARCH_READS_MAX` reads comes back empty with `message`, shown in the grid's place. Never search fewer columns to make it fit.
 - **The list scrolls and never pages (UI-22).** The first 100 rows, then the next page of 100 as the member nears the end (`loadMore`, `CBMGridBar.scrollLoad`); a page size is never above the CRM's 200. The list scrolls inside its own box, so the toolbar, the headings and the preview stay in place (`#mainView` is a column that fills the window). After an edit only that row is read again (`reloadRow`), so the member keeps their place.
 - **A staff-only field stays out of all of it.** `service.STAFF_ONLY_FIELDS` is left out of the columns, of the search fields and, since the conversion, of `service.filters`; and `service._where` applies only a filter the grid declares, so a name sent by hand never reaches the CRM.
 - **The record pages' tables and a company's contacts in the View pop-up** (Events, Contacts, Communications; `record.js`'s `fitGrid` and `gridDrawn`) have the same toolbar with no filter: the count and Options ▾. An empty table says so through the toolbar, in the table's place.
@@ -84,6 +85,7 @@ Behind `CONTACT_DETAILS`, and only where the CRM has the Contact Detail record t
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.9 | 12-22-26 16:26 | Claude (Claude Code, helper 162-long-lists) | A search too long for one web address is read in parts (#162). |
 | 0.8 | 12-18-26 01:15 | Claude (Claude Code, helper 133) | Section *Mentor availability* moved word for word from the root `CLAUDE.md`. Doug's brief for topic 133 (12-18-26): the root file was 81,496 characters, over its 80,000 limit. |
 | 0.7 | 12-15-26 03:34 | Claude (Claude Code) | New section *The Contact and Mentor record pages*: two paragraphs moved verbatim from the root `CLAUDE.md`, which had passed its limit of 80,000 characters (open item 133, Doug's choice of option A, 12-15-26). Uncommitted until Doug has reviewed the cut. |
 | 0.6 | 12-15-26 03:25 | Claude (Claude Code) | A contact's emails, phones, postal addresses and companies on the Contact and Company pages, from the engine (#136, task 8). |
