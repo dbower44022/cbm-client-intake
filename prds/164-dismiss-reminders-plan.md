@@ -1,14 +1,14 @@
 # Plan · 164 — Dismissing reminders on the home page
 
-Last Updated: 12-22-26 23:37 · Revision 0.15 — change log at the end.
+Last Updated: 12-22-26 23:37 · Revision 0.16 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** whether the Declined reminder is one Doug wants, with a dismissal hiding the row only for the person who dismissed it.
-- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7, DR8, DR9, DR10, DR11, DR12, DR13. **Asked for by Doug, detail still open:** DR2.
+- **Question last asked:** whether the Staff reminders are ones Doug wants, and what brings a dismissed queue count back.
+- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7, DR8, DR9, DR10, DR11, DR12, DR13, DR14. **Asked for by Doug, detail still open:** DR2.
 - **Set aside, not answered:** which emails count as contact with a client (every email, only the mentor's, or as today). *No reply needed* on an email is dropped: DR3 removes the reminder it was for.
 - **Still open:** the choices a cadence offers; whether it uses the existing *Meeting cadence* field; what happens where no cadence is set; where the percentage is set; the other kinds of reminder; Partner and Funder managers' rows.
-- **Next question:** the next type of reminder (Staff and Course are not yet discussed); then the details of DR2.
+- **Next question:** the next type of reminder (Course is not yet discussed); then the details of DR2.
 
 ## The problem, in Doug's words
 
@@ -48,6 +48,8 @@ Asked for the usual reason a member wants a reminder gone, Doug chose "The remin
 
 - **DR13 (12-22-26), the Calls reminder stays.** Doug: "yes, keep the calls reminder".
 
+- **DR14 (12-22-26), the Declined reminder stays, and a dismissal is personal.** Asked "Do you want to keep Declined, with dismissal working that way?", where a dismissal hides the row only for the person who clicked and the rest of the team still sees it, Doug: "yes, keep the declined reminder".
+
 ## Scenarios put to Doug
 
 Doug, 12-22-26: "That is one form of issue where the reminder is not useful.  I would like to discuss the other scenarios where a reminder dismissal would be necessary."
@@ -84,6 +86,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.16 | 12-22-26 23:37 | Claude (Claude Code, design session) | Ruling DR14: the Declined reminder stays; a dismissal hides it only for the person who dismissed it. |
 | 0.15 | 12-22-26 23:37 | Claude (Claude Code, design session) | Ruling DR13: the Calls reminder stays. |
 | 0.14 | 12-22-26 23:36 | Claude (Claude Code, design session) | Ruling DR12: Question and Report stay. |
 | 0.13 | 12-22-26 23:34 | Claude (Claude Code, design session) | Ruling DR11: the Feedback reminder stays. |
