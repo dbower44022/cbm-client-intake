@@ -1,14 +1,14 @@
 # Plan · 164 — Dismissing reminders on the home page
 
-Last Updated: 12-22-26 23:16 · Revision 0.7 — change log at the end.
+Last Updated: 12-22-26 23:18 · Revision 0.8 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** whether the Notes reminder is one Doug wants. He is deciding type by type whether each is appropriate; explain how it works, listen, no list of verdicts.
-- **Decided:** DR1, DR3, DR4. **Asked for by Doug, detail still open:** DR2.
+- **Question last asked:** after a member dismisses *No contact* for a client and still makes no contact, does a later reminder about that client ever appear (after another full interval, which was recommended, or only after a new contact and a new gap).
+- **Decided:** DR1, DR3, DR4, DR5, DR6. **Asked for by Doug, detail still open:** DR2.
 - **Set aside, not answered:** which emails count as contact with a client (every email, only the mentor's, or as today). *No reply needed* on an email is dropped: DR3 removes the reminder it was for.
 - **Still open:** the choices a cadence offers; whether it uses the existing *Meeting cadence* field; what happens where no cadence is set; where the percentage is set; the other kinds of reminder; Partner and Funder managers' rows.
-- **Next question:** the next type of reminder; then the details of DR2.
+- **Next question:** the next type of reminder (Overdue, New, Feedback, Question, Report, Calls, Declined, Staff and Course are not yet discussed); then the details of DR2.
 
 ## The problem, in Doug's words
 
@@ -27,6 +27,9 @@ Asked for the usual reason a member wants a reminder gone, Doug chose "The remin
 - **DR3 (12-22-26), the Email reminder is removed from the home page.** Doug's test: "If we could locate emails where the sender expected a reply with a almost 100% certainty, that would be usefull.  However, if we miss any, or find too many it becomes an unreliable nag." Told that near certainty was judged out of reach (not tested), because the words are often unclear and a reply by telephone cannot be seen, and asked "Shall we remove the email reminder?", Doug: "yes". The *Awaiting reply* mark in My Email and on a record's Communications tab stays. Cost, as told to him: a mentor who relies on the home page to catch a forgotten email loses that prompt.
 
 - **DR4 (12-22-26), the Summary reminder is removed from the home page.** Doug: "no, remove the summary reminder". Told first how it works: it shows for 14 days on a Completed session that has a Fathom summary and empty Session Notes, and reading the summary does not clear it. The summary itself stays on the session. Stated to Doug as following from it, not a separate ruling: a session with a summary and no notes gets no reminder at all, because Notes already leaves out a session that has a summary.
+
+- **DR5 (12-22-26), the Notes reminder stays.** Doug: "yes, keep the notes reminder.  Notes are important enough, that we want to encourage them to be completed."
+- **DR6 (12-22-26), any reminder can be dismissed for good.** Doug: "However, the final decision should be that any reminder can be dismissed and it will go away.  There may be secondary reminders that are displayed about the same topic at a later date, but a mentor should have the ability to decide that they want an individual reminder to be permenantly dismissed." This replaces the present rule in the code, that only a reminder nothing else resolves can be dismissed. When a later reminder on the same topic may appear is still to be settled for each type.
 
 ## Scenarios put to Doug
 
@@ -64,6 +67,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-22-26 23:18 | Claude (Claude Code, design session) | Rulings DR5 (Notes stays) and DR6 (any reminder can be dismissed for good). |
 | 0.7 | 12-22-26 23:16 | Claude (Claude Code, design session) | Ruling DR4: the Summary reminder is removed. |
 | 0.6 | 12-22-26 23:12 | Claude (Claude Code, design session) | Ruling DR3: the Email reminder is removed. |
 | 0.5 | 12-22-26 23:10 | Claude (Claude Code, design session) | Doug on the email reminders: 66, useless. |
