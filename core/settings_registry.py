@@ -209,6 +209,11 @@ SECRET_KEYS: frozenset[str] = frozenset({
     "training_system_api_key",
     # The CRM's own database, read directly (#141, core/crm_db.py).
     "crm_db_password",
+    # Resources (#158): both halves of each storage key.
+    "resources_storage_key_id",
+    "resources_storage_secret",
+    "resources_backup_key_id",
+    "resources_backup_secret",
 })
 
 
@@ -803,6 +808,99 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "note, and the System Management team and CRM administrators also read the "
             "technical note. The notes come from the network's central system. Off, the "
             "section is not shown."),
+    _s("central_resources", GROUP_FEATURES, "Central resources", kind="bool", component="both",
+       help="This central system holds the network's resources: their files, versions, lists and "
+            "reviews. Off, chapters are answered Not found and there is no Resources tab. Needs "
+            "Central services on and the file storage settings."),
+    _s("resources_storage_region", GROUP_FEATURES, "Resources file storage — region",
+       component="both",
+       help="The region of the DigitalOcean Spaces bucket, such as nyc3."),
+    _s("resources_storage_bucket", GROUP_FEATURES, "Resources file storage — bucket",
+       component="both",
+       help="The bucket that holds the files of Resources. It must be private: a bucket anyone "
+            "can read or list is refused, and no file opens until it is private again."),
+    _s("resources_storage_key_id", GROUP_FEATURES, "Resources file storage — access key",
+       component="both",
+       help="The access key's ID, limited to this one bucket with the permission "
+            "Read/Write/Delete."),
+    _s("resources_storage_secret", GROUP_FEATURES, "Resources file storage — secret key",
+       component="both",
+       help="The access key's secret, shown once by DigitalOcean when the key is made. After a "
+            "change, links already given stop working."),
+    _s("resources_file_link_minutes", GROUP_FEATURES, "Central resources — file link lifetime",
+       kind="int", unit="minutes",
+       help="How long the link to a file works. Until it ends, anyone who has the link can open "
+            "the file. Never more than 12 hours."),
+    _s("resources_video_link_hours", GROUP_FEATURES, "Central resources — video link lifetime",
+       kind="int", unit="hours",
+       help="How long the link to a video works, so it must outlast watching it. Until it ends, "
+            "anyone who has the link can play the video. Never more than 12 hours."),
+    _s("resources_upload_link_minutes", GROUP_FEATURES, "Central resources — upload link lifetime",
+       kind="int", unit="minutes",
+       help="How long a person has to start sending a file after choosing it. Never more than "
+            "12 hours."),
+    _s("resources_file_max_mb", GROUP_FEATURES, "Central resources — largest file", kind="int",
+       component="both", unit="MB",
+       help="The largest document or picture that may be uploaded."),
+    _s("resources_video_max_mb", GROUP_FEATURES, "Central resources — largest video", kind="int",
+       component="both", unit="MB",
+       help="The largest video that may be uploaded. The storage takes no single upload above "
+            "5 GB."),
+    _s("resources_unpacked_max_mb", GROUP_FEATURES, "Central resources — largest unpacked file",
+       kind="int", component="worker", unit="MB",
+       help="A Word, PowerPoint or Excel file that unpacks to more than this is refused."),
+    _s("resources_upload_check_seconds", GROUP_FEATURES, "Central resources — upload check interval",
+       kind="int", component="worker", unit="s",
+       help="Seconds between the worker's passes that check new uploads. 0 stops the pass, and "
+            "uploads wait."),
+    _s("resources_assistant_default_budget", GROUP_FEATURES,
+       "Central resources — assistant monthly limit per chapter", kind="float", unit="$",
+       help="What the Resources assistant may spend for one chapter in a calendar month, on this "
+            "system's Anthropic key, unless the central administrator set that chapter's own "
+            "limit. 0 turns the assistant off for every chapter without its own limit."),
+    _s("resources_assistant_model", GROUP_FEATURES, "Central resources — assistant model",
+       help="The Claude model that answers a request in Resources."),
+    _s("resources_summary_model", GROUP_FEATURES, "Central resources — summary model",
+       component="both",
+       help="The Claude model that drafts a resource's summary. The reviewer corrects the draft "
+            "before approving."),
+    _s("resources_backup_endpoint", GROUP_FEATURES, "Resources backup copy — address",
+       component="worker",
+       help="The address of the second provider's storage, starting https://. The nightly copy "
+            "runs only when the address, the bucket and both parts of the key are set."),
+    _s("resources_backup_bucket", GROUP_FEATURES, "Resources backup copy — bucket",
+       component="worker",
+       help="The private bucket at the second provider that holds the copy."),
+    _s("resources_backup_key_id", GROUP_FEATURES, "Resources backup copy — access key",
+       component="worker",
+       help="The ID of a key that can add files to that bucket and not delete them."),
+    _s("resources_backup_secret", GROUP_FEATURES, "Resources backup copy — secret key",
+       component="worker",
+       help="The secret of that key. Clearing it stops the nightly copy."),
+    _s("resources_backup_hour_utc", GROUP_FEATURES, "Resources backup copy — hour", kind="int",
+       component="worker", unit="UTC hour",
+       help="The hour of the nightly copy, 0 to 23, in UTC."),
+    _s("resources", GROUP_FEATURES, "Resources", kind="bool",
+       help="The Resources application for every member: search, open and rate the network's "
+            "guides, templates and videos. Needs the connection to the central system. Off, "
+            "it is not in the menu."),
+    _s("resources_public_page", GROUP_FEATURES, "Resources — public page", kind="bool",
+       help="The public page of the resources this chapter chose to list. Off, the page answers "
+            "Not found."),
+    _s("resources_client_links", GROUP_FEATURES, "Resources — client links", kind="bool",
+       help="Mentors can send a client a link to the resources, from Client Management. Off, the "
+            "buttons are not shown and links already sent stop opening."),
+    _s("resources_client_grace_days", GROUP_FEATURES, "Resources — client link grace period",
+       kind="int", unit="days",
+       help="Days a client's link keeps working after the engagement closes."),
+    _s("resources_client_questions", GROUP_FEATURES, "Resources — questions per client",
+       kind="int", unit="a month",
+       help="How many requests one client may make to the Resources assistant in a calendar "
+            "month. After that the page points the client to their mentor."),
+    _s("resources_public_cache_seconds", GROUP_FEATURES, "Resources — public page refresh",
+       kind="int", unit="s",
+       help="How long the public page may reuse its list before asking the central system again. "
+            "Opening a file always asks."),
     _s("report_detail", GROUP_FEATURES, "Central services — more detail in a report",
        kind="bool",
        help="A report made from Help also carries what the member did in the tab, the form that "
@@ -1442,6 +1540,9 @@ SETTINGS: tuple[SettingSpec, ...] = (
     # mentor_profile_allowed_teams was retired with ruling MP7 of
     # prds/my-profile-plan.md (12-13-26): every signed-in member opens My
     # Profile, so the setting had nothing left to decide.
+    _s("resources_committee_teams", GROUP_GATES, "Resources — chapter committee", kind="csv",
+       help="Teams that add this chapter's resources, choose what its lists show and submit to "
+            "the central Committee."),
     _s("ops_allowed_teams", GROUP_GATES, "Submission Admin", kind="csv"),
     _s("session_mentor_allowed_teams", GROUP_GATES, "Client Management", kind="csv"),
     _s("session_partner_allowed_teams", GROUP_GATES, "Partner Management", kind="csv"),

@@ -224,6 +224,20 @@ FEATURES: tuple[Feature, ...] = (
              "checks in with the central system every five minutes. Check now does both at once.",
     ),
     Feature(
+        key="central_resources", name="Central resources", flag="central_resources",
+        component="both", needs_database=True,
+        requires=("resources_storage_region", "resources_storage_bucket",
+                  "resources_storage_key_id", "resources_storage_secret"),
+        note="The network's resources, held on this central system. The storage bucket must be "
+             "private; a public one is refused.",
+    ),
+    Feature(
+        key="resources", name="Resources", flag="resources", component="web",
+        requires=("central_services_url",),
+        note="Every member's Resources application. The files and records are the central "
+             "system's, asked for each time.",
+    ),
+    Feature(
         key="async", name="Asynchronous delivery", flag="async_delivery",
         component="both", needs_database=True,
     ),
