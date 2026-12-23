@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-20-26 23:34 · Revision 0.52 — see the change log at the end.
+Last Updated: 12-23-26 00:12 · Revision 0.53 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -301,7 +301,14 @@ Build: the training reminder (`frontend/shared/training.js` and `training.css`) 
 - **It comes back only for a new reason,** which it names. For example, a course that has changed since it was dismissed returns as "This course has changed. Please take it again", with what changed.
 - **Several reminders** show as one compact line each, under one another.
 
-Test: none yet.
+**The home page's Reminders panel** (Doug, 12-22-26, rulings DR6, DR14, DR15 and DR20, `prds/164-dismiss-reminders-plan.md`; behind `HOME_REMINDER_RULES`). Its rows are reminders in a panel, not a bar, and follow the panel's look (UI-6, UI-20's quiet row action).
+- **Every row has Dismiss,** rightmost. It acts at once, in every open tab and on every computer, for the member who pressed it alone: a colleague's row stays.
+- **A dismissal is final.** There is no list of dismissed reminders and no undo. A later reminder on the same subject, such as the next contact rule for the same client, is a new reminder.
+- **A staff queue returns only when something new joins it.** If the queue grew after the page was opened, nothing is dismissed: the row shows its new count and a pop-up says why.
+- **The next row moves up** as one leaves, and the second click of a double click dismisses nothing more.
+- **When the dismissed reminders cannot be read,** every reminder shows and the panel says that some may show again.
+
+Test: `tests/test_home_reminder_rules.py`, for the home page's rows.
 
 ### UI-20 · Buttons: one size, three colours, and nothing else looks like one
 
@@ -833,6 +840,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.53 | 12-23-26 00:12 | Claude (Claude Code, helper 164-home) | UI-19: the home page's Reminders rows can each be dismissed, for good and for that member alone (Doug's rulings DR6, DR14, DR15 and DR20 of 12-22-26, #164). Built behind `HOME_REMINDER_RULES`. |
 | 0.52 | 12-20-26 23:34 | Claude (Claude Code, helper 132-release-notes) | UI-30's Help gains **Release notes**, below What's new, which is unchanged (Doug's rulings RN1 to RN7, `prds/132-release-notes-plan.md`, task 3): executive notes for every member, technical notes for the System Management Team and CRM administrators, a note in place of Help with Back to Help and Close, and the sentences when the notes cannot be read. Built behind `RELEASE_NOTES`. Draft for the coordinator to merge. |
 | 0.51 | 12-19-26 10:56 | Claude (Claude Code, coordinator) | UI-18 "Outside this rule": the defect report form keeps its Send success with the reference until Close (Doug, 12-19-26, answer 122.6; topic 122). |
 | 0.50 | 12-19-26 02:26 | Claude (Claude Code) | UI-31's list of built grids gains the central system's Courses grid (topic 145, v0.504.0), on the toolbar with one filter, Status. No rule changed. |

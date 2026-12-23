@@ -29,7 +29,7 @@ Submission Admin       open admin-queue submissions (the durable store — see
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 
 @dataclass(frozen=True)
@@ -99,6 +99,22 @@ async def crm_count(espo, t: AttentionType) -> int:
     """A cheap count of one category via the list ``total`` envelope."""
     env = await espo.list(t.entity, where=list(t.where), select="id", max_size=1)
     return int(env.get("total") or 0)
+
+
+async def record_ids(espo, entity: str, where: Iterable[dict[str, Any]]) -> set[str]:
+    """The id of every record these conditions find, in pages of 200: what
+    exactly is in a queue, where a count cannot tell one item leaving as
+    another joins (Reminders, ruling DR15). Read only for a queue the member
+    dismisses or has dismissed."""
+    ids: set[str] = set()
+    offset = 0
+    while True:
+        page = (await espo.list(entity, where=list(where), select="id", max_size=200,
+                                offset=offset, order_by="createdAt", order="asc")).get("list") or []
+        ids.update(r["id"] for r in page if r.get("id"))
+        if len(page) < 200:
+            return ids
+        offset += 200
 
 
 async def crm_records(espo, t: AttentionType, *, limit: int = 10) -> list[dict[str, Any]]:

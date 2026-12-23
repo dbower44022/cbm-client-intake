@@ -362,7 +362,8 @@ class DomainConfig:
     detail_optional_select: tuple[str, ...] = ()
     #: Attributes the list reads and passes through on each row as they are,
     #: under their own names, with no grid column: the home page's Needs you
-    #: list reads ``engagementAssignedDate`` (HOME_V2, phase 3).
+    #: list reads ``engagementAssignedDate`` (HOME_V2, phase 3) and
+    #: ``meetingCadence`` (HOME_REMINDER_RULES).
     list_passthrough: tuple[str, ...] = ()
 
     # --- Last contact date (Doug's request 2026-07-25). The record field that is
@@ -701,7 +702,7 @@ MENTOR = DomainConfig(
         "nextSessionDateTime,engagementStartDate,lastContactDate,"
         "mentorProfileName,mentorProfileId,createdAt"
     ),
-    list_passthrough=("engagementAssignedDate",),
+    list_passthrough=("engagementAssignedDate", "meetingCadence"),
     # Order: Engagement, Status, Primary contact, Next session, Start date,
     # Company, Client, Assigned Mentor (far right — so a co-mentor can see
     # who the primary mentor is, 2026-07-16). Both date columns are laid out
