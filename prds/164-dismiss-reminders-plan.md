@@ -1,14 +1,14 @@
 # Plan · 164 — Dismissing reminders on the home page
 
-Last Updated: 12-22-26 23:10 · Revision 0.5 — change log at the end.
+Last Updated: 12-22-26 23:12 · Revision 0.6 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** whether any of Doug's 66 email reminders are ones he would want, and what sets those apart. Doug is going through the types of reminder in his own order, deciding whether each is appropriate; listen first, no list of verdicts.
-- **Decided:** DR1. **Asked for by Doug, detail still open:** DR2.
-- **Set aside, not answered:** which emails count as contact with a client (every email, only the mentor's, or as today). Also: where *No reply needed* on an email takes effect (the member's own home page; everywhere for that member; everywhere for everyone on the client, which was recommended).
+- **Question last asked:** which type of reminder Doug wants to take next. He is going through the types in his own order, deciding whether each is appropriate; listen first, no list of verdicts.
+- **Decided:** DR1, DR3. **Asked for by Doug, detail still open:** DR2.
+- **Set aside, not answered:** which emails count as contact with a client (every email, only the mentor's, or as today). *No reply needed* on an email is dropped: DR3 removes the reminder it was for.
 - **Still open:** the choices a cadence offers; whether it uses the existing *Meeting cadence* field; what happens where no cadence is set; where the percentage is set; the other kinds of reminder; Partner and Funder managers' rows.
-- **Next question:** for the types that stay, the scenarios one at a time, email first; then the details of DR2.
+- **Next question:** the next type of reminder; then the details of DR2.
 
 ## The problem, in Doug's words
 
@@ -23,6 +23,8 @@ Asked for the usual reason a member wants a reminder gone, Doug chose "The remin
 - **DR1 (12-22-26).** The usual reason a member wants a reminder gone is that the reminder is wrong, so the answer to design is a quick way to make the record right. Doug: "c". The option as put to him: 'C. "The reminder is wrong." An example is "No contact" when the mentor telephoned the client yesterday and did not record it. The better answer is a quick way to correct the record, such as logging the call from the row.'
 
 - **DR2 (12-22-26), a client's cadence.** Doug: "The "no contact" reminde for clients uses a static number of days to determine if an alert should be displayed.  But some clients have a "Cadence" much longer than others.  I have one client that we agree to meet every 6 months.  That is normal, and expected. Yet, I get alerts for almost 5 months.  So I want to introduce the concept of a client engagement "Cadence" that defines the normal / expected contact interval.  That allows the mentor to remember what timeframe they agreed with the client, and it also allows us to use a reminder decision that is a % of that interval.  For example the chapter might decide that 200% of the interval should trigger a reminder."
+
+- **DR3 (12-22-26), the Email reminder is removed from the home page.** Doug's test: "If we could locate emails where the sender expected a reply with a almost 100% certainty, that would be usefull.  However, if we miss any, or find too many it becomes an unreliable nag." Told that near certainty was judged out of reach (not tested), because the words are often unclear and a reply by telephone cannot be seen, and asked "Shall we remove the email reminder?", Doug: "yes". The *Awaiting reply* mark in My Email and on a record's Communications tab stays. Cost, as told to him: a mentor who relies on the home page to catch a forgotten email loses that prompt.
 
 ## Scenarios put to Doug
 
@@ -51,6 +53,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 - A session save moves the date whatever the session's status, so a past session saved as canceled also counts as contact.
 - **A cadence field already exists**: `CEngagement.meetingCadence`, an enum, labelled *Meeting cadence*. A mentor sees it in Client Management (grid column, Overview, and an editable field on Details: `sessions/config.py` and the page script), and staff in Client Administration (`assignments/service.py`). The *No contact* rule does not read it. Its live choices, and how many clients have one set, have not been read.
 - The *Email* reminder has no age limit: any conversation on a record the member manages or co-manages counts, however old, if its newest message is inbound and at least one working day old (`portal/needs.py` `email_items`).
+- The home page's My Email unread count comes from the same read as the Email rows (`portal/router.py` `_needs_email`), so the build must keep that count when it removes the rows.
 - *Email* shows while the conversation's newest message is inbound (`comms/service.py` `enrich_conversation_rows`). A reply by telephone, or a message that needs no reply, leaves the reminder in place.
 - *Overdue* shows while a past session is still Scheduled; *Notes* while a Completed session of the last 30 days has no session notes, next steps or summary.
 - Dismissals have three stores, not the two the kickoff prompt names: report reminders (`reporting/store.py`), feedback answers (`feedback/store.py`) and courses (`courses/store.py`). Chapter News keeps its own receipts in the system of record.
@@ -59,6 +62,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-22-26 23:12 | Claude (Claude Code, design session) | Ruling DR3: the Email reminder is removed. |
 | 0.5 | 12-22-26 23:10 | Claude (Claude Code, design session) | Doug on the email reminders: 66, useless. |
 | 0.4 | 12-22-26 23:07 | Claude (Claude Code, design session) | Doug's order of work: first decide whether each type of reminder stays. |
 | 0.3 | 12-22-26 23:04 | Claude (Claude Code, design session) | The other scenarios, as put to Doug. |
