@@ -1254,6 +1254,11 @@ class Settings(BaseSettings):
     # its start when it has none), on the client, partner and funder records
     # the member manages (Doug, 12-07-26). Read per request; off by default.
     home_overdue_sessions: bool = False
+    # Reminders by rules (prds/164-dismiss-reminders-plan.md): every row can
+    # be dismissed, clients are listed by their agreed cadence, and the Email
+    # and Summary rows are gone. On, it takes the place of the two settings
+    # above. Read per request.
+    home_reminder_rules: bool = False
     # --- One sign-in per page (core/signin_guard.py; Doug's option A, 12-07-26) ---
     # Every staff answer names who it served; a page sends back the person it
     # was opened for, and a request from a page opened for someone else is

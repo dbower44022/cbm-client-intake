@@ -339,7 +339,7 @@ async def waiting(user_client: Any, key: Any) -> list[dict[str, Any]]:
     """The engagements a mentor declined that staff have not yet reassigned,
     oldest decline first: at *Assignment Declined* (read as the staff member,
     so their own CRM access decides which), with a decline of the current
-    assignment. ``[{"id", "name", "mentorName", "declinedAt"}]``."""
+    assignment. ``[{"id", "name", "mentorName", "declinedAt", "declineId"}]``."""
     if not await available(key):
         return []
     engs: list[dict[str, Any]] = []
@@ -364,6 +364,7 @@ async def waiting(user_client: Any, key: Any) -> list[dict[str, Any]]:
         if d:
             out.append({"id": e["id"], "name": e.get("name") or "(unnamed engagement)",
                         "mentorName": d.get("mentorName") or e.get("mentorProfileName") or "",
-                        "declinedAt": d.get("declinedAt") or ""})
+                        "declinedAt": d.get("declinedAt") or "",
+                        "declineId": d.get("id") or ""})
     out.sort(key=lambda r: r["declinedAt"])
     return out

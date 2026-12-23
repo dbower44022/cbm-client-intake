@@ -929,6 +929,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "(an hour after its start when it has none) is listed under Reminders, "
             "for the client, partner and funder records the member manages. "
             "Older sessions are never dropped."),
+    _s("home_reminder_rules", GROUP_FEATURES, "Reminders by rules", kind="bool",
+       help="On the new home page, every reminder can be dismissed for good, a client "
+            "is listed by their agreed meeting cadence, and the Email and Summary "
+            "reminders are gone. On, it takes the place of the No-contact threshold "
+            "and the Overdue sessions reminder."),
     _s("signin_guard", GROUP_FEATURES, "One sign-in per page", kind="bool",
        help="When someone signs in or out in one tab, every other open tab of that "
             "browser stops and offers to reload, instead of quietly acting as the new "

@@ -92,3 +92,94 @@ def test_escape_in_a_popup_closes_only_the_calendar():
 
 def test_enter_in_the_date_box_never_saves_the_pop_up():
     assert 'else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); commit(); }' in JS
+
+
+# --- choosing another month, with real clicks ---------------------------------
+#
+# Found 12-23-26: each arrow redrew the whole calendar, its own button
+# included, so the click that reached the document came from a button no longer
+# on the page. The outside-click rule took it for a click elsewhere and closed
+# the calendar, and it reopened on the displayed month: no other month could be
+# chosen, in any date box. Only a real click, bubbling to the document, shows it.
+
+try:  # pragma: no cover - import guard
+    from playwright.sync_api import sync_playwright
+except ImportError:  # pragma: no cover
+    sync_playwright = None
+
+
+@pytest.fixture(scope="module")
+def browser():
+    if sync_playwright is None:
+        pytest.skip("playwright is not installed")
+    with sync_playwright() as p:
+        try:
+            b = p.chromium.launch()
+        except Exception as exc:
+            pytest.skip(f"no Chromium for Playwright: {exc}")
+        yield b
+        b.close()
+
+
+@pytest.fixture(params=["date", "date and time"])
+def calendar(browser, request):
+    """An open calendar on Dec 9, 2026: a date box alone, and the date half of
+    the session editor's date-and-time control."""
+    pg = browser.new_page()
+    pg.set_content(
+        f"<style>{(SHARED / 'datetime.css').read_text()}{(SHARED / 'datefield.css').read_text()}</style>"
+        '<div id="host"></div><p id="elsewhere" style="margin-top:420px">Elsewhere</p>')
+    pg.add_script_tag(content=(SHARED / "datetime.js").read_text())
+    pg.add_script_tag(content=JS)
+    pg.evaluate("""(both) => {
+      const host = document.getElementById("host");
+      if (both) host.appendChild(CBMDateTime.create({value: "2026-12-09 17:00:00"}));
+      else host.innerHTML = '<input type="date" value="2026-12-09">';
+      CBMDateField.enhance(host.querySelector("input[type=date]"));
+    }""", request.param == "date and time")
+    pg.click(".cbm-date__btn")
+    yield pg
+    pg.close()
+
+
+def _title(pg):
+    assert pg.is_visible(".cbm-date__pop"), "the calendar closed"
+    return pg.inner_text(".cbm-date__title")
+
+
+def _value(pg):
+    return pg.evaluate("() => document.querySelector('input[type=date]').value")
+
+
+def test_the_arrows_change_the_month_and_a_day_there_can_be_chosen(calendar):
+    assert _title(calendar) == "December 2026"
+    calendar.click("[aria-label='Next month']")
+    assert _title(calendar) == "January 2027"
+    calendar.click("[aria-label='Next month']")
+    assert _title(calendar) == "February 2027"
+    assert calendar.locator(".cbm-date__day").count() == 28
+    assert _value(calendar) == "2026-12-09"
+    calendar.click("[data-date='2027-02-15']")
+    assert _value(calendar) == "2027-02-15"
+    assert not calendar.is_visible(".cbm-date__pop")
+
+
+def test_the_previous_arrow_goes_back(calendar):
+    for month in ("November 2026", "October 2026"):
+        calendar.click("[aria-label='Previous month']")
+        assert _title(calendar) == month
+    calendar.click("[data-date='2026-10-01']")
+    assert _value(calendar) == "2026-10-01"
+
+
+def test_an_arrow_keeps_the_keyboards_place(calendar):
+    calendar.focus("[aria-label='Next month']")
+    calendar.keyboard.press("Enter")
+    calendar.keyboard.press("Enter")
+    assert _title(calendar) == "February 2027"
+
+
+def test_a_click_elsewhere_still_closes_the_calendar(calendar):
+    calendar.click("[aria-label='Next month']")
+    calendar.click("#elsewhere")
+    assert not calendar.is_visible(".cbm-date__pop")

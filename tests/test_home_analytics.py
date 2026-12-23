@@ -576,7 +576,7 @@ def test_call_campaigns_are_reminders_between_the_members_rows_and_the_staff_que
     rows = needs.call_items(asks)
     assert rows[0] == {"kind": "calls", "tone": "navy", "chip": "Calls",
                        "name": "Fall follow-up calls", "reason": "3 calls to make",
-                       "url": "/campaigns/#calls", "target": "cbm-campaigns", "age": 3.0}
+                       "url": "/campaigns/#calls", "target": "cbm-campaigns", "age": 3.0, "key": "calls:"}
     staff = needs.staff_items([{"count": 2, "label": "Submissions", "url": "/ops/"}])
     new = needs.new_items([{"id": "e1", "name": "Acme", "status": "Pending Acceptance"}], NOW)
     ordered = needs.ordered(staff + rows + new)

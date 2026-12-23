@@ -158,6 +158,9 @@ RESET_TABLES: tuple[str, ...] = (
     # restore puts back.
     "member_team_choice",
     "member_applied_to_mentor",
+    # The home page Reminders each member dismissed (#164): their keys name
+    # CRM records the restore puts back or takes away.
+    "home_reminder_dismissal",
 )
 
 #: Configuration, authored artefacts and instance bookkeeping: never touched.

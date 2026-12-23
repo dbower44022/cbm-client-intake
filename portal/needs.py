@@ -71,6 +71,19 @@ The kinds, most urgent first (answer 7):
    re-decided here; :func:`course_items` only words the rows.
 
 Closing is left out until a planned end date exists (answer 4).
+
+**With ``HOME_REMINDER_RULES`` on** (prds/164-dismiss-reminders-plan.md,
+rulings DR1 to DR22) the list differs in four ways:
+
+- *No contact* gives way to **Client contact** (kind ``contact``, red, the day
+  count): :func:`contact_items`, by the contact rules and the client's cadence
+  (``portal/reminder_rules.py``). One row per client, the highest rule reached.
+- *Email* and *Summary* are gone. A session with a summary still gets no
+  *Notes* row.
+- Every row can be dismissed for good, by the person who presses it alone.
+  Each rule here gives its row a ``key`` that names exactly what a dismissal
+  covers; :func:`dismissible` turns it into the row's Dismiss.
+- Which types show, and their days, come from the rules, not from settings.
 """
 
 from __future__ import annotations
@@ -81,13 +94,16 @@ import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable, Optional
 
+from portal import reminder_rules
+
 #: Urgency, most urgent first (answer 7).
-RANK = {"nocontact": 0, "overdue": 1, "notes": 2, "email": 3, "reportq": 3.5, "summary": 4,
+RANK = {"nocontact": 0, "contact": 0, "overdue": 1, "notes": 2, "email": 3, "reportq": 3.5, "summary": 4,
         "new": 5, "feedback": 5.2, "report": 5.5, "calls": 5.8, "declined": 5.9, "staff": 6, "course": 7}
 #: Each kind's chip colour and word (plan § 5.3). No contact's word is the
 #: day count, set per row.
 CHIP = {
     "nocontact": ("red", ""),
+    "contact": ("red", ""),
     "overdue": ("amber", "Overdue"),
     "notes": ("amber", "Notes"),
     "email": ("navy", "Email"),
@@ -154,9 +170,9 @@ def _record(rid: str, tab: Optional[str] = None) -> dict[str, str]:
 
 
 def _item(kind: str, name: str, reason: str, link: dict[str, str], *,
-          age: float = 0.0, chip: Optional[str] = None) -> dict[str, Any]:
+          key: str, age: float = 0.0, chip: Optional[str] = None) -> dict[str, Any]:
     tone, word = CHIP[kind]
-    return {"kind": kind, "tone": tone, "chip": chip or word, "name": name,
+    return {"key": key, "kind": kind, "tone": tone, "chip": chip or word, "name": name,
             "reason": reason, "url": link["url"], "target": link["target"],
             "age": round(age, 3)}
 
@@ -187,18 +203,57 @@ def no_contact_items(clients: Iterable[dict[str, Any]], now: datetime,
         reason = (f"No contact for {n} days" if last
                   else f"No contact since assigned {n} days ago")
         out.append(_item("nocontact", c["name"], reason, _record(c["id"]),
-                         age=days, chip=f"{n} days"))
+                         key=f"nocontact:{c['id']}", age=days, chip=f"{n} days"))
     return out
 
 
-def new_items(clients: Iterable[dict[str, Any]], now: datetime) -> list[dict[str, Any]]:
+def _mark(when: Optional[datetime]) -> str:
+    """A moment inside a key, however the CRM wrote it."""
+    return when.strftime("%Y%m%dT%H%M%S") if when else "none"
+
+
+def contact_items(clients: Iterable[dict[str, Any]], now: datetime,
+                  rules: tuple[reminder_rules.ContactRule, ...]) -> list[dict[str, Any]]:
+    """The Client contact rows (rulings DR2 and DR7). ``clients`` as for
+    :func:`no_contact_items`, with ``cadence``. The gap starts at the last
+    contact, else at the assignment. The key names the rule and the gap: a
+    dismissed 200% row leaves the 300% row to come, and new contact starts
+    both again. A dismissed row hides the client until the next rule is
+    reached: a lower rule never takes its place."""
+    out = []
+    for c in clients:
+        if c.get("status") not in NO_CONTACT_STATUSES:
+            continue
+        last = parse_stamp(c.get("lastContact"))
+        since = last or parse_stamp(c.get("assignedDate"))
+        if not since:
+            continue
+        days = _days(now, since)
+        interval = reminder_rules.cadence_days(c.get("cadence"))
+        rule = reminder_rules.reached(rules, days, interval)
+        if rule is None:
+            continue
+        n = int(days)
+        count = f"{n} day{'' if n == 1 else 's'}"
+        reason = (f"You haven't contacted this client in {count}." if last
+                  else f"You haven't contacted this client since the assignment {count} ago.")
+        if interval:
+            reason += f" Agreed cadence: {str(c['cadence']).strip()}."
+        out.append(_item("contact", c["name"], reason, _record(c["id"]),
+                         key=f"contact:client:{c['id']}:{rule.id}:{_mark(since)}",
+                         age=days, chip=count))
+    return out
+
+
+def new_items(clients: Iterable[dict[str, Any]], now: datetime,
+              new_days: int = NEW_DAYS) -> list[dict[str, Any]]:
     out = []
     for c in clients:
         status = c.get("status")
         if status not in NEW_STATUSES:
             continue
         assigned = parse_stamp(c.get("assignedDate"))
-        recent = assigned is not None and _days(now, assigned) <= NEW_DAYS
+        recent = assigned is not None and _days(now, assigned) <= new_days
         if status == "Pending Acceptance":
             reason = "Assigned to you, waiting for you to accept"
         elif recent:
@@ -206,16 +261,20 @@ def new_items(clients: Iterable[dict[str, Any]], now: datetime) -> list[dict[str
         else:
             continue
         age = _days(now, assigned) if assigned else 0.0
-        out.append(_item("new", c["name"], reason, _record(c["id"]), age=age))
+        out.append(_item("new", c["name"], reason, _record(c["id"]),
+                         key=f"new:{c['id']}:{_mark(assigned)}", age=age))
     return out
 
 
 def session_items(sessions: Iterable[dict[str, Any]], names: dict[str, str],
-                  now: datetime, *, summary_field: Optional[str]) -> list[dict[str, Any]]:
+                  now: datetime, *, summary_field: Optional[str], notes_days: int = NOTES_DAYS,
+                  summaries: bool = True) -> list[dict[str, Any]]:
     """``sessions``: Completed sessions of the member's engagements (the
     caller has kept only those), with ``engagementId``, ``name``,
     ``dateStart``, ``sessionNotes``, ``nextSteps`` and, where the CRM has it,
-    the summary field. ``names``: engagement id → the name the page shows."""
+    the summary field. ``names``: engagement id → the name the page shows.
+    ``summaries`` False leaves out the Summary rows (ruling DR4); a session
+    with a summary has no Notes row either way."""
     out = []
     for s in sessions:
         if s.get("status") not in (None, "Completed") or is_ambassador(s):
@@ -230,13 +289,13 @@ def session_items(sessions: Iterable[dict[str, Any]], names: dict[str, str],
         label = s.get("name") or "A session"
         held = when.strftime("%b %-d")
         if has_summary:
-            if notes_empty and days <= SUMMARY_DAYS:
+            if summaries and notes_empty and days <= SUMMARY_DAYS:
                 out.append(_item("summary", names[eid],
                                  f"{label} ({held}): meeting summary to review",
-                                 _record(eid, "sessions"), age=days))
-        elif notes_empty and html_empty(s.get("nextSteps")) and days <= NOTES_DAYS:
+                                 _record(eid, "sessions"), key=f"summary:{s.get('id')}", age=days))
+        elif notes_empty and html_empty(s.get("nextSteps")) and days <= notes_days:
             out.append(_item("notes", names[eid], f"{label} ({held}): no notes yet",
-                             _record(eid, "sessions"), age=days))
+                             _record(eid, "sessions"), key=f"notes:{s.get('id')}", age=days))
     return out
 
 
@@ -273,7 +332,7 @@ def overdue_items(sessions: Iterable[dict[str, Any]], records: dict[str, dict[st
         link = {"url": f"/{rec['slug']}/record/{rid}?tab=sessions",
                 "target": f"cbm-rec-{rec['slug']}-{rid}"}
         out.append(_item("overdue", rec["name"], f"{label} ({held}): still marked Scheduled",
-                         link, age=_days(now, end)))
+                         link, key=f"overdue:{s.get('id')}:{_mark(end)}", age=_days(now, end)))
     return out
 
 
@@ -313,8 +372,12 @@ def email_items(conversations: Iterable[dict[str, Any]], now: datetime) -> list[
         subject = (c.get("subject") or c.get("name") or "").strip()
         reason = "Waiting for your reply" + (f": {subject}" if subject else "")
         link = conversation_link(c["id"], records)
-        out.append(_item("email", name, reason, link, age=_days(now, last)))
+        out.append(_item("email", name, reason, link, key=f"email:{c['id']}", age=_days(now, last)))
     return out
+
+
+def waiting_words(n: int) -> str:
+    return f"{n} waiting"
 
 
 def staff_items(attention: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -329,8 +392,10 @@ def staff_items(attention: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         url = a.get("url") or "/"
         target = "cbm-" + url.strip("/").split("/")[0] if url.strip("/") else "_blank"
         label = a.get("label") or "Items awaiting processing"
-        out.append(_item("staff", label, f"{n} waiting", {"url": url, "target": target},
-                         age=float(n)))
+        item = _item("staff", label, waiting_words(n), {"url": url, "target": target},
+                     key=f"staff:{a.get('queue') or ''}", age=float(n))
+        item["count"] = n
+        out.append(item)
     return out
 
 
@@ -346,6 +411,7 @@ def declined_items(rows: Iterable[dict[str, Any]], now: datetime) -> list[dict[s
         reason = f"{who} declined this client" + (f" on {day}" if day else "") + ". Choose another mentor"
         out.append(_item("declined", r["name"], reason,
                          {"url": f"/assignments/?engagement={r['id']}", "target": "cbm-assignments"},
+                         key=f"declined:{r.get('declineId') or ''}",
                          age=_days(now, when) if when else 0.0))
     return out
 
@@ -374,7 +440,7 @@ def feedback_items(responses: Iterable[dict[str, Any]], names: dict[str, str],
                      kind + (f", received {day}" if day else ""),
                      {"url": f"{CM}record/{eid}?tab=feedback&response={rid}",
                       "target": f"cbm-rec-mentorsessions-{eid}"},
-                     age=_days(now, when) if when else 0.0)
+                     key=f"feedback:{rid}", age=_days(now, when) if when else 0.0)
         item["dismiss"] = f"feedback:{rid}"
         item["dismissUrl"] = FEEDBACK_DISMISS_URL
         out.append(item)
@@ -397,7 +463,8 @@ def course_items(due: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         else:
             reason = length
         out.append(_item("course", f"Course due: {c['title']}", reason,
-                         {"url": c["url"], "target": f"cbm-course-{c['id']}"}))
+                         {"url": c["url"], "target": f"cbm-course-{c['id']}"},
+                         key=f"course:{c['id']}:{str(c.get('revision') or '').split('.')[0]}"))
     return out
 
 
@@ -407,7 +474,7 @@ def call_items(asks: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     ``url``, ``target``). One Reminder each; the age slot carries the count,
     so the campaign with the most calls comes first."""
     return [_item("calls", a["name"], a["reason"], {"url": a["url"], "target": a["target"]},
-                  age=float(a.get("calls") or 0))
+                  key=f"calls:{a.get('id') or ''}", age=float(a.get("calls") or 0))
             for a in asks]
 
 
@@ -417,10 +484,26 @@ def report_items(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     out = []
     for r in rows:
         item = _item(r["kind"], r["name"], r["reason"], {"url": r["url"], "target": r["target"]},
-                     age=float(r.get("age") or 0.0))
+                     key=f"report:{r['key']}", age=float(r.get("age") or 0.0))
         item["dismiss"] = r["key"]
         out.append(item)
     return out
+
+
+#: The one address that takes every dismissal while HOME_REMINDER_RULES is on.
+DISMISS_URL = "/api/portal/home/reminders/dismiss"
+
+
+def dismissible(items: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Every row with its Dismiss, all through the one address (DR6)."""
+    return [{**{k: v for k, v in i.items() if k != "key"},
+             "dismiss": i["key"], "dismissUrl": DISMISS_URL} for i in items]
+
+
+def without_keys(items: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The rows as they are with HOME_REMINDER_RULES off: only a report row
+    and a feedback row carry a Dismiss of their own."""
+    return [{k: v for k, v in i.items() if k not in ("key", "count")} for i in items]
 
 
 def ordered(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
