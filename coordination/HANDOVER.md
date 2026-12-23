@@ -8,7 +8,7 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 **In flight (12-23-26 10:07):** no helper is running. Release 0.518.0 (#158 task 2, members see nothing) is assembled in `~/work/release-0.518.0`, full suite passed; pushed 12-23-26 10:49 on Doug's word (158.3). A helper writes 158.2's runbook on `docs/158-storage-runbook`; then 158.2 is asked.
 
-**Live:** 0.518.0 on the Association's system and on Cleveland's production, read 12-23-26 10:51; pushed 12-23-26 10:49; 0.517.1 on both systems before it. Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.518.1 (repair) / 0.519.0 (feature). Next open-item number: 169. Every entry under "Live changes" is safe to leave.
+**Live:** 0.518.0 on the Association's system and on Cleveland's production, read 12-23-26 10:51; pushed 12-23-26 10:49; 0.517.1 on both systems before it. Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.518.1 (repair) / 0.519.0 (feature). Next open-item number: 170. Every entry under "Live changes" is safe to leave.
 
 **The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
 
