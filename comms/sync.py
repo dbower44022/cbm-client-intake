@@ -39,6 +39,7 @@ from core.gmail import (
 )
 
 from . import attachments as attachments_mod
+from . import contact_dates as dates_mod
 from . import crm, triage
 from .crm import MailboxScope
 
@@ -113,6 +114,7 @@ async def ingest_message(
     *,
     settings: Any = None,
     gmail: Any = None,
+    contact_dates: Optional[dates_mod.Dates] = None,
 ) -> Optional[str]:
     """Store one matched message; returns the conversation id (None = skipped).
 
@@ -121,6 +123,12 @@ async def ingest_message(
     once a conversation exists — auto-matched, added by search, or established
     by a confirmed send to a non-contact — its replies keep arriving even when
     the correspondent's address is on no contact record.
+
+    ``contact_dates`` (the sync's, while ``CONTACT_DATE_RULES`` is on; #164)
+    collects the records this message is a contact with: the mailbox's owner
+    wrote to one of the record's contacts. The caller writes them, once per
+    record. An explicit include passes none: it matches a thread by force, so
+    its recipients need not be contacts of the record.
     """
     # Drafts are unsent (Gmail keeps each revision as its own message — the
     # source of duplicate "messages" in the first live run); spam/trash can
@@ -214,6 +222,9 @@ async def ingest_message(
             await crm.link_records(
                 espo, conv_id, matched, excludes, member_contact_ids=member_ids
             )
+            # Here too: a message stored from a copied co-mentor's mailbox
+            # reads as received, and only its sender's mailbox can tell.
+            dates_mod.note(contact_dates, scope, parsed, conv_id, excludes)
             if scope.owner_user_id:
                 await crm.stamp_owners(espo, conv_id, {scope.owner_user_id})
             # The co-mentor's copy may link NEW records — file its inbound
@@ -283,6 +294,7 @@ async def ingest_message(
     await crm.link_records(
         espo, conv_id, matched, excludes, member_contact_ids=member_ids
     )
+    dates_mod.note(contact_dates, scope, parsed, conv_id, excludes)
     if scope.owner_user_id:
         await crm.stamp_owners(espo, conv_id, {scope.owner_user_id})
     if direction == "Inbound":
@@ -351,7 +363,7 @@ async def _mark_leads_replied(espo: Any, matched: list[Any], from_address: str) 
 
 async def _ingest_ids(
     gmail: GmailClient, espo: Any, store: Any, scope: MailboxScope, ids: list[str],
-    settings: Any = None,
+    settings: Any = None, contact_dates: Optional[dates_mod.Dates] = None,
 ) -> tuple[int, list[str]]:
     """Ingest each id; returns ``(stored, failed_ids)``.
 
@@ -365,7 +377,8 @@ async def _ingest_ids(
         try:
             parsed = parse_message(await gmail.get_message(mid))
             if await ingest_message(
-                espo, store, scope, parsed, settings=settings, gmail=gmail
+                espo, store, scope, parsed, settings=settings, gmail=gmail,
+                contact_dates=contact_dates,
             ):
                 stored += 1
         except MessageGoneError as exc:
@@ -429,6 +442,10 @@ async def sync_mailbox(
     addresses = scope.query_addresses
     stats = {"fetched": 0, "stored": 0, "failed": 0, "deadLettered": 0}
     dead_prev: set[str] = set(getattr(state, "dead_letter", None) or []) if state else set()
+    # The last contact dates this mailbox's sent mail moves (#164), written
+    # once per record and before the cursor is saved. None: the switch is off.
+    contact_dates: Optional[dates_mod.Dates] = (
+        {} if getattr(settings, "contact_date_rules", False) else None)
 
     if state is None or not state.initial_done:
         # Initial sync: bounded address-book backfill, then set the cursor.
@@ -437,8 +454,9 @@ async def sync_mailbox(
         ids = [i for i in await _collect_query_ids(gmail, queries) if i not in dead_prev]
         stats["fetched"] = len(ids)
         stats["stored"], failed = await _ingest_ids(
-            gmail, espo, store, scope, ids, settings
+            gmail, espo, store, scope, ids, settings, contact_dates
         )
+        await dates_mod.write(espo, contact_dates)
         counts, dead, newly_dead = _update_failure_state(
             state, failed, settings.gmail_dead_letter_passes
         )
@@ -468,7 +486,9 @@ async def sync_mailbox(
         queries = address_queries(sorted(new_addresses), extra=settings.gmail_backfill)
         ids = [i for i in await _collect_query_ids(gmail, queries) if i not in dead_prev]
         stats["fetched"] += len(ids)
-        stored, failed = await _ingest_ids(gmail, espo, store, scope, ids, settings)
+        stored, failed = await _ingest_ids(
+            gmail, espo, store, scope, ids, settings, contact_dates
+        )
         stats["stored"] += stored
         all_failed += failed
         if failed:
@@ -499,10 +519,11 @@ async def sync_mailbox(
     if cursor_ids:
         stats["fetched"] += len(cursor_ids)
         stored, failed = await _ingest_ids(
-            gmail, espo, store, scope, cursor_ids, settings
+            gmail, espo, store, scope, cursor_ids, settings, contact_dates
         )
         stats["stored"] += stored
         all_failed += failed
+    await dates_mod.write(espo, contact_dates)
 
     counts, dead, newly_dead = _update_failure_state(
         state, all_failed, settings.gmail_dead_letter_passes
