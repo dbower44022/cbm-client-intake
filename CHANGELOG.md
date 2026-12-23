@@ -5,6 +5,24 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.516.0] — 2026-12-23
+
+Members see: Reminders on the home page as one list, one line each, with a
+small × at the right that dismisses the reminder; the × takes the place of
+the Dismiss button in Chapter News on the home page too.
+
+- **#166, the look of Reminders** (`prds/166-reminders-look/`, the drawing Doug
+  approved, 12-23-26): one column at every width; the whole row shades and
+  opens; "Show 2 more overdue sessions" is one button as wide as the panel. A
+  session's reminder says what is missing and its date: "Session of Dec 18: no
+  notes yet".
+- `UI-STANDARDS.md` 0.54: the exceptions this look needs (UI-6, UI-19, UI-20).
+- Guides and the Chapter News course: the × in place of the word Dismiss.
+- `crm-plans/active-status.json`: Active as a choice for a partner's
+  Partnership status, applied at the Association and Cleveland (#164).
+- Checked: the full test suite on the merged tree; the home page on a local
+  copy at three widths, by mouse and keyboard. Owed: a look on a real phone.
+
 ## [0.515.0] — 2026-12-23
 
 Members see: in Funder Management, a funder's Contact cadence beside the funder
