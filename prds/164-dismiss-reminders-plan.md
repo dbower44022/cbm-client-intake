@@ -1,14 +1,14 @@
 # Plan · 164 — Dismissing reminders on the home page
 
-Last Updated: 12-22-26 23:21 · Revision 0.9 — change log at the end.
+Last Updated: 12-22-26 23:23 · Revision 0.10 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** who defines reminder rules: each chapter's administrators, on a screen, or the developers, in the application (DR7).
-- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7. **Asked for by Doug, detail still open:** DR2.
+- **Question last asked:** whether the Overdue reminder is one Doug wants.
+- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7, DR8. **Asked for by Doug, detail still open:** DR2.
 - **Set aside, not answered:** which emails count as contact with a client (every email, only the mentor's, or as today). *No reply needed* on an email is dropped: DR3 removes the reminder it was for.
 - **Still open:** the choices a cadence offers; whether it uses the existing *Meeting cadence* field; what happens where no cadence is set; where the percentage is set; the other kinds of reminder; Partner and Funder managers' rows.
-- **Next question:** the next type of reminder (Overdue, New, Feedback, Question, Report, Calls, Declined, Staff and Course are not yet discussed); then the details of DR2.
+- **Next question:** the next type of reminder (New, Feedback, Question, Report, Calls, Declined, Staff and Course are not yet discussed); then the details of DR2.
 
 ## The problem, in Doug's words
 
@@ -35,6 +35,8 @@ Asked for the usual reason a member wants a reminder gone, Doug chose "The remin
   - First rule: 200% of the client's cadence, or 31 days where no cadence is set (today: 21 days for everyone).
   - Second rule: 300% of the cadence, or 60 days where none is set.
   - Stated to Doug as understood, for him to correct: new contact with the client starts both rules again; once both are dismissed nothing more appears for that gap unless a further rule is defined; when the second rule is reached and the first was never dismissed, the client has one row, the second rule's, not two.
+
+- **DR8 (12-22-26), who defines the reminder rules.** Doug: "each chapter's administrators, on a settings screen, and eventually users." The first build is the administrators' screen. A member's own rules come later, so the way rules are stored must leave room for them. Which other types get rules on that screen is open.
 
 ## Scenarios put to Doug
 
@@ -72,6 +74,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.10 | 12-22-26 23:23 | Claude (Claude Code, design session) | Ruling DR8: administrators define the rules on a settings screen, members later. |
 | 0.9 | 12-22-26 23:21 | Claude (Claude Code, design session) | Ruling DR7: independent reminder rules for client contact, at 200% and 300% of the cadence, or 31 and 60 days. |
 | 0.8 | 12-22-26 23:18 | Claude (Claude Code, design session) | Rulings DR5 (Notes stays) and DR6 (any reminder can be dismissed for good). |
 | 0.7 | 12-22-26 23:16 | Claude (Claude Code, design session) | Ruling DR4: the Summary reminder is removed. |
