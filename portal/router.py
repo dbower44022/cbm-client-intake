@@ -535,7 +535,8 @@ async def attention(request: Request) -> dict:
     user = current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Not authenticated.")
-    return {"items": await _attention_items(request, user, get_settings())}
+    items = await _attention_items(request, user, get_settings())
+    return {"items": [{k: v for k, v in i.items() if k != "queue"} for i in items]}
 
 
 async def _attention_items(request: Request, user: dict[str, Any],
@@ -560,7 +561,7 @@ async def _attention_items(request: Request, user: dict[str, Any],
 
         async def one(t: attn.AttentionType) -> dict[str, Any] | None:
             try:
-                return {"url": t.app_url, "count": await attn.crm_count(client, t),
+                return {"queue": t.key, "url": t.app_url, "count": await attn.crm_count(client, t),
                         "label": t.label}
             except Exception as exc:  # noqa: BLE001 — a badge never breaks the portal
                 log.warning("attention count failed (%s) for %s: %s",
@@ -578,7 +579,7 @@ async def _attention_items(request: Request, user: dict[str, Any],
 
             fstore = integrity_store(settings)
             if fstore is not None:
-                items.append({"url": attn.MENTORS.app_url, "kind": "fault",
+                items.append({"queue": "faults", "url": attn.MENTORS.app_url, "kind": "fault",
                               "count": await fstore.open_count(),
                               "label": "Login faults to look at"})
         except Exception as exc:  # noqa: BLE001 — a badge never breaks the portal
@@ -599,7 +600,7 @@ async def _attention_items(request: Request, user: dict[str, Any],
     store = getattr(request.app.state, "submission_store", None)
     if store is not None and is_member(user, settings.ops_allowed_teams_list):
         try:
-            items.append({"url": attn.OPS_APP_URL,
+            items.append({"queue": "ops", "url": attn.OPS_APP_URL,
                           "count": await store.open_review_count(),
                           "label": attn.OPS_LABEL})
         except Exception as exc:  # noqa: BLE001
@@ -624,7 +625,7 @@ async def _ambassador_items(settings: Settings, user: dict[str, Any]) -> list[di
         return []
     if not oldest:
         return []
-    return [{"url": f"/ambassador/review/?activity={oldest['id']}", "kind": "ambassador",
+    return [{"queue": "ambassador", "url": f"/ambassador/review/?activity={oldest['id']}", "kind": "ambassador",
              "count": oldest["total"], "label": "Ambassador follow-up"}]
 
 
@@ -635,14 +636,14 @@ async def _feedback_items(user: dict[str, Any], settings: Settings) -> list[dict
 
     groups = []
     if is_member(user, settings.mentor_admin_allowed_teams_list):
-        groups.append((fb_cfg.SURVEY_MENTORING, fb_cfg.SURVEY_EVALUATION))
+        groups.append(("feedback", (fb_cfg.SURVEY_MENTORING, fb_cfg.SURVEY_EVALUATION)))
     if is_member(user, settings.ops_allowed_teams_list):
-        groups.append((fb_cfg.SURVEY_EVENT,))
+        groups.append(("feedback-events", (fb_cfg.SURVEY_EVENT,)))
     out: list[dict[str, Any]] = []
     if not groups:
         return out
     client = client_for(settings, user)
-    for keys in groups:
+    for queue, keys in groups:
         try:
             count, oldest = await fb_views.oldest_open(client, keys)
         except Exception as exc:  # noqa: BLE001 — a row never breaks the portal
@@ -651,9 +652,61 @@ async def _feedback_items(user: dict[str, Any], settings: Settings) -> list[dict
             continue
         if count and oldest:
             url = response_path(oldest)
-            out.append({"url": url, "kind": "feedback", "count": count,
+            out.append({"queue": queue, "url": url, "kind": "feedback", "count": count,
                         "label": "Feedback to follow up"})
     return out
+
+
+async def _queue_ids(request: Request, user: dict[str, Any], settings: Settings,
+                     queue: str) -> Optional[set[str]]:
+    """The id of everything waiting in one staff queue of
+    :func:`_attention_items`, read as the count is; None when this member has
+    no such queue."""
+    mentor_admin = is_member(user, settings.mentor_admin_allowed_teams_list)
+    crm = {
+        attn.ENGAGEMENTS.key: is_member(user, settings.assign_allowed_teams_list,
+                                        settings.assign_allowed_roles_list),
+        attn.MENTORS.key: mentor_admin,
+        attn.PARTNERS.key: is_member(user, settings.session_partner_allowed_teams_list),
+        attn.FUNDERS.key: is_member(user, settings.session_sponsor_allowed_teams_list),
+    }
+    for t in attn.CRM_TYPES:
+        if queue == t.key:
+            return await attn.record_ids(client_for(settings, user), t.entity, t.where) if crm[queue] else None
+    if queue == "faults" and settings.integrity_digest and mentor_admin:
+        from integrity.store import get_store as integrity_store
+
+        fstore = integrity_store(settings)
+        if fstore is not None:
+            return {str(f["id"]) for f in await fstore.open_faults() if not f.get("ack_at")}
+    if queue in ("feedback", "feedback-events") and settings.feedback_surveys:
+        from feedback import config as fb_cfg
+
+        mine = mentor_admin if queue == "feedback" else is_member(user, settings.ops_allowed_teams_list)
+        keys = ([fb_cfg.SURVEY_MENTORING, fb_cfg.SURVEY_EVALUATION] if queue == "feedback"
+                else [fb_cfg.SURVEY_EVENT])
+        if mine:
+            # The conditions of feedback.views.oldest_open, which counts them.
+            return await attn.record_ids(client_for(settings, user), fb_cfg.ENTITY, [
+                {"type": "isTrue", "attribute": "needsFollowUp"},
+                {"type": "isFalse", "attribute": "followUpDone"},
+                {"type": "in", "attribute": "surveyKey", "value": keys}])
+    if queue == "ambassador" and settings.ambassador_program and is_member(
+            user, settings.ambassador_review_teams_list):
+        from ambassador import config as amb_cfg
+        from ambassador import service as amb
+
+        client = amb.key_client(settings)
+        if client is not None:
+            # The conditions of ambassador.service.oldest_follow_up.
+            return await attn.record_ids(client, amb_cfg.ACTIVITY, [
+                {"type": "isTrue", "attribute": "followUpRequested"},
+                {"type": "isFalse", "attribute": "followUpDone"}])
+    if queue == "ops" and is_member(user, settings.ops_allowed_teams_list):
+        store = getattr(request.app.state, "submission_store", None)
+        if store is not None:
+            return {str(r["id"]) for r in await store.list_open_review(limit=100_000)}
+    return None
 
 
 # --- the new home page: Today and My clients (HOME_V2, phase 2) ---------------
@@ -706,6 +759,7 @@ def _home_mentoring(result: dict[str, Any]) -> dict[str, Any]:
                 "status": row.get("status"),
                 "lastContact": row.get("lastContact"),
                 "assignedDate": row.get("engagementAssignedDate"),
+                "cadence": row.get("meetingCadence"),
                 "coMentor": bool(own and row.get("mentorId") and row["mentorId"] != own),
                 "sessions": [s.get("dateStart") for s in scheduled if s.get("dateStart")],
             })
@@ -779,10 +833,11 @@ async def _member_records(request: Request, settings: Settings,
 HOME_SESSION_DAYS_BACK = 30
 
 
-async def _needs_sessions(settings: Settings, user: dict[str, Any],
-                          names: dict[str, str], now) -> list[dict[str, Any]]:
+async def _needs_sessions(settings: Settings, user: dict[str, Any], names: dict[str, str], now,
+                          *, notes_days: int = HOME_SESSION_DAYS_BACK,
+                          summaries: bool = True, most: int = 200) -> list[dict[str, Any]]:
     """The Notes and Summary rows: one read of the member's Completed
-    sessions of the last ``HOME_SESSION_DAYS_BACK`` days, kept to their own
+    sessions of the last ``notes_days`` days, kept to their own
     engagements (an administrator's read would return everyone's)."""
     from datetime import timedelta
 
@@ -797,19 +852,26 @@ async def _needs_sessions(settings: Settings, user: dict[str, Any],
     except Exception:  # noqa: BLE001 — no summary field known: Notes only
         fields = {}
     summary = AI_SUMMARY_FIELD if isinstance(fields, dict) and AI_SUMMARY_FIELD in fields else None
-    since = (now - timedelta(days=HOME_SESSION_DAYS_BACK)).strftime("%Y-%m-%d %H:%M:%S")
+    since = (now - timedelta(days=notes_days)).strftime("%Y-%m-%d %H:%M:%S")
     select = "name,status,sessionType,dateStart,engagementId,sessionNotes,nextSteps" + (f",{summary}" if summary else "")
-    data = await client.list(
-        "CSession",
-        select=select,
-        where=[{"type": "equals", "attribute": "status", "value": "Completed"},
-               {"type": "after", "attribute": "dateStart", "value": since}],
-        order_by="dateStart",
-        order="desc",
-        max_size=200,
-    )
-    mine = [s for s in data.get("list") or [] if s.get("engagementId") in names]
-    return needs.session_items(mine, names, now, summary_field=summary)
+    mine: list[dict[str, Any]] = []
+    for offset in range(0, most, 200):
+        data = await client.list(
+            "CSession",
+            select=select,
+            where=[{"type": "equals", "attribute": "status", "value": "Completed"},
+                   {"type": "after", "attribute": "dateStart", "value": since}],
+            order_by="dateStart",
+            order="desc",
+            max_size=200,
+            **({"offset": offset} if offset else {}),
+        )
+        page = data.get("list") or []
+        mine.extend(s for s in page if s.get("engagementId") in names)
+        if len(page) < 200:
+            break
+    return needs.session_items(mine, names, now, summary_field=summary, notes_days=notes_days,
+                               summaries=summaries)
 
 
 #: How many record ids one Overdue session read names (an ``in`` filter
@@ -947,14 +1009,17 @@ async def _needs_email(settings: Settings, user: dict[str, Any]) -> tuple[list[d
 
 
 async def _needs_feedback(settings: Settings, user: dict[str, Any], names: dict[str, str],
-                          now: Any) -> list[dict[str, Any]]:
+                          now: Any, *, days: Optional[int] = None,
+                          unread: Any = None) -> list[dict[str, Any]]:
     """The mentor's own unopened feedback answers (ruling FS7,
     prds/feedback-send-plan.md): the Survey Responses about the engagements
     the home page already lists for them, received in the last 30 days, that
     they have neither opened nor dismissed. Read as the member; only the
     engagements in ``names``, so a staff member who is also a mentor is told
     about their own clients' answers and nobody else's. Nothing while
-    feedback surveys are off or the application has no database."""
+    feedback surveys are off or the application has no database. ``days``
+    replaces the 30. ``unread``, given, is told of a failed read of what they
+    have opened, and every answer is listed."""
     from datetime import timedelta
 
     from feedback import config as fb_cfg
@@ -966,7 +1031,7 @@ async def _needs_feedback(settings: Settings, user: dict[str, Any], names: dict[
     store = fb_runtime.feedback_store(settings)
     if store is None:
         return []
-    since = (now - timedelta(days=fb_cfg.NEW_FEEDBACK_DAYS)).strftime("%Y-%m-%d %H:%M:%S")
+    since = (now - timedelta(days=days or fb_cfg.NEW_FEEDBACK_DAYS)).strftime("%Y-%m-%d %H:%M:%S")
     client = client_for(settings, user)
     rows: list[dict[str, Any]] = []
     ids = sorted(names)
@@ -976,7 +1041,13 @@ async def _needs_feedback(settings: Settings, user: dict[str, Any], names: dict[
             {"type": "after", "attribute": "submittedAt", "value": since},
         ], select="id,engagementId,contactName,surveyKey,submittedAt", max_size=200)
         rows += page.get("list", [])
-    seen = await store.seen(user.get("userId") or "", [r["id"] for r in rows if r.get("id")])
+    try:
+        seen = await store.seen(user.get("userId") or "", [r["id"] for r in rows if r.get("id")])
+    except Exception as exc:  # noqa: BLE001 — shown twice beats missed
+        if unread is None:
+            raise
+        unread("feedback", exc)
+        seen = set()
     return needs.feedback_items([r for r in rows if r.get("id") not in seen], names, now)
 
 
@@ -1017,10 +1088,16 @@ async def home_needs(request: Request) -> dict:
 
     ``items``: the rows, most urgent first (``portal.needs.ordered``).
     ``unreadTotal``: My Email's unread count from the same inbox run, so the
-    page badges My Email without a second run; null when not read."""
+    page badges My Email without a second run; null when not read.
+
+    With ``HOME_REMINDER_RULES`` on (prds/164-dismiss-reminders-plan.md) the
+    types, their days and the contact rules come from
+    ``portal/reminder_rules.py``, every row carries its Dismiss, and what the
+    member dismissed is left out. A read of the dismissals that fails shows
+    every row and says so in ``dismissalsUnread``."""
     from datetime import datetime, timezone
 
-    from portal import needs
+    from portal import needs, reminder_rules
 
     settings = get_settings()
     if not settings.home_v2:
@@ -1031,10 +1108,19 @@ async def home_needs(request: Request) -> dict:
     now = datetime.now(timezone.utc)
     items: list[dict[str, Any]] = []
     unavailable: list[str] = []
+    rules = reminder_rules.current(settings) if settings.home_reminder_rules else None
+    unread_dismissals: list[str] = []
 
     def failed(kind: str, exc: BaseException) -> None:
         log.warning("needs you: %s failed for %s: %s", kind, user.get("userName"), exc)
         unavailable.append(kind)
+
+    def not_read(store: str, exc: BaseException) -> None:
+        log.warning("needs you: dismissed %s reminders not read for %s: %s", store, user.get("userName"), exc)
+        unread_dismissals.append(store)
+
+    def shows(*types: str) -> bool:
+        return rules is None or any(rules.on(t) for t in types)
 
     async def mentoring() -> None:
         if not is_member(user, settings.session_mentor_allowed_teams_list):
@@ -1046,11 +1132,21 @@ async def home_needs(request: Request) -> dict:
             failed("clients", exc)
             return
         clients = mine["clients"]
-        items.extend(needs.no_contact_items(clients, now, settings.home_no_contact_days))
-        items.extend(needs.new_items(clients, now))
+        if rules is None:
+            items.extend(needs.no_contact_items(clients, now, settings.home_no_contact_days))
+            items.extend(needs.new_items(clients, now))
+        else:
+            if rules.on("client"):
+                items.extend(needs.contact_items(clients, now, rules.contact["client"]))
+            if rules.on("new"):
+                items.extend(needs.new_items(clients, now, rules.days["new"]))
         names = {c["id"]: c["name"] for c in clients}
         try:
-            items.extend(await _needs_sessions(settings, user, names, now))
+            if rules is None:
+                items.extend(await _needs_sessions(settings, user, names, now))
+            elif rules.on("notes"):
+                items.extend(await _needs_sessions(settings, user, names, now, summaries=False,
+                                                   notes_days=rules.days["notes"], most=2000))
         except Exception as exc:  # noqa: BLE001
             failed("sessions", exc)
         try:
@@ -1058,7 +1154,11 @@ async def home_needs(request: Request) -> dict:
             # survey is answered after the engagement leaves My clients.
             every = {r["id"]: _home_client_name(r) for r in records.get("records") or []
                      if r.get("id")} if mine.get("profile") not in ("blocked", "none") else {}
-            items.extend(await _needs_feedback(settings, user, every, now))
+            if rules is None:
+                items.extend(await _needs_feedback(settings, user, every, now))
+            elif rules.on("feedback"):
+                items.extend(await _needs_feedback(settings, user, every, now,
+                                                   days=rules.days["feedback"], unread=not_read))
         except Exception as exc:  # noqa: BLE001 — this kind only
             failed("feedback", exc)
 
@@ -1066,12 +1166,18 @@ async def home_needs(request: Request) -> dict:
         try:
             rows, unread = await _needs_email(settings, user)
         except Exception as exc:  # noqa: BLE001
-            failed("email", exc)
+            if rules is None:
+                failed("email", exc)
+            else:   # only My Email's count is missing, and no Reminder
+                log.warning("needs you: unread count failed for %s: %s", user.get("userName"), exc)
             return None
-        items.extend(rows)
+        if rules is None:      # ruling DR3: the count stays, the rows go
+            items.extend(rows)
         return unread
 
     async def staff() -> None:
+        if not shows("staff"):
+            return
         try:
             items.extend(needs.staff_items(await _attention_items(request, user, settings)))
         except Exception as exc:  # noqa: BLE001
@@ -1080,7 +1186,7 @@ async def home_needs(request: Request) -> dict:
     async def training() -> None:
         # TR6: the courses due, by the reminder's own rule. Off with the
         # switch, and quiet where the application has no database.
-        if not settings.training_courses:
+        if not settings.training_courses or not shows("course"):
             return
         try:
             from courses import service as course_service
@@ -1090,28 +1196,37 @@ async def home_needs(request: Request) -> dict:
             if store is None:
                 return
             uid = user.get("userId") or ""
-            due = course_service.due_courses(user, settings, await store.completions(uid),
-                                             await store.dismissals(uid))
+            completions = await store.completions(uid)
+            try:
+                gone = await store.dismissals(uid)
+            except Exception as exc:  # noqa: BLE001
+                if rules is None:
+                    raise
+                not_read("course", exc)
+                gone = []
+            due = course_service.due_courses(user, settings, completions, gone)
             items.extend(needs.course_items(due))
         except Exception as exc:  # noqa: BLE001
             failed("courses", exc)
 
     async def overdue() -> None:
-        if settings.home_overdue_sessions:
+        if settings.home_overdue_sessions if rules is None else rules.on("overdue"):
             items.extend(await _needs_overdue(request, settings, user, now, failed))
 
     async def reports() -> None:
         # Central services (phase 5): the member's report Reminders. Off with
         # the connection; quiet where the chapter is not connected.
-        if not settings.central_reporting:
+        if not settings.central_reporting or not shows("reportq", "report"):
             return
         try:
             from reporting import members
             from reporting.store import dismissal_store, link_store
 
-            rows = await members.reminders(settings, link_store(settings), dismissal_store(settings), user,
-                                           now=now)
-            items.extend(needs.report_items(rows))
+            gone = dismissal_store(settings)
+            if rules is not None and gone is not None:
+                gone = _TolerantKeys(gone, not_read)
+            rows = await members.reminders(settings, link_store(settings), gone, user, now=now)
+            items.extend(needs.report_items(r for r in rows if shows(r["kind"])))
         except Exception as exc:  # noqa: BLE001 — this kind only
             failed("reports", exc)
 
@@ -1119,7 +1234,7 @@ async def home_needs(request: Request) -> dict:
         # Ruling R6 (12-13-26): "Where you're needed" is a to-do, so its rows
         # are Reminders. The same rows, links and counting the At the chapter
         # panel had (:func:`_asks`, ``campaigns.calls``).
-        if not (settings.campaigns_active and settings.campaigns_calls):
+        if not (settings.campaigns_active and settings.campaigns_calls) or not shows("calls"):
             return
         org = _org_client(settings)
         if org is None:
@@ -1133,7 +1248,8 @@ async def home_needs(request: Request) -> dict:
         # Ruling D6 (12-13-26): the Client Administration team's clients whose
         # assignment a mentor declined, not yet reassigned. Nothing on a CRM
         # without the decline record type.
-        if not is_member(user, settings.assign_allowed_teams_list, settings.assign_allowed_roles_list):
+        if not shows("declined") or not is_member(user, settings.assign_allowed_teams_list,
+                                                  settings.assign_allowed_roles_list):
             return
         try:
             from core import assignment_declines
@@ -1145,8 +1261,153 @@ async def home_needs(request: Request) -> dict:
 
     _, unread, _, _, _, _, _, _ = await asyncio.gather(mentoring(), email(), staff(), training(),
                                                        overdue(), reports(), calls(), declined())
-    return {"items": needs.ordered(items), "unreadTotal": unread,
-            "unavailable": sorted(unavailable)}
+    if rules is None:
+        return {"items": needs.ordered(needs.without_keys(items)), "unreadTotal": unread,
+                "unavailable": sorted(unavailable)}
+    items = await _not_dismissed(request, settings, user, items, not_read)
+    return {"items": needs.ordered(needs.dismissible(items)), "unreadTotal": unread,
+            "unavailable": sorted(unavailable), "dismissalsUnread": bool(unread_dismissals)}
+
+
+# --- dismissing a Reminder (HOME_REMINDER_RULES; #164) ------------------------
+
+
+class _TolerantKeys:
+    """The report Reminders' dismissals, answering none when they cannot be
+    read, so the Reminders are shown."""
+
+    def __init__(self, store: Any, not_read: Any) -> None:
+        self._store, self._not_read = store, not_read
+
+    async def keys(self, user_id: str) -> set[str]:
+        try:
+            return await self._store.keys(user_id)
+        except Exception as exc:  # noqa: BLE001
+            self._not_read("report", exc)
+            return set()
+
+
+async def _not_dismissed(request: Request, settings: Settings, user: dict[str, Any],
+                         items: list[dict[str, Any]], not_read: Any) -> list[dict[str, Any]]:
+    """``items`` without what this member dismissed. A staff queue stays out
+    only while everything in it was there at the dismissal (ruling DR15).
+    Anything that cannot be read is shown."""
+    from .reminder_store import reminder_store
+
+    store = reminder_store(settings)
+    if store is None or not items:
+        return items
+    try:
+        gone = await store.dismissed(user.get("userId") or "")
+    except Exception as exc:  # noqa: BLE001 — a Reminder too many beats none
+        not_read("home", exc)
+        return items
+
+    async def stays(item: dict[str, Any]) -> bool:
+        if item["key"] not in gone:
+            return True
+        if item["kind"] != "staff":
+            return False
+        try:
+            waiting = await _queue_ids(request, user, settings, item["key"].split(":", 1)[1])
+        except Exception as exc:  # noqa: BLE001
+            log.warning("needs you: %s not read for %s: %s", item["key"], user.get("userName"), exc)
+            return True
+        return waiting is None or not waiting <= set((gone[item["key"]] or {}).get("ids") or [])
+
+    keep = await asyncio.gather(*(stays(i) for i in items))
+    return [i for i, k in zip(items, keep) if k]
+
+
+#: The kinds of key ``portal/reminder_store.py`` keeps: a whitelist, so the
+#: table holds only what the Reminders read back.
+_OWN_REMINDERS = frozenset({"contact", "overdue", "notes", "new", "calls", "declined", "staff"})
+_REMINDER_KEY = re.compile(r"^([a-z]+):[\x21-\x7e][\x20-\x7e]{0,185}$")
+_RELOAD = "This reminder cannot be dismissed. Reload the page."
+_NO_DATABASE = ("Reminders cannot be dismissed on this application: it has no database. "
+                "Tell a staff administrator.")
+
+
+class DismissReminderIn(BaseModel):
+    key: str = Field(max_length=220)
+    #: A staff row: how many were waiting when the page was drawn.
+    count: Optional[int] = None
+
+
+@router.post("/home/reminders/dismiss")
+async def home_reminder_dismiss(body: DismissReminderIn, request: Request) -> dict:
+    """Dismiss one Reminder for this member, on every computer, for good
+    (rulings DR6, DR14, DR20). The one address for every kind: it passes the
+    dismissal to the store that owns it.
+
+    ``{"dismissed": key}``; or, for a staff queue that has grown since the
+    page was drawn, ``{"dismissed": null, "count", "reason"}`` with nothing
+    recorded, so nobody dismisses an item they never saw."""
+    from datetime import datetime, timezone
+
+    from portal import needs
+
+    settings = get_settings()
+    if not settings.home_v2:
+        raise HTTPException(status_code=404, detail="Not found.")
+    user = current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    if not settings.home_reminder_rules:
+        raise HTTPException(status_code=409, detail=(
+            "Reminders have changed since this page was opened. Reload the page."))
+    match = _REMINDER_KEY.match(body.key)
+    if not match:
+        raise HTTPException(status_code=400, detail=_RELOAD)
+    kind, rest = match.group(1), body.key.split(":", 1)[1]
+    uid = user.get("userId") or ""
+
+    def owned(store: Any) -> Any:
+        if store is None:
+            raise HTTPException(status_code=503, detail=_NO_DATABASE)
+        return store
+
+    try:
+        if kind == "feedback":
+            from feedback import runtime as fb_runtime
+
+            await owned(fb_runtime.feedback_store(settings)).mark_seen(uid, rest, "dismissed")
+        elif kind == "report":
+            from reporting.store import dismissal_store
+
+            await owned(dismissal_store(settings)).add(uid, rest, datetime.now(timezone.utc))
+        elif kind == "course":
+            from courses import service as course_service
+            from courses.store import course_store
+
+            course_id, _, major = rest.rpartition(":")
+            if course_id not in course_service.courses(settings) or not major.isdigit():
+                raise HTTPException(status_code=400, detail=_RELOAD)
+            await owned(course_store(settings)).dismiss(uid, course_id, int(major))
+        elif kind in _OWN_REMINDERS:
+            from .reminder_store import reminder_store
+
+            store = owned(reminder_store(settings))
+            detail = None
+            if kind == "staff":
+                waiting = await _queue_ids(request, user, settings, rest)
+                if waiting is None or body.count is None:
+                    raise HTTPException(status_code=400, detail=_RELOAD)
+                if len(waiting) > body.count:
+                    return {"dismissed": None, "count": len(waiting),
+                            "reason": needs.waiting_words(len(waiting))}
+                detail = {"ids": sorted(waiting)}
+            await store.dismiss(uid, body.key, detail)
+        else:
+            raise HTTPException(status_code=400, detail=_RELOAD)
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001 — said on the page, the row stays
+        log.warning("reminder %s not dismissed for %s: %s", body.key, user.get("userName"), exc)
+        raise HTTPException(status_code=502, detail=(
+            "The dismissal could not be saved just now. Try again in a minute."))
+    log.info("reminder dismissed: %s by %s", body.key, user.get("userName"))
+    return {"dismissed": body.key}
 
 
 # --- per-user preferences (F3) ------------------------------------------------

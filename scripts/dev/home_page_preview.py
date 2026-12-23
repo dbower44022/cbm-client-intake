@@ -35,6 +35,12 @@ Extra choices, added to a home page link:
                      included (each takes one line)
 - ``&analytics=off`` Analytics switched off: the earlier At the chapter panel
                      stands in for both analytics panels (the fallback)
+- ``&rules=1``      Reminders by rules (HOME_REMINDER_RULES, #164): the rows
+                     are worded by ``portal/needs.py`` itself and every one can
+                     be dismissed; ``&reset=1`` brings them back
+- ``&nodb=1``        with rules: an application with no database
+- ``&grown=1``       with rules: a staff queue that grew since the page opened
+- ``&unread=1``      with rules: the dismissed reminders could not be read
 - ``&minefail=1``    the My Analytics read fails (its line and Try again)
 
 What a member hides or collapses is kept in memory until the server stops.
@@ -289,6 +295,66 @@ def _iso(days: int, hour: int) -> str:
     return (local + timedelta(days=days)).astimezone(timezone.utc).isoformat()
 
 
+#: Who dismissed what, until the server stops (``&reset=1`` clears one member).
+DISMISSED: dict[str, set[str]] = {}
+_DAY = datetime.now(timezone.utc).replace(microsecond=0)
+
+
+def _rules_answer(c: dict) -> dict:
+    """The Reminders with HOME_REMINDER_RULES on: canned records, worded and
+    ordered by the application's own rules."""
+    from portal import needs, reminder_rules as rr
+
+    def ago(days: float) -> str:
+        return (_DAY - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+
+    now, m, rules, items = datetime.now(timezone.utc), c["member"], rr.DEFAULTS, []
+    if m["mentor"]:
+        def client(cid, name, last, cadence=None, status="Active", assigned=200.0):
+            return {"id": cid, "name": name, "status": status, "cadence": cadence,
+                    "lastContact": ago(last) if last else None, "assignedDate": ago(assigned)}
+        clients = [
+            client("e1", "Riverside Bakery", 62, "Monthly"), client("e2", "Lakewood Cycles", 33),
+            client("e3", "Northside Print", 90, "Every 6 months"), client("e4", "Harbor Catering", 95, "Monthly"),
+            client("e5", "Elm Street Yoga", None, assigned=45), client("e6", "Fern Hill Farm", 15, "Weekly"),
+            client("e7", "Old Mill Pottery", None, status="Pending Acceptance", assigned=3),
+            client("e8", "Bright Path Tutoring", None, status="Assigned", assigned=2),
+        ]
+        names = {x["id"]: x["name"] for x in clients}
+        items += needs.contact_items(clients, now, rules.contact["client"])
+        items += needs.new_items(clients, now, rules.days["new"])
+        items += needs.overdue_items(
+            [{"id": f"s{n}", "recordId": "e1", "name": f"Monthly check-in {n}", "status": "Scheduled",
+              "dateStart": ago(5 + n)} for n in range(1, 6)],
+            {"e1": {"name": "Riverside Bakery", "slug": "mentorsessions"}}, now)
+        items += needs.session_items(
+            [{"id": "s9", "engagementId": "e2", "name": "Pricing review", "status": "Completed",
+              "dateStart": ago(6)}], names, now, summary_field=None, summaries=False)
+        items += needs.feedback_items([{"id": "f1", "engagementId": "e3", "contactName": "Dana Ruiz",
+                                        "surveyKey": "mentoring-feedback", "submittedAt": ago(2)}], names, now)
+        items += needs.call_items([{"id": "c1", "name": "Spring postcard follow-up calls",
+                                    "reason": "38 calls to make", "calls": 38, "url": "/campaigns/#calls",
+                                    "target": "cbm-campaigns"}])
+    items += needs.report_items([
+        {"kind": "reportq", "key": "q:r1", "name": "The calendar shows the wrong day", "reason":
+         "We need your answer: which browser do you use?", "url": "/reporting/reports/", "target": "cbm-reporting"},
+        {"kind": "report", "key": "m:r2", "name": "The page is slow to open", "reason":
+         "Your report was answered.", "url": "/reporting/reports/", "target": "cbm-reporting"}])
+    if not m["mentor"] or m["isAdmin"]:
+        items += needs.declined_items([{"id": "e9", "name": "Cedar Point Books", "mentorName": "Pat Lee",
+                                        "declinedAt": ago(3), "declineId": "d1"}], now)
+        items += needs.staff_items([
+            {"queue": "mentors", "url": "/mentoradmin/", "label": "New mentor applications", "count": 4},
+            {"queue": "ops", "url": "/ops/", "label": "Open submissions", "count": 12},
+            {"queue": "partners", "url": "/partnersessions/", "label": "New partner applications", "count": 1}])
+    items += needs.course_items([{"id": "email-templates", "title": "Writing email templates", "minutes": 20,
+                                  "url": "/courses/email-templates", "revision": "2.1", "reminder": {}}])
+    gone = set() if "unread" in c["flags"] else DISMISSED.get(c["as"], set())
+    return {"items": needs.ordered(needs.dismissible(i for i in items if i["key"] not in gone)),
+            "unreadTotal": 3 if m["mentor"] else None, "unavailable": [],
+            "dismissalsUnread": "unread" in c["flags"]}
+
+
 def build() -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -312,6 +378,11 @@ def build() -> FastAPI:
                 flags.append("analytics-off")
             if q.get("minefail"):
                 flags.append("minefail")
+            for extra in ("rules", "nodb", "grown", "unread"):
+                if q.get(extra) == "1":
+                    flags.append(extra)
+            if q.get("reset") == "1":
+                DISMISSED.pop(who, None)
             cookie = "|".join([who] + flags)
         else:
             c = _choice(request)
@@ -438,6 +509,8 @@ def build() -> FastAPI:
         m = _choice(request)["member"]
         if "empty" in _choice(request)["flags"]:
             return {"items": [], "unreadTotal": None, "unavailable": []}
+        if "rules" in _choice(request)["flags"]:
+            return _rules_answer(_choice(request))
         items = []
         if m["mentor"]:
             items += [
@@ -471,6 +544,19 @@ def build() -> FastAPI:
         items.append({"kind": "course", "tone": "amber", "chip": "Course", "name": "Writing email templates",
                       "reason": "Not started.", "url": "/courses/", "target": "cbm-courses", "urgent": False})
         return {"items": items, "unreadTotal": 3 if m["mentor"] else None, "unavailable": []}
+
+    @app.post("/api/portal/home/reminders/dismiss")
+    async def dismiss_by_rules(request: Request):
+        c = _choice(request)
+        body = await request.json()
+        if "nodb" in c["flags"]:
+            from portal.router import _NO_DATABASE
+
+            return JSONResponse({"detail": _NO_DATABASE}, status_code=503)
+        if "grown" in c["flags"] and body.get("count") == 4:
+            return {"dismissed": None, "count": 5, "reason": "5 waiting"}
+        DISMISSED.setdefault(c["as"], set()).add(body["key"])
+        return {"dismissed": body["key"]}
 
     @app.post("/reporting/api/reminders/dismiss")
     def dismiss():
@@ -633,7 +719,7 @@ def main() -> None:
     print("Analytics switched off (the earlier At the chapter panel), as the mentor:")
     print(f"  {base}/?as=mentor&analytics=off")
     print("Extras on a home page link: &settings=off  &header=off  &training=1  &ack=1  &empty=1")
-    print("  &analytics=off  &minefail=1")
+    print("  &analytics=off  &minefail=1  &rules=1 (with &reset=1, &nodb=1, &grown=1 or &unread=1)")
     print("Stop with Ctrl+C.", flush=True)
     uvicorn.run(build(), host="127.0.0.1", port=args.port, log_level="warning")
 
