@@ -1275,6 +1275,16 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "Contact Detail record type in the CRM; without it, and while "
             "this is off, nothing is checked and the application works from "
             "the CRM's own fields alone."),
+    _s("contact_date_rules", GROUP_EMAIL, "Contact date rules", kind="bool",
+       component="both",
+       help="What moves the last contact date of a client, partner or funder. On, "
+            "an email their mentor or manager sent from Gmail moves it as one sent "
+            "from the application does; creating a session moves it to today, and "
+            "completing one to the day it was held; a cancelled or missed session "
+            "does not move it. Off, email sent from Gmail does not count, and any "
+            "past session does. The date only ever moves forward. For email stored "
+            "before this was on, run Bring last contact dates up to date under "
+            "Operations."),
     _s("gmail_backfill", GROUP_EMAIL, "Initial sync window", component="worker"),
     _s("gmail_dead_letter_passes", GROUP_EMAIL, "Dead-letter after", kind="int",
        unit="passes", component="worker"),
