@@ -147,6 +147,10 @@ AREAS: tuple[Area, ...] = (
         _h("Calendar",
            "gcal_events gcal_retry_attempts session_invitations session_invitation_message",
            lead="gcal_events"),
+        _h("Resources",
+           "resources resources_public_page resources_client_links resources_client_grace_days "
+           "resources_client_questions resources_public_cache_seconds",
+           lead="resources"),
         _h("Transcripts",
            "meet_transcripts fathom_transcripts meet_transcripts_poll_seconds transcript_give_up_days"),
     )),
@@ -170,7 +174,7 @@ AREAS: tuple[Area, ...] = (
     Area(AREA_GATES, (
         _h("Who can open each application",
            "assign_allowed_teams assign_allowed_roles mentor_admin_allowed_teams "
-           "system_management_allowed_teams training_report_allowed_teams news_publish_allowed_teams ambassador_allowed_teams ambassador_review_teams ops_allowed_teams "
+           "resources_committee_teams system_management_allowed_teams training_report_allowed_teams news_publish_allowed_teams ambassador_allowed_teams ambassador_review_teams ops_allowed_teams "
            "session_mentor_allowed_teams session_partner_allowed_teams session_sponsor_allowed_teams "
            "workspace_allowed_teams events_allowed_teams campaigns_allowed_teams "
            "analytics_view_allowed_teams analytics_admin_allowed_teams"),
@@ -207,6 +211,10 @@ AREAS: tuple[Area, ...] = (
         _h("DigitalOcean",
            "digitalocean_in_use do_api_token do_snapshot_token do_app_api_token",
            lead="digitalocean_in_use"),
+        _h("Resources file storage",
+           "resources_storage_region resources_storage_bucket resources_storage_key_id "
+           "resources_storage_secret resources_backup_endpoint resources_backup_bucket "
+           "resources_backup_key_id resources_backup_secret resources_backup_hour_utc"),
     )),
     Area(AREA_PLATFORM, (
         _h("Submissions and delivery",
@@ -240,6 +248,12 @@ AREAS: tuple[Area, ...] = (
            "release_notes "
            "central_services central_only central_courses course_review_monthly_budget course_review_cost_ceiling course_review_model central_release_notes central_reporting central_services_url central_enrollment_code report_detail",
            lead="central_services"),
+        _h("Central resources",
+           "central_resources resources_file_link_minutes resources_video_link_hours "
+           "resources_upload_link_minutes resources_file_max_mb resources_video_max_mb "
+           "resources_unpacked_max_mb resources_upload_check_seconds "
+           "resources_assistant_default_budget resources_assistant_model resources_summary_model",
+           lead="central_resources"),
         _h("Training sandbox",
            "sandbox_nightly_reset sandbox_reset_hour sandbox_reset_tz "
            "sandbox_crm_reset_hour_utc sandbox_reset_hold_through "
