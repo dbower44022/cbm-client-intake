@@ -49,6 +49,10 @@ class Form:
         self.page, self.plain, self.saves = page, plain, []
         page.on("request", lambda r: self.saves.append(r.post_data_json) if (
             r.method in ("PUT", "POST") and "/sessions" in r.url and "/invitation" not in r.url) else None)
+        self._open: set = set()    # requests still waiting for their answer
+        page.on("request", self._open.add)
+        page.on("requestfinished", self._open.discard)
+        page.on("requestfailed", self._open.discard)
         page.request.get(base + "/reset")
         if not ahead:
             import session_invitations_preview as preview
@@ -68,7 +72,16 @@ class Form:
 
     def _opened(self):
         self.page.wait_for_selector("#sessionForm [data-field=dateStart]", state="visible")
-        self.page.wait_for_load_state("networkidle")
+        self._settle()
+
+    def _settle(self):
+        """Until 0.4 seconds pass with no request open. A fixed wait failed
+        once in a full parallel run; the page's "networkidle" state is
+        reached once per load and says nothing about later requests."""
+        deadline, quiet = time.monotonic() + 15, 0
+        while quiet < 4 and time.monotonic() < deadline:
+            self.page.wait_for_timeout(100)
+            quiet = 0 if self._open else quiet + 1
 
     def start(self, when: datetime):
         self.page.evaluate(
@@ -89,7 +102,7 @@ class Form:
 
     def save(self):
         self.page.click("#saveSessionBtn" if self.plain else f"{DLG} .cbm-dlg__btn--main")
-        self.page.wait_for_timeout(400)
+        self._settle()
 
     def question(self) -> str:
         """The past-date question on screen, or ""."""
@@ -101,7 +114,7 @@ class Form:
 
     def press(self, label: str):
         self.page.locator("button:visible", has_text=label).last.click()
-        self.page.wait_for_timeout(400)
+        self._settle()
 
     def on_start(self) -> bool:
         return self.page.evaluate("!!document.activeElement.closest('[data-field=dateStart]')"
