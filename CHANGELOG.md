@@ -5,6 +5,22 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.513.0] — 2026-12-23
+
+Members see: nothing, until `CONTACT_DATE_RULES` is switched on.
+
+- **#164 task 1, the last contact date follows what happened** (DR18), behind
+  `CONTACT_DATE_RULES` (off). An email the mentor or manager sent to a contact
+  of the record moves the date; so does creating a session, and completing one
+  moves it to the day it was held. A cancelled or missed session moves nothing.
+  The date only ever moves forward. Clients, partners and funders alike.
+- System Settings, Operations, *Bring last contact dates up to date*: the same
+  rule over email already stored, a dry run first, forward only.
+- **#164 task 2:** `crm-plans/reminder-cadence.json` adds cadence choices for
+  clients and partners and a contact cadence for funders. Applied nowhere yet.
+- Checked: the full test suite on the merged tree. Owed: the plan's dry run
+  and the catch-up's dry run on each system, then Doug's go for each.
+
 ## [0.512.4] — 2026-12-22
 
 Members see: nothing new. Where conversation summaries are on, one that could
