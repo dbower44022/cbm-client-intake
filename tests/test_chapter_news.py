@@ -640,6 +640,14 @@ def test_a_click_anywhere_on_a_row_opens_the_item_and_a_double_click_keeps_it_op
     assert ".news-item { cursor: pointer; }" in (ROOT / "frontend/shared/news.css").read_text()
 
 
+def test_the_home_page_gives_a_dismissible_item_its_x_and_the_preview_keeps_its_button():
+    """#166: the page passes its own Dismiss; I have read this is unchanged."""
+    js = (ROOT / "frontend/shared/news.js").read_text()
+    assert "if (!ack && opts.dismissButton) {" in js and 'ack ? "I have read this" : "Dismiss"' in js
+    assert "dismissButton: dismissButton," in (ROOT / "portal/frontend/home.js").read_text()
+    assert "dismissButton" not in (ROOT / "news/frontend/app.js").read_text()
+
+
 def test_a_large_picture_is_shrunk_before_upload():
     js = (ROOT / "news/frontend/app.js").read_text()
     assert "MAX_SIDE = 1600" in js and 'toDataURL("image/jpeg", 0.85)' in js

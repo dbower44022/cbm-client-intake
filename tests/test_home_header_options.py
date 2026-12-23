@@ -653,14 +653,13 @@ def test_a_rows_own_action_is_quiet():
     button."""
     js, css = HOME_JS.read_text(), HOME_CSS.read_text()
     for made in ('"cbm-action--second home2__rowact", "Join"', '"cbm-action--second home2__rowact", "Open"',
-                 '"cbm-action--second home2__rowact home2__dismiss", "Dismiss"',
-                 '"cbm-action--second home2__rowact home2__morebtn"',
                  '"cbm-action--second home2__rowact home2__again", "Try again"'):
         assert made in js, made
     start = css.index("body.home2-on .home2 .home2__rowact,")
     block = css[start:css.index("}", start)]
-    # Dismiss on a news item, Register and Cancel, and the events list's own fold.
-    assert ".news-item:not(.news-item--ack) .news-item__acts > button" in block
+    # Register and Cancel, and the events list's own fold. Dismiss and Show
+    # more have looks of their own (Doug, 12-23-26, #166).
+    assert 'el("button", "home2__dismiss")' in js and 'el("button", "home2__morebtn")' in js
     assert ".home2__chapter .portal__event-act" in block and ".home2__chapter .portal__fold" in block
     for want in ("min-height: 28px", "border: 0", "background: transparent", "color: var(--cbm-navy)",
                  "font-size: 13px", "font-weight: 600"):

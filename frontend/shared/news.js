@@ -12,6 +12,9 @@
               onAct: function (it, action, button) -> Promise | undefined}
               action is "dismiss" or "acknowledge". Without onAct (the
               preview) the buttons say what they would do and do nothing.
+              dismissButton: function (title) -> button, the page's own
+              Dismiss. The home page passes its x (#166), and an item that
+              can be dismissed is then one line (news-item--line).
 
    Opening is a click on the title; the body is shown below the summary. */
 (function () {
@@ -105,9 +108,15 @@
       acts.appendChild(el("span", "cbm-pill cbm-tone--" + (STATE_TONE[it.state] || "navy"), it.state || ""));
     } else {
       var ack = it.importance === ACK;
-      var btn = el("button", ack ? "cbm-action" : "cbm-action--second", ack ? "I have read this" : "Dismiss");
-      btn.type = "button";
-      btn.setAttribute("aria-label", (ack ? "I have read " : "Dismiss ") + (it.title || "this item"));
+      var btn;
+      if (!ack && opts.dismissButton) {
+        btn = opts.dismissButton(it.title || "this item");
+        li.classList.add("news-item--line");
+      } else {
+        btn = el("button", ack ? "cbm-action" : "cbm-action--second", ack ? "I have read this" : "Dismiss");
+        btn.type = "button";
+        btn.setAttribute("aria-label", (ack ? "I have read " : "Dismiss ") + (it.title || "this item"));
+      }
       btn.addEventListener("click", function () {
         if (!opts.onAct) return;
         opts.onAct(it, ack ? "acknowledge" : "dismiss", btn);

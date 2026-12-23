@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-23-26 00:12 · Revision 0.53 — see the change log at the end.
+Last Updated: 12-23-26 01:38 · Revision 0.54 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -107,6 +107,7 @@ A screen reworked after the new home page takes its look from `frontend/shared/p
   - navy: information, such as an email, a summary, new or pinned
   - green: healthy, such as Active
   - purple: the staff work queue
+- **Exception: the × that dismisses a row on the home page is soft red** (Doug, 12-23-26, #166; UI-19), though nothing is overdue or at risk. His reason: the word "Dismiss" repeated down the panel blended with the other text and did not look like a button.
 - **A status or a marker is a coloured word, never a filled box** (Doug, 12-12-26; UI-20): *Completed* in green, *Overdue* in red, *Draft* in grey italic. Only a button has a filled shape.
 - Colour never carries meaning alone: every marker is a word that says its meaning. All text reaches a contrast of 4.5 to 1 with its background.
 - A panel with nothing to show says so in one plain line.
@@ -302,13 +303,19 @@ Build: the training reminder (`frontend/shared/training.js` and `training.css`) 
 - **Several reminders** show as one compact line each, under one another.
 
 **The home page's Reminders panel** (Doug, 12-22-26, rulings DR6, DR14, DR15 and DR20, `prds/164-dismiss-reminders-plan.md`; behind `HOME_REMINDER_RULES`). Its rows are reminders in a panel, not a bar, and follow the panel's look (UI-6, UI-20's quiet row action).
-- **Every row has Dismiss,** rightmost. It acts at once, in every open tab and on every computer, for the member who pressed it alone: a colleague's row stays.
+- **One column, always, and one line for each reminder** (Doug, 12-23-26, #166, drawing `prds/166-reminders-look/drawing-0.4.html`): the coloured word, the name, then the reason beside the name, wrapping when there is no room. Rows are about 42 pixels high, their contents centred. This withdraws his ruling of 12-02-26 that the staff and course rows sit two to a line.
+- **Dismiss is a small ×, not a button with the word** (Doug, 12-23-26, #166; an exception to this rule's **Dismiss** button, to UI-6's meaning of red and to UI-20's button size and quiet row action). His reason: the word "Dismiss" repeated down the panel blended with the other text and did not look like a button. The × is 8 pixels in a white square of 20, soft red `#c8605a` with a border of `#ecc9c7`, darker red under the pointer or with the focus. It is a real button: about 40 pixels square answer the press, the tooltip says "Dismiss", the spoken name is "Dismiss: " and the row's name, and the focus ring shows (UI-34). The area that answers never covers the row's own link or the next row's ×.
+- **The whole row shades** while the pointer or the focus is in it.
+- **"Show 2 more overdue sessions" is one button as wide as the panel,** pale navy, darker under the pointer, with a down arrow in line with the ×s that turns up while the rows are open, when it reads "Show fewer overdue sessions". One hidden row is said in the singular: "Show 1 more client to contact".
+- **A session is named by its date alone:** "Session of Oct 23: still marked Scheduled", "Session of Dec 18: no notes yet", with the year when it is not this year.
+- **Chapter News on the home page** uses the same line and the same × for an item that can be dismissed. **I have read this** keeps its filled button. The bar at the top of a page, and the preview on the publishers' Chapter News page, keep the word **Dismiss**.
+- **Every row has its ×,** rightmost. It acts at once, in every open tab and on every computer, for the member who pressed it alone: a colleague's row stays.
 - **A dismissal is final.** There is no list of dismissed reminders and no undo. A later reminder on the same subject, such as the next contact rule for the same client, is a new reminder.
 - **A staff queue returns only when something new joins it.** If the queue grew after the page was opened, nothing is dismissed: the row shows its new count and a pop-up says why.
 - **The next row moves up** as one leaves, and the second click of a double click dismisses nothing more.
 - **When the dismissed reminders cannot be read,** every reminder shows and the panel says that some may show again.
 
-Test: `tests/test_home_reminder_rules.py`, for the home page's rows.
+Test: `tests/test_home_reminder_rules.py` and `tests/test_home_needs.py`, for the home page's rows.
 
 ### UI-20 · Buttons: one size, three colours, and nothing else looks like one
 
@@ -331,7 +338,9 @@ Build: one shared button style, its colours from the tokens (UI-6). A guard test
 
 Built 12-12-26 (v0.450.0 and v0.451.0, rounds B1b and B2), behind `UI_LOOK`: the `--cbm-button-*` tokens; one size for every button; a gold button in a grid row, a panel, a preview pane or the facts takes the pale navy; no red button (Doug, 12-12-26: every delete asks first, UI-10); markers as coloured words; a clicked chip as a pale navy button, the one that is on with a navy border and bold text; an attachment's × as a **Remove** button. Client Administration shows no gold (Doug, 12-12-26).
 
-**Exception: a row's own action inside a home page panel is quiet** (Doug, 12-13-26: the row buttons were "too big and intrusive" and competed with the row's information). *Dismiss*, *Open*, *Join*, *Register*, *Cancel*, *Try again* and a list's *Show more* have no fill and no border, in 13-pixel semibold navy text, 28 pixels high, and 40 pixels high in a window narrower than 720 pixels, for a finger. Each is still a real button or link, always shown, never only on hover (UI-8), and takes the focus ring (UI-34). An action the member must take keeps its filled button: *I have read this*, on a news item that waits.
+**Exception: a row's own action inside a home page panel is quiet** (Doug, 12-13-26: the row buttons were "too big and intrusive" and competed with the row's information). *Open*, *Join*, *Register*, *Cancel* and *Try again* have no fill and no border, in 13-pixel semibold navy text, 28 pixels high, and 40 pixels high in a window narrower than 720 pixels, for a finger. Each is still a real button or link, always shown, never only on hover (UI-8), and takes the focus ring (UI-34). An action the member must take keeps its filled button: *I have read this*, on a news item that waits.
+
+**Exception: two controls of the home page's Reminders and Chapter News have a look and a size of their own** (Doug, 12-23-26, #166): *Dismiss*, a small × in a square of 20 pixels, and *Show N more*, a button as wide as the panel and 42 pixels high. His reason: the word "Dismiss" repeated down the panel blended with the other text and did not look like a button. UI-19 describes both.
 
 Test: `tests/test_ui_look.py::test_every_button_is_one_size`, `::test_gold_is_only_the_shared_main_action`, `::test_every_filled_marker_is_a_coloured_word`; `tests/test_home_header_options.py::test_a_rows_own_action_is_quiet`.
 
@@ -840,6 +849,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.54 | 12-23-26 01:38 | Claude (Claude Code, helper 166-reminders-look) | Doug's approval of 12-23-26 of the look of the home page's Reminders (#166, `prds/166-reminders-look/`). Three exceptions, each with his reason: UI-6 (the × is soft red), UI-19 (an × in place of the **Dismiss** button on the home page's rows) and UI-20 (the × and *Show N more* have their own size and look). UI-19 also gains one column and one line for each reminder, which withdraws his ruling of 12-02-26 (staff and course rows two to a line), the row's shading, the full-width *Show N more* and a session named by its date alone. No rule number changed. |
 | 0.53 | 12-23-26 00:12 | Claude (Claude Code, helper 164-home) | UI-19: the home page's Reminders rows can each be dismissed, for good and for that member alone (Doug's rulings DR6, DR14, DR15 and DR20 of 12-22-26, #164). Built behind `HOME_REMINDER_RULES`. |
 | 0.52 | 12-20-26 23:34 | Claude (Claude Code, helper 132-release-notes) | UI-30's Help gains **Release notes**, below What's new, which is unchanged (Doug's rulings RN1 to RN7, `prds/132-release-notes-plan.md`, task 3): executive notes for every member, technical notes for the System Management Team and CRM administrators, a note in place of Help with Back to Help and Close, and the sentences when the notes cannot be read. Built behind `RELEASE_NOTES`. Draft for the coordinator to merge. |
 | 0.51 | 12-19-26 10:56 | Claude (Claude Code, coordinator) | UI-18 "Outside this rule": the defect report form keeps its Send success with the reference until Close (Doug, 12-19-26, answer 122.6; topic 122). |

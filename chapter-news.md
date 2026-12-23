@@ -1,6 +1,6 @@
 # Chapter News — user guide
 
-Last Updated: 11-21-26 02:40 · Revision 2.0 — see change log at the end.
+Last Updated: 12-23-26 01:38 · Revision 2.1 — see change log at the end.
 
 Chapter News is news written once that every member sees on their home page
 when they sign in. The publisher decides who it is for, how prominent it is,
@@ -60,7 +60,8 @@ its title and summary. A click on the item opens it, showing the body and
 any button. Items are listed in this order: items to acknowledge first,
 then pinned items, then the rest, newest first.
 
-- **Dismiss** takes a read item off the page.
+- The small **×** at the right end of an item's row (its tooltip reads
+  *Dismiss*) takes a read item off the page.
 - **I have read this** confirms an item marked *Read & confirm*. The CRM
   records who confirmed and when.
 - While an item to acknowledge is waiting, the Chapter News section cannot
@@ -205,6 +206,7 @@ email address, or when its address is a training address.
 
 | Revision | Last Updated | Change |
 |---|---|---|
+| 2.1 | 12-23-26 01:38 | On the home page, Dismiss is now a small × at the right end of the row (#166). |
 | 2.0 | 11-21-26 02:40 | Rewritten as the user guide for members, publishers and administrators, after the publisher page's redesign (v0.357.0 to v0.359.0): the grid, filters, search and Actions menu, the Create and Edit pop-up, the View screen; terms, setup, rules worth knowing and a pointer to the training demo. |
 | 1.3 | 11-21-26 01:45 | Publishers' default team: Marketing Admin Team (v0.359.4). |
 | 1.2 | 11-20-26 02:46 | The weekly digest (phase 7, v0.356.0). |

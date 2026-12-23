@@ -525,13 +525,13 @@ def build() -> FastAPI:
         if m["mentor"]:
             items += [
                 {"kind": "overdue", "tone": "red", "chip": "Overdue", "name": f"Client {n}",
-                 "reason": "The session on Dec 1 was never marked held or missed.",
+                 "reason": f"Session of Dec {n}: still marked Scheduled",
                  "url": "/mentorsessions/record/e1?tab=sessions", "target": "cbm-rec-mentorsessions-e1",
                  "urgent": n == 1}
                 for n in range(1, 6)
             ]
             items.append({"kind": "notes", "tone": "amber", "chip": "Notes", "name": "Riverside Bakery",
-                          "reason": "The session on Dec 5 has no notes.", "url": "/mentorsessions/record/e1",
+                          "reason": "Session of Dec 5: no notes yet", "url": "/mentorsessions/record/e1",
                           "target": "cbm-rec-mentorsessions-e1", "urgent": False})
         if m["mentor"] or m["teams"] == ["Mentor Team"]:
             # The call campaigns that name the member's team (was "Where

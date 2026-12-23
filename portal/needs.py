@@ -290,6 +290,12 @@ def new_items(clients: Iterable[dict[str, Any]], now: datetime,
     return out
 
 
+def _held(when: datetime, now: datetime) -> str:
+    """The day of a session inside a row's words: "Oct 23", with its year
+    when that is not this year (#166)."""
+    return when.strftime("%b %-d") + (f", {when.year}" if when.year != now.year else "")
+
+
 def session_items(sessions: Iterable[dict[str, Any]], names: dict[str, str],
                   now: datetime, *, summary_field: Optional[str], notes_days: int = NOTES_DAYS,
                   summaries: bool = True) -> list[dict[str, Any]]:
@@ -310,15 +316,13 @@ def session_items(sessions: Iterable[dict[str, Any]], names: dict[str, str],
         days = _days(now, when)
         has_summary = bool(summary_field) and not html_empty(s.get(summary_field))
         notes_empty = html_empty(s.get("sessionNotes"))
-        label = s.get("name") or "A session"
-        held = when.strftime("%b %-d")
         if has_summary:
             if summaries and notes_empty and days <= SUMMARY_DAYS:
                 out.append(_item("summary", names[eid],
-                                 f"{label} ({held}): meeting summary to review",
+                                 f"{s.get('name') or 'A session'} ({_held(when, now)}): meeting summary to review",
                                  _record(eid, "sessions"), key=f"summary:{s.get('id')}", age=days))
         elif notes_empty and html_empty(s.get("nextSteps")) and days <= notes_days:
-            out.append(_item("notes", names[eid], f"{label} ({held}): no notes yet",
+            out.append(_item("notes", names[eid], f"Session of {_held(when, now)}: no notes yet",
                              _record(eid, "sessions"), key=f"notes:{s.get('id')}", age=days))
     return out
 
@@ -349,13 +353,11 @@ def overdue_items(sessions: Iterable[dict[str, Any]], records: dict[str, dict[st
         end = session_due_end(s)
         if not rec or end is None or end >= now:
             continue
-        start = parse_stamp(s.get("dateStart"))
-        held = start.strftime("%b %-d") + (f", {start.year}" if start.year != now.year else "")
-        label = s.get("name") or "A session"
+        held = _held(parse_stamp(s.get("dateStart")), now)
         rid = s["recordId"]
         link = {"url": f"/{rec['slug']}/record/{rid}?tab=sessions",
                 "target": f"cbm-rec-{rec['slug']}-{rid}"}
-        out.append(_item("overdue", rec["name"], f"{label} ({held}): still marked Scheduled",
+        out.append(_item("overdue", rec["name"], f"Session of {held}: still marked Scheduled",
                          link, key=f"overdue:{s.get('id')}:{_mark(end)}", age=_days(now, end)))
     return out
 
