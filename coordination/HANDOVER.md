@@ -6,7 +6,7 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 
 ## State at 12-22-26 13:39
 
-**In flight (12-23-26 10:07):** no helper is running. Release 0.518.0 (#158 task 2, members see nothing) is assembled in `~/work/release-0.518.0`, full suite passed; NOT pushed: the automatic permission check refused the push at 12-23-26 10:11, so it waits for Doug's word. Then 158.2 is asked.
+**In flight (12-23-26 10:07):** no helper is running. Release 0.518.0 (#158 task 2, members see nothing) is assembled in `~/work/release-0.518.0`, full suite passed; pushed 12-23-26 10:49 on Doug's word (158.3). A helper writes 158.2's runbook on `docs/158-storage-runbook`; then 158.2 is asked.
 
 **Live:** 0.517.1 on the Association's system and on Cleveland's production, read 12-23-26 10:07; pushed 12-23-26 10:00; 0.516.0 on both systems before it. Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.517.2 (repair) / 0.518.0 (assembled, #158). Next open-item number: 169. Every entry under "Live changes" is safe to leave.
 
