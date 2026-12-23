@@ -275,7 +275,13 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Doug's go:** "yes" (164.2), for the Association now and Cleveland once its trial run shows exactly the same.
 - **Undo:** by hand in Entity Manager: remove the new choices and the new field.
 - **What could silently undo it:** a restore of the CRM's files from before 12-23-26; the nightly reset keeps fields and choices.
-- **Next:** Cleveland's production, after release 0.513.0. **Safe to leave as it is: yes.**
+- **Safe to leave as it is: yes.**
+
+**164 · Cleveland's production CRM: the same cadence choices, 12-23-26 00:18**
+- **What changed:** the same plan, from the web console, after a trial run that printed the same fingerprint `7d90965d21f3`; applied and verified. No record changed. **Doug's go:** "yes" (164.2).
+- **Saved copies:** `~/.config/cbm-cleveland/undo-164/` (`cadence-dry-run.txt` lists the choices before; `cadence-apply.txt`). **Undo:** by hand in Entity Manager.
+- **What could silently undo it:** a restore of the CRM from before 12-23-26 00:18. **Safe to leave as it is: yes.**
+- **Read there 12-23-26 00:21, nothing changed:** the catch-up of last contact dates would move 94 records (67 clients, 25 partners, 2 funders) and clear 17 "No contact" reminders; every old and new date is in `contact-dates-dry-run.txt` beside them. Its go is asked as 164.3.
 
 **145 · The Association: courses read from the release again**
 - **System:** the Association's application, System Settings override `courses_from_central` (*Training courses — from the central system*).
