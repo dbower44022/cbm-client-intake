@@ -1,14 +1,13 @@
 # Plan · 164 — Dismissing reminders on the home page
 
-Last Updated: 12-22-26 23:40 · Revision 0.18 — change log at the end.
+Last Updated: 12-22-26 23:46 · Revision 0.19 — change log at the end.
 
 ## Where we stopped
 
-- **Question last asked:** whether a client's cadence uses the existing *Meeting cadence* field or a new one.
-- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7, DR8, DR9, DR10, DR11, DR12, DR13, DR14, DR15, DR16. **Asked for by Doug, detail still open:** DR2.
-- **Set aside, not answered:** which emails count as contact with a client (every email, only the mentor's, or as today). *No reply needed* on an email is dropped: DR3 removes the reminder it was for.
-- **Still open:** the choices a cadence offers; whether it uses the existing *Meeting cadence* field; what happens where no cadence is set; where the percentage is set; the other kinds of reminder; Partner and Funder managers' rows.
-- **Next question:** every type of reminder is decided (Email and Summary go; the other eleven stay). Next, the choices a cadence offers, then what counts as contact.
+- **Question last asked:** which emails count as contact with a client: every email on the client's record, only the mentor's, or as today.
+- **Decided:** DR1, DR3, DR4, DR5, DR6, DR7, DR8, DR9, DR10, DR11, DR12, DR13, DR14, DR15, DR16, DR17. DR2 (a client's cadence) is carried by DR7, DR8 and DR17.
+- **Still open:** what counts as contact, email first, then a telephone call or a visit; whether a member can see and undo what they dismissed; whether other types get rules on the settings screen; Partner and Funder managers' rows; one store for every dismissal.
+- **Next question:** how a member records a telephone call or a visit as contact.
 
 ## The problem, in Doug's words
 
@@ -54,6 +53,8 @@ Asked for the usual reason a member wants a reminder gone, Doug chose "The remin
 
 - **DR16 (12-22-26), the Course reminder stays.** Doug: "yes", asked with this behaviour: the home page row gains a Dismiss; dismissing there or on the *Training to complete* bar clears both; a dismissed course comes back, as today, when a major new version of it is published.
 
+- **DR17 (12-22-26), a cadence is chosen from a fixed list, in the existing *Meeting cadence* field.** Doug: "a", to: a fixed list of Weekly, Every 2 weeks, Monthly, Every 2 months, Every 3 months, Every 6 months, Yearly and As needed. Costs told to him: an unusual agreement is rounded, and each chapter's CRM needs a small change to add the choices. Stated to him, and not objected to: the existing field is used, not a second one; "As needed" sets no interval, so those clients follow the 31 and 60 day rules.
+
 ## Scenarios put to Doug
 
 Doug, 12-22-26: "That is one form of issue where the reminder is not useful.  I would like to discuss the other scenarios where a reminder dismissal would be necessary."
@@ -79,7 +80,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 - **Email brought in from Gmail does not move it**, in either direction: nothing in `comms/` or the worker calls `touch_last_contact`. A mentor who writes from Gmail, or a client who writes in, can still be reported as no contact while the message is on the record's Communications tab.
 - The member cannot correct it by hand: `lastContactDate` is not editable (`sessions/details.py`).
 - A session save moves the date whatever the session's status, so a past session saved as canceled also counts as contact.
-- **A cadence field already exists**: `CEngagement.meetingCadence`, an enum, labelled *Meeting cadence*. A mentor sees it in Client Management (grid column, Overview, and an editable field on Details: `sessions/config.py` and the page script), and staff in Client Administration (`assignments/service.py`). The *No contact* rule does not read it. Its live choices, and how many clients have one set, have not been read.
+- **A cadence field already exists**: `CEngagement.meetingCadence`, an enum, labelled *Meeting cadence*. A mentor sees it in Client Management (grid column, Overview, and an editable field on Details: `sessions/config.py` and the page script), and staff in Client Administration (`assignments/service.py`). The *No contact* rule does not read it. The Mentoring requirements of the ClevelandBusinessMentors repository (`PRDs/CBM-Domain-PRD-Mentoring.md`, `PRDs/CBM-Consolidated-Design.md`) say the mentor sets it on accepting a client and that it "drives the cadence-aware inactivity monitoring thresholds", with the choices Weekly, Bi-Weekly, Monthly and As Needed. Its live choices on each system, and how many clients have one set, have not been read; the build must read them before adding any, and must keep the stored values already in use.
 - The *Email* reminder has no age limit: any conversation on a record the member manages or co-manages counts, however old, if its newest message is inbound and at least one working day old (`portal/needs.py` `email_items`).
 - The home page's My Email unread count comes from the same read as the Email rows (`portal/router.py` `_needs_email`), so the build must keep that count when it removes the rows.
 - *Email* shows while the conversation's newest message is inbound (`comms/service.py` `enrich_conversation_rows`). A reply by telephone, or a message that needs no reply, leaves the reminder in place.
@@ -90,6 +91,7 @@ All read in the code at v0.512.4 on 12-22-26. How often each happens on a live s
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.19 | 12-22-26 23:46 | Claude (Claude Code, design session) | Ruling DR17: a cadence is chosen from a fixed list in the existing field; what the original requirements said of it. |
 | 0.18 | 12-22-26 23:40 | Claude (Claude Code, design session) | Ruling DR16: the Course reminder stays, with one dismissal for the row and the training bar. Every type is now decided. |
 | 0.17 | 12-22-26 23:38 | Claude (Claude Code, design session) | Ruling DR15: the Staff reminders stay; a dismissed queue returns when something new joins it. |
 | 0.16 | 12-22-26 23:37 | Claude (Claude Code, design session) | Ruling DR14: the Declined reminder stays; a dismissal hides it only for the person who dismissed it. |
