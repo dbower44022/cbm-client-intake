@@ -146,21 +146,24 @@
     function inRange(s) {
       return (!input.min || s >= input.min) && (!input.max || s <= input.max);
     }
+    // The month's name and its arrows are made once and stay on the page. An
+    // arrow that redrew itself left the page in the middle of its own click,
+    // which then read as a click outside and closed the calendar (12-23-26).
+    var head = document.createElement("div");
+    head.className = "cbm-date__head";
+    var prev = document.createElement("button"); prev.type = "button"; prev.className = "cbm-date__nav";
+    prev.textContent = "‹"; prev.setAttribute("aria-label", "Previous month");
+    var next = document.createElement("button"); next.type = "button"; next.className = "cbm-date__nav";
+    next.textContent = "›"; next.setAttribute("aria-label", "Next month");
+    var title = document.createElement("span"); title.className = "cbm-date__title";
+    title.setAttribute("aria-live", "polite");
+    prev.addEventListener("click", function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); });
+    next.addEventListener("click", function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); draw(); });
+    head.appendChild(prev); head.appendChild(title); head.appendChild(next);
+    pop.appendChild(head);
     function draw() {
-      pop.textContent = "";
-      var head = document.createElement("div");
-      head.className = "cbm-date__head";
-      var prev = document.createElement("button"); prev.type = "button"; prev.className = "cbm-date__nav";
-      prev.textContent = "‹"; prev.setAttribute("aria-label", "Previous month");
-      var next = document.createElement("button"); next.type = "button"; next.className = "cbm-date__nav";
-      next.textContent = "›"; next.setAttribute("aria-label", "Next month");
-      var title = document.createElement("span"); title.className = "cbm-date__title";
+      while (head.nextSibling) pop.removeChild(head.nextSibling);
       title.textContent = MONTHS[view.getMonth()] + " " + view.getFullYear();
-      title.setAttribute("aria-live", "polite");
-      prev.addEventListener("click", function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); });
-      next.addEventListener("click", function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); draw(); });
-      head.appendChild(prev); head.appendChild(title); head.appendChild(next);
-      pop.appendChild(head);
       var grid = document.createElement("div");
       grid.className = "cbm-date__grid";
       grid.setAttribute("role", "grid");
