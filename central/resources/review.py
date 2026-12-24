@@ -24,7 +24,7 @@ from datetime import datetime
 from typing import Any, Mapping, Optional
 
 from ..service import Refused
-from . import files, service
+from . import files, service, spending
 from .service import Person, _conflict, _iso, _ref, _words
 from .store import CENTRAL, NOT_READY, now_utc, ready
 
@@ -393,7 +393,7 @@ async def limits(store: Any, settings: Any, chapters: list[dict[str, Any]]) -> d
     out = []
     for c in chapters:
         own = await store.get("chapter", c["id"])
-        out.append({**await service.usage(store, settings, c["id"]), "id": c["id"], "name": c["name"],
+        out.append({**await spending.usage(store, settings, c["id"]), "id": c["id"], "name": c["name"],
                     "own": bool(own and own["monthly_limit"] is not None),
                     "changedBy": (own or {}).get("updated_by") or "",
                     "changedAt": _iso((own or {}).get("updated_at"))})
@@ -410,10 +410,10 @@ async def set_limit(store: Any, settings: Any, chapter: Optional[Mapping[str, An
                 or not 0 <= limit <= MOST_LIMIT:
             raise Refused(400, f"The limit is an amount in dollars, from 0 to {MOST_LIMIT:,}.")
         limit = round(float(limit), 2)
-    before = (await service.usage(store, settings, chapter["id"]))["limit"]
+    before = (await spending.usage(store, settings, chapter["id"]))["limit"]
     await store.set_chapter(chapter["id"], {"monthly_limit": limit, "updated_at": now or now_utc(),
                                             "updated_by": actor[:255]})
-    after = (await service.usage(store, settings, chapter["id"]))["limit"]
+    after = (await spending.usage(store, settings, chapter["id"]))["limit"]
     return {"from": before, "to": after}
 
 

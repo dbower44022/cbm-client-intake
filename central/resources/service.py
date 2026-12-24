@@ -25,13 +25,14 @@ import logging
 import os
 import re
 import tempfile
+import time
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from typing import Any, Callable, Iterable, Mapping, Optional
 from urllib.parse import urlsplit
 
 from ..service import Refused
-from . import checks, files, summary
+from . import checks, files, spending, summary
 from .files import StorageChanged, StorageError, StorageNotFound
 from .store import CENTRAL, RETIRED, WAITING, Conflict, by, now_utc
 
@@ -41,8 +42,6 @@ CATEGORY = "Resources"
 AUDIENCES = ("members", "clients", "public")
 KINDS = ("member", "client", "public")
 TRANSCRIPTS = (files.TYPES["txt"], files.TYPES["vtt"], files.TYPES["srt"])
-#: Of the month's limit: from here the chapter is warned (RD7).
-WARN_AT = 0.8
 
 NOT_FOUND = "There is no such resource."
 NO_VERSION = "There is no such version."
@@ -57,7 +56,6 @@ LINK_OFF = "This link was switched off. Ask your mentor for a new one."
 LINK_EXPIRED = "This link has expired. Ask your mentor for a new one."
 NO_STORAGE = "The central system has no file storage set up, so no file can be opened or sent."
 STORAGE_DOWN = "The file storage could not be reached. Try again in a few minutes."
-ASSISTANT_LATER = "The assistant is not available yet. Search by words or choose a category."
 NOT_ARRIVED = "The file never arrived. Send it again."
 FILE_GONE = "The file is no longer in the storage. Send it again."
 FILE_CHANGED = "The file was replaced after it was sent. Send it again."
@@ -627,7 +625,9 @@ async def summarise(store: Any, person: Person, resource_id: str, version_id: st
     committee(person)
     r, v = await draft(store, person, resource_id, version_id)
     if "summary" not in body:
-        return await draft_summary(store, storage, settings, claude, r, v, person)
+        made = await draft_summary(store, storage, settings, claude, r, v, person)
+        told = await spending.warning(store, settings, person.chapter_id, now_utc())
+        return {**made, **({"chapterWarning": told} if told else {})}
     text = _words(body.get("summary"), "the summary", 10_000, lines=True)
     await store.change("version", v["id"], {"summary": text, "summary_source": "person" if text else ""})
     return {"summary": text, "drafted": False, "message": ""}
@@ -641,9 +641,10 @@ async def draft_summary(store: Any, storage: Optional[files.Storage], settings: 
                         resource: Mapping[str, Any], version: Mapping[str, Any], person: Person,
                         now: Optional[datetime] = None) -> dict[str, Any]:
     """Claude's draft of a version's summary, made once and counted against
-    ``person``'s chapter (RD7). It never takes the place of what a person
-    wrote. ``claude`` is a client, or None without a key. When there is no
-    draft, the message says why, and the reviewer writes it."""
+    ``person``'s chapter (RD7), its cost reserved before the call. It is kept
+    when it is ready, also when nobody waits for it any more, and never takes
+    the place of what a person wrote. ``claude`` is a client, or None without a
+    key. When there is no draft, the message says why, and the reviewer writes it."""
     def answer(message: str, text: str = "", drafted: bool = False) -> dict[str, Any]:
         return {"summary": text, "drafted": drafted, "message": message}
 
@@ -651,9 +652,9 @@ async def draft_summary(store: Any, storage: Optional[files.Storage], settings: 
         return answer(summary.CHECK if version["summary_source"] == "assistant" else "", version["summary"])
     if claude is None:
         return answer(summary.NO_KEY)
-    when = now or now_utc()
+    when, began = now or now_utc(), time.monotonic()
     try:
-        _, limit, spent = await _month(store, settings, person.chapter_id, when)
+        _, limit, spent = await spending.month(store, settings, person.chapter_id, when)
     except Exception as exc:  # noqa: BLE001 — a cost that cannot be read never opens the limit
         log.error("resources: the month's cost could not be read (%s)", type(exc).__name__)
         return answer(summary.UNREAD)
@@ -663,14 +664,23 @@ async def draft_summary(store: Any, storage: Optional[files.Storage], settings: 
         return answer(summary.BUSY)
     _drafting.add(version["id"])
     try:
-        block, note = await _material(store, storage, settings, resource, version)
+        block, note, tokens = await _material(store, storage, settings, resource, version)
         if block is None and not resource["description"]:
             return answer(summary.NOTHING)
-        made = await summary.draft(claude, resource, block, model=settings.resources_summary_model)
-        if made.cost:
-            await store.add("ai_use", {"at": when, **person.columns, "kind": "summary",
-                                       "resource_id": resource["id"], "version_id": version["id"],
-                                       "model": made.model[:64], "cost": made.cost})
+        model = settings.resources_summary_model
+        try:
+            row_id, why = await spending.reserve(
+                store, settings, person, {"kind": "summary", "model": model, "resource_id": resource["id"],
+                                          "version_id": version["id"]},
+                spending.most_cost(summary.request(resource, None, model), tokens), when)
+        except Exception as exc:  # noqa: BLE001 — as above
+            log.error("resources: a draft's cost could not be reserved (%s)", type(exc).__name__)
+            return answer(summary.UNREAD)
+        if why:
+            return answer(summary.OFF if why == spending.OFF else summary.TOO_LITTLE.format(limit=limit))
+        made = await summary.draft(claude, summary.request(resource, block, model),
+                                   seconds=summary.TIME_LIMIT_S - (time.monotonic() - began))
+        await spending.settle(store, row_id, made.model, made.cost, answered=made.answered)
         if not made.text:
             return answer(made.message)
         kept = await store.change("version", version["id"], {
@@ -684,12 +694,12 @@ async def draft_summary(store: Any, storage: Optional[files.Storage], settings: 
 
 async def _material(store: Any, storage: Optional[files.Storage], settings: Any,
                     resource: Mapping[str, Any], version: Mapping[str, Any]
-                    ) -> tuple[Optional[dict[str, Any]], str]:
-    """What Claude is given of a version's file, and what the reviewer is told
-    about it. Only a file that passed its check is read; a video by its
-    transcript."""
-    def without(why: str) -> tuple[None, str]:
-        return None, summary.FROM_DESCRIPTION.format(why=why)
+                    ) -> tuple[Optional[dict[str, Any]], str, float]:
+    """What Claude is given of a version's file, what the reviewer is told
+    about it, and the most tokens it may be. Only a file that passed its check
+    is read; a video by its transcript."""
+    def without(why: str) -> tuple[None, str, float]:
+        return None, summary.FROM_DESCRIPTION.format(why=why), 0
 
     passed = {f["role"]: f for f in await store.find("file", version_id=version["id"], state="passed")}
     main = passed.get("main")
@@ -706,21 +716,23 @@ async def _material(store: Any, storage: Optional[files.Storage], settings: Any,
     if f["size"] > most.get(kind, f["size"]):
         return without("the file is too large to be read")
 
-    async def read(s: files.Storage) -> tuple[Optional[dict[str, Any]], str]:
+    async def read(s: files.Storage) -> tuple[Optional[dict[str, Any]], str, float]:
         with tempfile.TemporaryDirectory(prefix="resource-") as folder:
             path = os.path.join(folder, "file")
             await _fetch(s, f["storage_key"], f["size"], path)
             if kind in ("png", "jpg"):
-                return summary.bytes_block(_read(path), f["content_type"]), ""
+                return summary.bytes_block(_read(path), f["content_type"]), "", summary.PICTURE_TOKENS
             found = await checks.words(path, kind, _unpacked(settings), summary.MAX_CHARS)
             if kind == "pdf":
                 if found["pages"] > summary.MAX_PAGES:
                     return without(f"the PDF has more than {summary.MAX_PAGES} pages")
-                return summary.bytes_block(_read(path), f["content_type"]), ""
+                return (summary.bytes_block(_read(path), f["content_type"]), "",
+                        max(1, found["pages"]) * summary.PAGE_TOKENS)
             if not found["text"].strip():
                 return without("no text was found in the file")
             return summary.text_block(found["text"], "The resource"), (
-                " Only the beginning of the file was read, because it is long." if found["cut"] else "")
+                " Only the beginning of the file was read, because it is long." if found["cut"] else ""
+            ), spending.text_tokens(found["text"])
 
     try:
         return await _stored(storage, read)
@@ -1170,32 +1182,3 @@ async def accesses(store: Any, person: Person, *, engagement_id: Any = None,
     return [{"at": _iso(a["at"]), "action": a["action"], "resourceId": a["resource_id"],
              "title": a["title"] or "", "version": a["version_number"], "personId": a["person_id"]}
             for a in await store.accesses(person.chapter_id, **whose)]
-
-
-# --- the assistant (task 10) ----------------------------------------------------------------
-
-
-async def ask(store: Any, person: Person, body: Mapping[str, Any]) -> dict[str, Any]:
-    """*Describe what you need* (RS10). Task 10 answers it."""
-    _words(body.get("question"), "what you need", 2000, needed=True, lines=True)
-    if person.kind == "public":
-        raise Refused(403, "Only a member or a client can ask the assistant.")
-    return {"available": False, "message": ASSISTANT_LATER, "recommendations": []}
-
-
-async def usage(store: Any, settings: Any, chapter_id: str,
-                now: Optional[datetime] = None) -> dict[str, Any]:
-    """What the assistant cost this chapter this month, against its limit (RD7)."""
-    month, limit, spent = await _month(store, settings, chapter_id, now or now_utc())
-    return {"month": f"{month:%Y-%m}", "limit": round(limit, 2), "spent": round(spent, 2),
-            "warning": limit > 0 and spent >= WARN_AT * limit}
-
-
-async def _month(store: Any, settings: Any, chapter_id: str, now: datetime) -> tuple[datetime, float, float]:
-    """The month, the chapter's limit and what it has spent, questions and
-    summaries together."""
-    month = now.astimezone(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    own = await store.get("chapter", chapter_id)
-    limit = own["monthly_limit"] if own and own["monthly_limit"] is not None \
-        else settings.resources_assistant_default_budget
-    return month, float(limit), await store.spent(chapter_id, month)

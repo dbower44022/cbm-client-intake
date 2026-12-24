@@ -278,9 +278,27 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   breaks in `BAD`. The draft summary (RS11, `resources/summary.py`) is made
   once a version, on a committee member's request, counted in
   `central_resource_ai_use` against the chapter's monthly limit, and never
-  replaces what a person wrote; a document is material, never an instruction,
+  replaces what a person wrote; it is kept when it is ready, also when the
+  chapter no longer waits; a document is material, never an instruction,
   and the call offers no tool. Tests: `tests/test_central_resources_checks.py`
   and `tests/test_central_resources_uploads.py`.
+- **The assistant (topic 158, task 10, `resources/assistant.py`).** *Describe
+  what you need*: Claude is given the title, description and summary of every
+  resource `service.listing` allows the person, each under a number made for
+  that one question, and answers numbers with a reason. **It decides nothing
+  about who sees what**: a number it was not given is dropped, and every
+  resource is looked up again for the person before it is shown. The question
+  and the resources' texts are material, never instructions; no tool is
+  offered, and a reason loses every address and telephone number. The question
+  and the answer are kept nowhere. **Every call to Claude that is paid for goes
+  through `resources/spending.py`**: `reserve` writes down the most it can cost
+  before the call, `settle` the true cost after it, so that questions and
+  drafts together hold the chapter's one monthly limit (RD7) also at the same
+  moment. A client's questions are counted by engagement. `warning` answers
+  `chapterWarning` once a month, at 80 percent; ask for it only for an answer
+  that goes to the chapter. The model is `RESOURCES_ASSISTANT_MODEL`. The
+  chapter's side is `resources/CLAUDE.md`. Tests:
+  `tests/test_resources_assistant.py`.
 - **The files' nightly copy at a second provider (topic 158, task 5,
   `resources/backup.py`).** The worker starts it at
   `RESOURCES_BACKUP_HOUR_UTC` (`worker._start_resources_backup`, a task of its
@@ -381,7 +399,8 @@ frozen record `tests/fixtures/central_api_v1.json`.
   twelve `central_resource…` tables; in tests
   `tests/central_fakes.MemoryResourceStore`), `service.py` (the rules, and
   the worker's sweep), `checks.py` (what a file may be), `summary.py` (the
-  draft summary), `backup.py` (the nightly copy), `router.py` (the chapter
+  draft summary), `assistant.py` (*Describe what you need*), `spending.py` (the
+  month's limit), `backup.py` (the nightly copy), `router.py` (the chapter
   endpoints), and task 6's `review.py` (the rules of the Resources tab) and
   `editor_router.py` (its API); the page script is `frontend/resources.js` with
   `frontend/resources.css`.

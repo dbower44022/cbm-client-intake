@@ -16,6 +16,7 @@ import httpx
 import pytest
 
 import worker
+from central import contract
 from central.resources import checks, files, router, service, summary
 from core.config import get_settings
 from tests.storage_standin import KEY_ID, REGION, SECRET
@@ -534,7 +535,7 @@ class Claude:
     def __init__(self, text="A guide to planning.", stop="end_turn", fault=None):
         self.calls, self.text, self.stop, self.fault = [], text, stop, fault
         self.beta = SimpleNamespace(messages=SimpleNamespace(stream=self._stream))
-        self.during = None
+        self.during, self.seconds = None, 0
 
     def _stream(self, **kwargs):
         self.calls.append(kwargs)
@@ -548,6 +549,7 @@ class Claude:
                 return False
 
             async def get_final_message(self):
+                await asyncio.sleep(me.seconds)
                 if me.fault:
                     raise me.fault
                 if me.during:
@@ -571,6 +573,10 @@ def claude(world):
     run(world.store.set_chapter(world.ids["here"], {"monthly_limit": 25.0}))
     yield c
     router.use_claude(None)
+
+
+def router_path(name, **ids):
+    return contract.ENDPOINTS[name]["path"].format(**ids)
 
 
 def ask(world, up_or_ids, person=COMMITTEE, **body):
@@ -700,7 +706,65 @@ def test_an_answer_that_cannot_be_used_is_said_and_its_cost_is_kept(world, claud
     vars(claude).update(bad)
     r = ask(world, Up(world))
     assert (r["summary"], r["drafted"], r["message"]) == ("", False, words)
-    assert bool(world.rows("ai_use")) is cost and "sk-ant" not in caplog.text
+    (use,) = world.rows("ai_use")
+    assert bool(use["cost"]) is cost and "sk-ant" not in caplog.text
+    assert use["kind"] == ("summary" if cost else "unanswered")
+
+
+def test_a_draft_claude_is_too_slow_for_is_said_and_counted_at_its_highest(world, claude, monkeypatch):
+    monkeypatch.setattr(summary, "LEAST_S", 0.01)
+    monkeypatch.setattr(summary, "TIME_LIMIT_S", 0.0)   # the file's reading has used it up
+    claude.seconds = 5
+    r = ask(world, Up(world))
+    assert (r["summary"], r["message"]) == ("", summary.SLOW) and "too long" in summary.SLOW
+    (use,) = world.rows("ai_use")
+    assert use["kind"] == "unanswered" and use["cost"] > 0.08, "what it cost is not known"
+
+
+def test_a_drafts_cost_is_reserved_before_claude_is_asked(world, claude):
+    up = Up(world, pdf(*[b"<</Type/Page>>"] * 40), PDF)
+    sweep(world)
+    seen = []
+    claude.during = lambda: seen.append(dict(world.rows("ai_use")[0]))
+    ask(world, up)
+    (held,), (use,) = seen, world.rows("ai_use")
+    assert held["kind"] == "summary" and 0.5 < held["cost"] < 1, "forty pages, reckoned high"
+    assert use["id"] == held["id"] and use["cost"] == pytest.approx(0.21), "then the true cost takes its place"
+
+
+def test_a_draft_that_could_pass_the_limit_is_not_asked_for(world, claude):
+    up = Up(world, pdf(*[b"<</Type/Page>>"] * 40), PDF)
+    sweep(world)
+    run(world.store.set_chapter(world.ids["here"], {"monthly_limit": 0.5}))
+    r = ask(world, up)
+    assert r["message"] == summary.TOO_LITTLE.format(limit=0.5) and "by hand" in r["message"]
+    assert claude.calls == [] and world.rows("ai_use") == []
+
+
+def test_drafts_and_questions_at_the_same_moment_do_not_pass_the_limit_together(world, claude):
+    """Two versions and a question, with room for one of the three."""
+    ups = [Up(world), Up(world)]
+    sweep(world)
+    claude.seconds = 0.3
+    run(world.store.set_chapter(world.ids["here"], {"monthly_limit": 0.13}))
+    asked = [(router_path("resource_summary", **u.at), {"person": COMMITTEE}) for u in ups]
+    world.resource("Published")
+    asked.append((router_path("resource_ask"), {"person": MEMBER, "question": "A plan"}))
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=world.http.app), base_url="https://central.example.org") as c:
+            return await asyncio.gather(*(c.post(p, json=b, headers={"Authorization": f"Bearer {world.tokens['here']}"}) for p, b in asked))
+    assert all(r.status_code == 200 for r in run(go()))
+    assert len(claude.calls) == 1
+
+
+def test_a_draft_finished_after_nobody_waits_is_kept(world, claude):
+    """What the chapter says of a late draft: it is there the next time."""
+    up = Up(world)
+    sweep(world)
+    r = ask(world, up)
+    assert r["drafted"] and world.store.rows["version"][up.v]["summary"] == r["summary"]
+    assert ask(world, up) == {**r, "drafted": False} and len(claude.calls) == 1
 
 
 def test_a_draft_never_takes_the_place_of_what_a_person_wrote_meanwhile(world, claude):

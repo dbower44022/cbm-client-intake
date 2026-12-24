@@ -15,13 +15,13 @@ import httpx
 import pytest
 
 from central import contract
-from central.resources import assistant, router
+from central.resources import assistant, router, spending, summary
 from core.config import get_settings
 from reporting import store as link_store_mod
 from resources import client as page
 from resources import service
 from tests.test_central_resources import CLIENT, MEMBER, PUBLIC, World, _clear, run, sha  # noqa: F401 — _clear is a fixture
-from tests.test_resources_app import MIA, Chapter
+from tests.test_resources_app import CARL, MIA, ROOT, Chapter
 from tests.test_resources_client import NAMES, Link
 
 NOW = datetime.now(timezone.utc)
@@ -87,7 +87,7 @@ def spend(w, cost, *, kind="question", at=NOW, engagement="", person="member"):
 def claude():
     c = Claude()
     router.use_claude(c)
-    assistant._locks.clear()
+    spending.locks.clear()
     yield c
     router.use_claude(None)
 
@@ -255,8 +255,6 @@ def test_a_long_reason_is_cut_and_an_empty_one_is_no_fault(world, claude):
 
 
 def test_the_pages_draw_no_html_from_an_answer():
-    from tests.test_resources_app import ROOT
-
     for name in ("app.js", "client/app.js"):
         js = (ROOT / "resources/frontend" / name).read_text()
         assert "innerHTML" not in js and "insertAdjacentHTML" not in js and "eval(" not in js
@@ -364,7 +362,7 @@ def processes(request, world, monkeypatch):
         class Apart(defaultdict):
             def __getitem__(self, key):
                 return asyncio.Lock()
-        monkeypatch.setattr(assistant, "_locks", Apart())
+        monkeypatch.setattr(spending, "locks", Apart())
     return request.param
 
 
@@ -471,8 +469,6 @@ def test_neither_the_question_nor_the_answer_is_kept_or_logged(link, claude, cap
 
 
 def test_both_pages_say_what_is_kept_and_hide_it_from_a_report():
-    from tests.test_resources_app import ROOT
-
     front = ROOT / "resources/frontend"
     for js, words in (((front / "app.js").read_text(), (front / "app.js").read_text().replace('"\n        + "', "")),
                       ((front / "client/app.js").read_text(), (front / "client/index.html").read_text())):
@@ -505,6 +501,20 @@ def test_a_clients_question_names_nobody(link, claude):
     clean(link, claude)
     path, body = link.sent[-1]
     assert set(body) == {"question", "questionLimit", "person"} and set(body["person"]) == {"kind", "linkHash"}
+
+
+def test_a_pasted_link_reaches_neither_claude_nor_the_central_system(link, claude):
+    """The link opens the resources for whoever holds it (task 8)."""
+    i = link.resource("Plan", audience="clients", owner="central")
+    secret = link.given()
+    link.sent.clear()
+    words = f"A plan. My page is https://chapter.example.org/resources/c/{secret} and /resources/c/#{secret}"
+    assert link.client("/ask", secret, secretQuestion=words).json()["secretAnswer"]["available"] is True
+    link.client("/search", secret, words=words)
+    assert link.client(f"/items/{i}/flag", secret, note=words).status_code == 200
+    assert link.good("POST", "/ask", secretQuestion=words)["secretAnswer"]["available"] is True
+    assert len(link.sent) >= 4 and secret not in json.dumps(link.sent) + json.dumps(claude.calls)
+    assert "/resources/c/(hidden)" in need(claude.calls[0])
 
 
 def test_a_members_question_does_not_name_their_clients(link, claude, monkeypatch):
@@ -610,7 +620,7 @@ def test_the_central_system_down_is_said_in_words_and_search_is_named(link, clau
     assert r.status_code == 503 and "central" not in r.text
 
 
-def test_the_assistant_is_waited_for_longer_than_other_calls(monkeypatch):
+def test_claude_is_waited_for_longer_than_other_calls(monkeypatch):
     seen = {}
 
     async def handle(self, request):
@@ -618,12 +628,17 @@ def test_the_assistant_is_waited_for_longer_than_other_calls(monkeypatch):
         return httpx.Response(200, json={})
     monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", handle)
 
-    async def go():
-        async with httpx.AsyncClient(transport=service._way("resource_ask"), timeout=15) as c:
+    async def wait(endpoint):
+        async with httpx.AsyncClient(transport=service._way(endpoint, {}), timeout=15) as c:
             await c.post("https://central.example.org/x")
-    run(go())
-    assert seen["read"] == service.ASSISTANT_SECONDS and assistant.TIME_LIMIT_S < service.ASSISTANT_SECONDS < 60
-    assert service._way("resources") is None
+        return seen["read"]
+    assert run(wait("resource_ask")) == service.ASSISTANT_SECONDS and assistant.TIME_LIMIT_S < service.ASSISTANT_SECONDS < 60
+    # A draft summary: the page waits 110 seconds (committee.js).
+    assert run(wait("resource_summary")) == service.DRAFT_SECONDS and summary.TIME_LIMIT_S < service.DRAFT_SECONDS < 110
+    assert "110000" in (ROOT / "resources/frontend/committee.js").read_text()
+    assert seen["connect"] == 15, "a central system that is down is still said soon"
+    assert service._way("resources", {}) is None
+    assert service._way("resource_summary", {"summary": ""}) is None, "to save one is an ordinary call"
 
 
 # --- the 80 percent warning (RD7) -------------------------------------------------------------------------
@@ -652,6 +667,52 @@ def test_the_warning_goes_once_to_the_administrators_and_never_to_the_person(lin
     assert len(alerts) == 1 and "$25.00" in alerts[0] and "80 percent" in alerts[0]
     assert all(r.status_code == 200 and "arning" not in r.text and "25" not in r.json()["secretAnswer"]["message"] for r in said)
     assert link.rows("chapter")[0]["warned_month"] == f"{NOW:%Y-%m}"
+
+
+def test_a_draft_summary_warns_the_administrators_too_and_never_the_committee(link, claude, alerts):
+    i, v = link.draft()
+    link.store.rows["file"].clear()   # made from the description
+    claude.text = "A guide to planning."
+    spend(link, 19.99)
+    r = link.ask("POST", f"/committee/items/{i}/versions/{v}/summary", CARL)
+    assert set(r.json()) == {"summary", "drafted", "message"} and r.json()["summary"] == "A guide to planning."
+    assert len(alerts) == 1 and "draft summaries" in alerts[0]
+    link.ask("POST", "/ask", secretQuestion="A plan")
+    assert len(alerts) == 1, "one warning a month, for both together"
+
+
+@pytest.mark.parametrize("cut", ["the wait is over", 504, 524], ids=str)
+def test_a_draft_that_takes_longer_is_not_said_to_be_a_fault(link, claude, cut):
+    i, v = link.draft()
+    path = f"/committee/items/{i}/versions/{v}/summary"
+
+    def slow(request):
+        if cut == "the wait is over":
+            raise httpx.ReadTimeout("slow", request=request)
+        return httpx.Response(cut, text="<html>gateway</html>")
+    link.down = slow
+    r = link.ask("POST", path, CARL)
+    assert r.status_code == 200 and r.json() == {"summary": "", "drafted": False, "late": True, "message": service.DRAFT_LATE}
+    assert "kept" in service.DRAFT_LATE and "by hand" in service.DRAFT_LATE and "unavailable" not in service.DRAFT_LATE
+    r = link.ask("POST", path, CARL, summary="Mine")
+    assert (r.status_code, r.json()["detail"]) == (503, service.DOWN), "one that could not be saved is"
+    link.down = lambda request: httpx.Response(502, text="<html>gateway</html>")
+    assert link.ask("POST", path, CARL).json()["detail"] == service.DOWN
+
+
+@pytest.mark.parametrize("name", ["resource_ask", "resource_summary"])
+def test_every_field_of_an_answer_is_declared_the_one_a_month_included(world, claude, name):
+    from tests.test_central_resources import COMMITTEE, _draft
+
+    world.resource("Plan")
+    i, v = _draft(world)
+    body, ids = ({"person": MEMBER, "question": "A plan"}, {}) if name == "resource_ask" else (
+        {"person": COMMITTEE}, {"resource_id": i, "version_id": v})
+    declared = contract.ENDPOINTS[name]
+    spend(world, 21)
+    first, second = world.ok(name, body, **ids), world.ok(name, body, **ids)
+    assert set(first) == {*declared["answers"], *declared["sometimes"]}, "with the warning"
+    assert set(second) == set(declared["answers"]), "and without it"
 
 
 def test_a_new_month_warns_again(world, claude):

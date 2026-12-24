@@ -115,7 +115,7 @@ async def ask_assistant(request: Request) -> dict:
     who = await _member(request)
     question = (await _body(request)).get("secretQuestion")
     try:
-        return service.answered(who[0], await service.ask_assistant(*who, question))
+        return service.answered(await service.ask_assistant(*who, question))
     except service.Refused as exc:
         words = service.ASSISTANT_DOWN if exc.status >= 500 else exc.detail
         raise HTTPException(status_code=exc.status, detail=words) from None
@@ -333,10 +333,16 @@ async def new_version(request: Request, resource_id: str) -> dict:
 
 @members.post("/committee/items/{resource_id}/versions/{version_id}/summary")
 async def summary(request: Request, resource_id: str, version_id: str) -> dict:
-    """Save the summary the committee wrote, or, without one, ask for a draft (RS11)."""
+    """Save the summary the committee wrote, or, without one, ask for a draft
+    (RS11). A draft that takes longer than the wait is no fault: it is kept."""
     who = await _committee(request)
-    return await _ask(who, "resource_summary", service.only(await _body(request), ("summary",)), named=True,
-                      resource_id=resource_id, version_id=version_id)
+    try:
+        return await service.ask(*who, "resource_summary", service.only(await _body(request), ("summary",)),
+                                 named=True, resource_id=resource_id, version_id=version_id)
+    except service.Late as exc:
+        return {"summary": "", "drafted": False, "late": True, "message": exc.detail}
+    except service.Refused as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail)
 
 
 @members.post("/committee/items/{resource_id}/versions/{version_id}/publish")
@@ -373,7 +379,7 @@ async def client_ask(request: Request) -> dict:
     except service.Refused as exc:
         words = service.ASSISTANT_DOWN if exc.status >= 500 else exc.detail
         raise HTTPException(status_code=exc.status, detail=words) from None
-    return service.answered(v.settings, answer)
+    return service.answered(answer)
 
 
 router.include_router(members)

@@ -49,7 +49,7 @@
     opts.credentials = "same-origin";
     opts.headers = { Accept: "application/json" };
     if (opts.body) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(opts.body); }
-    return CBMBusy.fetch(API + path, opts).then(function (r) {
+    return CBMBusy.fetch(API + path, opts, opts.wait).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (d) {
         if (r.ok && d) return d;
         if (r.status === 401) {
@@ -63,7 +63,8 @@
       });
     });
   };
-  var post = RS.post = function (path, body) { return api(path, { method: "POST", body: body || {} }); };
+  /* wait: how long the page waits for the answer, in milliseconds; a minute unless given. */
+  var post = RS.post = function (path, body, wait) { return api(path, { method: "POST", body: body || {}, wait: wait }); };
   /* A press whose failure is said in a pop-up (UI-18). */
   RS.attempt = function (title, promise) {
     return promise.catch(function (e) { RS.tell(title, e.message); throw e; });

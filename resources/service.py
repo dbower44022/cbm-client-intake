@@ -15,6 +15,7 @@ the name of who did it (``named``); never when they look, open, rate or flag.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 import time
@@ -25,6 +26,7 @@ import httpx
 from assignments.auth import is_member
 from central import contract
 from central.resources import files
+from core.email_clean import hide_client_links
 from reporting import service as central
 
 log = logging.getLogger("cbm_intake.resources")
@@ -47,6 +49,11 @@ _ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 #: system gives Claude (``central.resources.assistant.TIME_LIMIT_S``), shorter
 #: than the page waits.
 ASSISTANT_SECONDS = 55.0
+#: The same for a draft summary (``central.resources.summary.TIME_LIMIT_S``).
+#: The central system finishes and keeps the draft when nobody waits any more.
+DRAFT_SECONDS = 95.0
+DRAFT_LATE = ("The draft is taking longer than usual. Close this window, then choose Publish again in a minute or two: "
+              "a finished draft is kept and will be here. You can also write the summary by hand.")
 ASSISTANT_DOWN = ("The assistant did not answer. Try again in a few minutes. "
                   "You can still search and browse the list.")
 
@@ -57,6 +64,10 @@ class Refused(Exception):
     def __init__(self, status: int, detail: str) -> None:
         super().__init__(detail)
         self.status, self.detail = status, detail
+
+
+class Late(Refused):
+    """The central system is still at work on a draft summary."""
 
 
 def connected(settings: Any, link: Optional[Mapping[str, Any]]) -> bool:
@@ -108,35 +119,57 @@ async def ask(settings: Any, user: Mapping[str, Any], endpoint: str,
 
 class _Patient(httpx.AsyncHTTPTransport):
     """The way to the central system with a longer wait than its other calls
-    have: Claude reads the whole library before it answers."""
+    have: Claude reads a file or the whole library before it answers."""
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__()
+        self.seconds = seconds
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
-        request.extensions = {**request.extensions, "timeout": httpx.Timeout(ASSISTANT_SECONDS).as_dict()}
+        request.extensions = {**request.extensions, "timeout": httpx.Timeout(self.seconds, connect=central.TIMEOUT_SECONDS).as_dict()}
         return await super().handle_async_request(request)
 
 
-def _way(endpoint: str) -> Optional[httpx.AsyncBaseTransport]:
-    return _Patient() if endpoint == "resource_ask" else None
+def _drafts(endpoint: str, sent: Mapping[str, Any]) -> bool:
+    """Whether Claude is asked for a draft summary; with ``summary``, one is saved."""
+    return endpoint == "resource_summary" and "summary" not in sent
+
+
+def _way(endpoint: str, sent: Mapping[str, Any]) -> Optional[httpx.AsyncBaseTransport]:
+    if endpoint == "resource_ask":
+        return _Patient(ASSISTANT_SECONDS)
+    return _Patient(DRAFT_SECONDS) if _drafts(endpoint, sent) else None
 
 
 async def send(settings: Any, endpoint: str, sent: Mapping[str, Any], **ids: str) -> dict[str, Any]:
     """The one way out. Its callers settle who asks: :func:`ask` from the
-    sign-in, ``client.ask`` from the hash of the client's link."""
+    sign-in, ``client.ask`` from the hash of the client's link. A client's link
+    that someone pasted into a question or a note goes without its secret."""
     from reporting.store import link_store
 
     if not all(_ID.fullmatch(i) for i in ids.values()):
         raise Refused(404, NOT_FOUND)
+    sent = json.loads(hide_client_links(json.dumps(dict(sent))))
     try:
-        answer = await central.ask_central(settings, link_store(settings), endpoint, dict(sent),
-                                           transport=_way(endpoint), **ids)
+        answer = await central.ask_central(settings, link_store(settings), endpoint, sent,
+                                           transport=_way(endpoint, sent), **ids)
     except central.Unavailable as exc:
+        # 504 and 524: a gateway on the way stopped waiting.
+        if _drafts(endpoint, sent) and (isinstance(exc.__context__, httpx.ReadTimeout)
+                                        or getattr(exc, "status", 0) in (504, 524)):
+            raise Late(503, DRAFT_LATE) from None
         raise _refusal(endpoint, exc) from None
     except Exception as exc:  # noqa: BLE001 — this chapter's own link could not be read
         log.warning("resources: %s could not be asked (%s)", endpoint, type(exc).__name__)
         raise Refused(503, DOWN) from None
     if not isinstance(answer, dict):
         raise Refused(503, DOWN)
-    return {k: v for k, v in answer.items() if k not in ("apiVersion", "majors")}
+    # The 80 percent warning is not for who asked: it goes to the chapter's administrators (RD7).
+    if isinstance(told := answer.get("chapterWarning"), dict):
+        task = asyncio.get_running_loop().create_task(_warn(settings, told))
+        _telling.add(task)
+        task.add_done_callback(_telling.discard)
+    return {k: v for k, v in answer.items() if k not in ("apiVersion", "majors", "chapterWarning")}
 
 
 def _refusal(endpoint: str, exc: Exception) -> Refused:
@@ -271,23 +304,19 @@ async def ask_assistant(settings: Any, user: Mapping[str, Any], question: Any) -
 
 
 _RECOMMENDED = ("id", "title", "description", "category", "type", "size", "rating", "reason")
-_telling: set[asyncio.Task] = set()
 
 
-def answered(settings: Any, answer: Mapping[str, Any]) -> dict[str, Any]:
+def answered(answer: Mapping[str, Any]) -> dict[str, Any]:
     """The assistant's answer as a page receives it. The page keeps its last
     answers for a defect report, so this one goes under a name that begins
-    ``secret`` and is left out (``busy.js``). The 80 percent warning is not
-    the person's: it goes to the chapter's administrators (RD7)."""
-    told = answer.get("chapterWarning")
-    if isinstance(told, dict):
-        task = asyncio.get_running_loop().create_task(_warn(settings, told))
-        _telling.add(task)
-        task.add_done_callback(_telling.discard)
+    ``secret`` and is left out (``busy.js``)."""
     return {"secretAnswer": {
         "available": answer.get("available") is True, "message": str(answer.get("message") or ""),
         "recommendations": [{n: r.get(n) for n in _RECOMMENDED}
                             for r in answer.get("recommendations") or [] if isinstance(r, dict)]}}
+
+
+_telling: set[asyncio.Task] = set()
 
 
 async def _warn(settings: Any, told: Mapping[str, Any]) -> None:

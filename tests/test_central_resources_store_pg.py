@@ -159,14 +159,14 @@ async def test_questions_asked_at_once_by_several_programs_do_not_pass_a_limit_t
     import asyncio
     from collections import defaultdict
 
-    from central.resources import assistant
+    from central.resources import assistant, spending
     from central.resources.service import Person
     from core.config import Settings
 
     class Apart(defaultdict):
         def __getitem__(self, key):
             return asyncio.Lock()
-    monkeypatch.setattr(assistant, "_locks", Apart())
+    monkeypatch.setattr(spending, "locks", Apart())
     now = datetime.now(timezone.utc)
     await store.set_chapter("ch-ask", {"monthly_limit": 1.0})
 

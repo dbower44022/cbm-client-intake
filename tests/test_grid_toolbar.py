@@ -773,6 +773,31 @@ CONVERTED = {
         "html": ("resources/frontend/index.html", '<section id="ownPart"', '<section id="pageView"'),
         "js": ("resources/frontend/committee.js", "// --- the grids", "function answerFlag(id) {"),
     },
+    "Central resources, submissions": {
+        "html": ("central/frontend/index.html", '<div id="resSubmissionsPart"', '<div id="resLibraryPart"'),
+        "js": ("central/frontend/resources.js", "// --- the grids (UI-31", "// --- the parts"),
+    },
+    "Central resources, the network's": {
+        "html": ("central/frontend/index.html", '<div id="resLibraryPart"', '<div id="resFlagsPart"'),
+        "js": ("central/frontend/resources.js", "// --- the grids (UI-31", "// --- the parts"),
+    },
+    "Central resources, flags": {
+        "html": ("central/frontend/index.html", '<div id="resFlagsPart"', '<div id="resCategoriesPart"'),
+        "js": ("central/frontend/resources.js", "// --- the grids (UI-31", "// --- the parts"),
+    },
+    "Central resources, categories": {
+        "html": ("central/frontend/index.html", '<div id="resCategoriesPart"', '<div id="resLimitsPart"'),
+        "js": ("central/frontend/resources.js", "// --- the grids (UI-31", "// --- the parts"),
+    },
+    "Central resources, limits": {
+        "html": ("central/frontend/index.html", '<div id="resLimitsPart"', '<div id="resPage"'),
+        "js": ("central/frontend/resources.js", "// --- the grids (UI-31", "// --- the parts"),
+    },
+    # What a client opened; the member's own, in Mentor Administration, is the same grid.
+    "Resources, what was opened": {
+        "html": ("sessions/frontend/index.html", '<div class="sx__dpanel" data-dpanel="resources"', "<!-- Evaluations (Business Evaluation"),
+        "js": ("resources/frontend/links.js", "// --- what was opened", "// --- the links"),
+    },
     "Chapter News": {
         "html": ("news/frontend/index.html", '<div id="gridView"', '<div id="workView"'),
         "js": ("news/frontend/app.js", "// --- the grid (stop 1", "// --- the Actions menu"),

@@ -43,10 +43,17 @@ HEADERS: tuple[str, ...] = (HEADER_VERSION, HEADER_RELEASE, HEADER_API)
 #: ``answers``: fields every answer carries (never shrinks inside a major,
 #: except through RETIRED). A dotted name is a field inside an object.
 def _resources(path: str, requires: tuple[str, ...], optional: tuple[str, ...],
-               answers: tuple[str, ...]) -> dict:
-    """An endpoint of Resources, added in 1.7."""
+               answers: tuple[str, ...], sometimes: tuple[str, ...] = ()) -> dict:
+    """An endpoint of Resources, added in 1.7. ``sometimes`` names fields that
+    an answer carries only at times; a chapter never waits for one."""
     return {"method": "POST", "path": f"{PREFIX}/resources{path}", "requires": requires,
-            "optional": optional, "answers": ("apiVersion", "majors", *answers), "since": "1.7"}
+            "optional": optional, "answers": ("apiVersion", "majors", *answers),
+            "sometimes": sometimes, "since": "1.7"}
+
+
+#: What the chapter tells its own administrators, the first time in a month that
+#: 80 percent of its limit is spent (RD7): ``month``, ``limit`` and ``spent``.
+_WARNING = ("chapterWarning",)
 
 
 #: Who is asking (#158). ``kind`` is member, client or public. A member is named
@@ -193,10 +200,10 @@ ENDPOINTS: dict[str, dict] = {
     },
     # Added in 1.7 (prds/158-resources-design-plan.md, task 3): Resources. What
     # each does is in ``central/resources/router.py``. Every endpoint of the
-    # whole plan is declared here at once; ``resource_ask`` answers
-    # ``available: false`` until task 10, and ``resource_summary`` drafts
-    # only with an AI key and within the chapter's limit. A chapter that finds no 1.7, or a 404
-    # (``CENTRAL_RESOURCES`` off), shows no resources.
+    # whole plan is declared here at once. ``resource_ask`` and the draft of
+    # ``resource_summary`` ask Claude: only with an AI key and within the
+    # chapter's limit; otherwise the answer's ``message`` says why not. A chapter
+    # that finds no 1.7, or a 404 (``CENTRAL_RESOURCES`` off), shows no resources.
     #
     # For everyone: what ``central.resources.service.visible`` allows.
     "resources": _resources("", _PERSON, _PERSON_MAY + ("words", "categoryId", "audience", "scope"),
@@ -215,9 +222,10 @@ ENDPOINTS: dict[str, dict] = {
                                 ("yourStars", "rating.average", "rating.count")),
     "resource_flag": _resources(_R + "/flag", _PERSON + ("note",), _PERSON_MAY,
                                 ("flag.id", "flag.status")),
-    # ``questionLimit``: the chapter's number of questions per client a month (RD7).
+    # ``questionLimit``: the chapter's number of questions per client a month
+    # (RD7). ``available`` is false when the question was not answered.
     "resource_ask": _resources("/ask", _PERSON + ("question",), _PERSON_MAY + ("questionLimit",),
-                               ("available", "message", "recommendations")),
+                               ("available", "message", "recommendations"), _WARNING),
     "resource_usage": _resources("/usage", (), (), ("month", "limit", "spent", "warning")),
     # A member's suggestion. The answer's ids take the file, by ``resource_upload``.
     "resource_suggest": _resources("/suggest", _MEMBER + ("title",), _MEMBER_MAY + (
@@ -249,7 +257,7 @@ ENDPOINTS: dict[str, dict] = {
     "resource_uploaded": _resources(_V + "/uploaded", _MEMBER + ("fileId",), _MEMBER_MAY,
                                     ("file.id", "file.state", "file.message")),
     "resource_summary": _resources(_V + "/summary", _COMMITTEE, _NAME + ("summary",),
-                                   ("summary", "drafted", "message")),
+                                   ("summary", "drafted", "message"), _WARNING),
     "resource_publish": _resources(_V + "/publish", _COMMITTEE, _NAME, _CARD),
     # The client's link (RS2). The chapter makes the token and sends its hash.
     # ``resource_link_check`` answers for a link that is off or has expired too,

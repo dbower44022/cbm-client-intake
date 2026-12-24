@@ -226,6 +226,57 @@ def test_the_committee_tab_is_the_committees(page, base):
     assert "Returned" in page.inner_text("#submissionsRows")
 
 
+def _publishing(page, base, answer):
+    """Publish opened on a draft without a summary, over a central system that
+    answers the request for one by ``answer``. What the page sends is kept."""
+    sent = []
+
+    def summary(route):
+        body = route.request.post_data_json
+        sent.append(("summary", body))
+        if "summary" in body:
+            route.fulfill(json={"summary": body["summary"], "drafted": False, "message": ""})
+        else:
+            answer(route)
+
+    def publish(route):
+        sent.append(("publish", None))
+        route.fulfill(json={})
+    page.route("**/versions/*/summary", summary)
+    page.route("**/versions/*/publish", publish)
+    _as(page, base, "committee", "view=committee")
+    page.click("#ownRows >> text=Workshop slides: writing a pitch")
+    page.click("#workView >> text=Publish")
+    page.wait_for_selector(f"{OPEN} >> text=What is inside")
+    return sent
+
+
+def test_a_late_draft_is_said_honestly_and_never_published_unread(page, base):
+    late = {"summary": "", "drafted": False, "late": True, "message": "The draft is taking longer than usual."}
+    sent = _publishing(page, base, lambda route: route.fulfill(json=late))
+    page.wait_for_selector(f"{OPEN} >> text=The draft is taking longer than usual.")
+    assert "No draft was written" not in page.inner_text(OPEN)
+    page.click(f"{OPEN} button:text-is('Publish')")
+    page.wait_for_selector(OPEN, state="detached")
+    assert sent == [("summary", {}), ("summary", {"summary": ""}), ("publish", None)]
+
+
+def test_an_answer_cut_off_on_the_way_is_not_called_a_failure(page, base):
+    _publishing(page, base, lambda route: route.fulfill(status=504, body="<html>gateway</html>"))
+    page.wait_for_selector(f"{OPEN} >> text=a finished draft is kept")
+    assert "unavailable" not in page.inner_text(OPEN)
+
+
+def test_a_draft_does_not_replace_what_was_typed_meanwhile(page, base):
+    held = []
+    _publishing(page, base, held.append)
+    page.wait_for_selector(f"{OPEN} >> text=Claude is writing a draft")
+    page.locator(f"{OPEN} textarea").fill("My own words")
+    held[0].fulfill(json={"summary": "Claude's words", "drafted": True, "message": "This is a draft."})
+    page.wait_for_selector(f"{OPEN} >> text=Claude's draft was not used")
+    assert page.locator(f"{OPEN} textarea").input_value() == "My own words"
+
+
 def test_a_draft_is_published_and_a_member_finds_it(page, base):
     _as(page, base, "committee", "view=committee")
     page.click("#ownRows >> text=Workshop slides: writing a pitch")

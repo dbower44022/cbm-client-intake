@@ -98,6 +98,9 @@ async def reply(asked: dict[str, Any]) -> Any:
     await asyncio.sleep(20 if how == "slow" else 2)
     if how == "fails":
         raise ConnectionError("made up")
+    if "format" not in asked["output_config"]:   # a draft summary, not a question
+        return SimpleNamespace(model=asked["model"], stop_reason="end_turn", usage=SimpleNamespace(input_tokens=2_000, output_tokens=200),
+                               content=[SimpleNamespace(type="text", text="A made-up draft of what is inside, from the stand-in for Claude.")])
     shelf, need, _ = asked["messages"][0]["content"]
     rows, wanted = json.loads(shelf["source"]["data"]), set(words(need["source"]["data"]))
     scored = []
@@ -136,7 +139,7 @@ def build(port: int):
     store = resource_store._override
     here = next(iter(central_store._override.rows))
     central_resources.use_claude(Claude())
-    service._way = lambda endpoint: None   # the central system is inside this program
+    service._way = lambda *_: None   # the central system is inside this program
 
     async def clients(settings: Any, user: Any) -> Any:
         return ["Maria Lopez", "Dev Shah"], ["Riverside Bakery", "Lakewood Cycles"]
