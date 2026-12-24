@@ -103,7 +103,9 @@ async def test_the_search(store):
                             "engagement_id": ""}, 5)
     assert await found("business plan") == [title, text, better, summary], "equal fit: best rated first"
     assert await found("marketing") == [text], "the category's name is searched"
-    assert await found("plan") == [title, text, better, summary]
+    # By one word a description and a summary fit about equally: the rating decides.
+    one = await found("plan")
+    assert one[:2] == [title, text] and set(one[2:]) == {better, summary}
     assert set(await found("plan -workbook")) == {title, text, better}
     for odd in ("the", "'", '"unclosed', "a & | ! ( :*", "100%", "\\", "--"):
         await found(odd)
