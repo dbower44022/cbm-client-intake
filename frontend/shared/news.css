@@ -27,7 +27,12 @@
 .news-item__html img { max-width: 100%; height: auto; }
 .news-item__html p { margin: 0 0 8px; }
 .news-item__cta { display: inline-flex; margin-top: 4px; }
-.news-item__acts { display: flex; flex-wrap: wrap; gap: 8px; flex: 0 0 auto; }
+.news-item__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 0 0 auto; }
+/* In a narrow panel, or at a larger text size, the item's button or state
+   goes to a line of its own rather than over the title (#172). */
+.news-item { flex-wrap: wrap; }
+.news-item__what { flex-basis: 200px; overflow-wrap: anywhere; }
+.news-item__title { max-width: 100%; }
 @media (max-width: 559px) {
   .news-item { flex-wrap: wrap; }
   .news-item__acts { flex-basis: 100%; }

@@ -1,6 +1,6 @@
 # The home page and Chapter News — plan
 
-Last Updated: 12-23-26 01:40 · Revision 1.28 — change log at the end.
+Last Updated: 12-24-26 10:28 · Revision 1.29 — change log at the end.
 
 **Status: designed 11-16-26 to 11-17-26 in a Cowork session with Doug; every
 decision below is his. Phase 0 (the contrast fix to the design tokens) is
@@ -301,7 +301,8 @@ images. An optional call-to-action button opens the application or page that
 does the work. A normal or pinned item has **Dismiss**; an item that must be
 acknowledged has **I have read this** instead and stays at the top until
 clicked. **Past news** lists every item the member could see, newest first,
-dismissed, acknowledged and expired ones included. A member outside an item's
+dismissed, acknowledged and expired ones included; one that is still unread has
+its button there too (#172). A member outside an item's
 audience never sees it, anywhere.
 
 ### 6.2 What the publisher sees
@@ -552,6 +553,7 @@ switch: its push changes production's colours at once, which is intended.
 
 | Revision | Last Updated | Change |
 |---|---|---|
+| 1.29 | 12-24-26 10:28 | § 6.1: an unread item has its button in Past news too (#172). § 6.3 unchanged: opening an item is not reading it. |
 | 1.28 | 12-23-26 01:40 | § 4.1: Reminders in one column, one line each; the 12-02-26 two to a line withdrawn (#166). v0.516.0. |
 | 1.27 | 12-13-26 22:07 | § 8, phase 4: one dated paragraph on what Doug's rulings of 12-13-26 supersede (My Analytics, Chapter Analytics for every member, the asks as Reminders, the fallback). |
 | 1.26 | 12-13-26 22:05 | §§ 4.1 and 4.3: dated lines for what Doug's rulings of 12-13-26 supersede (the Applications button, System Admin, Analytics in Marketing, Log an activity, the Public pages panel, Today as My Events, Upcoming events as Chapter Events, Options ▾ on every panel, hidden panels in My Settings). The earlier text is kept. |

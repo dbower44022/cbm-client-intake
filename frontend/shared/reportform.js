@@ -92,20 +92,70 @@
     return shotLib;
   }
   function bytesOf(dataUrl) { return Math.floor((dataUrl.length - dataUrl.indexOf(",") - 1) * 3 / 4); }
+  /* The page's own web fonts, as rules the picture can carry. Their
+   * stylesheet is another site's, which the tool may not read from the page,
+   * so it drew every report in a wider font inside boxes measured for ours:
+   * words wrapped over the line below, and a report showed an overlap the
+   * member never had (#172). Only the faces in use, so it stays small. A
+   * failure costs the fonts, never the picture. */
+  var FONT_MS = 2500;
+  // Written alike: the browser says U+0-FF where the stylesheet says U+0000-00FF.
+  function clean(s) { return String(s || "").replace(/["'\s]/g, "").toLowerCase().replace(/(u\+|-)0+(?=[0-9a-f])/g, "$1"); }
+  function dataUrlOf(blob) {
+    return new Promise(function (resolve, reject) {
+      var rd = new FileReader();
+      rd.onload = function () { resolve(String(rd.result)); };
+      rd.onerror = reject;
+      rd.readAsDataURL(blob);
+    });
+  }
+  function pageFonts() {
+    var used = {};
+    if (document.fonts) document.fonts.forEach(function (f) {
+      if (f.status === "loaded") used[[clean(f.family), clean(f.weight), clean(f.style), clean(f.unicodeRange)].join("|")] = true;
+    });
+    var links = [].slice.call(document.querySelectorAll('link[rel="stylesheet"][href*="//fonts.googleapis.com/"]'));
+    var read = Promise.all(links.map(function (l) {
+      return fetch(l.href, { credentials: "omit" }).then(function (r) { return r.ok ? r.text() : ""; });
+    })).then(function (texts) {
+      return (texts.join("\n").match(/@font-face\s*{[^}]*}/g) || []).filter(function (face) {
+        function of(name) { var m = new RegExp("(?:^|[;{\\s])" + name + "\\s*:\\s*([^;}]+)").exec(face); return clean(m && m[1]); }
+        return used[[of("font-family"), of("font-weight"), of("font-style"), of("unicode-range")].join("|")];
+      });
+    }).then(function (faces) {
+      // The tool takes the rules as they are, and a picture may load nothing:
+      // each file goes into its rule. One file often serves several weights.
+      var files = {};
+      return Promise.all(faces.map(function (face) {
+        var m = /url\(\s*["']?(https:[^"')]+)["']?\s*\)/.exec(face);
+        if (!m) return face;
+        files[m[1]] = files[m[1]] || fetch(m[1], { credentials: "omit" }).then(function (r) {
+          if (!r.ok) throw new Error("font");
+          return r.blob();
+        }).then(dataUrlOf);
+        return files[m[1]].then(function (data) { return face.replace(m[0], function () { return "url(" + data + ")"; }); });
+      }));
+    }).then(function (faces) { return faces.join("\n"); }).catch(function () { return ""; });
+    var late = new Promise(function (resolve) { setTimeout(function () { resolve(""); }, FONT_MS); });
+    return Promise.race([read, late]);
+  }
   function capture() {
+    var fonts = "";
     var root = document.documentElement;
     var width = Math.max(root.scrollWidth, window.innerWidth || 0) || 1600;
     function draw(scale, quality) {
       return window.modernScreenshot.domToJpeg(root, {
         scale: scale, quality: quality, backgroundColor: "#ffffff",
         width: window.innerWidth, height: window.innerHeight,
+        font: fonts ? { cssText: fonts } : undefined,
         style: { transform: "translateY(-" + (window.scrollY || 0) + "px)" },
         filter: function (node) {
           return !(node && node.nodeType === 1 && node.hasAttribute && node.hasAttribute("data-cbm-noshot"));
         },
       });
     }
-    var work = loadShotLib().then(function () {
+    var work = loadShotLib().then(pageFonts).then(function (css) {
+      fonts = css;
       var scale = Math.min(1, 1600 / width);
       return draw(scale, 0.8).then(function (url) {
         return bytesOf(url) <= SHOT_MAX ? url : draw(scale * 0.6, 0.6).then(function (u2) {

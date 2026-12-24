@@ -1332,7 +1332,8 @@
       done();
       var li = btn.closest("li");
       if (li && li.parentNode) li.parentNode.removeChild(li);
-      loadNews(sec, true);
+      // Past news, when it is open, stays open and says how the item now stands.
+      loadNews(sec, true, !!(sec._past && !sec._past.hidden));
     }).catch(function (e) {
       done();
       message("That could not be recorded: " + e.message + ".");
@@ -1352,10 +1353,11 @@
       toggleList("collapsed", sec._def.key, false);
       apply(); save();
     }
-    loadPast(wrap);
+    loadPast(sec);
   }
 
-  function loadPast(wrap) {
+  function loadPast(sec) {
+    var wrap = sec._past;
     clearBody(wrap);
     var read = fetch(NEWS_URL + "/past", { credentials: "same-origin" }).then(readJson);
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(wrap, read);
@@ -1365,7 +1367,13 @@
       var items = d.items || [];
       if (!items.length) { note(wrap, "There is no past news yet."); return; }
       var ul = el("ul", "cbm-rows home2__news");
-      items.forEach(function (it) { ul.appendChild(CBMNews.item(it, { past: true })); });
+      items.forEach(function (it) { 
+        ul.appendChild(CBMNews.item(it, {
+          past: true,
+          onAct: function (item, action, btn) { newsAct(sec, item, action, btn); },
+          dismissButton: dismissButton,
+        }));
+      });
       wrap.appendChild(ul);
     }).catch(function (e) {
       clearBody(wrap);
@@ -1421,7 +1429,7 @@
     });
   }
 
-  function loadNews(sec, quiet) {
+  function loadNews(sec, quiet, pastOpen) {
     if (!sec) return;
     var read = fetch(NEWS_URL, { credentials: "same-origin" }).then(readJson);
     if (!quiet && window.CBMBusy && CBMBusy.loading) CBMBusy.loading(sec._body, read);
@@ -1430,6 +1438,7 @@
       if (!data.available) { sec._absent = true; state.newsBlocks = false; apply(); return; }
       sec._absent = false;
       fillNews(sec, data);
+      if (pastOpen) { sec._past.hidden = false; apply(); loadPast(sec); }
     }).catch(function (e) {
       clearBody(sec._body);
       note(sec._body, "The news could not be read: " + e.message + ". Reload the page to try again.");

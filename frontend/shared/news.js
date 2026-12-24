@@ -8,7 +8,9 @@
        it:   {id, title, summary, body (safe HTML), importance, publishAt,
               expiresAt, cta: {label, url} | null, state}
        opts: {open: bool,                 start opened
-              past: bool,                 a past-news row: its state, no actions
+              past: bool,                 a past-news row: its state, and while
+                                          it is Unread the same action as in the
+                                          list, when onAct is given (#172)
               onAct: function (it, action, button) -> Promise | undefined}
               action is "dismiss" or "acknowledge". Without onAct (the
               preview) the buttons say what they would do and do nothing.
@@ -106,12 +108,13 @@
     var acts = el("div", "news-item__acts");
     if (opts.past) {
       acts.appendChild(el("span", "cbm-pill cbm-tone--" + (STATE_TONE[it.state] || "navy"), it.state || ""));
-    } else {
+    }
+    if (!opts.past || (it.state === "Unread" && opts.onAct)) {
       var ack = it.importance === ACK;
       var btn;
       if (!ack && opts.dismissButton) {
         btn = opts.dismissButton(it.title || "this item");
-        li.classList.add("news-item--line");
+        if (!opts.past) li.classList.add("news-item--line");
       } else {
         btn = el("button", ack ? "cbm-action" : "cbm-action--second", ack ? "I have read this" : "Dismiss");
         btn.type = "button";

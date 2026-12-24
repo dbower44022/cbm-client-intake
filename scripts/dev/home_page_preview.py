@@ -297,6 +297,8 @@ def _iso(days: int, hour: int) -> str:
 
 #: Who dismissed what, until the server stops (``&reset=1`` clears one member).
 DISMISSED: dict[str, set[str]] = {}
+#: What each member did with a news item, by item id (``&reset=1`` forgets it).
+NEWS_DONE: dict[str, dict[str, str]] = {}
 _DAY = datetime.now(timezone.utc).replace(microsecond=0)
 
 
@@ -393,6 +395,7 @@ def build() -> FastAPI:
                     flags.append(extra)
             if q.get("reset") == "1":
                 DISMISSED.pop(who, None)
+                NEWS_DONE.pop(who, None)
             cookie = "|".join([who] + flags)
         else:
             c = _choice(request)
@@ -599,25 +602,34 @@ def build() -> FastAPI:
     def _news(n: int, importance: str, title: str) -> dict:
         return {"id": f"n{n}", "title": title, "summary": "A short summary of the item.",
                 "body": "<p>The full text of the item, as the publisher wrote it.</p>",
-                "importance": importance, "publishAt": _stamp(days=-n), "state": "Published"}
+                "importance": importance, "publishAt": _stamp(days=-n), "state": "Unread"}
+
+    def _live_news(request: Request) -> list[dict]:
+        """The live items, each with how it stands for this member."""
+        items = [_news(1, "Pinned", "Annual meeting moved to the library"),
+                 _news(2, "Normal", "New mentors joined in November")]
+        if "ack" in _choice(request)["flags"]:
+            items.insert(0, _news(0, "Must acknowledge", "Updated code of conduct"))
+        done = NEWS_DONE.get(_choice(request)["as"], {})
+        return [{**i, "state": done.get(i["id"], "Unread")} for i in items]
 
     @app.get("/api/portal/home/news")
     def news(request: Request):
-        ack = "ack" in _choice(request)["flags"]
         if "empty" in _choice(request)["flags"]:
             return {"available": True, "items": [], "blocksHiding": False}
-        items = [_news(1, "Pinned", "Annual meeting moved to the library"),
-                 _news(2, "Normal", "New mentors joined in November")]
-        if ack:
-            items.insert(0, _news(0, "Must acknowledge", "Updated code of conduct"))
-        return {"available": True, "items": items, "blocksHiding": ack}
+        items = [i for i in _live_news(request) if i["state"] == "Unread"]
+        return {"available": True, "items": items,
+                "blocksHiding": any(i["importance"] == "Must acknowledge" for i in items)}
 
     @app.get("/api/portal/home/news/past")
-    def past_news():
-        return {"available": True, "items": [_news(9, "Normal", "October's volunteer picnic")]}
+    def past_news(request: Request):
+        old = {**_news(9, "Normal", "October's volunteer picnic"), "state": "Dismissed"}
+        return {"available": True, "items": [*_live_news(request), old]}
 
     @app.post("/api/portal/home/news/{item}/{action}")
-    def news_act(item: str, action: str):
+    def news_act(item: str, action: str, request: Request):
+        NEWS_DONE.setdefault(_choice(request)["as"], {})[item] = (
+            "Acknowledged" if action == "acknowledge" else "Dismissed")
         return {"ok": True}
 
     @app.get("/api/portal/events")
