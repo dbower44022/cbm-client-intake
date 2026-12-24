@@ -166,7 +166,7 @@ Task 1 may run at any time. Tasks 5, 6 and 7 may run side by side once task 4 is
    - **Stop for Doug:** no stop.
 
 4. **Name:** `upload-checks` (branch `feat/158-resources-design-upload-checks`)
-   - **What it delivers:** an uploaded file is checked by RD4's rules before anyone else can open it, and its draft summary can be made (RS11).
+   - **What it delivers:** an uploaded file is checked by RD4's rules before anyone else can open it, and its draft summary can be made (RS11). The check runs on a copy no upload link can reach, because the store does not refuse to copy a replaced file (the trial of 12-23-26, `prds/158-resources-rollout.md`).
    - **Touches:** new `central/resources/checks.py` and `summary.py`, `central/resources/service.py` and `router.py`, `worker.py` (one sweep), tests.
    - **Depends on:** 3.
    - **Switch:** `CENTRAL_RESOURCES`. Without the AI key the reviewer writes the summary by hand.

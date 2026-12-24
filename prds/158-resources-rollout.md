@@ -1,6 +1,6 @@
 # 158 — Resources: the rollout
 
-Last Updated: 12-23-26 10:54 · Revision 0.2 — change log at the end.
+Last Updated: 12-23-26 19:22 · Revision 0.3 — change log at the end.
 
 **Status:** draft. Nothing here has been run. No bucket, key or subscription exists because of this file. Every step that changes a live system waits for Doug's go, given in words for that step.
 
@@ -78,6 +78,15 @@ DigitalOcean, the Association's account, Apps, `bma-intake`, Console, component 
 >
 > The go, in your words: **"Go: make the test bucket bma-resources-test in the Association's account at 5 dollars a month, with its upload rule and its key, and run the storage trial on it."**
 
+## The trial's result, 12-23-26 19:18
+
+Run on `bma-resources-test` in nyc3, from the Association's web console, on Doug's go (158.2). **16 of the 17 checks passed**, every check of rulings RD1 and RD2 among them: nothing opens without a link, a changed link is refused, and both links are refused after they expire. A browser may upload from the Association's address and from no other. The trial's files are deleted.
+
+**The one failure: "A file replaced after its check is not moved".** The store ignores the condition `x-amz-copy-source-if-match` and copies a file that was replaced since it was read. The trial asks this of the store itself, past the application's own looks. `Storage.move` still catches it: after the copy it compares the new file with the checked one, and deletes it when they differ. But the store cannot be relied on for this, so:
+
+- **Task 4 checks the file only after it has been moved** out of *incoming*, to a holding place no upload link can reach, and gives it its permanent name after the check. Then a file cannot be replaced between the check and the use. The comparison uses the store's MD5 mark, which a person who makes both files can match on purpose, so the move alone is not proof.
+- The trial's check changes to match: `Storage.move`, with the file replaced between its look and the copy, must refuse and leave nothing behind.
+
 ## Still to settle before a real file is stored
 
 - **The bucket's versioning.** The design switches it on. The provider offers it only through its interface for programs, with a key that has full access to every bucket (https://docs.digitalocean.com/reference/api/spaces/). A picture in its guide shows an *Object Versioning* section on the bucket's *Settings* tab, so look there in step 2, and change nothing. With it on, a deleted or refused upload stays in the bucket, unseen and charged for, until a rule removes old copies. The trial does not need it. The production steps (task 11) must hold both: versioning, and the rule that removes old copies after a set number of days.
@@ -87,5 +96,6 @@ DigitalOcean, the Association's account, Apps, `bma-intake`, Console, component 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-23-26 19:22 | Claude (Claude Code, coordinator) | The trial's result, and what it changes in task 4. |
 | 0.2 | 12-23-26 10:54 | Claude (Claude Code, coordinator) | How long a deleted bucket is held, corrected. Doug's steps are on a runbook page, `prds/158-storage-runbook.html`. |
 | 0.1 | 12-23-26 00:05 | Claude (Claude Code, helper 158-storage) | First version: task 2's live steps, the confirmed price, and the words of the go. |
