@@ -5,7 +5,15 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
 
 - **Production** is `bma-central` at https://central.businessmentorsassociation.org,
   tracking `release`, with no CRM (`DEPLOYMENT.md` § *The production central
-  system*). The Association's test application is its own test central system.
+  system*). The Association's test application is its own test central system,
+  and stays one: its first connection goes there. With `CENTRAL_MODES` on (#169;
+  off everywhere in v0.521.0 until the live steps of
+  `prds/169-central-modes-plan.md` are done) it is also enrolled at production,
+  as a chapter like any other, by a second connection for reports only
+  (`reporting/CLAUDE.md`, "Two connections"). Nothing on this side knows the
+  difference: production sees a chapter named *Business Mentors Association*
+  that runs a newer version. The test copy's own page then carries the striped
+  Testing band.
 - **Behind `CENTRAL_SERVICES`**, read per request. Off, the page's API and
   the chapter API answer 404. The page is `/central/`.
 - **People sign in through their own chapter's application** (CS7, phase 2,
