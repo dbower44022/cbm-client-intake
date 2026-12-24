@@ -1,6 +1,6 @@
 # 158 — Resources: the rollout
 
-Last Updated: 12-24-26 01:02 · Revision 0.5 — change log at the end.
+Last Updated: 12-24-26 01:17 · Revision 0.6 — change log at the end.
 
 **Status:** draft. Nothing here has been run. No bucket, key or subscription exists because of this file. Every step that changes a live system waits for Doug's go, given in words for that step.
 
@@ -226,6 +226,36 @@ The template is `ClientResourcesLink`, made once in each chapter's CRM. In the h
 
 The template is made in each chapter's CRM by the same script, dry run first, before that chapter's switch. The chapter's email and phone must be set in System Settings.
 
+## Task 9 — the public page
+
+Nothing below has been run. It costs nothing by itself; what visitors download counts toward the storage provider's monthly allowance. It needs the release that carries task 9 on the Association's test application (https://apps.businessmentorsassociation.org/), with *Central resources* and *Resources* on there, at least two published Public resources on the chapter's list (one a file, one an uploaded video), one Public resource that is not on the list, and one for members.
+
+### Step 12 — the switch and the look
+
+1. System Settings at https://apps.businessmentorsassociation.org/: *Resources — public page* on. *Resources — public page refresh* stays 60. *Chapter contact email* and *Chapter telephone* are what the page shows when it cannot answer.
+2. In a private window, with nobody signed in, open https://apps.businessmentorsassociation.org/resources/public/. Expected: the Association's website menu with *Resources* marked, the listed Public resources and no other, each with its rating.
+3. Search for a word that only a resource's summary holds. Expected: that resource is found.
+4. Open the file's page and press *Download*. Expected: the file is saved under its title and version. Open the video's page and press *Play video*. Expected: it plays in the page.
+5. Copy the id of the members' resource from its address in the Resources application, and open it after `/resources/public/`. Do the same with the Public resource that is not listed. Expected: *There is no such resource*, both times.
+6. Take the file's resource off the chapter's list in the Resources application, and press *Download* on the page still open. Expected: *There is no such resource.* Put it back on the list.
+7. The same page on a phone.
+8. The web log: search it for `GET /resources/public/`. Expected: each line begins with a dash where a visitor's address would be, and carries no search words.
+9. The browser's storage for the site, in the private window: no cookie.
+
+**The central system down** is not tried live: it shares the Association's application. The local copy shows it.
+**Undo:** *Resources — public page* off. The page answers 404 at once.
+**Doug's go must name:** the switch.
+
+### The words to ask Doug for
+
+> **158.9** — May I switch on the public Resources page on the Association's test system? Anyone who knows its address could then open the resources the Association lists for the public, all of them made up. No menu on any website points to it yet. Cleveland and the other chapters are not touched.
+>
+> The go, in your words: **"Go: switch on the public Resources page on the Association's test system."**
+
+### For production (task 11)
+
+For each chapter, with Doug's go for that chapter: the switch, then the website's *Resources* menu entry is pointed to the page at that chapter's own application, `/resources/public/`. The application's own copy of that menu, *Website menu* in System Settings, may name the same address, and the entry stays marked. Before the switch, the page that the website's *Resources* entry opens today is read, so that nothing on it is lost.
+
 ## Still to settle before a real file is stored
 
 - **The production bucket's upload rule must allow every address that uploads, and https://central.businessmentorsassociation.org is one of them**, because the central Committee uploads from the central system's own pages. So the rule for production holds that address as well as the address of each chapter's application, with the same method, headers and max age as step 2. The Association's test bucket needs no second address: its central system and its chapter application share https://apps.businessmentorsassociation.org.
@@ -237,6 +267,7 @@ The template is made in each chapter's CRM by the same script, dry run first, be
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-24-26 01:17 | Claude (Claude Code, helper 158-public-page) | Task 9's live steps and the words of the go. |
 | 0.5 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | Task 8's live steps and the words of the go. |
 | 0.4 | 12-23-26 23:09 | Claude (Claude Code, helper 158-backup) | Task 5's live steps, their cost, what the second provider needs, and the words of the go. The production bucket's upload rule must also allow https://central.businessmentorsassociation.org. |
 | 0.3 | 12-23-26 19:22 | Claude (Claude Code, coordinator) | The trial's result, and what it changes in task 4. |

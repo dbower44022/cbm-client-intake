@@ -1,6 +1,6 @@
 # resources/ — the Resources application, the chapter's side
 
-Last Updated: 12-24-26 01:02 · Revision 0.2 — change log at the end.
+Last Updated: 12-24-26 01:17 · Revision 0.3 — change log at the end.
 
 Loaded when a session works in this folder. Plan: `prds/158-resources-design-plan.md` (RD1 to RD8), requirements `prds/158-resources-requirements.md` (RS1 to RS23). The central side, which holds every resource, is `central/resources/` (`central/CLAUDE.md`).
 
@@ -31,6 +31,18 @@ Behind `RESOURCES_CLIENT_LINKS` as well as `RESOURCES` (`client.offered`), read 
 - `links.js` and `links.css` draw the tab in Client Management and the list in Mentor Administration.
 - Local copy: `scripts/dev/client_link_preview.py`. Tests: `tests/test_resources_client.py`, `tests/test_resources_client_browser.py`.
 
+## The public page (task 9)
+
+`public.py`, at `/resources/public/`, behind `RESOURCES_PUBLIC_PAGE` as well as `RESOURCES`, read per request; off, 404. It is made whole on the server (`public_frontend/page.html` is its frame), works without scripts, and wears the website's menu (`events.pages._nav_html`) and the webinars page's stylesheet, served at `site.css`.
+
+- **No page's source carries the address of a file or of a video**, a public video's included. Opening is a POST; `public.js` reads the answer, and without it the browser is redirected.
+- **A visitor is "the public" and nothing more** to the central system. Never send an address, a browser's name or a referrer with a question, and never set a cookie. `_NoVisitor` takes the address and the search words out of the web server's log line for these pages.
+- **An id that is not on the held list is answered here without asking**, in the same words as an unknown one. `LIBRARY` holds the list for `RESOURCES_PUBLIC_CACHE_SECONDS` (never under a second) and a refusal for 10 seconds; opening a file always asks.
+- **A view is counted by asking the central system for the resource.** A program that says it reads pages for a search engine gets the last answer and is not counted.
+- **The limits** are constants in `public.py`, held in memory and so for each web process: `SEARCHES`, `VIEWS`, `OPENS`, and `DAY`, the bytes that a day's links may add up to. Past the first two the page still answers, from what it holds.
+- **Visitors do not rate**: the requirements say so, and the central system refuses them.
+- Local copy: `scripts/dev/public_resources_preview.py`. Tests: `tests/test_resources_public.py`, `tests/test_resources_public_browser.py`.
+
 ## The View screen of a resource (UI-25)
 
 Header: the title; Type and size, Category, For, From, On our chapter's list, Version and date (all *Always shown*; Category *Shown when filled*). Then: the video (*for a video*); About, with Description and What is inside (*Always shown*); Rating; Problems you reported (*Shown when filled*); Versions, newest first.
@@ -45,5 +57,6 @@ Header: the title; Type and size, Category, For, From, On our chapter's list, Ve
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-24-26 01:17 | Claude (Claude Code, helper 158-public-page) | *The public page* (topic 158, task 9). |
 | 0.2 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | *A client's link* (topic 158, task 8). |
 | 0.1 | 12-23-26 23:03 | Claude (Claude Code, helper 158-members-app) | First version, with the application (topic 158, task 7). |
