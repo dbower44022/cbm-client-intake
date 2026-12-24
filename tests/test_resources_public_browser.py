@@ -64,6 +64,14 @@ def page(request, base, browser):  # noqa: F811
     assert faults == []
 
 
+def _arrived(page, title):
+    """On the resource's page with its script run. The server sends the page
+    whole, so its buttons are there before the script is; one pressed then
+    leaves the page, as it does for a visitor without scripts."""
+    page.wait_for_selector(f"h1:text('{title}')")
+    page.wait_for_load_state("load")
+
+
 def test_a_visitor_finds_and_downloads_by_keyboard(page, base):
     page.goto(base + PAGE)
     page.keyboard.press("Tab")
@@ -81,7 +89,7 @@ def test_a_visitor_finds_and_downloads_by_keyboard(page, base):
             break
     assert page.locator("*:focus").inner_text() == "Break-even worksheet"
     page.keyboard.press("Enter")
-    page.wait_for_selector("h1:text('Break-even worksheet')")
+    _arrived(page, "Break-even worksheet")
     storage = f":{int(base.rsplit(':')[-1]) + 1}/"
     assert storage not in page.content(), "no address of a file in the page"
     page.keyboard.press("Tab")
@@ -113,6 +121,7 @@ def test_a_video_plays_in_the_page(page, base):
         pytest.skip("the browser is sent to the video")
     page.goto(base + PAGE)
     page.click("text=Reading a profit and loss statement")
+    _arrived(page, "Reading a profit and loss statement")
     page.click("text=Play video")
     page.wait_for_selector("video")
     page.wait_for_function("document.querySelector('video').readyState > 0")
@@ -122,7 +131,7 @@ def test_a_video_plays_in_the_page(page, base):
 def test_a_problem_is_said_beside_the_button_and_the_page_never_goes_blank(page, base):
     page.goto(base + PAGE)
     page.click("text=Registering a business in Ohio")
-    page.wait_for_selector("h1:text('Registering')")
+    _arrived(page, "Registering a business in Ohio")
     try:
         urllib.request.urlopen(base + "/set/central/down").close()
         page.click("text=Download")
