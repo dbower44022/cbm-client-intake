@@ -450,6 +450,18 @@ class ResourceStore:
                                        .values(lease_until=lease_until).returning(*t.c))).mappings().all()
         return sorted((dict(r) for r in rows), key=lambda r: r["created_at"])
 
+    async def leftover_files(self, before: datetime, limit: int = 50) -> list[dict[str, Any]]:
+        """Files with something left in the storage to delete: an upload whose
+        link, given before ``before``, can no longer be used, and a refused or
+        replaced file. A file waiting for its check is never among them."""
+        t = central_resource_file
+        q = select(t).where(or_(
+            and_(t.c.state != "waiting", t.c.incoming_key != "", t.c.created_at < before),
+            and_(t.c.state.in_(("refused", "replaced")), or_(t.c.held_key != "", t.c.storage_key != ""))))
+        async with self._engine.begin() as conn:
+            rows = (await conn.execute(q.order_by(t.c.created_at).limit(limit))).mappings().all()
+        return [dict(r) for r in rows]
+
     async def _ready(self, conn: Any, version_id: str) -> dict[str, Any]:
         """The version, if it holds a public video's address or a file that
         passed, and nothing that has not."""

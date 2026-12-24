@@ -251,6 +251,28 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   flags, which name CRM records. Tests: `tests/test_central_resources.py` and
   `tests/test_central_resources_store_pg.py`.
 
+- **An upload's check and its draft summary (topic 158, task 4).** The
+  worker's sweep (`worker._start_resources_sweep`, every
+  `RESOURCES_UPLOAD_CHECK_SECONDS`, a task of its own so that delivery never
+  waits) runs `service.check_uploads`. **The check runs on a copy no upload
+  link reaches**, because the store copies a file that was replaced: the file
+  goes from *incoming* to `held_key`, is checked there, and only then gets its
+  `storage_key` and `passed`. **`storage_key` on a waiting file means the check
+  passed**; each step is recorded before it is taken, so a check cut off
+  anywhere goes on. Every change names the lease it was made under
+  (`check_file`'s `held`); a new write there must too. **RD4's rules are
+  `resources/checks.py` alone.** It runs as a script in a process of its own,
+  with no settings or keys and a limit on memory and time, so it imports
+  Python's own library only, and `look` is never called in the worker or the
+  web process. A video is read as it goes past (`checks.Video`) and written
+  nowhere. A new accepted type needs its rule, its test in `GOOD` and what it
+  breaks in `BAD`. The draft summary (RS11, `resources/summary.py`) is made
+  once a version, on a committee member's request, counted in
+  `central_resource_ai_use` against the chapter's monthly limit, and never
+  replaces what a person wrote; a document is material, never an instruction,
+  and the call offers no tool. Tests: `tests/test_central_resources_checks.py`
+  and `tests/test_central_resources_uploads.py`.
+
 ## How the API is versioned
 
 The rule CS2 and CS4 call for. The central deployment tracks `release`; the
@@ -313,8 +335,9 @@ frozen record `tests/fixtures/central_api_v1.json`.
   `frontend/courses.css`.
 - `resources/` (topic 158): `files.py` (the object storage), `store.py` (the
   twelve `central_resource…` tables; in tests
-  `tests/central_fakes.MemoryResourceStore`), `service.py` (the rules) and
-  `router.py` (the chapter endpoints).
+  `tests/central_fakes.MemoryResourceStore`), `service.py` (the rules, and
+  the worker's sweep), `checks.py` (what a file may be), `summary.py` (the
+  draft summary) and `router.py` (the chapter endpoints).
 - `frontend/`: five tabs (History since phase 6; Courses, topic 145, the sixth), Reports and Review (support team, committee;
   administrators see the tabs; drawn by `reports.js`, which shares
   `app.js`'s helpers through `window.CS`), Chapters (the grid and a

@@ -337,6 +337,41 @@ async def _central_sweep(settings: Settings) -> datetime:
     return datetime.now(timezone.utc) + timedelta(seconds=600)
 
 
+async def _resources_sweep(settings: Settings) -> None:
+    """Resources (#158, task 4): check the uploads that wait, and delete what
+    uploads left behind. Each file is checked in a process of its own."""
+    try:
+        from central.resources import files as _files
+        from central.resources import service as _resources
+        from central.resources.store import resource_store as _resource_store
+
+        # Never ``store``: see _central_sweep.
+        records = _resource_store(settings)
+        if records is not None:
+            swept = await _resources.check_uploads(records, _files.storage(settings), settings,
+                                                   on=lambda: _resources_on(get_settings()))
+            if any(swept.values()):
+                log.info("resources upload check: %s", swept)
+    except Exception as exc:  # noqa: BLE001 — never crashes the worker
+        log.warning("resources upload check failed: %s: %s", type(exc).__name__, exc)
+
+
+def _resources_on(settings: Settings) -> bool:
+    return (settings.central_services and settings.central_resources
+            and settings.resources_upload_check_seconds > 0)
+
+
+def _start_resources_sweep(settings: Settings, task: Optional[asyncio.Task], due: datetime
+                           ) -> tuple[Optional[asyncio.Task], datetime]:
+    """Start the sweep when it is due and the last one has ended. A task of its
+    own: a large video takes minutes, and delivery never waits for it."""
+    now = datetime.now(timezone.utc)
+    if not _resources_on(settings) or now < due or (task is not None and not task.done()):
+        return task, due
+    return (asyncio.create_task(_resources_sweep(settings)),
+            now + timedelta(seconds=settings.resources_upload_check_seconds))
+
+
 async def main() -> None:
     settings = get_settings()
     setup_logging(settings.log_level)
@@ -416,6 +451,9 @@ async def main() -> None:
     # Central services, the central role (phase 4): the Needs information
     # clock and old screenshots, every ten minutes.
     next_central_sweep = datetime.now(timezone.utc) + timedelta(seconds=120)
+    # Resources (#158): the check of new uploads, in a task of its own.
+    next_resources = datetime.now(timezone.utc)
+    resources_task: Optional[asyncio.Task] = None
     next_server_rollup = datetime.now(timezone.utc) + timedelta(seconds=300)
     next_server_cloud = datetime.now(timezone.utc) + timedelta(seconds=60)
     # The survey engine's retry pass, one cadence per survey purpose.
@@ -642,8 +680,9 @@ async def main() -> None:
             )
         if settings.central_only_active:
             # The central system alone, with no CRM (phase 6, OPEN-ITEMS
-            # #116 item 5): the heartbeat and the central sweep, and nothing
-            # below, every job of which serves a chapter and most a CRM.
+            # #116 item 5): the heartbeat, the central sweep and the check of
+            # new resources (#158), and nothing below, every job of which
+            # serves a chapter and most a CRM.
             try:
                 from core.worker_switches import snapshot as switch_snapshot
 
@@ -652,6 +691,7 @@ async def main() -> None:
                 log.warning("heartbeat write failed: %s", exc)
             if datetime.now(timezone.utc) >= next_central_sweep:
                 next_central_sweep = await _central_sweep(settings)
+            resources_task, next_resources = _start_resources_sweep(settings, resources_task, next_resources)
             if not stop.is_set():
                 try:
                     await asyncio.wait_for(stop.wait(), timeout=settings.worker_poll_seconds)
@@ -1197,6 +1237,7 @@ async def main() -> None:
         # screenshot 90 days after it closed. Read per pass.
         if settings.central_services and now >= next_central_sweep:
             next_central_sweep = await _central_sweep(settings)
+        resources_task, next_resources = _start_resources_sweep(settings, resources_task, next_resources)
 
         if (settings.news_digest_weekday, settings.news_digest_hour) != news_sched:
             news_sched = (settings.news_digest_weekday, settings.news_digest_hour)
@@ -1230,6 +1271,10 @@ async def main() -> None:
             except asyncio.TimeoutError:
                 pass
 
+    if resources_task is not None and not resources_task.done():
+        # The file being checked is handed back, and the next worker goes on.
+        resources_task.cancel()
+        await asyncio.wait([resources_task], timeout=10)
     log.info("worker stopped cleanly (SIGTERM/SIGINT) — no in-flight delivery")
 
 

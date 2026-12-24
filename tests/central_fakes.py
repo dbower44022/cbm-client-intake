@@ -521,6 +521,11 @@ class MemoryResourceStore:
             f["lease_until"] = lease_until
         return copy.deepcopy(due)
 
+    async def leftover_files(self, before, limit=50):
+        return copy.deepcopy([f for f in self._find("file") if (
+            f["state"] != "waiting" and f["incoming_key"] and f["created_at"] < before
+            or f["state"] in ("refused", "replaced") and (f["held_key"] or f["storage_key"]))][:limit])
+
     def _make_current(self, resource_id, version_id, who, when):
         from central.resources.store import by
 
