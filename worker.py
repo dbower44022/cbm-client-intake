@@ -1208,24 +1208,22 @@ async def main() -> None:
 
         # Central services, the chapter's side (prds/central-services-plan.md
         # CS5): send a waiting enrollment code, then check in every few
-        # minutes (reporting/service.py decides when). Read per pass.
+        # minutes (reporting/service.py decides when). Both connections where
+        # the second is on (CENTRAL_MODES), each on its own. Read per pass.
         if settings.central_reporting and now >= next_central:
             try:
                 from reporting import service as _reporting
-                from reporting.store import link_store as _link_store
 
-                await _reporting.run_once(settings, _link_store(settings), settings_store)
+                await _reporting.run_all(settings, settings_store)
             except Exception as exc:  # noqa: BLE001 — never crashes delivery
                 log.warning("central services connection failed: %s", exc)
             # Phase 3 (CS20): send the reports that wait, then raise the
             # alert once for any stuck past the limit.
             try:
                 from reporting import delivery as _report_delivery
-                from reporting.store import link_store as _link_store
                 from reporting.store import queue_store as _queue_store
 
-                await _report_delivery.deliver_due(settings, _link_store(settings),
-                                                   _queue_store(settings))
+                await _report_delivery.deliver_all(settings, _queue_store(settings))
                 await _report_delivery.alert_stuck(settings, _queue_store(settings))
             except Exception as exc:  # noqa: BLE001 — never crashes delivery
                 log.warning("central services report delivery failed: %s", exc)

@@ -15,6 +15,10 @@
   report that fails waits and is tried again after :data:`BACKOFF_SECONDS`.
   Once the central system accepts it, this chapter's copy of the screenshot is
   deleted, so a client's screenshot is not kept in two places.
+- **A report goes to its stored destination and nowhere else** (``destination``,
+  prds/169-central-modes-plan.md): :func:`deliver_due` sends the reports of
+  its link store's connection by that connection, and :func:`deliver_all`
+  runs both. A report whose connection cannot send waits for it.
 - :func:`alert_stuck`: a report still not delivered :data:`STUCK_HOURS` after
   it was saved, or one the central system refused outright, raises this
   chapter's alert once (plan, detail 9).
@@ -44,6 +48,7 @@ from central import reports as rules
 from core.version import __version__
 
 from . import service
+from .store import CONNECTIONS, FIRST, PRODUCTION, connection_of
 
 log = logging.getLogger("cbm_intake.reporting")
 
@@ -67,13 +72,11 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def can_report(settings: Any, link: Optional[dict[str, Any]]) -> bool:
-    """Whether Help's two buttons open the central report form (CS8)."""
-    link = link or {}
-    url = service._url(settings)
-    return bool(getattr(settings, "central_reporting", False) and url and link.get("token")
-                and link.get("central_url") == url
-                and contract.offers(link.get("central_api_version") or "", "report"))
+def can_report(settings: Any, link: Optional[dict[str, Any]], connection: str = FIRST) -> bool:
+    """Whether reports can go by ``connection``, whose row is ``link``. For the
+    first, whether Help's two buttons open the central report form (CS8)."""
+    return service.usable(settings, link, connection) and contract.offers(
+        (link or {}).get("central_api_version") or "", "report")
 
 
 def record_id(page: str) -> str:
@@ -96,12 +99,17 @@ class NotSaved(Exception):
 
 
 async def capture(settings: Any, queue: Any, user: dict[str, Any], body: dict, *,
-                  browser: str = "", now: Optional[datetime] = None) -> dict[str, Any]:
+                  browser: str = "", now: Optional[datetime] = None,
+                  destination: str = FIRST) -> dict[str, Any]:
     """Save one report in this chapter's database (CS20). ``body`` is what the
     form sends; the chapter, the version, the release tag, the reporter, the
     browser, the time and the record id are added here, never taken from the
-    page. Raises :class:`NotSaved` in words."""
+    page. ``destination`` is the connection the report goes by, kept with it
+    for good; production is refused unless the second connection is in effect.
+    Raises :class:`NotSaved` in words."""
     when = now or _now()
+    if destination not in CONNECTIONS:
+        raise NotSaved("Choose where the report goes.")
     if queue is None:
         raise NotSaved("Reports cannot be kept on this application: it has no database. "
                        "Tell a staff administrator.")
@@ -125,7 +133,10 @@ async def capture(settings: Any, queue: Any, user: dict[str, Any], body: dict, *
         training = (str(user.get("userName") or "")).lower() in signin_usernames(settings)
     except Exception:  # noqa: BLE001 — a nicety
         training = False
-    link = await _link(settings)
+    link = await _link(settings, destination)
+    if destination == PRODUCTION and not service.modes_in_effect(settings, link):
+        raise NotSaved("Reports cannot go to the production central system from this application "
+                       "now. Ask your chapter's administrator.")
     report_id = str(uuid.uuid4())
     payload = {
         "reportId": report_id, "kind": kind, "title": title[:rules.TITLE_MAX], **answers,
@@ -167,9 +178,10 @@ async def capture(settings: Any, queue: Any, user: dict[str, Any], body: dict, *
         "user_name": payload["reporter"]["userName"], "payload": json.dumps(payload),
         "screenshot": shot[1] if shot else None, "screenshot_type": shot[0] if shot else "",
         "status": "waiting", "attempts": 0, "next_attempt_at": when, "last_error": "",
+        "destination": destination,
     })
-    log.info("central services: report %s saved for %s (%s)", report_id[:8].upper(),
-             payload["reporter"]["userName"], kind)
+    log.info("central services: report %s saved for %s (%s, by the %s connection)",
+             report_id[:8].upper(), payload["reporter"]["userName"], kind, destination)
     return {"id": report_id, "reference": report_id[:8].upper(), "screenshotKept": bool(shot),
             "screenshotNote": note}
 
@@ -194,10 +206,10 @@ def _detail(body: dict) -> dict[str, Any]:
     return out
 
 
-async def _link(settings: Any) -> Optional[dict[str, Any]]:
+async def _link(settings: Any, connection: str = FIRST) -> Optional[dict[str, Any]]:
     from .store import link_store
 
-    store = link_store(settings)
+    store = link_store(settings, connection)
     try:
         return await store.get() if store is not None else None
     except Exception:  # noqa: BLE001 — the chapter's name is a nicety
@@ -226,16 +238,17 @@ async def _send(settings: Any, url: str, token: str, row: dict[str, Any], transp
 async def deliver_due(settings: Any, link_store: Any, queue: Any, *, transport: Any = None,
                       now: Optional[datetime] = None, report_id: str = "",
                       every: bool = False) -> dict[str, int]:
-    """Send the reports that are due: every one, or only ``report_id``;
-    ``every`` sends each waiting report whatever its wait (Check now). A
+    """Send the due reports of ``link_store``'s connection by that connection:
+    every one, or only ``report_id``; ``every`` sends each waiting report whatever its wait (Check now). A
     report waits, untried, while this chapter cannot send (not enrolled, or
     the central system as last heard does not take reports)."""
     when = now or _now()
     out = {"delivered": 0, "waiting": 0, "refused": 0}
-    if queue is None or link_store is None or not settings.central_reporting:
+    connection = connection_of(link_store)
+    if queue is None or link_store is None or not service.switched_on(settings, connection):
         return out
     link = await link_store.get() or {}
-    if not can_report(settings, link):
+    if not can_report(settings, link, connection):
         return out
     cipher = service._cipher(settings)
     try:
@@ -244,9 +257,10 @@ async def deliver_due(settings: Any, link_store: Any, queue: Any, *, transport: 
         token = ""
     if not token:
         return out
-    url = service._url(settings)
+    url = service._url(settings, connection)
     for row in await queue.claim_due(when, when + timedelta(seconds=LEASE_SECONDS),
-                                     report_id=report_id, every=every):
+                                     report_id=report_id, every=every,
+                                     destination=connection):
         attempts = int(row.get("attempts") or 0) + 1
         ref = row["id"][:8].upper()
         try:
@@ -280,6 +294,15 @@ async def deliver_due(settings: Any, link_store: Any, queue: Any, *, transport: 
     return out
 
 
+async def deliver_all(settings: Any, queue: Any, *, transport: Any = None,
+                      now: Optional[datetime] = None, report_id: str = "",
+                      every: bool = False) -> dict[str, dict[str, int]]:
+    """:func:`deliver_due` for each connection: the worker's pass, and Check
+    now. A connection that fails never stops the other's reports."""
+    return await service.each_connection(settings, lambda store: deliver_due(
+        settings, store, queue, transport=transport, now=now, report_id=report_id, every=every))
+
+
 async def alert_stuck(settings: Any, queue: Any, *, now: Optional[datetime] = None,
                       send: Optional[Callable[[Any, str], Awaitable[None]]] = None) -> int:
     """Raise this chapter's alert once for each report stuck past the limit,
@@ -297,7 +320,8 @@ async def alert_stuck(settings: Any, queue: Any, *, now: Optional[datetime] = No
     for r in rows:
         state = ("refused by the central system" if r["status"] == "refused"
                  else f"waiting since {r['created_at']:%Y-%m-%d %H:%M} UTC, {r['attempts']} tries")
-        lines.append(f"- {r['id'][:8].upper()} from {r['user_name'] or 'a member'}: {state}. "
+        where = " for the production central system" if r.get("destination") == PRODUCTION else ""
+        lines.append(f"- {r['id'][:8].upper()} from {r['user_name'] or 'a member'}{where}: {state}. "
                      f"{r.get('last_error') or ''}".rstrip())
     lines.append("System Settings, Feature readiness, shows this chapter's connection to "
                  "central services. A waiting report is kept and sent once the connection works; "

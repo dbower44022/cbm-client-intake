@@ -202,6 +202,7 @@ SECRET_KEYS: frozenset[str] = frozenset({
     "do_app_api_token",
     "do_snapshot_token",
     "central_enrollment_code",
+    "central_production_enrollment_code",
     "postal_webhook_secret",
     "sms_auth_token",
     # Shown on course pages to members by ruling TR7, and never on this page.
@@ -771,6 +772,27 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="The one-time code the central system's administrator issued for this chapter, "
             "such as K7QM-2XPA-9RTE. The worker sends it within a minute and clears it here "
             "once it has been used. It works once and expires."),
+    _s("central_modes", GROUP_FEATURES, "Central services — reports to Production or Testing",
+       kind="bool", component="both",
+       help="For an application that is itself a central system, such as the Association's test "
+            "copy: a second connection, to the production central system, beside this chapter's "
+            "own. The worker enrolls it with the production web address and the production "
+            "enrollment code, and Feature readiness shows both. Release notes and shared courses "
+            "stay on the chapter's own connection. It does nothing unless Central services and this chapter's connection are on too. Off, "
+            "nothing is sent by the second connection, and a report already waiting for "
+            "production keeps waiting."),
+    _s("central_production_url", GROUP_FEATURES, "Central services — production central system's web address",
+       component="both",
+       help="The web address of the production central system's application, for the second "
+            "connection. It must differ from the address of this chapter's own connection. A "
+            "token is only ever sent to the address it was received from, so changing this needs "
+            "a new production enrollment code."),
+    _s("central_production_enrollment_code", GROUP_FEATURES, "Central services — production enrollment code",
+       component="both",
+       help="The one-time code the production central system's administrator issued for this "
+            "application, such as K7QM-2XPA-9RTE. It is sent only to the production web "
+            "address, within a minute of the second connection being switched on, and is cleared "
+            "here once it has been used. It works once and expires."),
     _s("central_only", GROUP_FEATURES, "Central services — the central system alone",
        kind="bool", component="both",
        help="This application is only the central system and has no CRM: the portal sign-in, "

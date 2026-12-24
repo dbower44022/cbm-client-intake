@@ -76,7 +76,8 @@ class MemoryChapterStore:
 
 
 class MemoryLinkStore:
-    def __init__(self) -> None:
+    def __init__(self, connection: str = "central") -> None:
+        self.connection = connection
         self.row: Optional[dict[str, Any]] = None
 
     async def get(self):
@@ -268,16 +269,16 @@ class MemoryQueue:
 
     async def add(self, row):
         self.rows[row["id"]] = {"delivered_at": None, "central_reference": "", "alerted_at": None,
-                                **copy.deepcopy(row)}
+                                "destination": "central", **copy.deepcopy(row)}
 
     async def get(self, report_id):
         r = self.rows.get(report_id)
         return copy.deepcopy(r) if r else None
 
-    async def claim_due(self, now, lease_until, limit=20, report_id="", every=False):
+    async def claim_due(self, now, lease_until, limit=20, report_id="", every=False, destination="central"):
         out = []
         for r in sorted(self.rows.values(), key=lambda r: r["created_at"]):
-            if r["status"] != "waiting" or (report_id and r["id"] != report_id):
+            if r["status"] != "waiting" or r["destination"] != destination or (report_id and r["id"] != report_id):
                 continue
             if not every and r["next_attempt_at"] > now:
                 continue
@@ -286,6 +287,7 @@ class MemoryQueue:
         return out[:limit]
 
     async def update(self, report_id, **values):
+        assert "destination" not in values
         self.rows[report_id].update(copy.deepcopy(values))
 
     async def waiting_for(self, user_id):
@@ -297,8 +299,9 @@ class MemoryQueue:
                 if r["status"] in ("waiting", "refused") and r["created_at"] < before
                 and r["alerted_at"] is None]
 
-    async def waiting(self):
-        return sum(1 for r in self.rows.values() if r["status"] == "waiting")
+    async def waiting(self, destination=""):
+        return sum(1 for r in self.rows.values()
+                   if r["status"] == "waiting" and destination in ("", r["destination"]))
 
 
 class MemoryDismissals:

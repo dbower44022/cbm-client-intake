@@ -1287,23 +1287,36 @@
     return d.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric",
       hour: "numeric", minute: "2-digit" });
   }
-  function renderCentral(c) {
-    if (!c) return "";
+  // Two connections (#169): c.production is there only while the second one is
+  // switched on, or while reports saved for production still wait. Each part
+  // then carries its own heading; Check now checks both.
+  function centralLines(c, production) {
     var lines = ['<p class="su__mailing-line"><strong>' + esc(c.summary || "") + "</strong></p>"];
     if (c.message) lines.push('<p class="su__mailing-line">' + esc(c.message) + "</p>");
     if (c.enrolledAt) lines.push('<p class="su__mailing-line">Enrolled on ' + esc(localTime(c.enrolledAt)) + ".</p>");
-    lines.push('<p class="su__mailing-line">' + (c.heardAt
+    // Switched off, the second connection's record is not read: say nothing of it.
+    if (c.on || !production) lines.push('<p class="su__mailing-line">' + (c.heardAt
       ? "The central system last heard from this application on " + esc(localTime(c.heardAt)) + "."
       : "The central system has not heard from this application yet.") + "</p>");
     if (c.attemptAt) lines.push('<p class="su__mailing-line su__muted">Last attempt: ' + esc(localTime(c.attemptAt)) + ".</p>");
     // Phase 3: where Help's report buttons go, and what waits to be sent.
-    if (c.on) lines.push('<p class="su__mailing-line">' + (c.reportsOn
+    if (c.on && !production) lines.push('<p class="su__mailing-line">' + (c.reportsOn
       ? "Help's Report a defect and Request an enhancement send reports to central services."
       : "Help's Report a defect and Request an enhancement send email, because the central system does not take reports from this chapter yet.") + "</p>");
     if (c.reportsWaiting != null) lines.push('<p class="su__mailing-line">' + (c.reportsWaiting
-      ? (c.reportsWaiting === 1 ? "1 report is" : c.reportsWaiting + " reports are") + " saved here and waiting to be sent. Check now sends them."
+      ? (c.reportsWaiting === 1 ? "1 report is" : c.reportsWaiting + " reports are") + " saved here and waiting to be sent. "
+        + (production && !c.on ? (c.reportsWaiting === 1 ? "It is" : "They are") + " sent once the second connection is switched on again." : "Check now sends them.")
       : "No report is waiting to be sent.") + "</p>");
-    return '<div class="su__mailing" id="centralCard">' + lines.join("")
+    return lines.join("");
+  }
+  function renderCentral(c) {
+    if (!c) return "";
+    var body = c.production
+      ? '<h4 class="su__wizlabel">Testing: this chapter\u2019s own connection</h4>' + centralLines(c, false)
+        + '<div class="su__mailing"><h4 class="su__wizlabel">Production: the second connection</h4>'
+        + centralLines(c.production, true) + "</div>"
+      : centralLines(c, false);
+    return '<div class="su__mailing" id="centralCard">' + body
       + '<p class="su__mailing-actions"><button type="button" class="cbm-button cbm-button--secondary" data-central-check="1">Check now</button>'
       + ' <span class="su__fixmsg" id="centralMsg" role="alert"></span></p></div>';
   }

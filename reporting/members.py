@@ -19,6 +19,11 @@ Each part is asked only when the central system offers it
 (``central.contract.offers``): a central system at API 1.3 shows own reports
 and summaries, and keeps following, support and the Reminders' milestones
 dark until it reaches 1.4 (central/CLAUDE.md, "How the API is versioned").
+
+Every read and act here goes to the central system of the link store it is
+given (``store.connection_of``; prds/169-central-modes-plan.md): with the
+second connection's store it asks production, and nothing here ever asks the
+other one instead.
 """
 
 from __future__ import annotations
@@ -31,6 +36,7 @@ from typing import Any, Optional
 from central import contract
 
 from . import delivery, service
+from .store import FIRST, connection_of
 
 log = logging.getLogger("cbm_intake.reporting")
 
@@ -47,10 +53,10 @@ def _api(link: Optional[dict[str, Any]]) -> str:
     return (link or {}).get("central_api_version") or ""
 
 
-def connected(settings: Any, link: Optional[dict[str, Any]]) -> bool:
+def connected(settings: Any, link: Optional[dict[str, Any]], connection: str = FIRST) -> bool:
     """Whether *My reports* can read anything: the connection on, enrolled at
     the address now set, and the central system offering own reports (1.3)."""
-    return delivery.can_report(settings, link) and contract.offers(_api(link), "reports_mine")
+    return delivery.can_report(settings, link, connection) and contract.offers(_api(link), "reports_mine")
 
 
 def features(link: Optional[dict[str, Any]]) -> dict[str, bool]:
@@ -76,6 +82,7 @@ def waiting_view(row: dict[str, Any]) -> dict[str, Any]:
     refused = row.get("status") == "refused"
     created = row.get("created_at")
     return {"id": row["id"], "reference": row["id"][:8].upper(), "waiting": True,
+            "destination": row.get("destination") or FIRST,
             "kind": payload.get("kind") or "problem",
             "kindWords": "Problem" if payload.get("kind") != "idea" else "Idea",
             "title": payload.get("title") or "", "trying": payload.get("trying") or "",
@@ -90,12 +97,15 @@ def waiting_view(row: dict[str, Any]) -> dict[str, Any]:
 
 
 async def my_reports(settings: Any, link_store: Any, queue: Any, user: dict[str, Any], *,
-                     transport: Any = None) -> dict[str, Any]:
+                     transport: Any = None, waiting_too: bool = True) -> dict[str, Any]:
     """The member's own reports: those waiting here first, then the central
-    system's answer. ``unavailable`` carries the words when the central system
+    system's answer. The waiting ones are the member's whatever their
+    destination, each naming it; a caller reading both central systems asks
+    for them once (``waiting_too``). ``unavailable`` carries the words when the central system
     cannot be read; the waiting ones are shown either way."""
     uid = _person(user)["userId"]
-    waiting = [waiting_view(r) for r in await queue.waiting_for(uid)] if queue is not None and uid else []
+    waiting = ([waiting_view(r) for r in await queue.waiting_for(uid)]
+               if waiting_too and queue is not None and uid else [])
     link = await link_store.get() if link_store is not None else None
     out: dict[str, Any] = {"waiting": waiting, "reports": [], "unavailable": "", "features": features(link)}
     try:
@@ -204,7 +214,7 @@ async def reminders(settings: Any, link_store: Any, dismissals: Any, user: dict[
     cannot be read, so the home page names the kind it could not read."""
     when = now or _now()
     link = await link_store.get() if link_store is not None else None
-    if not connected(settings, link):
+    if not connected(settings, link, connection_of(link_store)):
         return []
     rows = own_rows((await service.ask_central(settings, link_store, "reports_mine", _person(user),
                                                transport=transport)).get("reports") or [], when)
