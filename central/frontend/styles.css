@@ -2,6 +2,9 @@
    cap (UI-4); colours from /shared/tokens.css; statuses are coloured words,
    never filled boxes (UI-6, UI-20). Heights use --cbm-vh (UI-2). */
 .cs { padding: 1.2rem 1.6rem 2rem; max-width: none; }
+/* The test copy's band stays in view under the shared header (#169). */
+.cs__testband { position: sticky; top: 0; z-index: 40; }
+body.cbm-ui-header .cs__testband { top: 57px; }
 .cs__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .cs__header h1 { margin: 0; }
 .cs__header-user { display: inline-flex; align-items: center; gap: .6rem; white-space: nowrap; }

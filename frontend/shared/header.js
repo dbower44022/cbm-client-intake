@@ -314,6 +314,7 @@
         if (!st || !st.reports) return;
         central = true;
         reportDetail = !!st.detail;
+        reportSystems = !!st.destinations;
         if (notYet.parentNode) notYet.parentNode.replaceChild(row2, notYet);
         // My reports (central services, phase 5): the member's own reports
         // and the network's, in their own tab.
@@ -605,6 +606,8 @@
   var reportLoading = null;
   // The chapter's REPORT_DETAIL switch, read with /reporting/api/state (#121).
   var reportDetail = false;
+  // Production and Testing: the form asks where the report goes (#169).
+  var reportSystems = false;
   function loadReportForm() {
     if (window.CBMReport) return Promise.resolve();
     if (reportLoading) return reportLoading;
@@ -622,7 +625,8 @@
   }
   function centralReport(kind, back) {
     loadReportForm().then(function () {
-      window.CBMReport.open({ kind: kind, app: appNameNow(), detail: reportDetail, onClose: back });
+      window.CBMReport.open({ kind: kind, app: appNameNow(), detail: reportDetail,
+        destinations: reportSystems, onClose: back });
     }, function () {
       window.CBMDialog.message({ title: "Report a problem or idea",
         text: "The report form could not load. Check your connection, then open Help again." })

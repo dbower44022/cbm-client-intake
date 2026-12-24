@@ -124,9 +124,10 @@
   //: The administration applications, one "System Admin" menu (Doug,
   //: 12-13-26). Central services has two addresses and only one ever shows:
   //: a CRM administrator's own way in, and the hand-off every member has
-  //: where the chapter is enrolled, which replaces it. My reports is not one
-  //: of them.
-  var SYSADMIN_URLS = ["/servers/", "/setup/", "/users/", "/central/", "/reporting/open"];
+  //: where the chapter is enrolled, which replaces it. With two central
+  //: systems (#169) both hand-offs show, Production and Testing. My reports
+  //: is not one of them.
+  var SYSADMIN_URLS = ["/servers/", "/setup/", "/users/", "/central/", "/reporting/open", "/reporting/open?system=production"];
   //: A group is a menu only when the member has two or more of its
   //: applications; a single one stays a plain link. Marketing stands where
   //: the first of its applications stood; System Admin comes after every

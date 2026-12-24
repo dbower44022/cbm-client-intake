@@ -24,19 +24,26 @@ Every read and act here goes to the central system of the link store it is
 given (``store.connection_of``; prds/169-central-modes-plan.md): with the
 second connection's store it asks production, and nothing here ever asks the
 other one instead.
+
+**Production and Testing side by side** (task 2; the end of this file), only
+while :func:`in_effect` holds: *My reports* and the Reminders come from both
+central systems, each row naming its own, and one that fails never hides the
+other's. *Across the network* and following are production's alone.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from central import contract
 
 from . import delivery, service
-from .store import FIRST, connection_of
+from . import store as stores
+from .store import CONNECTIONS, FIRST, PRODUCTION, connection_of
 
 log = logging.getLogger("cbm_intake.reporting")
 
@@ -208,9 +215,10 @@ def followed_rows(reports: list[dict[str, Any]], now: datetime) -> list[dict[str
 
 
 async def reminders(settings: Any, link_store: Any, dismissals: Any, user: dict[str, Any], *,
-                    transport: Any = None, now: Optional[datetime] = None) -> list[dict[str, Any]]:
+                    transport: Any = None, now: Optional[datetime] = None,
+                    followed: bool = True) -> list[dict[str, Any]]:
     """The member's report Reminders for the home page, those they dismissed
-    left out. Raises :class:`service.Unavailable` when the central system
+    left out; ``followed`` false leaves out the reports they follow. Raises :class:`service.Unavailable` when the central system
     cannot be read, so the home page names the kind it could not read."""
     when = now or _now()
     link = await link_store.get() if link_store is not None else None
@@ -218,9 +226,93 @@ async def reminders(settings: Any, link_store: Any, dismissals: Any, user: dict[
         return []
     rows = own_rows((await service.ask_central(settings, link_store, "reports_mine", _person(user),
                                                transport=transport)).get("reports") or [], when)
-    if contract.offers(_api(link), "reports_following"):
+    if followed and contract.offers(_api(link), "reports_following"):
         rows += followed_rows((await service.ask_central(settings, link_store, "reports_following",
                                                          _person(user), transport=transport)).get("reports") or [],
                               when)
     gone = await dismissals.keys(_person(user)["userId"]) if dismissals is not None else set()
     return [r for r in rows if r["key"] not in gone]
+
+
+# --- Production and Testing side by side (prds/169-central-modes-plan.md, CM7) -----------------
+
+#: What a member reads for each connection.
+SYSTEM_WORDS = {PRODUCTION: "Production", FIRST: "Testing"}
+
+
+async def in_effect(settings: Any) -> bool:
+    """Whether a report chooses between Production and Testing
+    (``service.modes_in_effect``). A chapter's database is not even read."""
+    if not service.switched_on(settings, PRODUCTION):
+        return False
+    store = stores.link_store(settings, PRODUCTION)
+    return store is not None and service.modes_in_effect(settings, await store.get())
+
+
+async def any_connection(settings: Any, rule: Callable[..., bool]) -> bool:
+    """Whether ``rule`` (``delivery.can_report``, :func:`connected`) holds for
+    a connection in use: the first alone, or either while :func:`in_effect`."""
+    for connection in (CONNECTIONS if await in_effect(settings) else (FIRST,)):
+        store = stores.link_store(settings, connection)
+        if rule(settings, await store.get() if store is not None else None, connection):
+            return True
+    return False
+
+
+async def _from_both(settings: Any, read: Callable[[Any], Any]) -> dict[str, Any]:
+    """``read(store)`` for production, then the test copy, side by side: each
+    one's answer, or the exception it raised."""
+    order = (PRODUCTION, FIRST)
+    answers = await asyncio.gather(*(read(stores.link_store(settings, c)) for c in order),
+                                   return_exceptions=True)
+    for a in answers:
+        if isinstance(a, BaseException) and not isinstance(a, Exception):
+            raise a
+    return dict(zip(order, answers))
+
+
+def _sent_to(report: dict[str, Any], connection: str) -> dict[str, Any]:
+    return {**report, "destination": connection, "sentTo": SYSTEM_WORDS[connection]}
+
+
+async def my_reports_in_both(settings: Any, queue: Any, user: dict[str, Any], *,
+                             transport: Any = None) -> dict[str, Any]:
+    """:func:`my_reports` of both central systems as one list, newest first,
+    each report naming where it was sent. ``unavailable`` names each system
+    that did not answer; the other's reports are there all the same."""
+    uid = _person(user)["userId"]
+    waiting = [waiting_view(r) for r in await queue.waiting_for(uid)] if queue is not None and uid else []
+    answers = await _from_both(settings, lambda store: my_reports(
+        settings, store, None, user, transport=transport, waiting_too=False))
+    found: list[dict[str, Any]] = []
+    missing = []
+    for connection, answer in answers.items():
+        if isinstance(answer, Exception):
+            log.warning("my reports: %s could not be read: %s", connection, answer)
+            answer = {"reports": [], "unavailable": "Its answer could not be read. Try again in a few minutes."}
+        found += [_sent_to(r, connection) for r in answer["reports"]]
+        if answer["unavailable"]:
+            missing.append(f"Your {SYSTEM_WORDS[connection]} reports are missing from this list. "
+                           + answer["unavailable"])
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
+    found.sort(key=lambda r: _stamp(r.get("receivedAt") or r.get("filedAt")) or oldest, reverse=True)
+    production = answers[PRODUCTION]
+    return {"waiting": [_sent_to(w, w["destination"]) for w in waiting], "reports": found,
+            "unavailable": "\n".join(missing), "systems": True,
+            "features": production["features"] if isinstance(production, dict) else features(None)}
+
+
+async def reminders_in_both(settings: Any, dismissals: Any, user: dict[str, Any], *, transport: Any = None,
+                            now: Optional[datetime] = None) -> tuple[list[dict[str, Any]], list[Exception]]:
+    """:func:`reminders` of both central systems, each row's link and words
+    naming its own, and what went wrong at either. Reports are followed in
+    production alone, so a followed practice report raises none."""
+    answers = await _from_both(settings, lambda store: reminders(
+        settings, store, dismissals, user, transport=transport, now=now,
+        followed=connection_of(store) == PRODUCTION))
+    rows: list[dict[str, Any]] = []
+    for connection, answer in answers.items():
+        if not isinstance(answer, Exception):
+            rows += [{**r, "url": f"{r['url']}&system={connection}",
+                      "reason": f"{SYSTEM_WORDS[connection]}: {r['reason']}"} for r in answer]
+    return rows, [a for a in answers.values() if isinstance(a, Exception)]
