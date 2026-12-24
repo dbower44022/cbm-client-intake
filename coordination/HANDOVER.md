@@ -74,7 +74,8 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **When:** 12-24-26 12:28. **Doug's go:** "a" (172.7).
 - **Undo:** `scripts/remove_ambassador_form_fields.py` (trial run first; it refuses while reports hold answers); remove Opened from the Action choices in Entity Manager.
 - **What could silently undo it:** a restore of the CRM's files from before 12-24-26. After the nightly reset of 12-25-26, read that both are still there.
-- **Next:** a look on screen as a mentor; then Cleveland's production, on its own go.
+- **Checked on screen 12-24-26 12:36, signed in as Joe Mentor:** an event and a story saved, the sharing question refused empty, a correction kept, all read back in the CRM's own fields. **Not yet:** the review list, and opening a news item (the Association has no news); both need Admin's sign-in and Doug's yes to publish one test item (asked, 172.8).
+- **Next:** those two; then Cleveland's production, on its own go.
 - **Safe to leave as it is: yes.**
 
 **115 · Cleveland's production: the Sponsor Manager Role gained session access**
