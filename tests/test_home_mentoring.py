@@ -233,7 +233,8 @@ def test_every_staff_page_applies_the_text_size_right_after_busy_js(page):
 
 def test_public_pages_do_not_load_the_text_size():
     for page in ("forms/client_intake/frontend/index.html", "events/public_frontend/index.html",
-                 "surveys/frontend/index.html"):
+                 "surveys/frontend/index.html", "resources/public_frontend/page.html",
+                 "resources/frontend/client/index.html"):
         assert "/shared/textsize.js" not in (ROOT / page).read_text(), page
 
 
@@ -245,7 +246,7 @@ def test_no_staff_stylesheet_sizes_by_the_window_without_the_zoom_correction():
     roots = ("frontend/shared", "portal", "sessions", "assignments", "mentoradmin",
              "mentorprofile", "myemail", "ops", "campaigns/frontend", "directory",
              "events/frontend", "analytics", "setup", "activity", "news",
-             "mysettings", "resources")
+             "mysettings", "resources/frontend")   # staff pages: resources/public_frontend is a public one
     found = []
     for r in roots:
         for p in (ROOT / r).rglob("*"):
