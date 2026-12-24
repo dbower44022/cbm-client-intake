@@ -5,6 +5,29 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.522.0] — 2026-12-24
+
+Members see: nothing until a switch is on.
+
+- **#158, a client's personal link** (behind `RESOURCES_CLIENT_LINKS`, off):
+  in Client Management a mentor sends it, switches it off and sees what the
+  client opened; the client's own page needs no account; a member's own list
+  stands on their Mentor Administration record. The email template is made by
+  `scripts/seed_resources_link_template.py`.
+- **#158, the public Resources page** at `/resources/public/` (behind
+  `RESOURCES_PUBLIC_PAGE`, off), with the website's own menu.
+- **#158, the assistant**, *Describe what you need*, for members and clients.
+  Each chapter's monthly limit is 0 until it is set, and 0 is off.
+  `scripts/resources_assistant_compare.py` compares three models; it spends
+  nothing without `--apply`.
+- A draft summary waits as long as it needs and reserves its cost first.
+- One price table for the AI models (`enrichment/research.py`), with the 5.6
+  models; lead research on a 5.6 model was priced as Opus before.
+- `resources-guide.md`; *Going live* in `prds/158-resources-rollout.md`.
+- Checked: the full test suite on the merged tree; every page on a local
+  copy. Owed: Doug's look at the client's link, the public page and the
+  assistant; the live checks when each switch goes on.
+
 ## [0.521.1] — 2026-12-24
 
 Members see: in Funder Management, *Add contribution* and *Add grant* pressed
