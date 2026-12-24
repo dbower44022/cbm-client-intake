@@ -298,6 +298,12 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **What could silently undo it:** a reset of a setting. **Next:** a mentor's own home page seen there; an email from Gmail seen to move a date.
 - **Safe to leave as it is: yes.**
 
+**169 · The Association reports to production, 12-24-26 01:10** (by the coordinator, in Doug's Chrome, signed in as Admin; the chapter and its code by Doug, 01:01 to 01:08)
+- **What changed:** Business Mentors Association (BMA) is a chapter of the production central system, enrolled 01:11 and listed Active. System Settings, `central_modes` On; overrides 153 before the used code cleared itself. The first connection reads as before (heard from 01:11).
+- **Seen after it:** two entries under System Admin; *Sent to* on My reports, five old reports marked Testing; the release notes still in Help, newest week Dec 14 to 20.
+- **Doug's go:** "a" (169.6), after "runbook is done" (169.5). **Undo:** `central_modes` Off (the enrollment stays); at production, *Mark as left*.
+- **Next:** one check report to each system, Doug's look, then closed; then the Support team role for the sign-ins he names. **Safe to leave as it is: yes.**
+
 **169 · The Association: production central's address entered, 12-24-26 01:00** (by the coordinator, in Doug's Chrome, signed in as Admin)
 - **What changed:** System Settings, `central_production_url` = `https://central.businessmentorsassociation.org`; overrides 150 to 151. Nothing is sent while `central_modes` is Off. Read before: `central_services` and `central_reporting` On, `central_services_url` the Association's own address, `courses_from_central` Off.
 - **Doug's go:** "yes" (169.4). **Undo:** Reset to deployment value on that row.
