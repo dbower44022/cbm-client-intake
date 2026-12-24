@@ -1,6 +1,6 @@
 # 169 · Central services on the Association: reports to Production or Testing
 
-Last Updated: 12-23-26 19:20 · Revision 1.0 — finished; see change log at the end.
+Last Updated: 12-24-26 00:55 · Revision 1.1 — finished; see change log at the end.
 
 ## The problem, in Doug's words
 
@@ -126,10 +126,68 @@ Verified 12-23-26 by reading the code or the live logs, unless marked.
   4. Production central system: the Support team role for the Association sign-ins Doug names. Undo: remove the role.
 - **Checks** — Live, on the Association: one report sent to each arrives in its own list and not in the other; *My reports* shows both, each marked with where it went; each menu entry opens its own system; release notes still open in Help. Both check reports are then closed.
 - **Stop for Doug** — He looks at both lists before the check reports are closed.
+- **How** — "Task 3: the live steps", below. Doug's own steps: `prds/169-connect-runbook.html`.
+
+## Task 3: the live steps
+
+Written from the code: production central at v0.461.0, the Association at v0.521.0. Doug alone handles the enrollment code: it never goes into the chat, a file or a screenshot. The coordinator works in Doug's Chrome.
+
+**Before the first step**, the coordinator reads and notes:
+- `/healthz` of the Association says 0.521.0 or later, and of production central 0.461.0 or later.
+- System Settings at the Association: **Central services** and **Central services — this chapter's connection** are On; **Central services — central system's web address** is `https://apps.businessmentorsassociation.org`; **Central services — reports to Production or Testing** is Off; **Training courses — from the central system** (Off since 12-22-26).
+- Feature readiness, the card **Central services — this chapter's connection**: "Enrolled as Business Mentors Association", and when it was last heard from.
+- Help, **Release notes**: the newest week listed.
+
+**The order.** The numbers are those of task 3's four live changes. Change 2 has two halves, and its address goes in first: alone it sends nothing, and Doug's page then needs no pause while the code is on his screen.
+
+| Order | Change | Who | What the coordinator reads after it | Undo |
+|---|---|---|---|---|
+| 1 | **2, the address.** At the Association's System Settings, **Central services — production central system's web address** = `https://central.businessmentorsassociation.org`, reason "Topic 169" | Coordinator | The row reads the address, source Override. The first connection's address is unchanged | **Reset to deployment value** on that row |
+| 2 | **1.** Production central: **Business Mentors Association** (BMA) added, and its code issued | Doug, runbook section 1 | Nothing yet: the code is on his screen | **Other Actions ▾**, **Mark as left**. The chapter stays listed |
+| 3 | **2, the code.** Pasted into **Central services — production enrollment code** | Doug, runbook section 2 | The row reads **set** | **Reset to deployment value** on that row, and a new code or **Mark as left** at production |
+| 4 | **3.** At the Association's System Settings, **Central services — reports to Production or Testing** = On, reason "Topic 169" | Coordinator, within the code's 72 hours | On Feature readiness, press **Check now**. **Production: the second connection** reads "Enrolled as Business Mentors Association. The central system lists this chapter as Active." **Testing: this chapter's own connection** reads as before. The code's row reads **not set** again | Off. The enrollment stays, so On again needs no new code |
+| 5 | The checks below, up to Doug's look at both lists | Coordinator, then Doug | See "The two check reports" | None: a report cannot be deleted, only closed |
+| 6 | **4.** Production central: **Support team** for each Association sign-in Doug names | Coordinator, as below | The People tab: the person, **Business Mentors Association**, **Support team** | **Other Actions ▾**, **Remove a role** |
+
+**For change 4**, each person named first opens **System Admin ▾**, **Central services (Production)** once from the Association, which puts them on production's People tab. Then Central services is opened from Cleveland as its administrator, and the role granted. One browser holds one visit to production, so the order matters: the visit from Cleveland comes last. Only an account in the Association's baseline may be named (fact 9).
+
+**The words of each go.** Doug's runbook is his own work, so running it is his go for changes 1 and 2's code.
+- Order 1: "169: go for entering production's address at the Association."
+- Orders 2 and 3: his line at the end, "169: the production code is entered".
+- Order 4: "169: go for switching on reports to Production or Testing at the Association."
+- Order 5: "169: go for sending one check report to Production and one to Testing." Then, after his look: "169: both lists seen, close the check reports."
+- Order 6: "169: go for the Support team role at production for [names], from the Association."
+
+### Between the code and the switch
+
+- **Nothing is sent.** The code waits, encrypted, and is sent only once `CENTRAL_MODES` is on. Feature readiness shows nothing about production until then; the row reading **set** is the only sign.
+- **The 72 hours run from the moment the code is issued**, not from the paste. After them production refuses the code in words, the Association clears it, and Doug issues and pastes a new one.
+- **The nightly reset keeps** the settings, both connections and every report (fact 7).
+- **If both addresses are the same, nothing is sent**, and the card says "The production central system's web address is the same as the address of this chapter's own connection, so nothing is sent by it."
+- **After the switch**, the worker reads the settings within 45 seconds and sends the code within the next minute; **Check now** sends it at once. Until the enrollment succeeds, reports go to Testing with no question asked. From then on every sign-in at the Association is asked. A page opened before then is refused in words when it sends, and says to reload.
+
+### Release notes and courses still use the first connection
+
+- **Release notes:** at least ten minutes after the switch (the list is kept that long), open Help at the Association. **Release notes** lists the same newest week as before, and a note opens. While production runs v0.461.0 this is proof: it serves API 1.4 and has no release notes to give, so they can only come from the first connection.
+- **Courses:** **Training courses — from the central system** is unchanged. While it is Off, courses come from the release and use no connection. If it is ever On, the Training center lists the courses the test copy holds; production at 1.4 has none to give.
+- **The settings:** **Central services — central system's web address** still reads `https://apps.businessmentorsassociation.org`.
+- After production moves to a newer release, these readings no longer tell the two apart. The rule is then held by the tests (`tests/test_central_modes.py`: the second connection is asked only what `service.PRODUCTION_ENDPOINTS` names).
+
+### The two check reports
+
+1. Sign in at the Association with an account in its baseline. Open Help, **Report a defect**. Read: the first question is **Where should this report go?** with nothing chosen, and the button reads **Send report**.
+2. Choose **PRODUCTION**. Title "Check report 169, Production"; **What happened?** "A check of the connection. Please ignore."; **It can wait**. Click **Remove screenshot**, and **Leave out what the page sent and received** if it shows. Click **Send to PRODUCTION**. The button reads "Sent, reference …"; note the reference.
+3. The same again with **TESTING**, title "Check report 169, Testing", button **Send to the test system**. Note the reference.
+4. **My reports** lists both, with **Production** and **Testing** under **Sent to**.
+5. **System Admin ▾**, **Central services (Production)** and **Central services (Testing)** each open their own system, in their own tab; only Testing carries the striped band.
+6. The lists need a role. Production's **Reports** tab, opened from Cleveland as its administrator, holds the first reference with chapter **Business Mentors Association**, and not the second. Testing's **Reports** tab, opened by a sign-in that holds Support team there, holds the second and not the first.
+7. **Doug looks at both lists.** Only then are they closed.
+8. To close each, on its own system, as Support team: open the report, **Change status**, **Close: as designed**, **Summary** "Check report from the Association, no action needed", **Change status**. The status reads **As designed**. Members of every chapter can read that summary under **Across the network**, so it names no one. Closing makes the person closing the report its owner, and the reporter gets one Reminder for each, which they dismiss.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-24-26 00:55 | Claude (Claude Code, helper 169-central-modes) | Task 3's live steps written out: the order, who does each, the readings, the undo, the words of each go, the time between the code and the switch, and the check reports. Doug's steps are `prds/169-connect-runbook.html`. No ruling changed. |
 | 1.0 | 12-23-26 19:20 | Claude (Claude Code) | Ruling CM7: one required choice on each report replaces the mode. CM1, CM2 and the header label are withdrawn; the open question on training sign-ins is closed by it. Design and task 2 rewritten. |
 | 0.1 | 12-23-26 13:19 | Claude (Claude Code) | First draft, from the discussion with Doug on 12-23-26: rulings CM1 to CM6, one open question, three tasks. |

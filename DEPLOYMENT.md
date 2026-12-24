@@ -595,9 +595,36 @@ a code is waiting. The first administrator is Cleveland's `admin@cbmentors.org`
 `main`), Boston Business Mentors (BBM) and Finger Lakes Business Mentors (FLBM,
 the Lakeside rehearsal). A chapter enrolls by entering the code at its System
 Settings with the address above and switching *Central services — this
-chapter's connection* on. The Association's own test application keeps
-enrolling against the Association's test central system
-(apps.businessmentorsassociation.org), never the production one.
+chapter's connection* on.
+
+**The Association can hold two connections** (#169, built in v0.521.0). Its
+first, *this chapter's connection*, goes to its own test central system
+(apps.businessmentorsassociation.org) and stays there for good: its release
+notes and shared courses use it, and production does not offer them before API
+1.6 and 1.5 (it serves 1.4 at v0.461.0). Never point it at production. The
+second goes to production and carries only reports, *My reports* and the way in
+to the Central services screens.
+
+- **Until the live steps are done** (in v0.521.0 `CENTRAL_MODES` is off
+  everywhere), the second connection sends nothing and the Association is not
+  enrolled at production.
+- **Once they are done**, `CENTRAL_MODES` is on at the Association only, and
+  the Association is a fourth chapter at production, *Business Mentors
+  Association* (BMA). Each report made there asks for Production or Testing.
+- **Its settings** are at the Association's System Settings, all three named
+  *Central services — …*: *production central system's web address*
+  (`CENTRAL_PRODUCTION_URL`), *production enrollment code*
+  (`CENTRAL_PRODUCTION_ENROLLMENT_CODE`) and *reports to Production or Testing*
+  (`CENTRAL_MODES`). On a chapter's application they do nothing.
+- **To enroll it again**, for example after its token was revoked, issue a new
+  code at production and enter it as the *production* enrollment code. The
+  pop-up that shows the code names the ordinary chapter's settings; those are
+  the first connection's.
+- **To stop it**, switch `CENTRAL_MODES` off. New reports go to the test central
+  system again; one already waiting for production keeps waiting.
+
+The live steps, who does each and their undo: `prds/169-central-modes-plan.md`
+§ *Task 3: the live steps*.
 
 **A chapter needs a valid `APP_ENCRYPTION_KEY`** on web and worker before it can
 store the enrollment code or the token (Finger Lakes had an invalid one; fixed
