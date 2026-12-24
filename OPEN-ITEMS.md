@@ -6,6 +6,8 @@ found; move resolved items to the bottom with the resolution date.
 
 ## Needs a fix / decision
 
+171. **Two older faults in the report form and its lists** (12-23-26 23:35; found while building #169). (1) After *This is my problem too*, the form says the report can still be sent, but Send answers "This report is saved" and sends nothing; every chapter. (2) At 400 pixels the grids of *My reports* and Central services break words every few letters; the shared grid. For a repair release.
+
 170. **Automatic verification and resolution of reported defects, in central services** (12-23-26 15:50; Doug, 12-23-26 15:47, as the session "Automatic defect verification and resolution system" reports: "I would like to design an automatic defect verification and resolution system into the new central services for reports."). Name `170-defect-resolution`; the plan comes on `design/170-defect-resolution`. Overlaps #169.
 
 169. **The Association reports to production central services, with a Production / Testing mode per person** (12-23-26 13:18; the session "Cleveland defects in Central Services", which reports Doug's "yes" to writing the plan). Name `169-central-modes`; the plan comes on `design/169-central-modes`. **12-23-26 22:31:** handed over by Doug, plan 1.0 (`prds/169-central-modes-plan.md`): no mode; each report asks for its destination, Production or Testing.
