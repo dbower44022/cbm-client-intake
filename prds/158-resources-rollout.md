@@ -248,7 +248,7 @@ Nothing below has been run. It costs nothing by itself; what visitors download c
 
 ### The words to ask Doug for
 
-> **158.9** — May I switch on the public Resources page on the Association's test system? Anyone who knows its address could then open the resources the Association lists for the public, all of them made up. No menu on any website points to it yet. Cleveland and the other chapters are not touched.
+> **158.14** — May I switch on the public Resources page on the Association's test system? Anyone who knows its address could then open the resources the Association lists for the public, all of them made up. No menu on any website points to it yet. Cleveland and the other chapters are not touched.
 >
 > The go, in your words: **"Go: switch on the public Resources page on the Association's test system."**
 
@@ -301,11 +301,11 @@ It uses a made-up library of 30 resources and made-up questions, all in the scri
 
 ### The words to ask Doug for
 
-> **158.12** — May I run the paid comparison of the three AI models for *Describe what you need*? It puts the same 20 made-up questions to Claude Sonnet 5.6, Claude Opus 5.6 and Claude Haiku 5.5, 60 calls in all, over a made-up library. It is estimated to cost about 1 dollar, and it stops before 3. It uses the Association's own Anthropic key. No chapter's resource, no client and no question of a real person is in it, and no page changes. You then read the answers side by side and choose the model.
+> **158.15** — May I run the paid comparison of the three AI models for *Describe what you need*? It puts the same 20 made-up questions to Claude Sonnet 5.6, Claude Opus 5.6 and Claude Haiku 5.5, 60 calls in all, over a made-up library. It is estimated to cost about 1 dollar, and it stops before 3. It uses the Association's own Anthropic key. No chapter's resource, no client and no question of a real person is in it, and no page changes. You then read the answers side by side and choose the model.
 >
 > The go, in your words: **"Go: run the comparison of the three models on the Association's key, for up to 3 dollars."**
 
-> **158.13**, after the comparison — May I switch the assistant on for the Association's test system, on the model you chose, with a limit of 25 dollars a month and 10 questions a month for each client? Its members, and training clients with a link, could then use it. Cleveland and the other chapters are not touched.
+> **158.16**, after the comparison — May I switch the assistant on for the Association's test system, on the model you chose, with a limit of 25 dollars a month and 10 questions a month for each client? Its members, and training clients with a link, could then use it. Cleveland and the other chapters are not touched.
 >
 > The go, in your words: **"Go: switch on the resources assistant on the Association's test system with [the model], at 25 dollars a month."**
 
