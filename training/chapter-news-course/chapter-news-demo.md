@@ -1,6 +1,6 @@
 # Chapter News — the training demo
 
-Last Updated: 12-23-26 01:38 · Revision 0.5 — see change log at the end.
+Last Updated: 12-24-26 11:11 · Revision 0.6 — see change log at the end.
 
 A step-by-step demo of every key Chapter News feature. You play two parts in turn: a **publisher**, who writes the news, and a **member**, who reads it. It runs on the Business Mentors Association's training system and takes about 40 minutes. Every screen is explained in *Chapter News — user guide*.
 
@@ -282,7 +282,7 @@ Join us for the volunteer social. Details and sign-up to follow.
 - **Action:** click the code-of-conduct item's title to open it, read it, then click **I have read this**.
 - **You should see:** the body and the button **Open my profile** while it is open; after the click, the item leaves the list.
 - **If not:** stop and tell the trainer.
-- **What it does:** the CRM records that this member confirmed, and when.
+- **What it does:** the CRM records that this member confirmed, and when. Opening the item is not enough: it counts as unread until the member confirms it.
 
 ### 5.5 Dismiss the welcome item
 
@@ -290,7 +290,7 @@ Join us for the volunteer social. Details and sign-up to follow.
 - **Action:** click the small **×** at the right end of the welcome item's row. Its tooltip reads *Dismiss*.
 - **You should see:** the item leaves the list. With nothing else unread, the section reads "No unread news."
 - **If not:** stop and tell the trainer.
-- **What it does:** dismissing counts as read.
+- **What it does:** dismissing takes the item off the home page. Opening a normal or pinned item already counts as reading it, and it stays on the page until it is dismissed.
 
 ### 5.6 Look at past news
 
@@ -497,6 +497,7 @@ Demo XX
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-24-26 11:11 | Claude (Claude Code, helper 172-news-read) | Steps 5.4 and 5.5, *What it does*: opening a normal or pinned item counts as reading it; an item to confirm is read only when confirmed (Doug, 12-24-26, #172). A minor revision: no step added, removed or renumbered. |
 | 0.5 | 12-23-26 01:38 | Claude (Claude Code, helper 166-reminders-look) | Steps 2.4, 5.2 and 5.5: on the home page, Dismiss is now a small × at the right end of the row (#166). A minor revision: no step added, removed or renumbered. |
 | 0.4 | 12-13-26 22:53 | Claude (Claude Code) | Step 3.5's *You should see* names the page My Profile, which now opens for every member, so the words about a login that may not open it are gone (Doug, 12-13-26; `prds/my-profile-plan.md`). A minor revision: no step added, removed or renumbered. |
 | 0.3 | 12-10-26 03:55 | Claude (Claude Code) | The setup for the trainer and the administrator moved out of Before you start into a folded For the trainer section (UI-STANDARDS.md UI-27). No step changed. |

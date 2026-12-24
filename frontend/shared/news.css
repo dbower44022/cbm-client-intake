@@ -21,6 +21,9 @@
 }
 .news-item__title:hover { text-decoration: underline; }
 .news-item__sub { font-size: 13px; color: var(--cbm-text-muted); }
+/* Opened, and still in the list until it is dismissed (#172). */
+.news-item--opened .news-item__title { font-weight: 400; }
+.news-item__opened[hidden] { display: none; }
 .news-item__body[hidden] { display: none; }
 .news-item__body { margin-top: 8px; }
 .news-item__html { font-size: 14px; color: var(--cbm-text); line-height: 1.5; overflow-wrap: anywhere; }

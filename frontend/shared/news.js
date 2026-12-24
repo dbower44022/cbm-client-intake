@@ -6,17 +6,21 @@
 
      CBMNews.item(it, opts) -> <li>
        it:   {id, title, summary, body (safe HTML), importance, publishAt,
-              expiresAt, cta: {label, url} | null, state}
+              expiresAt, cta: {label, url} | null, state, onHome}
        opts: {open: bool,                 start opened
               past: bool,                 a past-news row: its state, and while
-                                          it is Unread the same action as in the
-                                          list, when onAct is given (#172)
+                                          it is still on the home page the same
+                                          action as in the list, when onAct is
+                                          given (#172)
+              onOpen: function (it)       the member opened the item
               onAct: function (it, action, button) -> Promise | undefined}
               action is "dismiss" or "acknowledge". Without onAct (the
               preview) the buttons say what they would do and do nothing.
               dismissButton: function (title) -> button, the page's own
               Dismiss. The home page passes its x (#166), and an item that
               can be dismissed is then one line (news-item--line).
+
+     CBMNews.setState(li, state): the row now stands otherwise (Opened).
 
    Opening is a click on the title; the body is shown below the summary. */
 (function () {
@@ -50,13 +54,29 @@
     return el("span", "cbm-kind-chip cbm-tone--navy", "News");
   }
   //: Past news says how each item stands, in words and colour.
-  var STATE_TONE = { "Acknowledged": "green", "Dismissed": "navy", "Unread": "amber",
+  var STATE_TONE = { "Acknowledged": "green", "Dismissed": "navy", "Opened": "navy", "Unread": "amber",
                      "Not acknowledged": "red", "Expired": "navy" };
+
+  //: In the list an item already opened says so and its title is no longer
+  //: bold, so the ones the unread number counts stand out. Past news says how
+  //: each item stands in its own word.
+  function setState(li, state) {
+    li._news.state = state;
+    var pill = li.querySelector(".news-item__state");
+    if (pill) {
+      pill.className = "news-item__state cbm-pill cbm-tone--" + (STATE_TONE[state] || "navy");
+      pill.textContent = state || "";
+      return;
+    }
+    li.classList.toggle("news-item--opened", state === "Opened");
+    li.querySelector(".news-item__opened").hidden = state !== "Opened";
+  }
 
   function item(it, opts) {
     opts = opts || {};
     var li = el("li", "cbm-row news-item" + (it.importance === ACK && !opts.past ? " news-item--ack" : ""));
     li.dataset.newsId = it.id || "";
+    li._news = it;
     li.appendChild(chip(it));
 
     var what = el("div", "news-item__what");
@@ -67,7 +87,9 @@
     what.appendChild(title);
 
     var sub = [it.summary || "", dateText(it.publishAt)].filter(function (x) { return x; });
-    if (sub.length) what.appendChild(el("div", "news-item__sub", sub.join(" · ")));
+    var subline = el("div", "news-item__sub", sub.join(" · "));
+    if (!opts.past) subline.appendChild(el("span", "news-item__opened", (sub.length ? " · " : "") + "Opened"));
+    if (sub.length || !opts.past) what.appendChild(subline);
 
     var body = el("div", "news-item__body");
     body.id = bodyId;
@@ -103,13 +125,15 @@
       if (now - lastToggle < DOUBLE_MS) return;
       lastToggle = now;
       setOpen(body.hidden);
+      if (!body.hidden && opts.onOpen) opts.onOpen(it);
     });
 
     var acts = el("div", "news-item__acts");
     if (opts.past) {
-      acts.appendChild(el("span", "cbm-pill cbm-tone--" + (STATE_TONE[it.state] || "navy"), it.state || ""));
+      acts.appendChild(el("span", "news-item__state"));
     }
-    if (!opts.past || (it.state === "Unread" && opts.onAct)) {
+    var waits = it.state === "Unread" || (it.state === "Opened" && it.onHome);
+    if (!opts.past || (waits && opts.onAct)) {
       var ack = it.importance === ACK;
       var btn;
       if (!ack && opts.dismissButton) {
@@ -127,8 +151,9 @@
       acts.appendChild(btn);
     }
     li.appendChild(acts);
+    setState(li, it.state);
     return li;
   }
 
-  window.CBMNews = { item: item, utc: utc, dateText: dateText };
+  window.CBMNews = { item: item, setState: setState, utc: utc, dateText: dateText };
 })();

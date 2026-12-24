@@ -15,6 +15,7 @@ import sys
 import time
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -118,6 +119,136 @@ def test_an_item_to_confirm_is_confirmed_from_past_news(ctx, base):
     _row(page, "Updated code of conduct").get_by_role("button", name="I have read").click()
     _row(page, "Updated code of conduct").get_by_text("Acknowledged", exact=True).wait_for()
     assert page.locator(".home2__newscount").first.inner_text() == "2 unread"
+
+
+def _count(page):
+    return page.locator(".home2__newscount").first.inner_text()
+
+
+def _listed(page, title):
+    return page.locator(".home2__news:not(.home2__past *) .news-item", has_text=title)
+
+
+def _opens(page, base):
+    return page.request.get(f"{base}/dev/news-opens").json()
+
+
+def test_opening_an_item_lowers_the_number_and_the_item_stays(ctx, base):
+    page = _home(ctx, base)
+    before = len(_opens(page, base))
+    row = _listed(page, "New mentors joined")
+    title = row.locator(".news-item__title")
+    assert not row.locator(".news-item__opened").is_visible()
+    page.evaluate("""() => { window.spun = false; new MutationObserver(() => {
+        window.spun = window.spun || !!document.querySelector('.news-item .cbm-busy');
+      }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); }""")
+    with page.expect_response("**/n2/open"):
+        title.dblclick()                       # one gesture, one receipt
+        assert _count(page) == "1 unread"      # at once, before the request is sent
+    assert page.evaluate("window.spun") is False
+    assert row.locator(".news-item__body").is_visible() and row.locator(".news-item__opened").is_visible()
+    for shown in (False, True):                # closed and opened again: nothing more is sent
+        page.wait_for_timeout(700)
+        title.click()
+        assert row.locator(".news-item__body").is_visible() is shown
+    page.wait_for_timeout(400)
+    assert _opens(page, base)[before:] == ["n2"]
+    # Another computer: still there, no longer counted, and dismissed as before.
+    again = ctx.new_page()
+    local_only(again, base)
+    again.goto(f"{base}/")
+    again.wait_for_selector(".home2__news .news-item")
+    assert _count(again) == "1 unread" and _listed(again, "New mentors joined").count() == 1
+    _listed(again, "New mentors joined").get_by_role("button", name="Dismiss: ").click()
+    _listed(again, "New mentors joined").wait_for(state="detached")
+    assert _count(again) == "1 unread"
+
+
+def test_opening_from_past_news_by_the_keyboard_counts_too(ctx, base):
+    page = _home(ctx, base)
+    _past(page)
+    row = _row(page, "Annual meeting moved")
+    row.locator(".news-item__title").focus()
+    with page.expect_response("**/n1/open"):
+        page.keyboard.press("Enter")
+    row.get_by_text("Opened", exact=True).wait_for()
+    assert _count(page) == "1 unread"
+    assert _listed(page, "Annual meeting moved").locator(".news-item__opened").is_visible()
+    assert row.get_by_role("button", name="Dismiss: ").count() == 1     # still on the home page
+    page.goto(f"{base}/")
+    page.wait_for_selector(".home2__news .news-item")
+    _past(page)
+    assert _row(page, "Annual meeting moved").get_by_role("button", name="Dismiss: ").count() == 1
+
+
+def test_opening_an_item_to_confirm_changes_nothing(ctx, base):
+    page = _home(ctx, base, "&ack=1")
+    before = _opens(page, base)
+    row = _listed(page, "Updated code of conduct")
+    row.locator(".news-item__title").click()
+    assert row.locator(".news-item__body").is_visible()
+    page.wait_for_timeout(500)
+    assert _count(page) == "3 unread" and _opens(page, base) == before
+
+
+@pytest.mark.parametrize("flag", ["noopen", "openfails"])
+def test_an_opening_that_cannot_be_recorded_leaves_the_item_unread_and_open(ctx, base, flag):
+    page = _home(ctx, base, f"&{flag}=1")
+    before = _opens(page, base)
+    row = _listed(page, "New mentors joined")
+    row.locator(".news-item__title").click()
+    page.wait_for_timeout(700)
+    assert row.locator(".news-item__body").is_visible() and _count(page) == "2 unread"
+    assert not row.locator(".news-item__opened").is_visible()
+    assert len(_opens(page, base)) - len(before) == (flag == "openfails")
+
+
+
+# --- the publishers' report: an opening is never taken for a confirmation -----------
+
+REPORT = {"of": 3, "read": 2, "mustAcknowledge": False, "acknowledged": [], "notRead": [{"name": "Cara Hill"}],
+          "opened": [{"name": "Ann Bell", "at": "2026-12-24 15:00:00"}],
+          "dismissed": [{"name": "Bob Carr", "at": "2026-12-24 16:00:00"}], "recordsOpening": True}
+NEWS_ITEM = {"id": "n1", "title": "Annual meeting", "summary": "", "body": "", "status": "Published",
+             "importance": "Normal", "audienceTeams": [], "publishAt": "2026-12-23 15:00:00", "expiresAt": None}
+
+
+def _report(ctx, report, item=NEWS_ITEM):
+    """The View screen of one item, its page from the repository's own files."""
+    page, host = ctx.new_page(), "http://news.example"
+    api = {"/news/api/session": {"name": "Pat", "isAdmin": True, "built": True, "teams": [], "importances": []},
+           "/news/api/items": {"items": [item], "readUnavailable": True},
+           "/news/api/items/n1": item, "/news/api/items/n1/report": report}
+
+    def answer(route):
+        path = urlsplit(route.request.url).path
+        folder = "frontend/shared" if path.startswith("/shared/") else "news/frontend"
+        file = ROOT / folder / ("/".join(path.split("/")[2:]) or "index.html")
+        if path in api:
+            route.fulfill(json=api[path])
+        elif route.request.url.startswith(host) and file.is_file():
+            route.fulfill(path=file)
+        else:
+            route.fulfill(status=404, json={})
+
+    page.route("**/*", answer)
+    page.goto(f"{host}/news/")
+    page.get_by_text("Annual meeting").first.dblclick()
+    page.wait_for_selector(".nw__people")
+    return page, [b.inner_text().split("\n") for b in page.locator(".nw__people").all()]
+
+
+def test_the_report_lists_opened_apart_from_dismissed(ctx):
+    _, lists = _report(ctx, REPORT)
+    assert [x[0].upper() for x in lists] == ["NOT READ YET (1)", "OPENED, NOT DISMISSED (1)", "DISMISSED (1)"]
+    assert lists[1][1].startswith("Ann Bell") and lists[2][1].startswith("Bob Carr")
+
+
+@pytest.mark.parametrize("change", [{"recordsOpening": False}, {"mustAcknowledge": True}],
+                         ids=["the CRM cannot record an opening", "an item to confirm"])
+def test_the_report_makes_no_empty_claim_about_openings(ctx, change):
+    _, lists = _report(ctx, {**REPORT, "opened": [], **change})
+    assert not any("OPENED" in x[0].upper() for x in lists)
 
 
 OVERLAPS = """() => {

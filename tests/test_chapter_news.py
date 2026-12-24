@@ -8,7 +8,9 @@ the image gate."""
 
 from __future__ import annotations
 
+import asyncio
 import itertools
+import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -158,8 +160,9 @@ def test_a_member_gets_a_safe_body_with_images_through_the_proxy():
 # --- a CRM in memory ------------------------------------------------------------------
 
 class FakeCrm:
-    def __init__(self, built=True):
+    def __init__(self, built=True, actions=("Dismissed", "Acknowledged", "Opened")):
         self.built = built
+        self.actions = actions
         self.rows = {service.NEWS: {}, service.RECEIPT: {}, "User": {}}
         self.ids = itertools.count(1)
         self.creates = []
@@ -170,7 +173,7 @@ class FakeCrm:
         if key == f"entityDefs.{service.NEWS}.fields":
             return {"audienceTeams": {"type": "multiEnum", "options": TEAMS}}
         if key == f"entityDefs.{service.RECEIPT}.fields":
-            return {"action": {"type": "enum"}}
+            return {"action": {"type": "enum", "options": list(self.actions)}}
         return None
 
     async def list(self, entity, select=None, where=None, order_by=None, order="desc",
@@ -749,3 +752,168 @@ def test_an_item_carries_who_created_and_last_changed_it():
     assert "createdByName" in service.ITEM_FIELDS and "modifiedByName" in service.ITEM_FIELDS
     full = news_router._full({"id": "n1", "name": "T", "createdByName": "Doug", "modifiedByName": "Pat"})
     assert full["createdByName"] == "Doug" and full["modifiedByName"] == "Pat"
+
+
+# --- opening counts as reading (#172; Doug, 12-24-26, option B) ------------------------
+
+OPEN = {"A": {"action": rules.OPENED}}
+
+
+@pytest.mark.parametrize("importance", [rules.NORMAL, rules.PINNED])
+def test_an_opened_item_is_read_and_stays_on_the_home_page(importance):
+    it = item("A", importance=importance)
+    assert rules.unread([it], OPEN, MENTOR, NOW) == []
+    assert rules.on_home([it], OPEN, MENTOR, NOW) == [it]
+    assert rules.state(it, OPEN["A"], NOW) == "Opened"
+    assert rules.on_home([it], {"A": {"action": rules.DISMISSED}}, MENTOR, NOW) == []
+
+
+def test_an_item_to_confirm_is_not_read_by_opening_it():
+    """Also one opened while it was Normal and made Must acknowledge since."""
+    it = item("A", importance=rules.ACKNOWLEDGE)
+    assert rules.unread([it], OPEN, MENTOR, NOW) == [it]
+    assert rules.blocks_hiding([it], OPEN, MENTOR, NOW)
+    assert rules.state(it, OPEN["A"], NOW) == "Unread"
+    assert rules.state({**it, "expiresAt": st(-0.1)}, OPEN["A"], NOW) == "Not acknowledged"
+    audience = [{"id": "U1", "name": "Joe", "teams": []}]
+    receipts = [{"newsId": "A", "memberId": "U1", "action": rules.OPENED}]
+    assert service.read_count(it, audience, receipts) == {"read": 0, "of": 1}
+    rep = service.report(it, audience, receipts)
+    assert rep["notRead"] == [{"name": "Joe"}] and rep["opened"] == rep["acknowledged"] == []
+
+
+def test_opening_takes_an_item_off_the_number_and_dismissing_takes_it_away(monkeypatch):
+    crm = FakeCrm()
+    _seed(crm, item("A", publishAt=True, importance=rules.ACKNOWLEDGE), item("B", publishAt=True),
+          item("S", publishAt=True, audienceTeams=["Client Administration Team"]))
+
+    def states(c):
+        return {i["id"]: i["state"] for i in c.get("/api/portal/home/news").json()["items"]}
+
+    with TestClient(_app(monkeypatch, crm)) as c:
+        _login(monkeypatch, c, MENTOR)
+        assert states(c) == {"A": "Unread", "B": "Unread"}      # being shown is not recorded
+        assert crm.rows[service.RECEIPT] == {}
+        assert c.post("/api/portal/home/news/B/open").json() == {
+            "id": "B", "recorded": True, "action": "Opened"}
+        # An item to confirm records nothing when opened.
+        assert c.post("/api/portal/home/news/A/open").json()["recorded"] is False
+        assert states(c) == {"A": "Unread", "B": "Opened"}
+        past = c.get("/api/portal/home/news/past").json()["items"]
+        assert {i["id"]: (i["state"], i["onHome"]) for i in past} == {
+            "A": ("Unread", True), "B": ("Opened", True)}
+        assert c.post("/api/portal/home/news/S/open").status_code == 404
+        # The receipt is the member's own: another member still has it unread.
+        _login(monkeypatch, c, STAFF)
+        assert states(c)["B"] == "Unread"
+        _login(monkeypatch, c, MENTOR)
+        # Dismissing turns the same receipt into a dismissal, and a later
+        # opening from Past news never turns it back.
+        assert c.post("/api/portal/home/news/B/dismiss").json()["action"] == "Dismissed"
+        assert states(c) == {"A": "Unread"}
+        assert c.post("/api/portal/home/news/B/open").json()["action"] == "Dismissed"
+        past = c.get("/api/portal/home/news/past").json()["items"]
+        assert {i["id"]: (i["state"], i["onHome"]) for i in past}["B"] == ("Dismissed", False)
+    row, = crm.rows[service.RECEIPT].values()
+    assert (row["memberId"], row["newsId"], row["action"]) == ("U1", "B", "Dismissed")
+    assert row["name"].startswith("Dismissed: ")
+
+
+def test_before_the_crm_has_opened_everything_works_as_before(monkeypatch):
+    crm = FakeCrm(actions=("Dismissed", "Acknowledged"))
+    crm.rows["User"] = {u["id"]: u for u in USERS[:1]}
+    _seed(crm, item("B", publishAt=True))
+    with TestClient(_app(monkeypatch, crm)) as c:
+        _login(monkeypatch, c, MENTOR)
+        got = c.get("/api/portal/home/news").json()
+        assert got["recordsOpening"] is False and got["items"][0]["state"] == "Unread"
+        assert c.post("/api/portal/home/news/B/open").json() == {"id": "B", "recorded": False}
+        assert crm.creates == []
+        assert c.post("/api/portal/home/news/B/dismiss").json()["created"] is True
+        # The choice appears in the CRM: recorded with no restart.
+        crm.rows[service.RECEIPT].clear()
+        crm.actions = ("Dismissed", "Acknowledged", "Opened")
+        assert c.get("/api/portal/home/news").json()["recordsOpening"] is True
+        assert c.post("/api/portal/home/news/B/open").json()["recorded"] is True
+
+
+def test_an_opening_the_crm_refuses_never_fails_the_page(monkeypatch):
+    crm = FakeCrm()
+    _seed(crm, item("B", publishAt=True))
+
+    async def refuse(entity, payload):
+        raise RuntimeError("HTTP 403")
+
+    crm.create = refuse
+    with TestClient(_app(monkeypatch, crm)) as c:
+        _login(monkeypatch, c, MENTOR)
+        r = c.post("/api/portal/home/news/B/open")
+        assert r.status_code == 200 and r.json()["recorded"] is False
+        assert c.get("/api/portal/home/news").json()["items"][0]["state"] == "Unread"
+
+
+@pytest.mark.asyncio
+async def test_two_tabs_and_a_double_click_make_one_receipt():
+    """Both requests would find no receipt if they ran together."""
+    crm = FakeCrm()
+    real = crm.list
+
+    async def slow(*a, **kw):
+        found = await real(*a, **kw)
+        await asyncio.sleep(0.01)
+        return found
+
+    crm.list = slow
+    acts = [rules.OPENED, rules.OPENED, rules.DISMISSED, rules.OPENED]
+    await asyncio.gather(*(service.record_receipt(crm, item(), MENTOR, a, NOW) for a in acts))
+    row, = crm.rows[service.RECEIPT].values()
+    assert row["action"] == "Dismissed"
+
+
+@pytest.mark.asyncio
+async def test_of_two_receipts_from_two_servers_the_stronger_counts():
+    crm = FakeCrm()
+    for i, action in enumerate(["Opened", "Dismissed", "Opened"]):
+        crm.rows[service.RECEIPT][f"r{i}"] = {"id": f"r{i}", "newsId": "N1", "memberId": "U1",
+                                              "action": action}
+    assert (await service.member_receipts(crm, "U1"))["N1"]["action"] == "Dismissed"
+    rep = service.report(item(), [{"id": "U1", "name": "Joe", "teams": []}],
+                         await service.item_receipts(crm, "N1"))
+    assert rep["read"] == 1 and rep["opened"] == [] and rep["dismissed"][0]["name"] == "Joe"
+
+
+def test_the_report_keeps_opened_dismissed_and_acknowledged_apart():
+    audience = [{"id": f"U{n}", "name": n, "teams": []} for n in "ABC"]
+    receipts = [{"newsId": "N1", "memberId": "UA", "action": "Opened", "actedAt": "2026-12-24 10:00:00"},
+                {"newsId": "N1", "memberId": "UB", "action": "Dismissed"}]
+    rep = service.report(item(), audience, receipts)
+    assert rep["read"] == 2 and rep["acknowledged"] == []
+    assert rep["opened"] == [{"name": "A", "action": "Opened", "at": "2026-12-24 10:00:00"}]
+    assert [x["name"] for x in rep["dismissed"]] == ["B"]
+    assert rep["notRead"] == [{"name": "C"}]
+
+
+@pytest.mark.asyncio
+async def test_the_digest_lists_what_the_number_counts_and_not_an_opened_item(monkeypatch):
+    settings, crm, sent = _digest_settings(monkeypatch), _digest_crm(), []
+    now = datetime.now(timezone.utc)
+    crm.rows[service.NEWS] = {i: item(i, publishAt=rules.stamp(now - timedelta(days=1)))
+                              for i in ("A", "B")}
+    crm.rows[service.RECEIPT]["r"] = {"id": "r", "newsId": "A", "memberId": "U1", "action": "Opened"}
+
+    async def fake_send(settings, to, subject, body):
+        sent.append((to, subject, body))
+
+    await digest.run_weekly(settings, crm, FakeStore(), now, send=fake_send)
+    _, subject, body = next(s for s in sent if s[0] == "joe@x.test")
+    assert "1 unread item" in subject and "Item B" in body and "Item A" not in body
+
+
+def test_the_crm_plan_only_adds_opened():
+    plan = json.loads((ROOT / "crm-plans/chapter-news-opened.json").read_text())
+    assert set(plan) == {"name", "description", "enumOptions"}
+    assert plan["enumOptions"] == [{"entity": service.RECEIPT, "field": "action", "add": [rules.OPENED]}]
+    # A CRM built from now on has it from the start, in the same order.
+    build = json.loads((ROOT / "crm-plans/chapter-news.json").read_text())
+    field, = [f for f in build["fields"] if (f["entity"], f["name"]) == (service.RECEIPT, "action")]
+    assert field["options"] == ["Dismissed", "Acknowledged", "Opened"]

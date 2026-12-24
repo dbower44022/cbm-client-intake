@@ -1,6 +1,6 @@
 # CLAUDE.md — the portal and the home page (`portal/`)
 
-Last Updated: 12-24-26 10:26 · Revision 0.8 — change log at the end.
+Last Updated: 12-24-26 11:11 · Revision 0.9 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the new home page's detail; sign-in and the team gates stay in the root file.
 
@@ -38,8 +38,11 @@ Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules
   fallback. **The header bar is
   sticky and sits in `<body>` beside the view** (v0.352.0), so the footer
   cannot push it off. **Chapter News** (`CHAPTER_NEWS`, phase 5; package
-  `news/`): opening an item is not reading it (plan § 6.3), so its button is
-  in Past news too while it is Unread; who sees an item is `news/rules.py` alone — never re-filter
+  `news/`): opening a Normal or Pinned item counts as reading it and leaves it
+  on the page until dismissed; an item to confirm is read only by *I have
+  read this* (plan § 6.3, #172). An opening is recorded only where the CRM's
+  receipt offers `Opened` (`news.service.records_opening`). An item still on
+  the page has its button in Past news too; who sees an item is `news/rules.py` alone — never re-filter
   news elsewhere; everything runs under the org-wide key (members' receipts
   and publishers' items alike, the publisher gate is
   `NEWS_PUBLISH_ALLOWED_TEAMS`); the member's renderer
@@ -83,6 +86,7 @@ Plan and rulings: `prds/164-dismiss-reminders-plan.md`. Off, Reminders are as be
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.9 | 12-24-26 11:11 | Claude (Claude Code, helper 172-news-read) | Opening a Chapter News item counts as reading it (Doug, 12-24-26, #172). |
 | 0.8 | 12-24-26 10:26 | Claude (Claude Code, helper 172-cleveland-reports) | Home never closes a tab with no home page to go to; an unread item is cleared from Past news too (#172). |
 | 0.7 | 12-23-26 01:55 | Claude (Claude Code, helper 167-past-session-dates) | An Overdue row's year after 90 days (#167). |
 | 0.6 | 12-23-26 01:38 | Claude (Claude Code, helper 166-reminders-look) | New section *The look of a Reminders row* (#166). |
