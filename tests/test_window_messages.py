@@ -105,9 +105,7 @@ def said(page, notice: str, words: str) -> None:
 
 
 def loaded(page, table: str) -> None:
-    """The tab's own rows are drawn. Its Add button is there before the form's
-    fields have arrived, and pressed that early it opens an empty window
-    (OPEN-ITEMS.md #168), which a full parallel run met once."""
+    """The tab's own rows are drawn."""
     page.locator(f"{table} tbody tr").first.wait_for(state="visible")
 
 
@@ -165,6 +163,76 @@ def test_a_grants_and_a_deliverables_messages_are_in_the_grants_foot(windows, op
     page.click("#grtDelivSaveBtn")
     page.wait_for_function("document.querySelector('#grtDelivForm').hidden")
     quiet(page)
+
+
+ADDS = [("contributions", "ctb", "+ Add contribution"), ("grants", "grt", "+ Add grant")]
+
+
+@pytest.fixture
+def fields(windows):
+    def answer(how: str) -> None:
+        urllib.request.urlopen(f"{windows}/fields?answer={how}", timeout=5).close()
+    yield answer
+    answer("now")
+
+
+def _early(windows, open_page, fields, tab: str, x: str):
+    """The tab as it is before the form's fields have been read, its Add
+    button pressed."""
+    fields("wait")
+    page = open_page(windows, f"/sponsorsessions/record/E1?tab={tab}")
+    page.click(f"#{x}AddBtn")
+    page.wait_for_timeout(300)
+    return page
+
+
+@pytest.mark.parametrize("tab, x, label", ADDS)
+def test_add_pressed_before_the_tab_has_loaded_waits_and_then_opens_right(windows, open_page, fields, tab, x, label):
+    page = _early(windows, open_page, fields, tab, x)
+    # It shows that it waits, says nothing false and opens nothing empty.
+    assert page.locator(f"#{x}AddBtn.cbm-busy").count() == 1 and page.inner_text(f"#{x}AddBtn") == label
+    assert not page.is_visible(f"#{x}Modal") and page.locator(DLG).count() == 0
+    page.click(f"#{x}AddBtn")      # a second press while it waits opens nothing more
+    fields("now")
+    page.wait_for_selector(f"#{x}Modal", state="visible")
+    assert page.locator(f"#{x}Form .ctb__field").count() > 5
+    assert page.inner_text("#detailName") in page.locator(f"#{x}Form input[type=text]").first.input_value()
+    assert page.locator(f"#{x}AddBtn.cbm-busy").count() == 0
+    quiet(page)
+
+
+@pytest.mark.parametrize("tab, x, label", ADDS)
+def test_add_says_once_that_the_fields_could_not_be_read_and_reads_again(windows, open_page, fields, tab, x, label):
+    page = _early(windows, open_page, fields, tab, x)
+    fields("fail")
+    words = page.locator(f"{DLG}, #{x}Notice:visible").first
+    words.wait_for(state="visible")
+    page.wait_for_timeout(300)
+    assert "Could not load the form's fields" in words.inner_text() and page.locator(DLG).count() <= 1
+    assert not page.is_visible(f"#{x}Modal") and page.locator(f"#{x}AddBtn.cbm-busy").count() == 0
+    if page.locator(DLG).count():
+        page.click(f"{DLG} .cbm-dlg__btn--close")
+    fields("now")
+    page.click(f"#{x}AddBtn")
+    page.wait_for_selector(f"#{x}Modal", state="visible")
+    assert page.locator(f"#{x}Form .ctb__field").count() > 5
+
+
+def test_a_wait_that_outlives_the_tab_opens_nothing(windows, open_page, fields):
+    page = _early(windows, open_page, fields, "contributions", "ctb")
+    page.evaluate("document.querySelector('[data-dtab=grants]').click()")
+    fields("now")
+    page.wait_for_function("!document.querySelector('#ctbAddBtn').classList.contains('cbm-busy')")
+    page.wait_for_timeout(200)
+    assert not page.is_visible("#ctbModal")
+
+
+def test_grants_are_called_unbuilt_only_when_the_crm_says_so(windows, open_page, fields):
+    page = _early(windows, open_page, fields, "grants", "grt")
+    assert page.locator(DLG).count() == 0
+    fields("unbuilt")
+    page.locator(f"{DLG}, #grtNotice:visible").first.wait_for(state="visible")
+    assert "built in this CRM yet" in page.locator(f"{DLG}, #grtNotice:visible").first.inner_text()
 
 
 @pytest.mark.parametrize("slug", ["partnersessions", "sponsorsessions"])

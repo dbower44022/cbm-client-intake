@@ -7232,27 +7232,59 @@
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   }
 
+  // What New contribution and New grant need before they can open: the form's
+  // fields, read once and shared by the tab and the button. A button pressed
+  // before the read is done waits for it with the spinner on it, then opens;
+  // answers whether to open. A failed read is said once, however many waited
+  // for it, and the next press reads again (#168).
+  function readOnce(box, read, usable) {
+    if (!box.reading) {
+      var mine = box.reading = read().then(function () { if (!usable()) box.reading = null; },
+        function (e) { if (box.reading === mine) box.reading = null; throw e; });
+    }
+    return box.reading;
+  }
+  function sayFailedRead(noticeId, e) {
+    if (e.status === 401) { showLogin(); return; }
+    if (e.said) return;
+    e.said = true;
+    notice(noticeId, e.message, "error");
+  }
+  async function pressWaits(btn, read, noticeId) {
+    if (btn._waits || !currentDetail) return false;
+    var id = currentDetail.id, stop = window.CBMBusy ? CBMBusy.start(btn) : function () {};
+    btn._waits = true;
+    try { await read(); }
+    catch (e) { sayFailedRead(noticeId, e); return false; }
+    finally { stop(); btn._waits = false; }
+    // The member may have moved on while it waited.
+    return !!currentDetail && currentDetail.id === id && !btn.closest(".sx__dpanel").hidden;
+  }
+
+  function readCtbFields() {
+    return readOnce(ctb, async function () {
+      var f = await api("/contributionfields");
+      ctb.spec = f.fields || []; ctb.options = f.options || {}; ctb.required = f.required || [];
+    }, function () { return ctb.spec.length > 0; });
+  }
+
   async function renderContributions() {
     if (!currentDetail) return;
     if (ctb.forId === currentDetail.id && ctb.summary) { paintContributions(); return; }
     ctb.forId = currentDetail.id;
-    ctb.rows = []; ctb.summary = null;
+    ctb.rows = []; ctb.summary = null; ctb.parentName = currentDetail.name || "";
     hide($("ctbNotice")); hide($("ctbTiles")); hide($("ctbRecency"));
     gridWait("ctbTable"); hide($("ctbPeriods"));
     show($("ctbLoading"));
     try {
-      if (!ctb.spec) {
-        var f = await api("/contributionfields");
-        ctb.spec = f.fields || []; ctb.options = f.options || {}; ctb.required = f.required || [];
-      }
+      await readCtbFields();
       var res = await busyOver("ctbTable", api("/records/" + encodeURIComponent(currentDetail.id) + "/contributions"));
       ctb.rows = res.records || [];
       ctb.summary = res.summary || null;
-      ctb.parentName = res.parentName || (currentDetail.record && currentDetail.record.name) || "";
+      ctb.parentName = res.parentName || currentDetail.name || "";
       paintContributions();
     } catch (e) {
-      if (e.status === 401) { showLogin(); return; }
-      notice("ctbNotice", e.message, "error");
+      sayFailedRead("ctbNotice", e);
     } finally { hide($("ctbLoading")); }
   }
 
@@ -7380,7 +7412,9 @@
   });
   $("ctbHalfBtn").addEventListener("click", function () { ctb.periodMode = "half"; paintCtbPeriods(); });
   $("ctbYearBtn").addEventListener("click", function () { ctb.periodMode = "year"; paintCtbPeriods(); });
-  $("ctbAddBtn").addEventListener("click", function () { openContribEditor(null); });
+  $("ctbAddBtn").addEventListener("click", async function () {
+    if (await pressWaits(this, readCtbFields, "ctbNotice")) openContribEditor(null);
+  });
 
   // --- contribution editor (modal) ---
   function ctbDefaultName(type) {
@@ -7639,31 +7673,36 @@
     return String(Math.round(n * 100) / 100);
   }
 
+  // A CRM without the record types yet is asked again each time: they may be
+  // there now.
+  function readGrtFields() {
+    return readOnce(grt, async function () {
+      var f = await api("/grantfields");
+      grt.available = f.available !== false;
+      grt.g.spec = f.fields || []; grt.g.options = f.options || {}; grt.g.required = f.required || [];
+      var d = f.deliverable || {};
+      grt.d.spec = d.fields || []; grt.d.options = d.options || {}; grt.d.required = d.required || [];
+    }, function () { return grt.g.spec.length > 0; });
+  }
+
   async function renderGrants() {
     if (!currentDetail) return;
     if (grt.forId === currentDetail.id && grt.summary) { paintGrants(); return; }
     grt.forId = currentDetail.id;
-    grt.rows = []; grt.summary = null;
+    grt.rows = []; grt.summary = null; grt.parentName = currentDetail.name || "";
     hide($("grtNotice")); hide($("grtTiles")); hide($("grtRecency"));
     gridWait("grtTable"); hide($("grtUnavailable"));
     show($("grtLoading"));
     try {
-      if (!grt.g.spec.length) {
-        var f = await api("/grantfields");
-        grt.available = f.available !== false;
-        grt.g.spec = f.fields || []; grt.g.options = f.options || {}; grt.g.required = f.required || [];
-        var d = f.deliverable || {};
-        grt.d.spec = d.fields || []; grt.d.options = d.options || {}; grt.d.required = d.required || [];
-      }
+      await readGrtFields();
       var res = await busyOver("grtTable", api("/records/" + encodeURIComponent(currentDetail.id) + "/grants"));
       grt.available = res.available !== false;
       grt.rows = res.records || [];
       grt.summary = res.summary || null;
-      grt.parentName = res.parentName || (currentDetail.record && currentDetail.record.name) || "";
+      grt.parentName = res.parentName || currentDetail.name || "";
       paintGrants();
     } catch (e) {
-      if (e.status === 401) { showLogin(); return; }
-      notice("grtNotice", e.message, "error");
+      sayFailedRead("grtNotice", e);
     } finally { hide($("grtLoading")); }
   }
 
@@ -8118,7 +8157,9 @@
     } finally { grt.savingDeliv = false; $("grtDelivSaveBtn").disabled = false; }
   }
 
-  $("grtAddBtn").addEventListener("click", function () { openGrantEditor(null); });
+  $("grtAddBtn").addEventListener("click", async function () {
+    if (await pressWaits(this, readGrtFields, "grtNotice")) openGrantEditor(null);
+  });
   $("grtSaveBtn").addEventListener("click", saveGrant);
   $("grtCancelBtn").addEventListener("click", requestCloseGrant);
   $("grtClose").addEventListener("click", requestCloseGrant);
