@@ -693,25 +693,28 @@
   // 12-10-26). A browser lets a page close only a tab another page opened:
   // an application opened from the home page closes; one opened some other
   // way (a bookmark) shows the home tab if there is one, else opens home here.
+  // With no home page to go to, this tab becomes it and is never closed: the
+  // member who had closed the home tab was left with no page at all (#172).
+  // A tab keeps its name when it moves on to another page, so the name alone
+  // does not make it the home page: it must be showing it.
+  function showsHome(w) {
+    try { return w !== window && !w.closed && w.name === HOME_TAB && /^\/(index\.html)?$/.test(w.location.pathname); }
+    catch (e) { return false; }
+  }
   function goHome() {
-    var home = null;
-    try { if (window.opener && !window.opener.closed && window.opener.name === HOME_TAB) home = window.opener; } catch (e) { home = null; }
+    var home = window.opener && showsHome(window.opener) ? window.opener : null;
     if (!home) {
       try {
         var w = window.open("", HOME_TAB);
         var blank = true;
         try { blank = !w || !w.location.href || w.location.href === "about:blank"; } catch (e) { blank = false; }
-        if (w && !blank) home = w;
+        if (w && !blank) home = showsHome(w) ? w : null;
         else if (w && blank) { try { w.close(); } catch (e) { /* none */ } }
       } catch (e) { home = null; }
     }
-    if (home) { try { home.focus(); } catch (e) { /* the browser decides */ } }
+    if (!home) { location.href = "/"; return; }
+    try { home.focus(); } catch (e) { /* the browser decides */ }
     window.close();
-    // Still here: this tab could not be closed.
-    setTimeout(function () {
-      if (window.closed) return;
-      if (!home) location.href = "/";
-    }, 250);
   }
 
   function readTrail() {

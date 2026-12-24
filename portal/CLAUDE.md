@@ -1,6 +1,6 @@
 # CLAUDE.md — the portal and the home page (`portal/`)
 
-Last Updated: 12-23-26 01:55 · Revision 0.7 — change log at the end.
+Last Updated: 12-24-26 10:26 · Revision 0.8 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the new home page's detail; sign-in and the team gates stay in the root file.
 
@@ -38,7 +38,8 @@ Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules
   fallback. **The header bar is
   sticky and sits in `<body>` beside the view** (v0.352.0), so the footer
   cannot push it off. **Chapter News** (`CHAPTER_NEWS`, phase 5; package
-  `news/`): who sees an item is `news/rules.py` alone — never re-filter
+  `news/`): opening an item is not reading it (plan § 6.3), so its button is
+  in Past news too while it is Unread; who sees an item is `news/rules.py` alone — never re-filter
   news elsewhere; everything runs under the org-wide key (members' receipts
   and publishers' items alike, the publisher gate is
   `NEWS_PUBLISH_ALLOWED_TEAMS`); the member's renderer
@@ -70,7 +71,10 @@ Plan and rulings: `prds/164-dismiss-reminders-plan.md`. Off, Reminders are as be
 ## Tabs, links and the older home page (moved from the root `CLAUDE.md`, 12-18-26)
 
 - The home page opens each application in a **stable named browser tab**, so
-  re-clicking reuses the tab. Also there: a Documentation link
+  re-clicking reuses the tab. **Home** (`header.js` `goHome`) closes the
+  application's tab only when another tab is showing the home page; a tab's
+  name alone does not say so, because it stays when the tab moves on (#172).
+  Also there: a Documentation link
   (`DOCS_SITE_URL` → docs.clevelandbusinessmentors.org) and the birthday
   overlay; the older home page (`HOME_V2` off) keeps its tiles, attention
   badges and one analytics panel.
@@ -79,6 +83,7 @@ Plan and rulings: `prds/164-dismiss-reminders-plan.md`. Off, Reminders are as be
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 12-24-26 10:26 | Claude (Claude Code, helper 172-cleveland-reports) | Home never closes a tab with no home page to go to; an unread item is cleared from Past news too (#172). |
 | 0.7 | 12-23-26 01:55 | Claude (Claude Code, helper 167-past-session-dates) | An Overdue row's year after 90 days (#167). |
 | 0.6 | 12-23-26 01:38 | Claude (Claude Code, helper 166-reminders-look) | New section *The look of a Reminders row* (#166). |
 | 0.5 | 12-23-26 00:25 | Claude (Claude Code, helper 164-home) | *Reminders by rules*: partners and funders (#164, task 5). |

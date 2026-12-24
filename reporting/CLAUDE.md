@@ -108,7 +108,9 @@ Plan and rulings: `prds/central-services-plan.md`. The central role is
   A waiting report cannot be edited.
 - **The screenshot** is drawn by the vendored modern-screenshot
   (`frontend/shared/vendor/modern-screenshot/`, MIT, in `NOTICE`), with the
-  form marked `data-cbm-noshot` so it is left out. Embedded frames come out
+  form marked `data-cbm-noshot` so it is left out. `pageFonts` puts the page's
+  web fonts into it; a picture drawn before that (#172) shows wrapped,
+  overlapping words the member did not have. Embedded frames come out
   blank. The page's state and values are read before the form opens;
   passwords, and any field named like a password, secret or token, never.
 - **My reports (phase 5, CS18 to CS20, `members.py`).** The page

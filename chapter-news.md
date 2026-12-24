@@ -1,6 +1,6 @@
 # Chapter News — user guide
 
-Last Updated: 12-23-26 01:38 · Revision 2.1 — see change log at the end.
+Last Updated: 12-24-26 10:26 · Revision 2.2 — see change log at the end.
 
 Chapter News is news written once that every member sees on their home page
 when they sign in. The publisher decides who it is for, how prominent it is,
@@ -67,7 +67,10 @@ then pinned items, then the rest, newest first.
 - While an item to acknowledge is waiting, the Chapter News section cannot
   be hidden. **Hide** says why instead.
 - **Past news** lists every item the member could see, each with how it
-  stands: Dismissed, Acknowledged, Unread, Expired, or Not acknowledged.
+  stands: Dismissed, Acknowledged, Unread, Expired, or Not acknowledged. An
+  item marked Unread has its **×** or **I have read this** there too.
+- The number beside the title counts the items not yet dismissed or
+  acknowledged. Opening an item does not change it.
 - **Email me a weekly digest of unread news**, under the list, is the
   member's own choice. It shows only while the weekly digest is switched
   on.
@@ -206,6 +209,7 @@ email address, or when its address is a training address.
 
 | Revision | Last Updated | Change |
 |---|---|---|
+| 2.2 | 12-24-26 10:28 | What members do: an unread item has its × or I have read this in Past news too; what the unread number counts (#172). |
 | 2.1 | 12-23-26 01:38 | On the home page, Dismiss is now a small × at the right end of the row (#166). |
 | 2.0 | 11-21-26 02:40 | Rewritten as the user guide for members, publishers and administrators, after the publisher page's redesign (v0.357.0 to v0.359.0): the grid, filters, search and Actions menu, the Create and Edit pop-up, the View screen; terms, setup, rules worth knowing and a pointer to the training demo. |
 | 1.3 | 11-21-26 01:45 | Publishers' default team: Marketing Admin Team (v0.359.4). |
