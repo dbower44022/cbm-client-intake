@@ -37,6 +37,10 @@ pytestmark = pytest.mark.skipif(not _browser_installed(), reason="Playwright's C
 
 
 def _serve(script: str, *args: str):
+    yield from _serve_until_ready(script, "/healthz", *args)
+
+
+def _serve_until_ready(script: str, first: str, *args: str):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
@@ -46,7 +50,7 @@ def _serve(script: str, *args: str):
     try:
         for _ in range(600):
             try:
-                urllib.request.urlopen(base + "/healthz", timeout=5)
+                urllib.request.urlopen(base + first, timeout=5)
                 break
             except OSError:
                 assert proc.poll() is None, f"{script} stopped"

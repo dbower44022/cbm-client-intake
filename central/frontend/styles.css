@@ -29,6 +29,9 @@ body.cbm-ui-header .cs__testband { top: 57px; }
 .cs__gridwrap { overflow-x: auto; background: #fff; border: 1px solid var(--cbm-border, #d7dce2); border-radius: 8px; }
 .cs__grid { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .cs__grid th, .cs__grid td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid #E3E8EF; vertical-align: top; }
+/* A column is never narrower than its longest word, at any width: the box
+   scrolls sideways instead (#171). */
+.cs__gridwrap .cs__grid td { overflow-wrap: break-word; }
 .cs__grid tbody tr { cursor: pointer; }
 .cs__grid tbody tr:hover { background: #F1F6FC; }
 .cs__grid tbody tr.is-selected, .cs__grid tbody tr.is-selected > td { background-color: #DCE8F5; }
