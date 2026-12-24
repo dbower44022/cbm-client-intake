@@ -686,6 +686,21 @@ def test_a_draft_that_takes_longer_is_not_said_to_be_a_fault(link, claude, cut):
     assert link.ask("POST", path, CARL).json()["detail"] == service.DOWN
 
 
+@pytest.mark.parametrize("name", ["resource_ask", "resource_summary"])
+def test_every_field_of_an_answer_is_declared_the_one_a_month_included(world, claude, name):
+    from tests.test_central_resources import COMMITTEE, _draft
+
+    world.resource("Plan")
+    i, v = _draft(world)
+    body, ids = ({"person": MEMBER, "question": "A plan"}, {}) if name == "resource_ask" else (
+        {"person": COMMITTEE}, {"resource_id": i, "version_id": v})
+    declared = contract.ENDPOINTS[name]
+    spend(world, 21)
+    first, second = world.ok(name, body, **ids), world.ok(name, body, **ids)
+    assert set(first) == {*declared["answers"], *declared["sometimes"]}, "with the warning"
+    assert set(second) == set(declared["answers"]), "and without it"
+
+
 def test_a_new_month_warns_again(world, claude):
     world.resource("Plan")
     run(world.store.set_chapter(world.ids["here"], {"warned_month": "2020-01"}))
