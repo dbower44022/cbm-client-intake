@@ -1,10 +1,10 @@
 # 158 — Resources: the rollout
 
-Last Updated: 12-24-26 01:17 · Revision 0.6 — change log at the end.
+Last Updated: 12-24-26 01:37 · Revision 0.7 — change log at the end.
 
 **Status:** draft. Nothing here has been run. No bucket, key or subscription exists because of this file. Every step that changes a live system waits for Doug's go, given in words for that step.
 
-This is the plan file named by tasks 2, 5, 8 and 10 of `prds/158-resources-design-plan.md`. It holds task 2's live steps: object storage switched on in the Association's hosting account, the test bucket and its key, and the trial ruling RD1 requires. Task 5's live steps are under *Task 5 — the backup copy*. Task 8's are under *Task 8 — the client's link*. Task 10 adds its own when it is built.
+This is the plan file named by tasks 2, 5, 8 and 10 of `prds/158-resources-design-plan.md`. It holds task 2's live steps: object storage switched on in the Association's hosting account, the test bucket and its key, and the trial ruling RD1 requires. Task 5's live steps are under *Task 5 — the backup copy*. Task 8's are under *Task 8 — the client's link*. Task 9's are under *Task 9 — the public page*, and task 10's under *Task 10 — the assistant*.
 
 ## What it costs
 
@@ -256,6 +256,63 @@ Nothing below has been run. It costs nothing by itself; what visitors download c
 
 For each chapter, with Doug's go for that chapter: the switch, then the website's *Resources* menu entry is pointed to the page at that chapter's own application, `/resources/public/`. The application's own copy of that menu, *Website menu* in System Settings, may name the same address, and the entry stays marked. Before the switch, the page that the website's *Resources* entry opens today is read, so that nothing on it is lost.
 
+## Task 10 — the assistant
+
+Nothing below has been run, and no AI has been called for it. It needs the release that carries task 10 on the Association's test application (https://apps.businessmentorsassociation.org/), with *Central resources* and *Resources* on there. Until a limit above 0 is set, no page shows the assistant.
+
+### What it costs
+
+- **Prices**, for a million tokens read and written: Claude Sonnet 5.6 2 and 10 dollars, Claude Opus 5.6 4 and 20, Claude Haiku 5.5 0.10 and 0.50, or 0.50 and 2.50 when the question and the library together pass 100,000 tokens. Read on 12-24-26: https://platform.claude.com/docs/en/about-claude/pricing
+- **The comparison: about 1 dollar, estimated.** The script reckons 0.97 dollars for its 60 questions, about two thirds of it for Opus. It stops before the cost could pass 3 dollars.
+- **A question afterwards** costs what the comparison measures, more as the library grows. The month's limit holds it.
+
+### What the person asking is told
+
+Under the box, on both pages: Claude, made by Anthropic, reads the question and normally deletes it within 30 days (https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data, read 12-24-26; Anthropic keeps longer what breaks its rules or what the law asks for). The application keeps a lasting record that the person asked, when and at what cost, and never the question or the answer.
+
+### Step 13 — the comparison of the three models
+
+DigitalOcean, the Association's account, Apps, `bma-intake`, Console, component `web`.
+
+1. **Dry run.** It sends nothing.
+   - `cd /app`
+   - `.venv/bin/python scripts/resources_assistant_compare.py`
+   - Expected: *20 questions, 3 models, 60 paid calls*, a line of cost for each model, *Estimated cost of the whole run: $0.97, and at most $4.55. It stops before it could pass $3.00*, the 20 questions, *Anthropic API key: set*, *Dry run: nothing was sent and nothing was paid*. **If the key reads NOT SET**, stop: entering one is part of Doug's go.
+2. **The paid run**, by the coordinator, after Doug's go: `.venv/bin/python scripts/resources_assistant_compare.py --apply`. It takes several minutes and prints each question with the three answers side by side, then a table: how many were as wanted, how many chose the resource that gives orders, the measured cost and the time.
+3. The output is copied into a page for Doug, whole. He chooses the model.
+
+It uses a made-up library of 30 resources and made-up questions, all in the script. It reads no database and no person's words, and writes nothing. The spending is on the key's own account and is not counted against any chapter's limit.
+
+**Undo:** none is needed. The money is spent.
+**Doug's go must name:** the paid run, and up to 3 dollars.
+
+### Step 14 — the model, the first limits and the look
+
+1. System Settings at https://apps.businessmentorsassociation.org/: *Central resources — assistant model* is the model Doug chose. *Resources — questions per client* stays 10.
+2. Central services, the *Resources* tab, as a central administrator: the Association's monthly limit, 25 dollars (ruling RD6). The same limit covers the draft summaries the committee asks for, so those start working too.
+3. As a member who is no administrator, in the Resources application: *Describe what you need*. Ask for something the library holds, for something it does not, and with a training client's name in the question. Expected: resources with a reason for each; *found nothing that fits*; and an answer in which the name plays no part.
+4. On a client's page, opened by their link: the same. Expected: no resource for members only.
+5. *Resources — questions per client* to 1, and a second question in the client's page. Expected: *You have asked your 1 question for this month. Your mentor can help you…*, and the search still works. Send the client a new link: the answer is the same. Then back to 10.
+6. The warning: with something already spent, set the Association's limit so that the spending is just over 80 percent of it, and ask once more. Expected: one email to the address in *Alert recipients*, and none after the next question. Then back to 25 dollars.
+7. The time an answer takes. The page waits a minute at most. If answers take longer than 30 seconds, tell the coordinator.
+
+**Undo:** the Association's limit to 0. The assistant leaves both pages at the next load.
+**Doug's go must name:** the model, and 25 dollars a month for the Association's test system.
+
+### The words to ask Doug for
+
+> **158.12** — May I run the paid comparison of the three AI models for *Describe what you need*? It puts the same 20 made-up questions to Claude Sonnet 5.6, Claude Opus 5.6 and Claude Haiku 5.5, 60 calls in all, over a made-up library. It is estimated to cost about 1 dollar, and it stops before 3. It uses the Association's own Anthropic key. No chapter's resource, no client and no question of a real person is in it, and no page changes. You then read the answers side by side and choose the model.
+>
+> The go, in your words: **"Go: run the comparison of the three models on the Association's key, for up to 3 dollars."**
+
+> **158.13**, after the comparison — May I switch the assistant on for the Association's test system, on the model you chose, with a limit of 25 dollars a month and 10 questions a month for each client? Its members, and training clients with a link, could then use it. Cleveland and the other chapters are not touched.
+>
+> The go, in your words: **"Go: switch on the resources assistant on the Association's test system with [the model], at 25 dollars a month."**
+
+### For production (task 11)
+
+On `bma-central`: the Anthropic key, the model, and each chapter's limit, set by the central administrator in the *Resources* tab. `RESOURCES_ASSISTANT_DEFAULT_BUDGET` stays 0 until go-live, so a chapter with no limit of its own has no assistant. Each chapter sets its own number of questions per client, and needs a working *Alert recipients* or it only reads the 80 percent warning in its log.
+
 ## Still to settle before a real file is stored
 
 - **The production bucket's upload rule must allow every address that uploads, and https://central.businessmentorsassociation.org is one of them**, because the central Committee uploads from the central system's own pages. So the rule for production holds that address as well as the address of each chapter's application, with the same method, headers and max age as step 2. The Association's test bucket needs no second address: its central system and its chapter application share https://apps.businessmentorsassociation.org.
@@ -267,6 +324,7 @@ For each chapter, with Doug's go for that chapter: the switch, then the website'
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-24-26 01:37 | Claude (Claude Code, helper 158-assistant) | Task 10's live steps, the estimated cost of the comparison, what the person asking is told, and the words of the two goes. |
 | 0.6 | 12-24-26 01:17 | Claude (Claude Code, helper 158-public-page) | Task 9's live steps and the words of the go. |
 | 0.5 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | Task 8's live steps and the words of the go. |
 | 0.4 | 12-23-26 23:09 | Claude (Claude Code, helper 158-backup) | Task 5's live steps, their cost, what the second provider needs, and the words of the go. The production bucket's upload rule must also allow https://central.businessmentorsassociation.org. |
