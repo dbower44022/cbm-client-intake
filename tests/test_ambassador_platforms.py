@@ -833,8 +833,9 @@ def test_the_zip_code_shares_the_title_and_phone_row():
     assert ".am__tpz { display: contents; }" in css
     rule = css[css.index("@container"):]
     assert "grid-column: span 2" in rule and ".am__tpz--zip > .am__zipfield { flex: 0 0 10rem; }" in rule
-    assert 'classList.toggle("am__tpz--zip", !!label)' in APP_JS
-    assert 'classList.toggle("am__grid--zip", !!label)' in APP_JS and ".am__grid--zip { align-items: end; }" in css
+    # An event's Zipcode stands among the event's own questions (topic 172 item 3).
+    assert 'classList.toggle("am__tpz--zip", !!label && !event)' in APP_JS
+    assert 'classList.toggle("am__grid--zip", !!label && !event)' in APP_JS and ".am__grid--zip { align-items: end; }" in css
     # The box is named "Zipcode" and marked as Title and Phone are: no "(optional)".
     assert '>Zipcode</label>' in INDEX and INDEX.count(">Zipcode</label>") == 2
     assert "(optional)" not in block and '" (optional)"' not in APP_JS

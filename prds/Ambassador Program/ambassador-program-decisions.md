@@ -1,6 +1,6 @@
 # Ambassador Program — decision record
 
-Last Updated: 12-13-26 23:05 · Revision 0.14
+Last Updated: 12-24-26 12:14 · Revision 0.16
 
 The planning record for building the Ambassador Activity Log into the
 applications, in place of the Google Form proposed in
@@ -314,10 +314,32 @@ branch `feat/ambassador-platforms`.
   one only when it is empty; the ZIP code of an event is never copied.
   Doug: "A lot of our analytics and funding are driven by geography."
 
+### Topic 172 item 3 — An event and a success story have their own forms (ruled 12-24-26)
+
+A member reported that the form did not change for these two activities: both
+asked about a person, and a story with nobody named never reached the review
+list. Doug chose option B of three (`prds/172-cleveland-reports/README.md`).
+
+- **Event:** its name (required), who held it, its ZIP code (AP8's field),
+  about how many people, and "Did you meet someone we should record?", which
+  opens the person block.
+- **Success story:** whose it is, what happened (required), and "Have they
+  agreed that we may share it?" (required; Doug, 12-24-26, 172.5): Yes, No
+  or Not asked.
+- **Stored** in five fields of `CAmbassadorActivity`: `eventName`,
+  `eventHost`, `peopleReached`, `storyText`, `storyConsent`. Each question is
+  dark until the CRM has its field; until then the note asks for it.
+- **The review list:** every success story joins it under a kind of its own
+  until marked Seen; an event joins only as before.
+
+Not chosen: A, wording only; C, choosing the event from the chapter's calendar.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.16 | 12-24-26 12:14 | Claude (Claude Code, coordinator) | Topic 172 item 3: the sharing question is required (Doug, 12-24-26, 172.5, option a). |
+| 0.15 | 12-24-26 11:07 | Claude (Claude Code, helper 172-ambassador-forms) | Topic 172 item 3 recorded: a form of its own for an event and for a success story (Doug's option B, 12-24-26). |
 | 0.14 | 12-13-26 23:05 | Claude (Claude Code) | AP1 to AP8 recorded: the social media platforms of a post report and the ZIP code of every other report (Doug's rulings of 12-13-26). |
 | 0.13 | 12-13-26 21:14 | Claude (Claude Code) | AM7: a dated line; the review team no longer opens Analytics for the Ambassador Program page (Doug's ruling of 12-13-26 (option C)). No decision changed. |
 | 0.12 | 11-21-26 23:02 | Claude (Claude Code) | AM10 recorded as approved, and the three deliverables built. |

@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Optional
 
@@ -45,9 +46,19 @@ def _match(row: dict, c: dict, links: dict) -> bool:
     raise AssertionError(f"unexpected filter {t}")
 
 
+#: The five event and story fields as crm-plans/ambassador-forms.json makes them.
+FORM_DEFS: dict[str, dict] = {
+    f["name"]: {k: v for k, v in f.items() if k not in ("entity", "name", "label", "tooltipText")}
+    for f in json.loads((Path(__file__).resolve().parent.parent
+                         / "crm-plans/ambassador-forms.json").read_text())["fields"]}
+
+
 class FakeCrm:
     def __init__(self, *, built: bool = True, platforms: Optional[list[str]] = None,
-                 zip_field: bool = False) -> None:
+                 zip_field: bool = False, form_fields: Optional[dict] = None) -> None:
+        #: The definitions of the event and story fields this CRM has (topic
+        #: 172 item 3), such as ``FORM_DEFS``; None when it has none.
+        self.form_fields = form_fields
         #: The platform field's options when this CRM has the two platform
         #: fields (rulings AP4, AP5); None when it does not.
         self.platforms = platforms
@@ -89,6 +100,8 @@ class FakeCrm:
                 fields["socialPlatformOther"] = {"type": "varchar", "maxLength": 100}
             if entity == "CAmbassadorActivity" and self.zip_field:
                 fields["zipCode"] = {"type": "varchar", "maxLength": 10}
+            if entity == "CAmbassadorActivity":
+                fields.update(self.form_fields or {})
             if entity == "CPartnerProfile":
                 fields["partnershipStatus"] = {}
             if entity == "CSponsorProfile":

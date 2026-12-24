@@ -655,7 +655,8 @@ async def _attention_items(request: Request, user: dict[str, Any],
 
 
 async def _ambassador_items(settings: Settings, user: dict[str, Any]) -> list[dict[str, Any]]:
-    """The "Ambassador follow-up" row, read under the org-wide key (the
+    """The "Ambassador follow-up" row and the "Success stories to read" row
+    (topic 172 item 3), read under the org-wide key (the
     program team's role reads every activity; the key spares a 403 for a
     team whose role is not granted yet). Best-effort."""
     from ambassador import service as amb
@@ -664,14 +665,18 @@ async def _ambassador_items(settings: Settings, user: dict[str, Any]) -> list[di
         client = amb.key_client(settings)
         if client is None or not await amb.available(client):
             return []
-        oldest = await amb.oldest_follow_up(client)
+        follow_up, story = await amb.oldest_follow_up(client), await amb.oldest_story(client)
     except Exception as exc:  # noqa: BLE001 — a row never breaks the portal
         log.warning("attention count failed (ambassador) for %s: %s", user.get("userName"), exc)
         return []
-    if not oldest:
-        return []
-    return [{"queue": "ambassador", "url": f"/ambassador/review/?activity={oldest['id']}", "kind": "ambassador",
-             "count": oldest["total"], "label": "Ambassador follow-up"}]
+    out: list[dict[str, Any]] = []
+    if follow_up:
+        out.append({"queue": "ambassador", "url": f"/ambassador/review/?activity={follow_up['id']}",
+                    "kind": "ambassador", "count": follow_up["total"], "label": "Ambassador follow-up"})
+    if story:
+        out.append({"queue": "ambassador-stories", "url": f"/ambassador/review/?activity={story['id']}",
+                    "kind": "ambassador", "count": story["total"], "label": "Success stories to read"})
+    return out
 
 
 async def _feedback_items(user: dict[str, Any], settings: Settings) -> list[dict[str, Any]]:
@@ -736,17 +741,16 @@ async def _queue_ids(request: Request, user: dict[str, Any], settings: Settings,
                 {"type": "isTrue", "attribute": "needsFollowUp"},
                 {"type": "isFalse", "attribute": "followUpDone"},
                 {"type": "in", "attribute": "surveyKey", "value": keys}])
-    if queue == "ambassador" and settings.ambassador_program and is_member(
+    if queue in ("ambassador", "ambassador-stories") and settings.ambassador_program and is_member(
             user, settings.ambassador_review_teams_list):
         from ambassador import config as amb_cfg
         from ambassador import service as amb
 
         client = amb.key_client(settings)
         if client is not None:
-            # The conditions of ambassador.service.oldest_follow_up.
-            return await attn.record_ids(client, amb_cfg.ACTIVITY, [
-                {"type": "isTrue", "attribute": "followUpRequested"},
-                {"type": "isFalse", "attribute": "followUpDone"}])
+            # The conditions the counts are read with.
+            return await attn.record_ids(client, amb_cfg.ACTIVITY, amb.OPEN_FOLLOW_UPS
+                                         if queue == "ambassador" else amb.OPEN_STORIES)
     if queue == "ops" and is_member(user, settings.ops_allowed_teams_list):
         store = getattr(request.app.state, "submission_store", None)
         if store is not None:

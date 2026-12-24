@@ -46,6 +46,9 @@ ENTITY = "CAmbassadorActivity"
 SELECT = ("id,activityDate,activityType,mentorProfileId,personKind,referralOutcome,"
           "followUpRequested,followUpDone,matchStatus,reviewOutcome")
 REFERRED = "Referred someone"
+REPRESENTED = "Represented us at an event"
+STORY = "Identified a success story"
+PEOPLE = "peopleReached"
 KINDS = (("Potential client", "Clients"), ("Potential partner", "Partners"),
          ("Potential funder", "Funders"))
 
@@ -221,6 +224,52 @@ async def _ambassador_contacts(ctx: MetricContext):
                 [{"with": k, "count": v} for k, v in counts.items()])
 
 
+def people_reached(recs: list[dict[str, Any]]) -> int:
+    """The people spoken to at the events members represented the
+    organization at; a report that gives no number adds none."""
+    return sum(n for r in recs if r.get("activityType") == REPRESENTED
+               and isinstance(n := r.get(PEOPLE), int) and not isinstance(n, bool))
+
+
+async def _count_of(ctx: MetricContext, activity: str, unit: str):
+    reason = await _ready(ctx)
+    if reason:
+        return unavailable(SHAPE_SCALAR, reason)
+    recs = await _activities(ctx, [{"type": "equals", "attribute": "activityType", "value": activity}])
+    return scalar(len(recs), unit=unit)
+
+
+@metric(key="ambassador_events", name="Events represented at", shape=SHAPE_SCALAR,
+        source=SRC_COMPUTED, default_viz=VIZ_STAT, cache_mode="cached", time_aware=True,
+        description="Reports of representing the organization at an event, in the range. "
+                    "Two members at one event are two reports.")
+async def _ambassador_events(ctx: MetricContext):
+    return await _count_of(ctx, REPRESENTED, "reports")
+
+
+@metric(key="ambassador_people_reached", name="People spoken to at events", shape=SHAPE_SCALAR,
+        source=SRC_COMPUTED, default_viz=VIZ_STAT, cache_mode="cached", time_aware=True,
+        description="About how many people members spoke to at events in the range, added up. "
+                    "Reports that give no number add none.")
+async def _ambassador_people_reached(ctx: MetricContext):
+    reason = await _ready(ctx)
+    if reason:
+        return unavailable(SHAPE_SCALAR, reason)
+    # Named in a read only when the CRM has it (crm-plans/ambassador-forms.json).
+    if PEOPLE not in (await ctx.espo.metadata(f"entityDefs.{ENTITY}.fields") or {}):
+        return unavailable(SHAPE_SCALAR, "The CRM does not keep the number of people yet.")
+    recs = await crm.sweep(ctx.espo, ENTITY, f"id,activityType,{PEOPLE}", where=[
+        {"type": "equals", "attribute": "activityType", "value": REPRESENTED}] + _range_where(ctx))
+    return scalar(people_reached(recs), unit="people")
+
+
+@metric(key="ambassador_stories", name="Success stories", shape=SHAPE_SCALAR,
+        source=SRC_COMPUTED, default_viz=VIZ_STAT, cache_mode="cached", time_aware=True,
+        description="Success stories members reported in the range.")
+async def _ambassador_stories(ctx: MetricContext):
+    return await _count_of(ctx, STORY, "stories")
+
+
 register_page(PageSpec(
     key="ambassador",
     title="Ambassador Program",
@@ -240,10 +289,15 @@ register_page(PageSpec(
                   width=6),
         PanelSpec("contacts", "Contacts with known records", "ambassador_contacts", VIZ_TABLE,
                   width=6),
+        PanelSpec("events", "Events represented at", "ambassador_events", VIZ_STAT, width=4),
+        PanelSpec("people", "People spoken to at events", "ambassador_people_reached", VIZ_STAT,
+                  width=4),
+        PanelSpec("stories", "Success stories", "ambassador_stories", VIZ_STAT, width=4),
     ],
 ))
 
 for _k in ("ambassador_active", "ambassador_active_by_month", "ambassador_activities",
            "ambassador_by_type", "ambassador_open_follow_ups", "ambassador_to_review",
-           "ambassador_referrals", "ambassador_contacts"):
+           "ambassador_referrals", "ambassador_contacts", "ambassador_events",
+           "ambassador_people_reached", "ambassador_stories"):
     SWITCHED_METRICS[_k] = "ambassador_program"

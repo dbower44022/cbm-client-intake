@@ -93,6 +93,64 @@ ZIP_INVALID = ("Enter the Zipcode as five digits, such as 44113, or as five digi
 CONTACT_ZIP = "addressPostalCode"
 COMPANY_ZIP = "billingAddressPostalCode"
 
+# --- an event and a success story (topic 172 item 3, Doug's option B, 12-24-26) ----
+
+#: Five fields on CAmbassadorActivity (crm-plans/ambassador-forms.json), each
+#: asked for only when the CRM's metadata holds it.
+EVENT_NAME = "eventName"
+EVENT_HOST = "eventHost"
+PEOPLE_REACHED = "peopleReached"
+STORY_TEXT = "storyText"
+STORY_CONSENT = "storyConsent"
+EVENT_FIELDS: tuple[str, ...] = (EVENT_NAME, EVENT_HOST, PEOPLE_REACHED)
+STORY_FIELDS: tuple[str, ...] = (STORY_TEXT, STORY_CONSENT)
+FORM_FIELDS: tuple[str, ...] = EVENT_FIELDS + STORY_FIELDS
+#: The CRM field types each answer can be stored in.
+FORM_FIELD_TYPES: dict[str, str] = {EVENT_NAME: "varchar", EVENT_HOST: "varchar",
+                                    PEOPLE_REACHED: "int", STORY_TEXT: "text",
+                                    STORY_CONSENT: "enum"}
+#: The plan's own limits: characters, and for the people a number. A CRM with
+#: a smaller limit wins (``forms.limits_of``).
+FORM_LIMITS: dict[str, int] = {EVENT_NAME: 255, EVENT_HOST: 255, PEOPLE_REACHED: 100000,
+                               STORY_TEXT: 4000}
+#: The one option that is an agreement. Any other value, and no value, is not.
+CONSENT_YES = "Yes"
+CONSENT_NO = "No"
+CONSENT_NOT_ASKED = "Not asked"
+#: How each answer is named: on screen, in a message and in a note.
+FORM_LABELS: dict[str, str] = {
+    EVENT_NAME: "Event name",
+    EVENT_HOST: "Who held it",
+    PEOPLE_REACHED: "About how many people did you speak to?",
+    STORY_TEXT: "What happened?",
+    STORY_CONSENT: "Have they agreed that we may share it?",
+}
+EVENT_MISSING = "Type the event's name."
+STORY_MISSING = "Say what happened, in a few sentences."
+CONSENT_MISSING = ("Answer \"Have they agreed that we may share it?\". Choose Not asked if you "
+                   "do not know.")
+PEOPLE_INVALID = ("Enter the number of people in digits, such as 40, or leave the box empty.")
+CONSENT_INVALID = ("Answer \"Have they agreed that we may share it?\" with one of the "
+                   "choices shown.")
+#: While the CRM lacks the field, the note asks for the event or the story.
+EVENT_NOTE_HELP = ("Say which event it was, who held it and about how many people you spoke to. "
+                   "Keep client details and confidential mentoring information out of this form.")
+STORY_NOTE_HELP = ("Say what happened in a few sentences, and whether they have agreed that we "
+                   "may share it. Leave out anything said in confidence in a mentoring session.")
+EVENT_NOTE_MISSING = "Say in \"Anything we should know?\" which event it was."
+STORY_NOTE_MISSING = "Say in \"Anything we should know?\" what happened."
+#: A story is about a client, so the form's own warning does not fit it.
+STORY_CARE = ("Tell only what they would be glad to see shared. Leave out money, personal "
+              "matters and anything said in confidence in a mentoring session.")
+#: The question that opens the person block (event), and its story twin,
+#: asked only while the CRM lacks the story's field.
+EVENT_PERSON_ASK = "Did you meet someone we should record?"
+STORY_PERSON_ASK = "Do you want to name the person or business it is about?"
+EVENT_PERSON_MISSING = ("You said you met someone we should record: type their email address or "
+                        "their name, or answer No.")
+STORY_PERSON_MISSING = ("You said you want to name the person or business: type an email address, "
+                        "a name or an organization, or answer No.")
+
 # --- who the person is (question 4) ---------------------------------------------
 
 POTENTIAL_CLIENT = "Potential client"

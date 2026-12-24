@@ -17,7 +17,7 @@ ambassador-activity-crm-handoff.md):
   The fields the mentor corrects (``MENTOR_EDITABLE``: the date, the
   activity, the note and, since 12-13-26, the post activity's
   ``socialPlatforms`` and ``socialPlatformOther`` and every other activity's
-  ``zipCode``) carry NO field rule: the
+  ``zipCode``, and since 12-24-26 an event's and a story's five answers) carry NO field rule: the
   role's "edit own" is their grant. This script never lifts a rule, so a
   rule found forbidding one of them is reported as a failure to fix by hand:
   the CRM would drop the mentor's correction and still answer 200.
@@ -71,7 +71,13 @@ MENTOR_READ_ONLY = ("name", "mentorProfile", "contact", "company", "personKind",
 #: (``ambassador/service.correct``). No field rule is written for them; a
 #: rule that forbids one is reported (``blocked_edits``).
 MENTOR_EDITABLE = ("activityDate", "activityType", "note", "socialPlatforms",
-                   "socialPlatformOther", "zipCode")
+                   "socialPlatformOther", "zipCode", "eventName", "eventHost", "peopleReached",
+                   "storyText", "storyConsent")
+#: Fields added after the first build, each with the plan that adds it.
+LATER_FIELDS = {**dict.fromkeys(("socialPlatforms", "socialPlatformOther", "zipCode"),
+                                "crm-plans/ambassador.json"),
+                **dict.fromkeys(("eventName", "eventHost", "peopleReached", "storyText",
+                                 "storyConsent"), "crm-plans/ambassador-forms.json")}
 LEVEL_RANK: dict[str, int] = {"no": 0, "not-set": 0, "own": 1, "team": 2, "all": 3, "yes": 3}
 
 
@@ -173,10 +179,10 @@ async def main() -> int:
                     "the mentor's correction would be dropped with an HTTP 200. In the role's "
                     "field-level rules set read yes and edit yes for it (this script never "
                     "lifts a rule)")
-            for field in ("socialPlatforms", "socialPlatformOther", "zipCode"):
+            for field, plan in LATER_FIELDS.items():
                 if field not in (meta.get("fields") or {}):
                     skipped.append(f"{ENTITY}.{field} is not on this CRM yet: apply "
-                                   "crm-plans/ambassador.json first")
+                                   f"{plan} first")
             merged, field_changes = wanted_field_data(field_data.get(ENTITY) or {})
             if field_changes:
                 field_data[ENTITY] = merged

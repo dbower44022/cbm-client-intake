@@ -366,7 +366,7 @@ def test_every_queue_the_page_counts_can_be_read(monkeypatch):
     counted = src[src.index("async def _attention_items("):src.index("async def _queue_ids(")]
     reads = src[src.index("async def _queue_ids("):src.index("def _home_client_name")]
     names = set(re.findall(r'"queue": "([\w-]+)"', counted)) | set(re.findall(r'groups\.append\(\("([\w-]+)"', counted))
-    assert names == {"faults", "ops", "ambassador", "feedback", "feedback-events"}
+    assert names == {"faults", "ops", "ambassador", "ambassador-stories", "feedback", "feedback-events"}
     assert all(f'"{n}"' in reads for n in names)
     assert {t.key for t in attention.CRM_TYPES} == {"engagements", "mentors", "partners", "funders"}
 

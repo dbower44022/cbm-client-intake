@@ -21,7 +21,7 @@ import logging
 import re
 import uuid
 from datetime import date, datetime, timezone
-from typing import Any, Optional
+from typing import Any, Optional, Union
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -33,7 +33,7 @@ from core.branding import render_text
 from core.espo import EspoError, forbidden_hint, is_forbidden
 
 from . import config as cfg
-from . import lookup, platforms, service
+from . import forms, lookup, platforms, service
 from .store import report_store
 
 log = logging.getLogger("cbm_intake.ambassador")
@@ -153,7 +153,8 @@ async def session(request: Request) -> dict:
         "editDays": settings.ambassador_edit_days,
         "activities": [{"value": v, "label": render_text(cfg.ACTIVITY_LABELS[v], settings),
                         "contact": "none" if v in cfg.NO_CONTACT else
-                        ("required" if v in cfg.CONTACT_REQUIRED else "optional")}
+                        ("required" if v in cfg.CONTACT_REQUIRED else "optional"),
+                        "person": forms.person_block(v, found)}
                        for v in cfg.ACTIVITY_TYPES],
         "personKinds": [{"value": v, "label": cfg.PERSON_LABELS[v]} for v in cfg.PERSON_KINDS],
         "referralKinds": sorted(cfg.REFERRAL_KINDS),
@@ -167,6 +168,9 @@ async def session(request: Request) -> dict:
         # keyed by the stored activity value.
         "zip": ({"labels": dict(cfg.ZIP_LABELS), "invalid": cfg.ZIP_INVALID}
                 if found.zip else None),
+        # The forms of an event and of a success story (topic 172 item 3),
+        # each question only when the CRM has its field.
+        "forms": forms.offer(found),
         "today": date.today().isoformat(),
         # True => the review list's Program figures button (topic 124, AA4):
         # the Ambassador Program page drawn here (analytics/hosts.py, host
@@ -244,6 +248,14 @@ class ReportIn(BaseModel):
     socialPlatforms: list[str] = Field(default_factory=list, max_length=30)
     socialPlatformOther: str = Field(default="", max_length=cfg.PLATFORM_OTHER_MAX)
     zipCode: str = Field(default="", max_length=40)
+    # An event's and a story's answers. None: the page did not ask, as one
+    # opened before the CRM had the field does not. Their real limits are the
+    # CRM's, refused in words by ``forms.clean``; these only bound the request.
+    eventName: Optional[str] = Field(default=None, max_length=20000)
+    eventHost: Optional[str] = Field(default=None, max_length=20000)
+    peopleReached: Union[int, str, None] = Field(default=None)
+    storyText: Optional[str] = Field(default=None, max_length=20000)
+    storyConsent: Optional[str] = Field(default=None, max_length=100)
 
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -277,6 +289,11 @@ def _validate(body: ReportIn, settings: Settings,
         if problem:
             raise HTTPException(status_code=400, detail=problem)
         social[cfg.ZIP_FIELD] = code
+    answers, problem = forms.clean(body.activityType, body.model_dump(include=set(cfg.FORM_FIELDS)),
+                                   found)
+    if problem:
+        raise HTTPException(status_code=400, detail=problem)
+    social.update(answers)
     if body.followUp is None:
         from core.branding import abbr
 
@@ -287,6 +304,9 @@ def _validate(body: ReportIn, settings: Settings,
     contact = body.contact.model_dump() if body.contact else {}
     contact = {k: (v or "").strip() for k, v in contact.items()}
     has_person = any(contact.get(k) for k in ("contactId", "firstName", "lastName", "email"))
+    story = body.activityType == cfg.SUCCESS_STORY
+    # A story may be about a business alone.
+    has_person = has_person or bool(story and contact.get("organization"))
     if body.activityType in cfg.NO_CONTACT:
         contact, has_person = {}, False
     if body.activityType in cfg.CONTACT_REQUIRED and not has_person:
@@ -294,7 +314,8 @@ def _validate(body: ReportIn, settings: Settings,
             "Say who you referred: their email address, or their name."))
     if contact.get("email") and not _EMAIL.match(contact["email"]):
         raise HTTPException(status_code=400, detail="That email address does not look right.")
-    if has_person and body.personKind not in cfg.PERSON_KINDS:
+    # A story does not ask who the person is to us.
+    if has_person and body.personKind not in cfg.PERSON_KINDS and not (story and not body.personKind):
         raise HTTPException(status_code=400, detail="Answer \"This person is…\".")
     if has_person and lookup.is_member_address(settings, contact.get("email") or ""):
         raise HTTPException(status_code=400, detail=(
@@ -381,6 +402,11 @@ class CorrectIn(BaseModel):
     socialPlatforms: Optional[list[str]] = Field(default=None, max_length=30)
     socialPlatformOther: Optional[str] = Field(default=None, max_length=cfg.PLATFORM_OTHER_MAX)
     zipCode: Optional[str] = Field(default=None, max_length=40)
+    eventName: Optional[str] = Field(default=None, max_length=20000)
+    eventHost: Optional[str] = Field(default=None, max_length=20000)
+    peopleReached: Union[int, str, None] = Field(default=None)
+    storyText: Optional[str] = Field(default=None, max_length=20000)
+    storyConsent: Optional[str] = Field(default=None, max_length=100)
 
 
 @router.put("/mine/{activity_id}")
@@ -406,13 +432,22 @@ async def correct(activity_id: str, body: CorrectIn, request: Request) -> dict:
         raise HTTPException(status_code=400, detail=str(exc))
     except EspoError as exc:
         raise _crm_failure("save your correction", exc)
+    changed = sorted(after)
+    if {"activityType", *cfg.STORY_FIELDS} & set(after):
+        # A story corrected after it was seen is to be seen again.
+        try:
+            was, now = await service.reopen_story(service.key_client(settings), activity_id)
+            before, after = {**before, **was}, {**after, **now}
+        except Exception as exc:  # noqa: BLE001 — the member's correction is saved
+            log.warning("ambassador: corrected story %s not put back on the review list: %s",
+                        activity_id, exc)
     if after:
         await _log(user, action="Corrected", record_id=activity_id,
                    mentor_id=await _profile_id(settings, user),
                    summary="Corrected their ambassador report", before=before, after=after)
     if dropped:
         raise HTTPException(status_code=502, detail=dropped)
-    return {"changed": sorted(after)}
+    return {"changed": changed}
 
 
 # --- the program team ------------------------------------------------------------------
@@ -483,7 +518,8 @@ async def dismiss(activity_id: str, body: NoteIn, request: Request) -> dict:
 @router.post("/review/{activity_id}/seen")
 async def seen(activity_id: str, request: Request) -> dict:
     """A mentor's correction has been read; staff change the CRM record in
-    its own screen if it should change (PRD § 5.2)."""
+    its own screen if it should change (PRD § 5.2). Also how a success story
+    leaves the list: the one way it does."""
     user, settings = _reviewer(request)
     key = await _built(settings)
     row = await _row(key, activity_id)
@@ -494,7 +530,9 @@ async def seen(activity_id: str, request: Request) -> dict:
         raise _crm_failure("record that", exc)
     await _log(user, action="Seen", record_id=activity_id,
                mentor_id=row.get("mentorProfileId") or "",
-               summary="Read an ambassador's correction", before=before, after=after)
+               summary=("Read an ambassador's success story"
+                        if row.get("activityType") == cfg.SUCCESS_STORY
+                        else "Read an ambassador's correction"), before=before, after=after)
     return {"status": "ok"}
 
 

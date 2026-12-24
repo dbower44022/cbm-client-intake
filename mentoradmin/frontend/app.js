@@ -1133,7 +1133,9 @@
             var tr = document.createElement("tr");
             var fu = r.followUpRequested ? (r.followUpDone ? "Done" : "Requested") : "";
             [r.activityDate, r.activityType, r.contactName || r.name, r.organization, fu,
-             r.activityType === "Referred someone" ? (r.referralOutcome || "Not yet") : "", r.note]
+             r.activityType === "Referred someone" ? (r.referralOutcome || "Not yet") : "",
+             // An event's and a story's own answers, in words, before the note.
+             (r.answers || []).concat(r.note || []).join("\n")]
               .forEach(function (v) { var td = document.createElement("td"); td.textContent = v || "\u2014"; tr.appendChild(td); });
             tbody.appendChild(tr);
           });

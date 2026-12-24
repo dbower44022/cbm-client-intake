@@ -1,6 +1,6 @@
 # ambassador/ — the Ambassador Program
 
-Last Updated: 12-19-26 11:04 · Revision 1.5
+Last Updated: 12-24-26 11:07 · Revision 1.6
 
 Members log how they spread the word; each report is recorded on the right
 partner, funder or client, and referrals are credited. Decisions AM1 to AM7
@@ -29,6 +29,9 @@ Claude Code loads this file only when a session works in this folder.
 - `platforms.py` — the social media platforms of a post report and the
   ZIP code of every other report (rulings AP1 to AP8, Doug 12-13-26): the
   one metadata read that finds their fields (`detect`), and their checks.
+- `forms.py` — the forms of an event and of a success story (topic 172
+  item 3): which questions this CRM can keep, their checks, what goes in the
+  note instead, and whether a story may be shared.
 - `notify.py` + `email.py` — every email, from `OPS_MAILBOX`, wording
   versioned `ambassador.v1`.
 - `analytics/ambassador.py` — the Ambassador Program analytics page, for
@@ -89,6 +92,27 @@ Claude Code loads this file only when a session works in this folder.
   ZIP code of an event (*Represented us at an event*) is never copied, and
   a member's later correction of the ZIP code stays on the activity.
 
+- **An event's and a story's five fields are dark one by one**
+  (`eventName`, `eventHost`, `peopleReached`, `storyText`, `storyConsent`;
+  handoff § 6): `platforms.detect` finds them in the same one read, and a
+  Read-only or differently typed field counts as absent. While the event's
+  name or the story's text has no field, the note asks for it.
+- **An answer is never dropped in silence.** The captured report keeps what
+  was typed; `forms.split` puts in the note, in words, what the CRM cannot
+  keep; a too-long text is refused, never cut. Where only a note is shown (an
+  email, a session), use `forms.with_note`, never `note` alone.
+- **The sharing question is required on a new story** (Doug, 12-24-26,
+  172.5; `forms.REQUIRED`). A story saved without an answer may stay without.
+- **Only "Yes" is an agreement to share a story** (`forms.agreed`). A new
+  screen that shows a story shows its words too.
+- **A success story leaves the review list only by Seen**, whatever happened
+  to its person (`service.OPEN_STORIES`, the one condition: the list, the home
+  page's *Success stories to read* row and its dismissal read it). The
+  delivery never marks one Seen, and a member's correction of a seen story
+  brings it back (`service.reopen_story`).
+- **An event's Zipcode is never a person's**: the one box moves between the
+  two forms and is emptied as it moves.
+
 - **My activity and the review list are on the grid standard**
   (`UI-STANDARDS.md` UI-31; neither has a filter): the shared toolbar gives
   the count, the search and Options ▾, and the review list's Refresh is
@@ -112,9 +136,9 @@ way to these figures here.
   switched-off exception).
 - **The page** is `frontend/review/figures.html`, in the same tab:
   `CBMHostedPage.mount(el, {host: "ambassador-review", page: "ambassador"})`
-  (`frontend/shared/hosted-page.js`) draws the date range, Refresh, the eight
+  (`frontend/shared/hosted-page.js`) draws the date range, Refresh, the eleven
   panels, drill-downs and downloads. It writes no figure of its own.
-- **A drill-down on these eight figures lists no records**: each is
+- **A drill-down on these eleven figures lists no records**: each is
   calculated in code (no builder definition), so the pop-up says so
   (`analytics/drill.py`, `CANNOT_NAME`), as it does in Analytics. A panel's
   Export to Excel still downloads its figures.
@@ -126,7 +150,8 @@ way to these figures here.
 - Local copy: `scripts/dev/hosted_ambassador_preview.py`. Tests:
   `tests/test_hosted_ambassador.py`.
 
-Tests: `tests/test_ambassador.py`, `tests/test_ambassador_platforms.py`;
+Tests: `tests/test_ambassador.py`, `tests/test_ambassador_platforms.py`,
+`tests/test_ambassador_forms.py`, `tests/test_ambassador_forms_browser.py`;
 fakes in `tests/ambassador_fakes.py`. A local copy of the activity page
 with canned data: `scripts/dev/ambassador_preview.py`.
 
@@ -134,6 +159,7 @@ with canned data: `scripts/dev/ambassador_preview.py`.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.6 | 12-24-26 11:07 | Claude (Claude Code, helper 172-ambassador-forms) | The forms of an event and of a success story: `forms.py`, the rules on their answers, the agreement to share and the review list (topic 172 item 3). |
 | 1.5 | 12-19-26 11:04 | Claude (Claude Code, helper 124-ambassador-figures) | Program figures: the Ambassador Program page in Ambassador Review (#124, task 6). |
 | 1.4 | 12-14-26 18:47 | Claude (Claude Code) | My activity and the review list on the grid standard (UI-31, #129). |
 | 1.3 | 12-13-26 23:05 | Claude (Claude Code) | The social media platforms and the ZIP code (Doug's rulings AP1 to AP8, 12-13-26): `platforms.py`, the dark-until-built rule, the read-back of a member's correction, and the postal code null-fill. |
