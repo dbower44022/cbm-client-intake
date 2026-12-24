@@ -31,6 +31,8 @@ from typing import Any, Optional
 
 import httpx
 
+from core.email_clean import hide_client_links
+
 log = logging.getLogger("cbm_intake.gmail")
 
 GMAIL_READONLY_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
@@ -499,7 +501,7 @@ def parse_message(raw: dict[str, Any]) -> ParsedGmailMessage:
         rfc_message_id=_clean_msgid(headers.get("message-id", "")) or raw.get("id", ""),
         in_reply_to=_clean_msgid(headers.get("in-reply-to", "")),
         references=headers.get("references", "").strip(),
-        subject=headers.get("subject", ""),
+        subject=hide_client_links(headers.get("subject", "")),
         from_address=from_addr.lower(),
         from_name=from_name,
         to_addresses=[a for _, a in to_named],
@@ -508,9 +510,11 @@ def parse_message(raw: dict[str, Any]) -> ParsedGmailMessage:
         cc_named=cc_named,
         label_ids=list(raw.get("labelIds") or []),
         sent_at=sent_at,
-        snippet=raw.get("snippet", ""),
-        body_text=text,
-        body_html=html,
+        # Everything read from a mailbox is stored or shown from here, so a
+        # client's resources link loses its secret here (#158).
+        snippet=hide_client_links(raw.get("snippet", "")),
+        body_text=hide_client_links(text),
+        body_html=hide_client_links(html),
         attachments=_collect_attachments(payload),
     )
 

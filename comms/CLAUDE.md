@@ -78,6 +78,13 @@ Umbrella reference: **`email-management.md`**. Deep dives:
   email attachments* (`scripts/cleanup_excluded_attachments.py`). **View original** renders the sanitized
   original in a sandboxed iframe. Bounces are classified and rendered as a red
   "Delivery failed" card rather than masquerading as a reply.
+- **A client's own resources link is never kept or shown whole** (#158):
+  `email_clean.hide_client_links` puts `(hidden)` for the secret of
+  `/resources/c/…` in everything `gmail.parse_message` reads, in the cleaned
+  text, in *View original* and in the CRM's Email record; only the message
+  sent has it. So a client's email forwarded from the application carries a
+  dead link: send a new one. `hideLinks` in `frontend/shared/busy.js` is the
+  same rule for defect reports, and a test compares the two.
 - All four thread windows render through the shared
   **`frontend/shared/conversation.js`** ([[shared-conversation-renderer]]).
 - **The impersonation subject must be a real licensed mailbox** — a group or

@@ -635,8 +635,11 @@
           if (JSON.stringify(body).length > 2300000 && body.bodies) { delete body.bodies; body.bodiesNote = "too large"; }
           if (JSON.stringify(body).length > 2300000 && body.screenshot) body.screenshot = "";
         }
+        // A client's resources link on the page or in the words goes without its secret (#158).
+        var text = JSON.stringify(body);
+        if (B.hideLinks) text = B.hideLinks(text);
         return window.fetch("/reporting/api/reports", { method: "POST", credentials: "same-origin",
-          headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) })
+          headers: { "Content-Type": "application/json", Accept: "application/json" }, body: text })
           .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
           .then(function (res) {
             sending = false;

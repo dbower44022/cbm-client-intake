@@ -222,6 +222,17 @@
       });
     } catch (_) { return []; }
   }
+  // A client's own link to the resources (#158) opens them for whoever holds
+  // it, so no copy kept here has its secret: "/resources/c/(hidden)". The same
+  // rule as hide_client_links in core/email_clean.py.
+  var CLIENT_LINK = /((?:\/|%(?:25)*2F)resources(?:\/|%(?:25)*2F)c(?:\/|%(?:25)*2F)(?:#|%(?:25)*23)?)[A-Za-z0-9_-]+|(_resources_c_)[A-Za-z0-9-]{20,}/gi;
+  function hideLinks(text) {
+    return String(text).replace(CLIENT_LINK, function (_, at, at2) { return (at || at2) + "(hidden)"; });
+  }
+  function hideIn(item) {
+    for (var k in item) if (typeof item[k] === "string") item[k] = hideLinks(item[k]);
+    return item;
+  }
   function remember(r) {
     try {
       var list = JSON.parse(sessionStorage.getItem(RECENT_KEY) || "[]") || [];
@@ -229,7 +240,7 @@
       ["kind", "method", "url", "status", "ms", "message"].forEach(function (k) {
         if (r[k] != null && r[k] !== "") item[k] = typeof r[k] === "string" ? r[k].slice(0, 300) : r[k];
       });
-      list.push(item);
+      list.push(hideIn(item));
       sessionStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(-RECENT_MAX)));
     } catch (_) { /* storage blocked: the report goes without it */ }
   }
@@ -249,7 +260,7 @@
       var entry = { t: Date.now(), page: location.pathname, method: method, url: path, status: status, ms: ms };
       if (id) entry.id = id;
       if (message) entry.message = String(message).slice(0, 300);
-      list.push(entry);
+      list.push(hideIn(entry));
       sessionStorage.setItem(REQUESTS_KEY, JSON.stringify(list.slice(-REQUESTS_MAX)));
     } catch (_) { /* storage blocked: the report goes without it */ }
   }
@@ -372,7 +383,7 @@
   }
   function keepBody(entry) {
     if (!entry.url || SKIP_BODIES.test(entry.url)) return;
-    bodies.push(entry);
+    bodies.push(hideIn(entry));
     if (bodies.length > BODIES_MAX) bodies.shift();
   }
   function recentBodies() {
@@ -406,7 +417,7 @@
     try {
       var list = readList(key);
       item.t = Date.now();
-      list.push(item);
+      list.push(hideIn(item));
       sessionStorage.setItem(key, JSON.stringify(list.slice(-max)));
     } catch (_) { /* storage blocked: the report goes without it */ }
   }
@@ -582,7 +593,7 @@
     reportsSent += 1;
     r.page = location.pathname;
     r.at = Date.now();
-    send([r]);
+    send([hideIn(r)]);
   }
 
   // Reports a broken connection could not deliver go with the next request
@@ -1128,5 +1139,6 @@
   window.CBMBusy.recentConsole = recentConsole;
   window.CBMBusy.lastField = lastField;
   window.CBMBusy.ownUi = ownUi;
+  window.CBMBusy.hideLinks = hideLinks;
   window.CBMBusy.pageAgeMs = pageAgeMs;
 })();
