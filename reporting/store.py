@@ -1,7 +1,11 @@
 """What a chapter's application keeps about its link to the central system
 (prds/central-services-plan.md CS5).
 
-- ``central_link``: one row, id ``central``. The central system's address the
+- ``central_link``: one row for each connection (``core/config.py``
+  ``central_modes``, prds/169-central-modes-plan.md). Id ``central``
+  (:data:`FIRST`) is the connection every chapter has; id ``production``
+  (:data:`PRODUCTION`) is the second one, held only by an application that is
+  itself a central system. Each row holds the central system's address the
   token came from, the token itself **encrypted** with ``APP_ENCRYPTION_KEY``
   (never plain), when the chapter enrolled, what the central system last said
   (the chapter's name and status there, and when it last heard from us), and
@@ -10,10 +14,13 @@
   cleared (one set in the environment) is never sent twice.
 
 - ``reporting_report`` (phase 3): the chapter's queue of reports, saved before
-  anything is sent (CS20). The screenshot is deleted once delivered.
+  anything is sent (CS20). ``destination`` is the connection the report goes
+  by, decided when it is saved and never changed. The screenshot is deleted
+  once delivered.
 
-The key rotation script re-locks the token (``scripts/rotate_encryption_key.py``).
-The sandbox reset keeps the row (``core/sandbox_reset.KEEP_TABLES``). In tests
+The key rotation script re-locks every row's token
+(``scripts/rotate_encryption_key.py``). The sandbox reset keeps both tables
+(``core/sandbox_reset.KEEP_TABLES``). In tests
 the in-memory twin is ``tests/central_fakes.MemoryLinkStore``.
 """
 
@@ -28,7 +35,12 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from core.config import Settings
 from core.store import metadata, shared_engine
 
-ROW_ID = "central"
+#: The two connections: each is a ``central_link`` row's id and a report's
+#: ``destination``. The first is the one every chapter has, whatever central
+#: system it is enrolled at; on the Association that is its own test copy.
+FIRST = "central"
+PRODUCTION = "production"
+CONNECTIONS = (FIRST, PRODUCTION)
 
 central_link = Table(
     "central_link",
@@ -50,49 +62,66 @@ central_link = Table(
 COLUMNS = tuple(c.name for c in central_link.columns if c.name != "id")
 
 
-class LinkStore:
-    """Postgres store."""
+def connection_of(store: Any) -> str:
+    """The connection a link store holds. The token and the connection travel
+    together, so no caller can pair one connection's token with the other's
+    settings."""
+    return getattr(store, "connection", FIRST)
 
-    def __init__(self, database_url: str) -> None:
+
+class LinkStore:
+    """Postgres store of one connection's row."""
+
+    def __init__(self, database_url: str, connection: str = FIRST) -> None:
+        if connection not in CONNECTIONS:
+            raise ValueError(f"not a connection: {connection!r}")
         self._engine = shared_engine(database_url)
+        self.connection = connection
 
     async def get(self) -> Optional[dict[str, Any]]:
         async with self._engine.begin() as conn:
             r = (await conn.execute(select(central_link).where(
-                central_link.c.id == ROW_ID))).mappings().first()
+                central_link.c.id == self.connection))).mappings().first()
         return dict(r) if r else None
 
     async def save(self, **values: Any) -> None:
         unknown = set(values) - set(COLUMNS)
         if unknown:
             raise ValueError(f"not a central_link column: {sorted(unknown)}")
-        stmt = pg_insert(central_link).values(id=ROW_ID, **values)
+        stmt = pg_insert(central_link).values(id=self.connection, **values)
         stmt = stmt.on_conflict_do_update(index_elements=["id"], set_=values) if values else \
             stmt.on_conflict_do_nothing(index_elements=["id"])
         async with self._engine.begin() as conn:
             await conn.execute(stmt)
 
 
-_stores: dict[str, LinkStore] = {}
-_override: Optional[Any] = None
+_stores: dict[tuple[str, str], LinkStore] = {}
+_overrides: dict[str, Any] = {}
 
 
-def link_store(settings: Settings):
-    """One store per process when a database is configured, else None."""
-    if _override is not None:
-        return _override
+def link_store(settings: Settings, connection: str = FIRST):
+    """One store per process and connection when a database is configured,
+    else None. Without a connection named, the first: release notes and the
+    shared courses read that one and no other."""
+    if connection not in CONNECTIONS:
+        raise ValueError(f"not a connection: {connection!r}")
+    if connection in _overrides:
+        return _overrides[connection]
     if not settings.store_enabled:
         return None
-    store = _stores.get(settings.database_url)
+    key = (settings.database_url, connection)
+    store = _stores.get(key)
     if store is None:
-        store = _stores[settings.database_url] = LinkStore(settings.database_url)
+        store = _stores[key] = LinkStore(settings.database_url, connection)
     return store
 
 
-def use(store: Optional[Any]) -> None:
+def use(store: Optional[Any], connection: str = FIRST) -> None:
     """Tests: serve ``store`` in place of the Postgres one (None restores)."""
-    global _override
-    _override = store
+    if store is None:
+        _overrides.pop(connection, None)
+    else:
+        _overrides[connection] = store
 
 
 # --- phase 3: the chapter's queue of reports (CS20) -----------------------------------------
@@ -120,6 +149,9 @@ reporting_report = Table(
     Column("central_reference", String(16), nullable=False, server_default=""),
     # When the stuck-report alert named it, so it is named once.
     Column("alerted_at", DateTime(timezone=True)),
+    # The connection it goes by, and only that one. A row from before
+    # revision 0078 goes by the first.
+    Column("destination", String(16), nullable=False, server_default=FIRST),
 )
 
 
@@ -140,12 +172,14 @@ class QueueStore:
         return dict(r) if r else None
 
     async def claim_due(self, now: datetime, lease_until: datetime, limit: int = 20,
-                        report_id: str = "", every: bool = False) -> list[dict[str, Any]]:
-        """Waiting reports due now (or every waiting one), each leased until
+                        report_id: str = "", every: bool = False,
+                        destination: str = FIRST) -> list[dict[str, Any]]:
+        """Waiting reports for ``destination`` due now (or every waiting one),
+        each leased until
         ``lease_until`` so a second process (the web's immediate try, another
         worker) skips them while one is sending."""
         t = reporting_report
-        pick = select(t.c.id).where(t.c.status == "waiting")
+        pick = select(t.c.id).where(t.c.status == "waiting", t.c.destination == destination)
         if not every:
             pick = pick.where(t.c.next_attempt_at <= now)
         if report_id:
@@ -158,6 +192,8 @@ class QueueStore:
         return [dict(r) for r in rows]
 
     async def update(self, report_id: str, **values: Any) -> None:
+        if "destination" in values:
+            raise ValueError("a report's destination is decided when it is saved")
         async with self._engine.begin() as conn:
             await conn.execute(update(reporting_report).where(
                 reporting_report.c.id == report_id).values(**values))
@@ -167,17 +203,21 @@ class QueueStore:
         t = reporting_report
         async with self._engine.begin() as conn:
             rows = (await conn.execute(select(t.c.id, t.c.created_at, t.c.user_name, t.c.attempts,
-                                              t.c.last_error, t.c.status).where(
+                                              t.c.last_error, t.c.status, t.c.destination).where(
                 t.c.status.in_(("waiting", "refused")), t.c.created_at < before,
                 t.c.alerted_at.is_(None)).order_by(t.c.created_at))).mappings().all()
         return [dict(r) for r in rows]
 
-    async def waiting(self) -> int:
+    async def waiting(self, destination: str = "") -> int:
+        """How many wait: all, or those for one ``destination``."""
         from sqlalchemy import func
 
+        pick = select(func.count()).select_from(reporting_report).where(
+            reporting_report.c.status == "waiting")
+        if destination:
+            pick = pick.where(reporting_report.c.destination == destination)
         async with self._engine.begin() as conn:
-            return int((await conn.execute(select(func.count()).select_from(reporting_report).where(
-                reporting_report.c.status == "waiting"))).scalar() or 0)
+            return int((await conn.execute(pick)).scalar() or 0)
 
     async def waiting_for(self, user_id: str) -> list[dict[str, Any]]:
         """One member's reports not yet accepted by the central system
@@ -186,7 +226,7 @@ class QueueStore:
         t = reporting_report
         async with self._engine.begin() as conn:
             rows = (await conn.execute(select(t.c.id, t.c.created_at, t.c.payload, t.c.status, t.c.attempts,
-                                              t.c.last_error).where(
+                                              t.c.last_error, t.c.destination).where(
                 t.c.user_id == user_id, t.c.status.in_(("waiting", "refused"))).order_by(
                 t.c.created_at))).mappings().all()
         return [dict(r) for r in rows]

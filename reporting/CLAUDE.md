@@ -11,10 +11,37 @@ Plan and rulings: `prds/central-services-plan.md`. The central role is
   sends a waiting code, then checks in right after enrolling and every
   `HANDSHAKE_SECONDS` (300).
 - **The token is kept encrypted** with `APP_ENCRYPTION_KEY` in `central_link`
-  (one row), never plain, and re-locked by `scripts/rotate_encryption_key.py`.
+  (one row for each connection), never plain, and re-locked by `scripts/rotate_encryption_key.py`.
   No encryption key, no enrollment.
 - **A token is only sent to the address it came from.** A changed
   `CENTRAL_SERVICES_URL` sends nothing until a new code is entered.
+- **Two connections (#169, `prds/169-central-modes-plan.md`, task 1; behind
+  `CENTRAL_MODES`, off by default).** `store.FIRST` (`central`) is the one
+  every chapter has; `store.PRODUCTION` (`production`) is a second, to the
+  production central system, for an application that is itself a central
+  system (the Association, whose first goes to its own test copy). Each is a
+  row of `central_link` with its own address, code and token
+  (`CENTRAL_PRODUCTION_URL`, `CENTRAL_PRODUCTION_ENROLLMENT_CODE`).
+  - **The link store decides the connection**: `link_store(settings,
+    PRODUCTION)`, and every function given a store uses that store's address
+    (`store.connection_of`). A function given only the link's row takes
+    `connection`. `link_store(settings)` is always the first.
+  - `service.switched_on` says whether a connection may send at all; the
+    second needs `CENTRAL_MODES`, `CENTRAL_SERVICES` and `CENTRAL_REPORTING`,
+    so never a chapter. `service.usable` is the one condition under which a
+    token is sent (on, enrolled, at the address it came from); never test
+    those parts by hand. `service.modes_in_effect` is what a page asks.
+  - **A report goes to its stored `destination`**, a connection's id, set by
+    `delivery.capture` and never changed; it waits for that one and never
+    falls back. Rows from before revision 0078 go by the first.
+  - **Release notes and shared courses use the first only**: the second is
+    asked nothing outside `service.PRODUCTION_ENDPOINTS`.
+  - `service.run_all` and `delivery.deliver_all` run both side by side; one
+    failing or slow never stops the other. The worker and *Check now* call
+    these, never `run_once` or `deliver_due` alone.
+  - Both set to the same address: the second sends nothing and says so.
+  - Tests: `tests/test_central_modes.py`, `tests/test_central_modes_pg.py`;
+    local copy: `scripts/dev/central_modes_preview.py`.
 - **A code is sent once**: `spent_code_hash` is the last code sent, accepted
   or refused. A used code is cleared from System Settings
   (`settings_store.clear`); one set in the deployment's configuration cannot

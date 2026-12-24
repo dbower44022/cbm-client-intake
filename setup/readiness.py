@@ -413,33 +413,50 @@ async def _mailing_block(settings: Settings, mailing_store: Any) -> dict[str, An
 
 async def central_block(settings: Settings, link: Any = None) -> dict[str, Any]:
     """This chapter's link to the central system, in words (central services
-    phase 1): what the Feature readiness card shows. Never the token."""
-    from reporting import service as reporting
-    from reporting.store import link_store
+    phase 1): what the Feature readiness card shows. Never the token.
 
-    if link is None:
-        store = link_store(settings)
+    ``production`` is the second connection's block
+    (prds/169-central-modes-plan.md): there only while that connection is
+    switched on, or while reports saved for it still wait."""
+    from reporting import service as reporting
+    from reporting.store import FIRST, PRODUCTION
+
+    block = await _connection_block(settings, FIRST, link)
+    production = await _connection_block(settings, PRODUCTION)
+    if reporting.switched_on(settings, PRODUCTION) or production["reportsWaiting"]:
+        block["production"] = production
+    return block
+
+
+async def _connection_block(settings: Settings, connection: str, link: Any = None) -> dict[str, Any]:
+    """One connection's part of :func:`central_block`."""
+    from reporting import service as reporting
+    from reporting.store import FIRST, PRODUCTION, link_store
+
+    if link is None and (connection == FIRST or reporting.switched_on(settings, connection)):
+        store = link_store(settings, connection)
         try:
             link = await store.get() if store is not None else None
         except Exception as exc:  # noqa: BLE001 — best effort, never an error page
             log.debug("readiness: central link unreadable: %s", exc)
             link = None
-    block = reporting.status(settings, link)
+    block = reporting.status(settings, link, connection)
     # Phase 3 (CS8, CS20): whether Help's report buttons go to the central
     # system, and how many reports wait here to be sent.
     from reporting import delivery
     from reporting.store import queue_store
 
-    block["reportsOn"] = delivery.can_report(settings, link)
+    block["reportsOn"] = delivery.can_report(settings, link, connection)
     block["reportsWaiting"] = None
     queue = queue_store(settings)
     if queue is not None:
         try:
-            block["reportsWaiting"] = await queue.waiting()
+            block["reportsWaiting"] = await queue.waiting(connection)
         except Exception as exc:  # noqa: BLE001 — best effort, never an error page
             log.debug("readiness: report queue unreadable: %s", exc)
     detail = block["summary"] + (f" {block['message']}" if block.get("message") else "")
-    block["check"] = {"kind": "connection", "label": "central system", "ok": block["ok"],
+    label = "production central system" if connection == PRODUCTION else "central system"
+    block["check"] = {"kind": "connection", "label": label, "ok": block["ok"],
                       "detail": detail}
     return block
 
@@ -491,6 +508,8 @@ async def readiness_payload(
                            "detail": worker_switches.words(row)})
         if feature.key == "central_reporting" and on:
             checks.append(central["check"])
+            if central.get("production", {}).get("on"):
+                checks.append(central["production"]["check"])
         if feature.key == "mailing":
             checks.append(mailing["check"])
             if settings.campaign_list_sync and mailing.get("fieldCheck"):

@@ -578,6 +578,16 @@ class Settings(BaseSettings):
     central_reporting: bool = False
     central_services_url: str = ""
     central_enrollment_code: str = ""
+    # A second connection, to the production central system, beside the one
+    # above (prds/169-central-modes-plan.md, #169): for the Association, whose
+    # own connection goes to its own test copy. It has its own address, code
+    # and token, and carries reports only; release notes and shared courses
+    # stay on the first. In effect only where CENTRAL_SERVICES is on too and
+    # the second connection is enrolled, so never at a chapter. Off by
+    # default; read per request and per worker pass.
+    central_modes: bool = False
+    central_production_url: str = ""
+    central_production_enrollment_code: str = ""
     # The central role alone (phase 6, OPEN-ITEMS #116): a deployment that is
     # ONLY the central system, with no CRM. Honoured only with
     # CENTRAL_SERVICES on and the CRM in dry run (``central_only_active``), so
