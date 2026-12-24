@@ -17,6 +17,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.browser_pages import close, local_only
+
 ROOT = Path(__file__).resolve().parent.parent
 DLG = "dialog.cbm-dlg[open]"
 REFUSED = "The CRM refused this save: No edit access."
@@ -83,15 +85,12 @@ def open_page(request, browser):
     def go(base: str, path: str):
         page = browser.new_page(viewport={"width": request.param, "height": 850})
         pages.append(page)
-        # Playwright fetches from the local copy itself, and nothing outside
-        # it is fetched at all (tests/test_session_past_date.py says why).
-        page.route("**/*", lambda route: route.fulfill(response=route.fetch())
-                   if route.request.url.startswith(base) else route.abort())
+        local_only(page, base)
         page.goto(base + path)
         return page
     yield go
     for p in pages:
-        p.close()
+        close(p)
 
 
 def said(page, notice: str, words: str) -> None:

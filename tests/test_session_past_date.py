@@ -20,6 +20,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from tests.browser_pages import close, local_only
+
 ROOT = Path(__file__).resolve().parent.parent
 SLUGS = ("mentorsessions", "partnersessions", "sponsorsessions")
 HERE = ZoneInfo("America/New_York")
@@ -57,8 +59,7 @@ class Form:
         # network interface comes or goes, and the database tests start and
         # stop containers beside these. So Playwright itself fetches from the
         # local copy, and nothing outside it is fetched at all.
-        page.route("**/*", lambda route: route.fulfill(response=route.fetch())
-                   if route.request.url.startswith(base) else route.abort())
+        local_only(page, base)
         assert page.request.get(base + "/reset" + ("" if ahead else "?ahead=off")).ok
         page.goto(f"{base}/{slug}/record/E1?tab=sessions&invitations={'on' if invitations else 'off'}")
         page.wait_for_selector("#newSessionBtn", state="visible")
@@ -186,6 +187,8 @@ def form(site, browser):
         return Form(ctx.new_page(), base, slug, plain=plain, **kw)
     yield open_
     for c in contexts:
+        for p in c.pages:
+            close(p)
         c.close()
 
 

@@ -19,6 +19,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.browser_pages import close, local_only
+
 ROOT = Path(__file__).resolve().parent.parent
 PAGES = ("/mentoradmin/figures.html", "/ops/figures.html", "/ambassador/review/figures.html")
 WIDTHS = (1440, 900, 700, 420)
@@ -83,10 +85,7 @@ def test_no_panel_head_leaves_its_panel(base, browser, path):
     ctx = browser.new_context()
     try:
         page = ctx.new_page()
-        # Playwright fetches, not Chromium, whose requests drop when a
-        # database test's container starts beside this one (#167).
-        page.route("**/*", lambda route: route.fulfill(response=route.fetch())
-                   if route.request.url.startswith(base) else route.abort())
+        local_only(page, base)
         page.goto(base + path)
         page.wait_for_selector(".an-panel .and__panelacts button")
         for stamp in ("as of", "live"):
@@ -99,4 +98,6 @@ def test_no_panel_head_leaves_its_panel(base, browser, path):
                 page.set_viewport_size({"width": width, "height": 1000})
                 assert page.evaluate(OUTSIDE) == [], f"{path} at {width}, stamp {stamp!r}"
     finally:
+        for p in ctx.pages:
+            close(p)
         ctx.close()
