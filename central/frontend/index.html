@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="courses.css" />
+  <link rel="stylesheet" href="resources.css" />
 </head>
 <body>
   <main class="cbm-container cs">
@@ -61,6 +62,7 @@
         <button type="button" class="cs__tab" role="tab" id="tabPeople" data-view="people">People</button>
         <button type="button" class="cs__tab" role="tab" id="tabHistory" data-view="history">History</button>
         <button type="button" class="cs__tab" role="tab" id="tabCourses" data-view="courses" hidden>Courses</button>
+        <button type="button" class="cs__tab" role="tab" id="tabResources" data-view="resources" hidden>Resources</button>
       </nav>
 
       <!-- The Courses tab (prds/145-course-editor-plan.md, task 5), drawn by
@@ -120,6 +122,121 @@
             </div>
             <div class="cc__body" id="caBody"></div>
           </div>
+        </div>
+      </section>
+
+      <!-- The Resources tab (prds/158-resources-design-plan.md, task 6), drawn
+           by resources.js: five parts, each with its grid (the shared toolbar,
+           UI-31), and one submission's or resource's page. -->
+      <section id="resourcesView" hidden>
+        <p class="cs__note" id="resNoRole" hidden></p>
+        <div id="resBody">
+          <nav class="cs__tabs cs__rtabs" role="tablist" aria-label="Resources" id="resTabs"></nav>
+          <div id="resSubmissionsPart" hidden>
+            <div id="resSubmissionsBar"></div>
+            <div class="cs__actions" id="resSubmissionsActions">
+              <button type="button" class="cbm-button" id="resSubOpenBtn">Open submission</button>
+            </div>
+            <div class="cs__gridwrap">
+              <table class="cs__grid" id="resSubmissionsGrid">
+                <thead><tr>
+                <th data-col="title" data-kind="name">Resource</th>
+                <th data-col="chapter" data-kind="name">Chapter</th>
+                <th data-col="type" data-kind="name">Type</th>
+                <th data-col="audience" data-kind="name">Audience</th>
+                <th data-col="category" data-kind="name">Category</th>
+                <th data-col="submitted" data-kind="date">Submitted</th>
+                <th data-col="by" data-kind="name">Submitted by</th>
+                <th data-col="status" data-kind="name">Status</th>
+                <th data-col="decision" data-kind="name">Decision</th>
+                <th data-col="note" data-kind="long">The chapter's note</th>
+                </tr></thead>
+                <tbody id="resSubmissionsRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="resLibraryPart" hidden>
+            <div id="resLibraryBar"></div>
+            <div class="cs__actions" id="resLibraryActions">
+              <button type="button" class="cbm-button" id="resLibOpenBtn">Open resource</button>
+            </div>
+            <div class="cs__gridwrap">
+              <table class="cs__grid" id="resLibraryGrid">
+                <thead><tr>
+                <th data-col="title" data-kind="name">Resource</th>
+                <th data-col="type" data-kind="name">Type</th>
+                <th data-col="category" data-kind="name">Category</th>
+                <th data-col="audience" data-kind="name">Audience</th>
+                <th data-col="version" data-kind="code">Version</th>
+                <th data-col="published" data-kind="date">Published</th>
+                <th data-col="rating" data-kind="name">Rating</th>
+                <th data-col="flags" data-kind="code">Open flags</th>
+                <th data-col="chapter" data-kind="name">First made by</th>
+                <th data-col="status" data-kind="name">Status</th>
+                <th data-col="description" data-kind="long">Description</th>
+                </tr></thead>
+                <tbody id="resLibraryRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="resFlagsPart" hidden>
+            <div id="resFlagsBar"></div>
+            <div class="cs__actions" id="resFlagsActions">
+              <button type="button" class="cbm-button" id="resFlagAnswerBtn">Answer the flag</button>
+              <button type="button" class="cbm-button cbm-button--secondary" id="resFlagOpenBtn">Open resource</button>
+            </div>
+            <div class="cs__gridwrap">
+              <table class="cs__grid" id="resFlagsGrid">
+                <thead><tr>
+                <th data-col="title" data-kind="name">Resource</th>
+                <th data-col="version" data-kind="code">Version</th>
+                <th data-col="raised" data-kind="date">Raised</th>
+                <th data-col="by" data-kind="name">Raised by</th>
+                <th data-col="status" data-kind="name">Status</th>
+                <th data-col="note" data-kind="long">The problem</th>
+                <th data-col="reply" data-kind="long">The Committee's reply</th>
+                </tr></thead>
+                <tbody id="resFlagsRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="resCategoriesPart" hidden>
+            <div id="resCategoriesBar"></div>
+            <div class="cs__actions" id="resCategoriesActions">
+              <button type="button" class="cbm-button" id="resCatAddBtn">Add a category</button>
+            </div>
+            <div class="cs__gridwrap">
+              <table class="cs__grid" id="resCategoriesGrid">
+                <thead><tr>
+                <th data-col="name" data-kind="name">Category</th>
+                <th data-col="status" data-kind="name">Status</th>
+                <th data-col="used" data-kind="code">Resources</th>
+                <th data-col="description" data-kind="long">Description</th>
+                </tr></thead>
+                <tbody id="resCategoriesRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="resLimitsPart" hidden>
+            <div id="resLimitsBar"></div>
+            <div class="cs__actions" id="resLimitsActions">
+              <button type="button" class="cbm-button" id="resLimitBtn">Change the limit</button>
+              <button type="button" class="cbm-button cbm-button--secondary" id="resPersonBtn">Remove a person's history</button>
+            </div>
+            <div class="cs__gridwrap">
+              <table class="cs__grid" id="resLimitsGrid">
+                <thead><tr>
+                <th data-col="chapter" data-kind="name">Chapter</th>
+                <th data-col="limit" data-kind="code">Monthly limit</th>
+                <th data-col="spent" data-kind="code">Spent this month</th>
+                <th data-col="state" data-kind="name">Assistant</th>
+                <th data-col="changed" data-kind="name">Limit last changed</th>
+                </tr></thead>
+                <tbody id="resLimitsRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="resPage" hidden></div>
         </div>
       </section>
 
@@ -281,6 +398,7 @@
   <script src="app.js"></script>
   <script src="reports.js"></script>
   <script src="courses.js"></script>
+  <script src="resources.js"></script>
   <script src="/shared/footer.js"></script>
 </body>
 </html>

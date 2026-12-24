@@ -517,6 +517,18 @@ class MemoryResourceStore:
             f.update(state="replaced", lease_until=None)
         return self._new("file", values)
 
+    async def remove_file(self, resource_id, version_id, file_id):
+        from central.resources.store import APPROVED, Conflict
+
+        self._not_waiting(resource_id)
+        if self.rows["version"][version_id]["number"] is not None:
+            raise Conflict(APPROVED)
+        for f in self._find("file", id=file_id, version_id=version_id):
+            if f["state"] != "replaced":
+                f.update(state="replaced", lease_until=None)
+                return True
+        return False
+
     async def claim_files(self, now, lease_until, limit=5):
         due = [f for f in self._find("file", state="waiting")
                if f["lease_until"] is None or f["lease_until"] < now][:limit]

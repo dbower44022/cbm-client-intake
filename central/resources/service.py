@@ -8,8 +8,9 @@ resource that does not exist. The chapter committee's own work on its drafts
 is the other door, :func:`managed`: its own chapter's resources, never
 another's.
 
-**Who is asking** is :class:`Person`, made only by :func:`person_of`. The
-chapter's server says whether it is a member, a client or the public, because
+**Who is asking** is :class:`Person`, made only by :func:`person_of` for a
+chapter's request and by ``review.reviewer`` for the central Committee, whose
+*own* resources are the network's (:attr:`Person.owns`). The chapter's server says whether it is a member, a client or the public, because
 only it can check a sign-in (CS5). A client is named by the hash of their
 link and by nothing else: the engagement and the Contact come from the link's
 own record here, so a switched-off link is refused on the next request, and a
@@ -81,6 +82,14 @@ class Person:
     link_id: str = ""
     name: str = ""
     committee: bool = False
+    #: One of the central Committee, at work on the network's resources. Never
+    #: from a request: ``review.reviewer`` alone sets it, by the role held here.
+    central: bool = False
+
+    @property
+    def owns(self) -> str:
+        """The owner whose resources this person's committee manages."""
+        return CENTRAL if self.central else self.chapter_id
 
     @property
     def columns(self) -> dict[str, str]:
@@ -306,7 +315,16 @@ async def open_file(store: Any, storage: Optional[files.Storage], settings: Any,
             version = found[0]
     if version is None:
         raise Refused(404, NO_VERSION)
-    role = "transcript" if body.get("role") == "transcript" else "main"
+    return await hand_out(store, storage, settings, person, r, version,
+                          "transcript" if body.get("role") == "transcript" else "main", now)
+
+
+async def hand_out(store: Any, storage: Optional[files.Storage], settings: Any, person: Person,
+                   r: Mapping[str, Any], version: Mapping[str, Any], role: str,
+                   now: Optional[datetime] = None) -> dict[str, Any]:
+    """The one place an address is answered. Whether ``person`` may open this
+    version is the caller's to have settled: :func:`open_file`, or
+    ``review.open_submitted`` for the central Committee."""
     if version["video_url"] and role == "main":
         await _record_or_refuse(store, person, r["id"], version["id"], "play", now)
         return {"url": version["video_url"], "seconds": 0, "play": True, "site": True,
@@ -385,9 +403,9 @@ async def _own(store: Any, person: Person, resource_id: str) -> dict[str, Any]:
     """The row, if it is the person's own chapter's. Another chapter's answers
     :data:`NOT_FOUND`; one of the network's, that nobody here may change it."""
     for r in await store.catalogue(person.chapter_id, resource_id=resource_id):
-        if r["owner"] == person.chapter_id:
+        if r["owner"] == person.owns:
             return r
-        if visible(person, r):
+        if visible(person, r) and not person.central:
             raise Refused(403, CENTRAL_OWNED)
     raise Refused(404, NOT_FOUND)
 
@@ -588,6 +606,19 @@ async def uploaded(store: Any, storage: Optional[files.Storage], person: Person,
     return _file_view(f)
 
 
+async def remove_file(store: Any, person: Person, resource_id: str, version_id: str,
+                      file_id: Any) -> dict[str, Any]:
+    """Take a file off a draft: a refused transcript would otherwise stop the
+    version until another took its place. The worker deletes what it left in
+    the storage, as for a replaced file."""
+    r, v = await draft(store, person, resource_id, version_id)
+    f = await store.get("file", _ref(file_id))
+    if f is None or f["version_id"] != v["id"] or not await _conflict(
+            store.remove_file(r["id"], v["id"], f["id"])):
+        raise Refused(404, "This file is no longer part of the version.")
+    return f
+
+
 async def summarise(store: Any, person: Person, resource_id: str, version_id: str,
                     body: Mapping[str, Any], *, storage: Optional[files.Storage] = None,
                     settings: Any = None, claude: Any = None) -> dict[str, Any]:
@@ -643,7 +674,7 @@ async def draft_summary(store: Any, storage: Optional[files.Storage], settings: 
         if not made.text:
             return answer(made.message)
         kept = await store.change("version", version["id"], {
-            "summary": made.text, "summary_source": "assistant"}, summary="", number=None)
+            "summary": made.text, "summary_source": "assistant"}, summary="", number=version["number"])
         if not kept:   # someone wrote one, or approved the version, meanwhile
             return answer("", (await store.get("version", version["id"]))["summary"])
         return answer(summary.CHECK + note, made.text, True)
@@ -956,7 +987,7 @@ async def decide_flag(store: Any, person: Person, flag_id: str, body: Mapping[st
     committee(person)
     f = await store.get("flag", flag_id)
     r = await store.get("resource", f["resource_id"]) if f else None
-    if r is None or r["owner"] != person.chapter_id:
+    if r is None or r["owner"] != person.owns:
         raise Refused(404, NO_FLAG)
     if body.get("status") not in ("fixed", "not_a_problem"):
         raise Refused(400, "Say whether the problem is fixed or is not a problem.")

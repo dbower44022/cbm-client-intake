@@ -437,6 +437,22 @@ class ResourceStore:
                                     .returning(*t.c))).mappings().one()
         return dict(r)
 
+    async def remove_file(self, resource_id: str, version_id: str, file_id: str) -> bool:
+        """Take a file off a draft version, held still as :meth:`add_file` holds
+        it, so that a version is never published as its file goes. The row
+        reads as *replaced*, and the worker deletes the file itself."""
+        t, v = central_resource_file, central_resource_version
+        async with self._engine.begin() as conn:
+            await self._lock(conn, resource_id)
+            if await self._waits(conn, resource_id):
+                raise Conflict(WAITING)
+            if (await conn.execute(select(v.c.number).where(v.c.id == version_id))).scalar_one() is not None:
+                raise Conflict(APPROVED)
+            r = await conn.execute(update(t).where(
+                t.c.id == file_id, t.c.version_id == version_id, _LIVE)
+                .values(state="replaced", lease_until=None))
+        return bool(r.rowcount)
+
     async def claim_files(self, now: datetime, lease_until: datetime, limit: int = 5
                           ) -> list[dict[str, Any]]:
         """Files waiting for their check (task 4), each held by one worker until

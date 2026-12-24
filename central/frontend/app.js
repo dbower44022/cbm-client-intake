@@ -230,11 +230,16 @@
   window.addEventListener("popstate", function () {
     var q = new URLSearchParams(location.search);
     if (q.get("view") === "courses") return showView("courses", true);
+    if (q.get("view") === "resources") return showView("resources", true);
     if (q.get("view") === "people") return showView("people", true);
     if (q.get("view") === "history") return showView("history", true);
     if (q.get("report") || q.get("view") === "reports" || q.get("view") === "review") {
       if (!me || !staff()) return;
       view = q.get("view") === "review" ? "review" : "reports";
+      // reports.js hides the older views; Back from one of these leaves them to us.
+      [["resourcesView", "tabResources"], ["coursesView", "tabCourses"], ["historyView", "tabHistory"]].forEach(function (x) {
+        $(x[0]).hidden = true; $(x[1]).setAttribute("aria-selected", "false");
+      });
       return CS.reports.fromAddress();
     }
     view = "chapters";
@@ -254,6 +259,8 @@
     $("reviewView").hidden = true;
     $("coursesView").hidden = true;
     $("tabCourses").setAttribute("aria-selected", "false");
+    $("resourcesView").hidden = true;
+    $("tabResources").setAttribute("aria-selected", "false");
     if (chapterId && !find(chapterId)) {
       chapterId = null; history.replaceState({}, "", location.pathname);
       message("Chapter not found", "This chapter does not exist or you do not have access to it.");
@@ -563,6 +570,13 @@
     // The Courses tab (prds/145-course-editor-plan.md, task 5), in courses.js.
     $("tabCourses").setAttribute("aria-selected", name === "courses" ? "true" : "false");
     $("coursesView").hidden = name !== "courses";
+    // The Resources tab (prds/158-resources-design-plan.md, task 6), in resources.js.
+    $("tabResources").setAttribute("aria-selected", name === "resources" ? "true" : "false");
+    $("resourcesView").hidden = name !== "resources";
+    if (name === "resources") {
+      $("listView").hidden = true; $("chapterView").hidden = true;
+      return CS.resources.show(noPush);
+    }
     if (name === "courses") {
       $("listView").hidden = true; $("chapterView").hidden = true;
       return CS.courses.show(noPush);
@@ -865,6 +879,9 @@
     // switched-off feature is left out by design).
     $("tabCourses").hidden = !me.coursesOn;
     $("tabCourses").addEventListener("click", function () { showView("courses"); });
+    // The Resources tab, left out while CENTRAL_RESOURCES is off.
+    $("tabResources").hidden = !me.resourcesOn;
+    $("tabResources").addEventListener("click", function () { showView("resources"); });
     $("tabChapters").addEventListener("click", function () { showView("chapters"); });
     $("tabPeople").addEventListener("click", function () { showView("people"); });
     $("tabHistory").addEventListener("click", function () { showView("history"); });
@@ -881,6 +898,7 @@
       : (chapterId || !me.seesReports) && me.isAdministrator ? "chapters" : "reports";
     if (!me.isAdministrator && startView !== "reports" && startView !== "review") startView = "reports";
     if (me.coursesOn && (asked === "courses" || (!me.isAdministrator && !me.seesReports && coursesRole()))) startView = "courses";
+    if (me.resourcesOn && asked === "resources") startView = "resources";
     if (me.isAdministrator) {
       var loading = load();
       if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("pageView"), loading);
@@ -893,6 +911,7 @@
     setInterval(function () {
       if (document.querySelector("dialog[open]") || $("pageView").hidden) return;
       if (view === "courses") return CS.courses.refresh();
+      if (view === "resources") return CS.resources.refresh();
       if (view === "people") reloadPeople();
       else if (view === "history") reloadHistory();
       else if (view === "reports" || view === "review") CS.reports.refresh();
