@@ -43,6 +43,9 @@ def _clear(monkeypatch):
     async def _no_refresh(store, settings):
         return False
 
+    # First, or setup.router keeps the stand-in for every later test in this process.
+    import setup.router  # noqa: F401
+
     monkeypatch.setattr("core.settings_store.refresh_into_config", _no_refresh)
     yield
     get_settings.cache_clear()
