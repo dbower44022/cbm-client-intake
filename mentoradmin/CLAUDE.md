@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-22-26 10:30 · Revision 1.21
+Last Updated: 12-24-26 01:02 · Revision 1.22
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -254,6 +254,10 @@ Behind `TRAINING_MENTORS` (System Settings → Platform → Training sandbox, of
 
 `get_mentor` carries `trainingMentor` (from `core.sandbox_addresses.is_training_mentor`), which the set-up window's title, its banner and its still-working line read (#146).
 
+## The Resources tab (#158, task 8)
+
+What this member opened in Resources, read only (ruling RS21): `GET /mentors/{mentor_id}/resources`, 404 unless `resources.client.offered`. The central system keeps the record by the member's user id, so the route reads the login of the profile as the staff member; a member with no sign-in has opened nothing, and the tab says so. Drawn by `/resources/links.js` (`CBMResourceLinks.opened`), a grid on the shared toolbar with no filter. Detail: `resources/CLAUDE.md`.
+
 ## Teams chosen before approval (#130, task 2)
 
 Behind `MEMBER_REGISTRATION`, read per request (`prds/130-member-registration-plan.md`, rulings MR4 to MR6, decisions D1 to D3 and D6). Off, everything here is as it was and a stored choice is ignored. `registration_store.for_request` answers None while it is off, and the service functions take the store as `registration=`; None is the old behaviour. Never read the switch a second way in the provisioning code.
@@ -269,6 +273,7 @@ Behind `MEMBER_REGISTRATION`, read per request (`prds/130-member-registration-pl
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.22 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | The Resources tab (#158, task 8). |
 | 1.21 | 12-22-26 10:30 | Claude (Claude Code, helper 150-sitting-faults) | Where `TRAINING_MENTORS` is on System Settings; no page here names Cleveland's email domain (#150). |
 | 1.20 | 12-22-26 09:38 | Claude (Claude Code, helper 130-registration-teams) | Teams chosen before approval, a Member's completeness and record (#130, task 2). |
 | 1.19 | 12-21-26 11:30 | Claude (Claude Code, helper 149-lock) | The CBM email lock is permanent; `CBM_EMAIL_LOCK` removed (#149, task 2, ruling TP3). |

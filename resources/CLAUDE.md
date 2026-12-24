@@ -1,6 +1,6 @@
 # resources/ — the Resources application, the chapter's side
 
-Last Updated: 12-23-26 23:03 · Revision 0.1 — change log at the end.
+Last Updated: 12-24-26 01:02 · Revision 0.2 — change log at the end.
 
 Loaded when a session works in this folder. Plan: `prds/158-resources-design-plan.md` (RD1 to RD8), requirements `prds/158-resources-requirements.md` (RS1 to RS23). The central side, which holds every resource, is `central/resources/` (`central/CLAUDE.md`).
 
@@ -17,6 +17,20 @@ Loaded when a session works in this folder. Plan: `prds/158-resources-design-pla
 - **The grids are on the grid standard** (UI-31): `RS.grid` is the one place that declares a toolbar.
 - **Publishing asks for a draft of the summary once**, when the version is opened for approval (RS11), and shows the central system's words when none was made.
 
+## A client's link (task 8)
+
+Behind `RESOURCES_CLIENT_LINKS` as well as `RESOURCES` (`client.offered`), read per request; off, no tab and 404. The client's page is `client.py`, the mentor's side `client_link.py`.
+
+- **The link's secret is in the one email and in the client's browser, nowhere else.** `client_link.send` makes it and sends the central system its hash; the CRM's copies of the email are written through `_Hiding`; no answer to a member's page carries it. On the client's page `secret.js`, the first script, moves it from `/resources/c/<secret>` to behind the `#`, and each request carries it in the body as `secretLink`, a name `busy.js` hides. `client._NoSecret` takes it out of the web server's log. **Never put it in an address the page asks for, and never load a script before `secret.js`.**
+- **`client.gate` runs on every request**, not only when the page opens: the central system knows a link that was switched off or replaced, and only this chapter's CRM knows the engagement's close (RS14: `closeDate`, else the last change, plus `RESOURCES_CLIENT_GRACE_DAYS`). It fails closed. A changed last day is told to the central system, which then refuses by itself too.
+- **A client is named to the central system by the hash alone** (`client.ask`), and `client.unnamed` takes their name, business, address and phone out of the search words and a problem's note. A new text a client can type goes through it.
+- **An unknown link answers one thing**, whatever was wrong with it. The words for each kind of link are `client.CLOSED`.
+- **Words for a client name nothing of ours**: `client._send` turns any fault of the chapter's or the central system's into `client.DOWN`.
+- **What Send showed is what is sent**: the preview's `mark` covers the email, the address and the link that stops; a difference is refused. The words are the CRM template `ClientResourcesLink`, a named template, made by `scripts/seed_resources_link_template.py`; it must hold `[[resourcesLink]]`.
+- **An email that does not go switches the new link off.** The earlier link has stopped by then, and the refusal says so.
+- `links.js` and `links.css` draw the tab in Client Management and the list in Mentor Administration.
+- Local copy: `scripts/dev/client_link_preview.py`. Tests: `tests/test_resources_client.py`, `tests/test_resources_client_browser.py`.
+
 ## The View screen of a resource (UI-25)
 
 Header: the title; Type and size, Category, For, From, On our chapter's list, Version and date (all *Always shown*; Category *Shown when filled*). Then: the video (*for a video*); About, with Description and What is inside (*Always shown*); Rating; Problems you reported (*Shown when filled*); Versions, newest first.
@@ -31,4 +45,5 @@ Header: the title; Type and size, Category, For, From, On our chapter's list, Ve
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | *A client's link* (topic 158, task 8). |
 | 0.1 | 12-23-26 23:03 | Claude (Claude Code, helper 158-members-app) | First version, with the application (topic 158, task 7). |

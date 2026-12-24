@@ -256,7 +256,7 @@
     var f = el("div", "cbm-field"), l = el("label", null, "What is wrong? "); l.htmlFor = "note";
     l.appendChild(el("span", "rc__need", "Required"));
     note.id = "note"; note.rows = 4; note.maxLength = 2000; note.setAttribute("aria-describedby", "noteHelp noteWrong");
-    var help = el("p", "rc__facts", "Our resources committee reads it. Please leave out your name and your business's name."); help.id = "noteHelp";
+    var help = el("p", "rc__facts", "The people who look after this resource read it. Please leave out your name and your business's name."); help.id = "noteHelp";
     f.appendChild(l); f.appendChild(note); f.appendChild(bad); f.appendChild(help); form.appendChild(f);
     var send = el("button", "cbm-button cbm-button--secondary", "Send report"); send.type = "submit"; form.appendChild(send);
     function paint() {

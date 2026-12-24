@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-23-26 06:42 · Revision 1.44
+Last Updated: 12-24-26 01:02 · Revision 1.45
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -662,6 +662,17 @@ Watch for these when touching this package:
   on a record link opens that answer (the home page's Reminders row). Drawn
   by `frontend/shared/feedback.js`; detail in `feedback/CLAUDE.md`.
 
+- **The Resources tab — Client Management only** (#158, task 8):
+  `DomainConfig.resources_tab` puts it after Feedback and registers
+  `/records/{id}/resourcelinks…`; 404 unless `resources.client.offered`
+  (`RESOURCES` and `RESOURCES_CLIENT_LINKS` on, and the central system
+  offering Resources). *Send resources link* emails the client's own link
+  from the mentor's mailbox, *Switch off link* stops it, and a grid lists
+  what the client opened. Every route reads the engagement as the mentor
+  first, and a link is switched off only through its own engagement. Both
+  actions are recorded with old and new values. The logic is
+  `resources/client_link.py`, the page `/resources/links.js`; detail in
+  `resources/CLAUDE.md`.
 - **The UI standards conversion** (`UI_SESSIONS`, v0.435.0, off by default):
   every converted path in `app.js` is guarded by `uiOn()`, so the switch off
   keeps today's page. `notice()` routes failures to `CBMDialog.message` and
@@ -710,6 +721,7 @@ The invitation rules under `SESSION_INVITATIONS` are above; these two bullets ar
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.45 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | The Resources tab (#158, task 8). |
 | 1.44 | 12-23-26 06:42 | Claude (Claude Code, helper 168-window-messages) | A window's message is in its own foot (#168). |
 | 1.43 | 12-23-26 01:55 | Claude (Claude Code, helper 167-past-session-dates) | The question before a Scheduled session is saved with a past start (#167). |
 | 1.42 | 12-23-26 00:25 | Claude (Claude Code, helper 164-home) | The contact cadence, and the funder's (#164, task 5). |

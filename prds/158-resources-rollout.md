@@ -1,10 +1,10 @@
 # 158 — Resources: the rollout
 
-Last Updated: 12-23-26 23:09 · Revision 0.4 — change log at the end.
+Last Updated: 12-24-26 01:02 · Revision 0.5 — change log at the end.
 
 **Status:** draft. Nothing here has been run. No bucket, key or subscription exists because of this file. Every step that changes a live system waits for Doug's go, given in words for that step.
 
-This is the plan file named by tasks 2, 5, 8 and 10 of `prds/158-resources-design-plan.md`. It holds task 2's live steps: object storage switched on in the Association's hosting account, the test bucket and its key, and the trial ruling RD1 requires. Task 5's live steps are under *Task 5 — the backup copy*. Tasks 8 and 10 add theirs when they are built.
+This is the plan file named by tasks 2, 5, 8 and 10 of `prds/158-resources-design-plan.md`. It holds task 2's live steps: object storage switched on in the Association's hosting account, the test bucket and its key, and the trial ruling RD1 requires. Task 5's live steps are under *Task 5 — the backup copy*. Task 8's are under *Task 8 — the client's link*. Task 10 adds its own when it is built.
 
 ## What it costs
 
@@ -184,6 +184,47 @@ System Settings (`/setup`) at https://apps.businessmentorsassociation.org/, unde
 
 A bucket and a key of its own, never the test ones. On `bma-central` settings are changed only in the spec: the four backup settings go on `delivery-worker`, and the main storage's four on both components. **Its alerts must reach a person:** the pass sends them to `ALERT_EMAIL_TO` or `ALERT_WEBHOOK_URL`, and without a working one they only reach the log. Whether `bma-central` has one was not checked.
 
+## Task 8 — the client's link
+
+Nothing below has been run. It costs nothing. It needs the release that carries task 8 on the Association's test application (https://apps.businessmentorsassociation.org/), with *Central resources* and *Resources* already on there and at least one published resource for clients and one for members only.
+
+### Step 10 — the email template
+
+The template is `ClientResourcesLink`, made once in each chapter's CRM. In the hosting console of `bma-intake`, component `web`, in `/app`, with the three `ESPO_ADMIN_*` values exported from `ESPO_BASE_URL`, `ESPO_PROVISION_USERNAME` and `ESPO_PROVISION_PASSWORD`:
+
+1. **Dry run:** `PYTHONPATH=. .venv/bin/python scripts/run_with_admin.py scripts/seed_resources_link_template.py`. Expected: the Association's CRM is named, and *ClientResourcesLink: would create it*, with its words.
+2. The same line with `--apply` at the end. Expected: *created … and read back*.
+3. The first line again. Expected: *exists … untouched*.
+
+**Undo:** delete the template in the CRM. Every send is then refused in words.
+**Before the baseline:** the Association's CRM returns to its baseline each night, so the template is gone the next morning unless the baseline is taken again with it, or the script is run again. The coordinator says which.
+**Doug's go must name:** the email template `ClientResourcesLink` in the Association's CRM.
+
+### Step 11 — the switch and the look
+
+1. System Settings at https://apps.businessmentorsassociation.org/: *Resources — client links* on; *Client link grace period* stays 90; *Chapter email* and *Chapter phone* are what the client's page shows as the contact.
+2. **A client with an address that can receive email.** The training clients' addresses are invented, and the pop-up refuses them in words. One client contact on a training engagement needs an address Doug can read. It returns to its old value overnight.
+3. As a mentor who is no administrator, on that engagement in Client Management, the *Resources* tab: *Send resources link*, read the email in the pop-up, *Send*. Expected: *The link was emailed to …*, and the link is *On*.
+4. On a phone, from the email: the page opens with no password; the members' resource is not in the list or the search; a file downloads; a video plays; a star is kept.
+5. The tab again: what was opened, with the time and the version. The engagement's Communications tab holds the email, with *(hidden)* where the link's secret was.
+6. *Send resources link* again: the pop-up says that the link they have now stops. After sending, the first link says that it was replaced.
+7. *Switch off link*. Expected: the client's page says that the link has been switched off, with the chapter's contact.
+8. The mentor's record in Mentor Administration, *Resources* tab: what the mentor opened.
+9. The web log: search it for `/resources/c/`. Expected: only `/resources/c/(hidden)` and `/resources/c/`.
+
+**Undo:** *Resources — client links* off. The tab goes and every link stops opening at once.
+**Doug's go must name:** the switch, and one real email to an address of his own.
+
+### The words to ask Doug for
+
+> **158.8** — May I switch on the client's link on the Association's test system? I would create one email template in its CRM, `ClientResourcesLink`, after a dry run, and switch on *Resources — client links*. One made-up client would be given an email address of yours for the day, and one email would be sent to it from a training mentor's mailbox. You would then open the link on your phone. Clients of Cleveland and the other chapters are not touched.
+>
+> The go, in your words: **"Go: create the email template ClientResourcesLink in the Association's CRM, switch on Resources client links there, and send one link to my own address."**
+
+### For production (task 11)
+
+The template is made in each chapter's CRM by the same script, dry run first, before that chapter's switch. The chapter's email and phone must be set in System Settings.
+
 ## Still to settle before a real file is stored
 
 - **The production bucket's upload rule must allow every address that uploads, and https://central.businessmentorsassociation.org is one of them**, because the central Committee uploads from the central system's own pages. So the rule for production holds that address as well as the address of each chapter's application, with the same method, headers and max age as step 2. The Association's test bucket needs no second address: its central system and its chapter application share https://apps.businessmentorsassociation.org.
@@ -195,6 +236,7 @@ A bucket and a key of its own, never the test ones. On `bma-central` settings ar
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | Task 8's live steps and the words of the go. |
 | 0.4 | 12-23-26 23:09 | Claude (Claude Code, helper 158-backup) | Task 5's live steps, their cost, what the second provider needs, and the words of the go. The production bucket's upload rule must also allow https://central.businessmentorsassociation.org. |
 | 0.3 | 12-23-26 19:22 | Claude (Claude Code, coordinator) | The trial's result, and what it changes in task 4. |
 | 0.2 | 12-23-26 10:54 | Claude (Claude Code, coordinator) | How long a deleted bucket is held, corrected. Doug's steps are on a runbook page, `prds/158-storage-runbook.html`. |

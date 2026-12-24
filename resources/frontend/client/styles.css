@@ -1,6 +1,7 @@
 /* A client's page (#158, task 8), over tokens.css and wizard.css. */
 .rc { color: var(--cbm-slate-700); }
 .rc__org { margin: 0 0 4px; font-weight: 600; color: var(--cbm-slate-700); }
+.rc .form-error { margin: 4px 0; color: var(--cbm-marker-red); }
 .rc h2:focus { outline: none; }
 .rc a { color: var(--cbm-blue-dark); }
 .rc :is(a, button, summary):focus-visible { outline: 3px solid var(--cbm-navy); outline-offset: 2px; border-radius: 3px; }
@@ -28,7 +29,7 @@
 .rc__text { margin: 12px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rc h3 { margin: 24px 0 0; font-size: 18px; }
 .rc__acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 8px; }
-.rc__video { display: block; width: 100%; max-height: 70vh; background: #000; border-radius: 6px; }
+.rc__video { display: block; width: 100%; max-height: 480px; background: #000; border-radius: 6px; }
 .rc__box { min-width: 0; margin: 24px 0 0; padding: 16px; border: 1px solid var(--cbm-border); border-radius: 8px; }
 .rc__box legend { padding: 0 6px; margin-left: -6px; font-size: 16px; font-weight: 600; color: var(--cbm-navy); }
 .rc__stars { display: flex; margin-left: -8px; }
