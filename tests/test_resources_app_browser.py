@@ -5,7 +5,6 @@ Skipped when Playwright's browser is not installed."""
 
 from __future__ import annotations
 
-import socket
 import subprocess
 import sys
 import time
@@ -15,24 +14,13 @@ from pathlib import Path
 import pytest
 
 from tests.browser_pages import close, local_only
+from tests.browser_pages import two_ports as _two_ports  # noqa: F401 — the other browser tests take it from here
 from tests.test_figures_panel_heads import _browser_installed
 from tests.test_central_resources_checks import office, pdf
 
 ROOT = Path(__file__).resolve().parent.parent
 pytestmark = pytest.mark.skipif(not _browser_installed(), reason="Playwright's Chromium is not installed")
 OPEN = "dialog[open]"
-
-
-def _two_ports() -> int:
-    while True:
-        with socket.socket() as a, socket.socket() as b:
-            a.bind(("127.0.0.1", 0))
-            port = a.getsockname()[1]
-            try:
-                b.bind(("127.0.0.1", port + 1))
-                return port
-            except OSError:
-                continue
 
 
 @pytest.fixture(scope="module")

@@ -7,6 +7,25 @@ the local copy is fetched at all."""
 
 from __future__ import annotations
 
+import random
+import socket
+
+
+def two_ports() -> int:
+    """A free port whose next one is free too, for a local copy that serves
+    its storage beside itself. Below the range the system hands out by itself
+    (32768 and up): a copy takes seconds to start, and in a full parallel run
+    another program was once given one of the two meanwhile (#158)."""
+    while True:
+        port = random.SystemRandom().randrange(20000, 32000, 2)
+        with socket.socket() as a, socket.socket() as b:
+            try:
+                a.bind(("127.0.0.1", port))
+                b.bind(("127.0.0.1", port + 1))
+                return port
+            except OSError:
+                continue
+
 
 def local_only(page, base: str) -> None:
     page.route("**/*", lambda route: route.fulfill(response=route.fetch())
