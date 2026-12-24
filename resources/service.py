@@ -91,13 +91,19 @@ async def ask(settings: Any, user: Mapping[str, Any], endpoint: str,
               **ids: str) -> dict[str, Any]:
     """One question to the central system for ``user``. ``body`` never carries
     a person: who asks comes from the sign-in alone."""
+    person = _person(settings, user, committee=committee, named=named)
+    return await send(settings, endpoint, {**(body or {}), "person": person}, **ids)
+
+
+async def send(settings: Any, endpoint: str, sent: Mapping[str, Any], **ids: str) -> dict[str, Any]:
+    """The one way out. Its callers settle who asks: :func:`ask` from the
+    sign-in, ``client.ask`` from the hash of the client's link."""
     from reporting.store import link_store
 
     if not all(_ID.fullmatch(i) for i in ids.values()):
         raise Refused(404, NOT_FOUND)
-    sent = {**(body or {}), "person": _person(settings, user, committee=committee, named=named)}
     try:
-        answer = await central.ask_central(settings, link_store(settings), endpoint, sent, **ids)
+        answer = await central.ask_central(settings, link_store(settings), endpoint, dict(sent), **ids)
     except central.Unavailable as exc:
         raise _refusal(endpoint, exc) from None
     except Exception as exc:  # noqa: BLE001 — this chapter's own link could not be read

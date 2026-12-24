@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/shared/history.css" />
   <link rel="stylesheet" href="/shared/feedback.css" />
+  <link rel="stylesheet" href="/resources/links.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -194,6 +195,12 @@
       <div class="sx__dpanel" data-dpanel="feedback" hidden>
         <div class="sx__comm-head"><h3>Feedback</h3></div>
         <div id="fbPanel"></div>
+      </div>
+      <!-- Resources (#158, task 8, Client Management only, behind
+           RESOURCES_CLIENT_LINKS): the client's own link and what they opened,
+           drawn by /resources/links.js. -->
+      <div class="sx__dpanel" data-dpanel="resources" hidden>
+        <div id="resPanel"></div>
       </div>
       <!-- Evaluations (Business Evaluation phase 2, Client Management only,
            behind BUSINESS_EVALUATION): one row per Business Evaluation
@@ -767,6 +774,7 @@
   <script src="/shared/csvsafe.js"></script>
   <script src="/shared/history.js"></script>
   <script src="/shared/feedback.js"></script>
+  <script src="/resources/links.js"></script>
   <script src="/shared/phone-format.js"></script>
   <script src="/shared/quickmail.js"></script>
   <script src="/shared/vendor/jodit/jodit.min.js"></script>

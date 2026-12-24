@@ -17,9 +17,12 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from assignments.auth import current_user, team_requirement
 from core.config import get_settings
 
-from . import service
+from . import client, service
 
-router = APIRouter(prefix="/resources/api", tags=["resources"])
+#: What the application mounts: the members' and committee's addresses, and the
+#: client's page (``client.py``), joined at the foot of this file.
+router = APIRouter()
+members = APIRouter(prefix="/resources/api", tags=["resources"])
 
 DETAILS = ("title", "description", "categoryId", "audience")
 
@@ -79,7 +82,7 @@ async def _log(user: dict[str, Any], action: str, summary: str, **details: Any) 
 # --- every member (RS8) ----------------------------------------------------------------------
 
 
-@router.get("/list")
+@members.get("/list")
 async def resources(request: Request, scope: str = "all") -> dict:
     """Every resource the member may see: the whole network's and the
     chapter's, or with ``scope=chapter`` what this chapter lists or made."""
@@ -92,7 +95,7 @@ async def resources(request: Request, scope: str = "all") -> dict:
             "transcripts": service.TRANSCRIPTS}
 
 
-@router.get("/search")
+@members.get("/search")
 async def search(request: Request, words: str = "", scope: str = "all") -> dict:
     """The ids that fit ``words``, best first: the central system's own search,
     which also reads what is inside each resource."""
@@ -104,7 +107,7 @@ async def search(request: Request, words: str = "", scope: str = "all") -> dict:
     return {"ids": [r.get("id") for r in found.get("resources") or []]}
 
 
-@router.get("/items/{resource_id}")
+@members.get("/items/{resource_id}")
 async def resource(request: Request, resource_id: str) -> dict:
     """A resource's page. Reading it is recorded as a view (RS21)."""
     who = await _member(request)
@@ -112,7 +115,7 @@ async def resource(request: Request, resource_id: str) -> dict:
     return {"resource": answer.get("resource") or {}, "committee": service.in_committee(*who)}
 
 
-@router.post("/items/{resource_id}/open")
+@members.post("/items/{resource_id}/open")
 async def open_file(request: Request, response: Response, resource_id: str) -> dict:
     """A fresh link, asked for at the press and kept nowhere (RD2)."""
     who = await _member(request)
@@ -128,21 +131,21 @@ async def open_file(request: Request, response: Response, resource_id: str) -> d
     return {"link": link}
 
 
-@router.post("/items/{resource_id}/rate")
+@members.post("/items/{resource_id}/rate")
 async def rate(request: Request, resource_id: str) -> dict:
     who = await _member(request)
     return await _ask(who, "resource_rate", service.only(await _body(request), ("stars",)),
                       resource_id=resource_id)
 
 
-@router.post("/items/{resource_id}/flag")
+@members.post("/items/{resource_id}/flag")
 async def flag(request: Request, resource_id: str) -> dict:
     who = await _member(request)
     return await _ask(who, "resource_flag", service.only(await _body(request), ("note",)),
                       resource_id=resource_id)
 
 
-@router.get("/mine")
+@members.get("/mine")
 async def mine(request: Request) -> dict:
     """The member's own suggestions, a committee member's too. Each that
     waits says how its file fared, so that a file refused after the member
@@ -163,13 +166,13 @@ async def mine(request: Request) -> dict:
     return {"resources": rows}
 
 
-@router.get("/mine/{resource_id}")
+@members.get("/mine/{resource_id}")
 async def my_suggestion(request: Request, resource_id: str) -> dict:
     who = await _member(request)
     return await _ask(who, "resource_own", committee=False, resource_id=resource_id)
 
 
-@router.post("/suggest")
+@members.post("/suggest")
 async def suggest(request: Request) -> dict:
     who = await _member(request)
     body = service.only(await _body(request), ("title", "description", "categoryId", "note"))
@@ -179,7 +182,7 @@ async def suggest(request: Request) -> dict:
     return answer
 
 
-@router.post("/items/{resource_id}/versions/{version_id}/upload")
+@members.post("/items/{resource_id}/versions/{version_id}/upload")
 async def upload(request: Request, response: Response, resource_id: str, version_id: str) -> dict:
     """The link by which the browser sends one file straight to the storage.
     The committee's, or a member's own suggestion's: the central system says."""
@@ -193,7 +196,7 @@ async def upload(request: Request, response: Response, resource_id: str, version
                        "headers": up.get("headers") or {}}}
 
 
-@router.post("/items/{resource_id}/versions/{version_id}/uploaded")
+@members.post("/items/{resource_id}/versions/{version_id}/uploaded")
 async def uploaded(request: Request, resource_id: str, version_id: str) -> dict:
     who = await _member(request)
     return await _ask(who, "resource_uploaded", service.only(await _body(request), ("fileId",)),
@@ -203,13 +206,13 @@ async def uploaded(request: Request, resource_id: str, version_id: str) -> dict:
 # --- the chapter's resources committee (RS15) ------------------------------------------------
 
 
-@router.get("/committee/own")
+@members.get("/committee/own")
 async def own(request: Request) -> dict:
     who = await _committee(request)
     return {"resources": (await _ask(who, "resources_own")).get("resources") or []}
 
 
-@router.get("/committee/queues")
+@members.get("/committee/queues")
 async def queues(request: Request) -> dict:
     who = await _committee(request)
     answer = await _ask(who, "resource_queues")
@@ -224,12 +227,12 @@ async def queues(request: Request) -> dict:
             "submissions": answer.get("submissions") or []}
 
 
-@router.get("/committee/items/{resource_id}")
+@members.get("/committee/items/{resource_id}")
 async def own_resource(request: Request, resource_id: str) -> dict:
     return await _ask(await _committee(request), "resource_own", resource_id=resource_id)
 
 
-@router.post("/committee/new")
+@members.post("/committee/new")
 async def new(request: Request) -> dict:
     who = await _committee(request)
     body = service.only(await _body(request), DETAILS)
@@ -239,7 +242,7 @@ async def new(request: Request) -> dict:
     return answer
 
 
-@router.post("/committee/flags/{flag_id}/decide")
+@members.post("/committee/flags/{flag_id}/decide")
 async def decide_flag(request: Request, flag_id: str) -> dict:
     who = await _committee(request)
     body = service.only(await _body(request), ("status", "reply"))
@@ -253,7 +256,7 @@ def _title(answer: dict[str, Any]) -> str:
     return (answer.get("resource") or {}).get("title") or "a resource"
 
 
-@router.post("/committee/items/{resource_id}/edit")
+@members.post("/committee/items/{resource_id}/edit")
 async def edit(request: Request, resource_id: str) -> dict:
     who = await _committee(request)
     body = service.only(await _body(request), DETAILS)
@@ -263,7 +266,7 @@ async def edit(request: Request, resource_id: str) -> dict:
     return answer
 
 
-@router.post("/committee/items/{resource_id}/list")
+@members.post("/committee/items/{resource_id}/list")
 async def set_listed(request: Request, resource_id: str) -> dict:
     """Put a resource, the network's or our own, on our chapter's list, or take it off."""
     who = await _committee(request)
@@ -276,7 +279,7 @@ async def set_listed(request: Request, resource_id: str) -> dict:
     return answer
 
 
-@router.post("/committee/items/{resource_id}/submit")
+@members.post("/committee/items/{resource_id}/submit")
 async def submit(request: Request, resource_id: str) -> dict:
     who = await _committee(request)
     body = service.only(await _body(request), ("versionId", "note"))
@@ -286,7 +289,7 @@ async def submit(request: Request, resource_id: str) -> dict:
     return answer
 
 
-@router.post("/committee/items/{resource_id}/retire")
+@members.post("/committee/items/{resource_id}/retire")
 async def retire(request: Request, resource_id: str) -> dict:
     who = await _committee(request)
     answer = await _ask(who, "resource_retire", named=True, resource_id=resource_id)
@@ -294,7 +297,7 @@ async def retire(request: Request, resource_id: str) -> dict:
     return answer
 
 
-@router.post("/committee/items/{resource_id}/suggestion")
+@members.post("/committee/items/{resource_id}/suggestion")
 async def decide_suggestion(request: Request, resource_id: str) -> dict:
     who = await _committee(request)
     body = service.only(await _body(request), ("decision", "reply"))
@@ -304,7 +307,7 @@ async def decide_suggestion(request: Request, resource_id: str) -> dict:
     return answer
 
 
-@router.post("/committee/items/{resource_id}/versions/new")
+@members.post("/committee/items/{resource_id}/versions/new")
 async def new_version(request: Request, resource_id: str) -> dict:
     who = await _committee(request)
     body = service.only(await _body(request), ("changeNote", "videoUrl"))
@@ -314,7 +317,7 @@ async def new_version(request: Request, resource_id: str) -> dict:
     return answer
 
 
-@router.post("/committee/items/{resource_id}/versions/{version_id}/summary")
+@members.post("/committee/items/{resource_id}/versions/{version_id}/summary")
 async def summary(request: Request, resource_id: str, version_id: str) -> dict:
     """Save the summary the committee wrote, or, without one, ask for a draft (RS11)."""
     who = await _committee(request)
@@ -322,7 +325,7 @@ async def summary(request: Request, resource_id: str, version_id: str) -> dict:
                       resource_id=resource_id, version_id=version_id)
 
 
-@router.post("/committee/items/{resource_id}/versions/{version_id}/publish")
+@members.post("/committee/items/{resource_id}/versions/{version_id}/publish")
 async def publish(request: Request, resource_id: str, version_id: str) -> dict:
     who = await _committee(request)
     answer = await _ask(who, "resource_publish", named=True, resource_id=resource_id, version_id=version_id)
@@ -330,3 +333,7 @@ async def publish(request: Request, resource_id: str, version_id: str) -> dict:
     await _log(who[1], "Publish a version", f"Published version {r.get('version')} of “{_title(answer)}”",
                resourceId=resource_id, versionId=version_id)
     return answer
+
+
+router.include_router(members)
+router.include_router(client.router)

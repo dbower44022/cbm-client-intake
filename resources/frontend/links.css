@@ -1,0 +1,39 @@
+/* A client's link and what was opened, on Client Management's and Mentor
+   Administration's pages (#158, task 8). Colours are tokens. */
+.rl__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin: 0 0 10px; }
+.rl h3 { margin: 0; font-size: 18px; }
+.rl .rl__second { margin: 26px 0 10px; }
+.rl__none { margin: 0 0 12px; font-size: 15px; color: var(--cbm-text-muted); }
+.rl__links { list-style: none; margin: 0; padding: 0; background: var(--cbm-panel); border: 1px solid var(--cbm-panel-border); border-radius: var(--cbm-panel-radius); }
+.rl__link { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; padding: 12px 16px; }
+.rl__link + .rl__link { border-top: 1px solid var(--cbm-panel-border); }
+.rl__text { flex: 1 1 22rem; min-width: 0; }
+.rl__text p { margin: 0; font-size: 15px; }
+.rl__text b { font-weight: 600; color: var(--cbm-text-strong); }
+.rl__link:not(.is-on) b { font-weight: 400; }
+.rl__word { display: inline-block; margin-right: 10px; font-weight: 600; }
+.rl__word--green { color: var(--cbm-marker-green); }
+.rl__word--amber { color: var(--cbm-marker-amber); }
+.rl__word--grey { color: var(--cbm-marker-grey); font-style: italic; }
+.rl .rl__facts, .rl__send .rl__facts { margin: 2px 0 0; font-size: 14px; line-height: 1.5; color: var(--cbm-text-muted); }
+.rl__gridwrap { overflow-x: auto; background: var(--cbm-panel); border: 1px solid var(--cbm-panel-border); border-radius: var(--cbm-panel-radius); }
+.rl__grid { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rl__grid th, .rl__grid td { padding: 7px 10px; border-bottom: 1px solid var(--cbm-panel-border); text-align: left; vertical-align: top; }
+
+/* Send resources link. */
+.rl__send { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px 32px; align-items: start; font-size: 15px; }
+.rl__people { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
+.rl__people legend, .rl__label { margin: 0 0 4px; padding: 0; font-size: 13px; font-weight: 400; color: var(--cbm-text-muted); }
+.rl__person { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 8px 0; font-weight: 400; }
+label.rl__person { cursor: pointer; }
+.rl__person input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--cbm-navy); }
+.rl__person b, .rl__addr, .rl__person .rl__why { display: block; overflow-wrap: anywhere; }
+.rl__person b, .rl__subject { font-weight: 600; color: var(--cbm-text-strong); }
+.rl__addr { font-size: 14px; color: var(--cbm-text-muted); }
+.rl__why { margin: 0; font-size: 14px; font-weight: 600; color: var(--cbm-marker-amber); }
+.rl__stop { margin: 0 0 16px; padding: 10px 14px; border-left: 4px solid var(--cbm-marker-amber); background: var(--cbm-c-blue-50-eef3f9, #eef3f9); }
+.rl__stop b { color: var(--cbm-marker-amber); }
+.rl__stop p { margin: 2px 0 0; }
+.rl__subject { margin: 0 0 14px; font-size: 16px; }
+.rl__mail { box-sizing: border-box; display: block; width: 100%; min-height: 160px; border: 1px solid var(--cbm-panel-border); border-radius: 6px; background: var(--cbm-panel); }
+@media (max-width: 800px) { .rl__send { grid-template-columns: minmax(0, 1fr); } }

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Resources · {{org}}</title>
+  <!-- First of all: takes the link's secret out of the page's address. -->
+  <script src="/resources/client/secret.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/wizard.css" />
+  <link rel="stylesheet" href="/resources/client/styles.css" />
+</head>
+<body>
+  <!-- A client's page (#158, task 8): no account, one link of their own. It
+       follows the Public pages section of UI-STANDARDS.md. -->
+  <main class="cbm-container cbm-container--narrow intake rc">
+    <header class="intake__header">
+      <p class="rc__org">{{org}}</p>
+      <h1>Resources</h1>
+      <p class="intake__sub" id="intro" hidden>Guides, templates and videos for your business, chosen by our mentors. Open anything that helps you.</p>
+    </header>
+
+    <p class="rc__loading" id="loading" role="status">Loading your resources…</p>
+    <noscript><p class="rc__closed">This page needs JavaScript. Switch it on in your browser, then open the link again.</p></noscript>
+
+    <!-- A link that does not open, and a page that could not load. -->
+    <section class="rc__closed" id="closedView" hidden>
+      <h2 id="closedTitle" tabindex="-1"></h2>
+      <p id="closedWords"></p>
+      <p id="contactLine">If you need help, contact {{org}}<span id="contactWays"></span>.</p>
+      <p><button type="button" class="cbm-button" id="againBtn" hidden>Try again</button></p>
+      <span id="contact" data-email="[[email]]" data-phone="[[phone]]" hidden></span>
+    </section>
+
+    <section id="listView" hidden>
+      <form class="rc__find" id="findForm" role="search">
+        <div class="cbm-field"><label for="words">Search</label>
+          <input type="search" id="words" maxlength="200" autocomplete="off" /></div>
+        <div class="cbm-field"><label for="category">Category</label>
+          <select id="category"></select></div>
+      </form>
+      <p class="rc__count" id="count" role="status"></p>
+      <ul class="rc__list" id="list"></ul>
+      <p class="rc__until" id="until" hidden></p>
+    </section>
+
+    <section id="oneView" hidden></section>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+
+  <script src="/shared/busy.js"></script>
+  <script src="/resources/client/app.js"></script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

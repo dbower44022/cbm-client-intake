@@ -229,6 +229,8 @@ async def session(request: Request) -> dict:
         # True => teams are chosen before approval, and a Member's record is
         # shown and checked as a member's (#130, MEMBER_REGISTRATION).
         "memberRegistration": get_settings().member_registration,
+        # True => the Resources tab: what this member opened (#158, RS21).
+        "resourcesEnabled": await _resources_on(),
     }
 
 
@@ -309,6 +311,40 @@ async def mentor_status_check(request: Request) -> dict:
         "groupCheckEnabled": bool(directory is not None and google.members_group),
         "membersGroup": google.members_group,
     }
+
+
+# --- Resources: what this member opened (#158, task 8, ruling RS21) ----------
+# Read only. The central system keeps the record by the member's user id; this
+# side reads the login of the mentor profile as the staff member. 404 unless
+# clients' links are offered here (RESOURCES and RESOURCES_CLIENT_LINKS).
+
+
+async def _resources_on() -> bool:
+    from resources import client
+
+    return await client.offered(get_settings())
+
+
+@router.get("/mentors/{mentor_id}/resources")
+async def mentor_resources(mentor_id: str, request: Request) -> dict:
+    from resources import client_link
+    from resources.service import Refused
+
+    if not await _resources_on():
+        raise HTTPException(status_code=404, detail="Not found.")
+    user = _require_user(request)
+    settings = get_settings()
+    client = client_for(settings, user)
+    try:
+        prof = await client.get(service.MENTOR_PROFILE, mentor_id,
+                                select="assignedUserId,assignedUsersIds,assignedUsersNames")
+        login = service.assigned_user_id(prof)
+        return {"signIn": bool(login),
+                "opened": await client_link.member_opened(settings, user, login) if login else []}
+    except Refused as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail)
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not load what this member opened")
 
 
 # --- Login faults (mentor login integrity plan § 4.2, step 4b) -------------

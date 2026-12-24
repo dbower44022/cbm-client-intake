@@ -391,7 +391,7 @@
   // with no clicking; Details second, the page for editing; then the
   // record's own work tabs; then Contacts, Documents, Communications and
   // Analytics; History last.
-  var UI_TAB_ORDER = ["overview", "details", "sessions", "evaluations", "feedback", "referredClients",
+  var UI_TAB_ORDER = ["overview", "details", "sessions", "evaluations", "feedback", "resources", "referredClients",
     "contributions", "grants", "events", "sponsoredEvents", "sponsoredCampaigns",
     "contacts", "documents", "communications", "analytics", "history"];
   function uiTabOrder(tabs) {
@@ -448,6 +448,7 @@
     if (tab === "events") renderEvents();
     if (tab === "evaluations") renderEvaluations(true);  // always fresh: statuses move as the client answers
     if (tab === "feedback") renderFeedback();
+    if (tab === "resources") renderResources();
     if (tab === "sponsoredEvents") renderSponsoredEvents();
     if (tab === "sponsoredCampaigns") renderSponsoredCampaigns();
     if (tab === "communications") renderComms();
@@ -6299,6 +6300,22 @@
       onError: function (e) { if (e && e.status === 401) { showLogin(); return true; } },
     });
     send.addEventListener("click", function () { panel.openSend(); });
+  }
+
+  // --- Resources (#158, task 8): the client's own link, and what they opened ---
+  // Drawn by /resources/links.js, which Mentor Administration shares. The
+  // link's address never reaches this page: it is only in the email.
+  function renderResources() {
+    if (!currentDetail || !$("resPanel") || !window.CBMResourceLinks) return;
+    var base = "/records/" + encodeURIComponent(currentDetail.id) + "/resourcelinks";
+    CBMResourceLinks.mount($("resPanel"), {
+      key: SLUG + ".resources",
+      load: function () { return api(base); },
+      preview: function (contact) { return api(base + "/preview" + (contact ? "?contact=" + encodeURIComponent(contact) : "")); },
+      send: function (body) { return api(base + "/send", { method: "POST", body: JSON.stringify(body) }); },
+      off: function (id) { return api(base + "/" + encodeURIComponent(id) + "/off", { method: "POST" }); },
+      onError: function (e) { if (e && e.status === 401) { showLogin(); return true; } },
+    });
   }
 
   async function renderEvaluations(force) {
