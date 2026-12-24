@@ -5,6 +5,31 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.523.0] — 2026-12-24
+
+Members see: in the Ambassador Activity form, **I represented us at an event**
+and **I identified a success story** no longer ask first about a person, and
+every success story reaches the program team. The new questions, and counting
+an opened Chapter News item as read, come on in each chapter once its CRM has
+the fields.
+
+- **#172, the ambassador forms** (DF4D2A91; Doug, 172.2 option b and 172.5
+  option a): an event asks its name, who held it, its Zipcode and about how
+  many people; a story asks whose it is, what happened, and whether they
+  agreed that it may be shared, which is required. Five fields on
+  `CAmbassadorActivity` (`crm-plans/ambassador-forms.json`, undo
+  `scripts/remove_ambassador_form_fields.py`), each question dark until the
+  CRM has its field; until then the note asks.
+- Every success story waits on the review list, and in a staff Reminder, until
+  **Mark as seen**. Past stories never marked seen appear there at this
+  release. Three program figures are added.
+- **#172, Chapter News** (1E89EB6C; Doug, 172.1 option b): opening a Normal or
+  Pinned item counts as reading it; it stays until it is dismissed. An item to
+  confirm still waits for *I have read this*. Dark until the receipt's Action
+  has the choice Opened (`crm-plans/chapter-news-opened.json`).
+- Checked: the full test suite on the merged tree; both changes looked at on
+  local copies, the ambassador forms by Doug. No CRM has been changed.
+
 ## [0.522.1] — 2026-12-24
 
 Members see: in Chapter News, an unread item under Past news can be dismissed

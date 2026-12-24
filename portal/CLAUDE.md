@@ -46,8 +46,8 @@ Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules
   news elsewhere; everything runs under the org-wide key (members' receipts
   and publishers' items alike, the publisher gate is
   `NEWS_PUBLISH_ALLOWED_TEAMS`); the member's renderer
-  `frontend/shared/news.js` also draws the publisher's preview. The CRM
-  record types exist on the Association's CRM only.
+  `frontend/shared/news.js` also draws the publisher's preview. The panel is
+  dark until a chapter's CRM has the record types.
 
 ## The look of a Reminders row (#166)
 

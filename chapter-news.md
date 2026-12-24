@@ -51,8 +51,7 @@ administrators open.
 
 The CRM must also hold the two Chapter News record types
 (`cchapternews-entities-crm-handoff.md`). Until it does, the Chapter News
-page says so and members see nothing. Today only the Business Mentors
-Association's CRM holds them.
+page says so and members see nothing.
 
 ## What members do
 
