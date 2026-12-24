@@ -5,6 +5,23 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.520.0] — 2026-12-23
+
+Members see: nothing.
+
+- **#158 task 4, the checks of an uploaded file** (`central/resources/checks.py`,
+  ruling RD4, behind `CENTRAL_RESOURCES`, off): an upload is moved to a place
+  no upload link can reach, checked there in a process of its own, and only
+  then can be opened. A refused file is deleted and the person is told why.
+  Word, PowerPoint, Excel, PDF, PNG, JPEG, MP4 and transcripts.
+- The worker checks new uploads in a task of its own; delivery never waits
+  for it. Off, it does nothing.
+- A draft summary of a resource (RS11), within the chapter's monthly limit;
+  with no AI key the reviewer writes it by hand.
+- Released together with 0.519.0.
+- Checked: the full test suite on the merged tree. Owed: one large video on
+  the test bucket, before real use.
+
 ## [0.519.0] — 2026-12-23
 
 Members see: nothing. Administrators find the backup settings of Resources

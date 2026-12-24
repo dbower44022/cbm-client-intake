@@ -195,7 +195,7 @@ ENDPOINTS: dict[str, dict] = {
     # each does is in ``central/resources/router.py``. Every endpoint of the
     # whole plan is declared here at once; ``resource_ask`` answers
     # ``available: false`` until task 10, and ``resource_summary`` drafts
-    # nothing until task 4. A chapter that finds no 1.7, or a 404
+    # only with an AI key and within the chapter's limit. A chapter that finds no 1.7, or a 404
     # (``CENTRAL_RESOURCES`` off), shows no resources.
     #
     # For everyone: what ``central.resources.service.visible`` allows.
