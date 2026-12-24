@@ -859,6 +859,11 @@ from .courses.editor_router import router as _courses_editor_router  # noqa: E40
 
 router.include_router(_courses_editor_router)
 
+# Resources (prds/158-resources-design-plan.md, task 3): the chapter API at 1.7.
+from .resources.router import chapter_router as _resources_chapter_router  # noqa: E402
+
+chapter_router.include_router(_resources_chapter_router)
+
 
 # --- release notes (prds/132-release-notes-plan.md, task 1, RN4) ----------------------------
 # Behind CENTRAL_RELEASE_NOTES, read per request. The chapter endpoint is on

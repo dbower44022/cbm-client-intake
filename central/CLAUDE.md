@@ -223,6 +223,34 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   *Release notes*. Tests: `tests/test_central_release_notes.py` and
   `tests/test_central_release_notes_store_pg.py`.
 
+- **Resources (prds/158-resources-design-plan.md, task 3, `resources/`).**
+  Behind `CENTRAL_RESOURCES`, read per request; off, every endpoint answers
+  404. Every resource, version, list entry, rating, flag, client link and
+  access record is kept here once (RS20); the files are in object storage
+  (`files.py`). **One rule says who sees what, `resources/service.visible`**:
+  every list, search, page, link and assistant question goes through it, by
+  `listing` or `shown`, and what it hides answers 404 in `NOT_FOUND`'s words.
+  Never filter by audience or owner elsewhere. The chapter committee's work on
+  its own drafts is the one other door, `managed` (and `_editable`, for a
+  member's own suggestion while it waits). **`open_file` is the only place an address of a file or a
+  video is answered, and it writes the access record first**: no record, no
+  link. Actions are `view`, `download` and `play`.
+  **A client is named by the hash of their link and nothing else**: the
+  engagement and Contact come from the link's own row, so switching it off
+  holds on the next request, and **a client's name must never be added to a
+  request or a table**. Ids are checked, so a name cannot stand in for one.
+  The chapter says who is a member and who is in its committee; only it can
+  check. `owner` is a chapter's id or `central`, with no default: a chapter's
+  resource becomes the network's only by `store.decide`, keeping its versions,
+  ratings and list entries. A version gets its `number` when approved and
+  never changes after; while a submission waits, the resource is held still.
+  *Submitted* is worked out, never stored. `store.py` already holds every
+  table the plan needs, the assistant's and the backup's columns included.
+  The Association's nightly reset keeps the library, because the reset does
+  not empty the bucket, and empties the links, access records, ratings and
+  flags, which name CRM records. Tests: `tests/test_central_resources.py` and
+  `tests/test_central_resources_store_pg.py`.
+
 ## How the API is versioned
 
 The rule CS2 and CS4 call for. The central deployment tracks `release`; the
@@ -232,7 +260,7 @@ the central system as well as behind it. `central/contract.py` encodes it and
 frozen record `tests/fixtures/central_api_v1.json`.
 
 1. **The major version is in the path**: `/central/api/v1/…`. The minor
-   version (`contract.API_VERSION`, now `1.6`) counts additions inside a
+   version (`contract.API_VERSION`, now `1.7`) counts additions inside a
    major. Every answer carries `apiVersion` and `majors` (the majors served).
 2. **Inside a major, only additions.** A new endpoint, a new optional request
    field or a new answer field raises the minor. A request never needs a field
@@ -283,6 +311,10 @@ frozen record `tests/fixtures/central_api_v1.json`.
   `workflow.py` (the editor's and approver's rules) and `editor_router.py`
   (the Courses tab's API); the page script is `frontend/courses.js` with
   `frontend/courses.css`.
+- `resources/` (topic 158): `files.py` (the object storage), `store.py` (the
+  twelve `central_resource…` tables; in tests
+  `tests/central_fakes.MemoryResourceStore`), `service.py` (the rules) and
+  `router.py` (the chapter endpoints).
 - `frontend/`: five tabs (History since phase 6; Courses, topic 145, the sixth), Reports and Review (support team, committee;
   administrators see the tabs; drawn by `reports.js`, which shares
   `app.js`'s helpers through `window.CS`), Chapters (the grid and a

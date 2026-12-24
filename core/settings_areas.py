@@ -252,7 +252,10 @@ AREAS: tuple[Area, ...] = (
            lead="central_resources"),
         _h("Resources file storage",
            "resources_storage_region resources_storage_bucket resources_storage_key_id "
-           "resources_storage_secret resources_backup_endpoint resources_backup_bucket "
+           "resources_storage_secret"),
+        # A heading of its own: its keys were once entered in the file storage's (#158).
+        _h("Resources backup copy",
+           "resources_backup_endpoint resources_backup_bucket "
            "resources_backup_key_id resources_backup_secret resources_backup_hour_utc"),
         _h("Training sandbox",
            "sandbox_nightly_reset sandbox_reset_hour sandbox_reset_tz "
