@@ -17,10 +17,11 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from assignments.auth import current_user, team_requirement
 from core.config import get_settings
 
-from . import client, service
+from . import client, public, service
 
 #: What the application mounts: the members' and committee's addresses, and the
-#: client's page (``client.py``), joined at the foot of this file.
+#: client's page (``client.py``) and the public one (``public.py``), joined at
+#: the foot of this file.
 router = APIRouter()
 members = APIRouter(prefix="/resources/api", tags=["resources"])
 
@@ -337,3 +338,4 @@ async def publish(request: Request, resource_id: str, version_id: str) -> dict:
 
 router.include_router(members)
 router.include_router(client.router)
+router.include_router(public.router)

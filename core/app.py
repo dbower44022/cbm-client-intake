@@ -73,6 +73,7 @@ USERS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "users" / "fronten
 MYSETTINGS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "mysettings" / "frontend"
 REPORTING_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "reporting" / "frontend"
 RESOURCES_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "resources" / "frontend"
+RESOURCES_PUBLIC_DIR = RESOURCES_FRONTEND_DIR.parent / "public_frontend"
 NEWS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "news" / "frontend"
 AMBASSADOR_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "ambassador" / "frontend"
 COURSES_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "courses" / "frontend"
@@ -1722,6 +1723,12 @@ def create_app(
                 (RESOURCES_FRONTEND_DIR / "index.html").read_text(encoding="utf-8"), live)
             return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
+        # The public page's own files (task 9), before the mount that would hide them.
+        app.mount(
+            "/resources/public/assets",
+            BrandedStaticFiles(directory=str(RESOURCES_PUBLIC_DIR)),
+            name="resources-public-assets",
+        )
         app.mount(
             "/resources",
             BrandedStaticFiles(directory=str(RESOURCES_FRONTEND_DIR), html=True),
