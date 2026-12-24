@@ -1,11 +1,11 @@
 # Chapter News — CRM handoff: `CChapterNews` and `CChapterNewsReceipt`
 
-Last Updated: 12-22-26 14:47 · Revision 1.3 — change log at the end.
+Last Updated: 12-24-26 11:11 · Revision 1.4 — change log at the end.
 
 **What this adds.** Two record types for Chapter News (plan
 `prds/home-page-plan.md` § 6.4, rulings 4 to 6): a **Chapter News Item**,
 which publishers write in the application, and a **Chapter News Receipt**,
-one member's Dismissed or Acknowledged on one item. Additive only: nothing
+one member's Opened, Dismissed or Acknowledged on one item. Additive only: nothing
 existing changes.
 
 **Where it is applied.** Only the Business Mentors Association's CRM, on
@@ -90,7 +90,7 @@ keeps its old name on the items that carry it.
 
 | Name | Type | Settings |
 |---|---|---|
-| action | Enum | Dismissed, Acknowledged; default Dismissed |
+| action | Enum | Dismissed, Acknowledged, Opened; default Dismissed |
 | actedAt | Date-Time | — |
 
 Two relationships, each **Many-to-One from Chapter News Receipt**. In the API
@@ -105,6 +105,16 @@ dialog's two Name boxes invert.
 
 The pair of item and member is kept unique by the application, which looks
 for an existing receipt before it makes one.
+
+**The choice Opened (12-24-26, #172).** A CRM built before that date has only
+Dismissed and Acknowledged. `crm-plans/chapter-news-opened.json` adds Opened
+and nothing else, through `scripts/apply_crm_plan.py`; a second run finds
+nothing to do. No grant changes: the key's role already edits receipts, which
+is how an Opened receipt becomes Dismissed. Until the choice is there the
+application records no opening and works as before; it notices the choice
+within about a minute, with no restart. **To undo**, remove Opened from the
+Action choices in Entity Manager. Receipts that already say Opened keep the
+word and still count as read.
 
 ## 4. Role grants
 
@@ -132,6 +142,7 @@ publisher.
 
 | Revision | Last Updated | Change |
 |---|---|---|
+| 1.4 | 12-24-26 11:11 | The receipt's Action gains Opened (Doug, 12-24-26, #172), with its plan and its undo. |
 | 1.3 | 12-22-26 14:47 | `--crm <host>` is required, dry run and apply alike, when the credentials come from the environment; the web console commands written out (#159). |
 | 1.2 | 12-22-26 15:00 | Cleveland's production allowed (Doug, 12-22-26); credentials may come from the environment; a role whose empty field rules are lists is saved as EspoCRM 10 accepts it. |
 | 1.1 | 11-21-26 01:45 | The publishers' default team is now Marketing Admin Team (v0.359.4); no CRM change. |

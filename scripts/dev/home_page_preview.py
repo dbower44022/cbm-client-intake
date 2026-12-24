@@ -30,6 +30,8 @@ Extra choices, added to a home page link:
 - ``&settings=off``  My Settings switched off (the Hidden panels drop-down)
 - ``&header=off``    the shared header switched off (the page's older menu)
 - ``&training=1``    a training sign-in (the amber avatar)
+- ``&noopen=1``      the CRM cannot record an opening yet (#172): as before
+- ``&openfails=1``   an opening is refused: the item is marked Unread again
 - ``&ack=1``         a Chapter News item that must be confirmed (Hide refuses)
 - ``&empty=1``       nothing to show in any panel, an empty week in My Events
                      included (each takes one line)
@@ -299,6 +301,8 @@ def _iso(days: int, hour: int) -> str:
 DISMISSED: dict[str, set[str]] = {}
 #: What each member did with a news item, by item id (``&reset=1`` forgets it).
 NEWS_DONE: dict[str, dict[str, str]] = {}
+#: Every opening sent, in order (``GET /dev/news-opens``).
+NEWS_OPENS: list[str] = []
 _DAY = datetime.now(timezone.utc).replace(microsecond=0)
 
 
@@ -390,7 +394,7 @@ def build() -> FastAPI:
                 flags.append("analytics-off")
             if q.get("minefail"):
                 flags.append("minefail")
-            for extra in ("rules", "nodb", "grown", "unread"):
+            for extra in ("rules", "nodb", "grown", "unread", "noopen", "openfails"):
                 if q.get(extra) == "1":
                     flags.append(extra)
             if q.get("reset") == "1":
@@ -611,15 +615,21 @@ def build() -> FastAPI:
         if "ack" in _choice(request)["flags"]:
             items.insert(0, _news(0, "Must acknowledge", "Updated code of conduct"))
         done = NEWS_DONE.get(_choice(request)["as"], {})
-        return [{**i, "state": done.get(i["id"], "Unread")} for i in items]
+        return [{**i, "state": done.get(i["id"], "Unread"),
+                 "onHome": done.get(i["id"], "Opened") == "Opened"} for i in items]
 
     @app.get("/api/portal/home/news")
     def news(request: Request):
         if "empty" in _choice(request)["flags"]:
             return {"available": True, "items": [], "blocksHiding": False}
-        items = [i for i in _live_news(request) if i["state"] == "Unread"]
+        items = [i for i in _live_news(request) if i["state"] in ("Unread", "Opened")]
         return {"available": True, "items": items,
+                "recordsOpening": "noopen" not in _choice(request)["flags"],
                 "blocksHiding": any(i["importance"] == "Must acknowledge" for i in items)}
+
+    @app.get("/dev/news-opens")
+    def news_opens():
+        return NEWS_OPENS
 
     @app.get("/api/portal/home/news/past")
     def past_news(request: Request):
@@ -628,8 +638,14 @@ def build() -> FastAPI:
 
     @app.post("/api/portal/home/news/{item}/{action}")
     def news_act(item: str, action: str, request: Request):
-        NEWS_DONE.setdefault(_choice(request)["as"], {})[item] = (
-            "Acknowledged" if action == "acknowledge" else "Dismissed")
+        done = NEWS_DONE.setdefault(_choice(request)["as"], {})
+        if action == "open":
+            NEWS_OPENS.append(item)
+            if "openfails" in _choice(request)["flags"]:
+                return {"id": item, "recorded": False}
+            done.setdefault(item, "Opened")
+            return {"id": item, "recorded": True}
+        done[item] = "Acknowledged" if action == "acknowledge" else "Dismissed"
         return {"ok": True}
 
     @app.get("/api/portal/events")

@@ -1,6 +1,6 @@
 # The home page and Chapter News — plan
 
-Last Updated: 12-24-26 10:28 · Revision 1.29 — change log at the end.
+Last Updated: 12-24-26 11:11 · Revision 1.30 — change log at the end.
 
 **Status: designed 11-16-26 to 11-17-26 in a Cowork session with Doug; every
 decision below is his. Phase 0 (the contrast fix to the design tokens) is
@@ -294,15 +294,16 @@ every chip and pill also says its meaning in words.
 
 ### 6.1 What the member sees
 
-The Chapter News section lists the member's unread items: items that must be
-acknowledged first, then pinned items, then the rest, newest first. Each shows
+The Chapter News section lists the member's items not yet dismissed or
+acknowledged: items that must be acknowledged first, then pinned items, then the rest, newest first. Each shows
 its title and summary; opening it shows the full body, with formatted text and
 images. An optional call-to-action button opens the application or page that
 does the work. A normal or pinned item has **Dismiss**; an item that must be
 acknowledged has **I have read this** instead and stays at the top until
 clicked. **Past news** lists every item the member could see, newest first,
-dismissed, acknowledged and expired ones included; one that is still unread has
-its button there too (#172). A member outside an item's
+opened, dismissed, acknowledged and expired ones included; one that is still on
+the home page has its button there too (#172). An item that was opened stays in
+the section, marked *Opened* and its title no longer bold, until dismissed. A member outside an item's
 audience never sees it, anywhere.
 
 ### 6.2 What the publisher sees
@@ -314,14 +315,28 @@ item's live wysiwyg field. Beside the editor, a live preview shows the item as
 a member will see it, collapsed and opened. The publisher sets the audience,
 importance, publish date, optional expiry date and optional call-to-action
 button. The **read report** on the same page shows how many of the audience
-have read the item, out of how many, and who has not; for an item that must
-be acknowledged, who acknowledged and when. A publisher can withdraw an item;
+have read the item, out of how many, and who has not, with those who opened,
+dismissed and acknowledged it listed apart; for an item that must be
+acknowledged, who acknowledged and when. A publisher can withdraw an item;
 a withdrawn item disappears for every member, past news included. Every
 publisher action is recorded through `core/action_log.py`.
 
 ### 6.3 Rules
 
-- **Read** means dismissed or acknowledged. Being shown is not recorded.
+- **Read** means opened, dismissed or acknowledged. Being shown is not
+  recorded. **Doug's ruling, 12-24-26 (#172, option B), replacing "Read means
+  dismissed or acknowledged":** opening a Normal or Pinned item, in the panel
+  or under Past news, counts as reading it. The unread number goes down at
+  once and stays down on every computer; the item stays until it is dismissed.
+- **An item that must be acknowledged is read only by *I have read this*.**
+  Opening it records nothing and changes no number, also when it was opened
+  while it was still Normal.
+- The weekly digest lists the items the number counts, so an opened item is
+  not in it.
+- An opening is its own word on the receipt, `Opened`, so no report takes it
+  for a dismissal or a confirmation. Until a chapter's CRM has the word
+  (`crm-plans/chapter-news-opened.json`), opening records nothing and the older
+  rule holds there.
 - An expired item leaves the News section and the digest but stays in past
   news. An expired item that required acknowledgment stops prompting.
 - A member who joins after an item was published sees it while it has not
@@ -355,11 +370,12 @@ publisher action is recorded through `core/action_log.py`.
 |---|---|---|
 | `news` | Link to `CChapterNews` | The item |
 | `user` | Link to User | The member |
-| `action` | Enum | Dismissed, Acknowledged |
+| `action` | Enum | Dismissed, Acknowledged, Opened (12-24-26, #172) |
 | `actedAt` | Date-time | When the member acted |
 
 The pair of item and member is unique; a second click finds the existing
-receipt. The application writes receipts under the org-wide key, so members
+receipt. A receipt changes only from Opened to Dismissed or Acknowledged, with
+the time of that act, and never back. The application writes receipts under the org-wide key, so members
 need no new CRM permissions. The receipts show as a related list on the news
 item in the CRM. The only Chapter News data outside the CRM is each member's
 digest opt-out, in the per-user preferences store (`news.digest`).
@@ -553,6 +569,7 @@ switch: its push changes production's colours at once, which is intended.
 
 | Revision | Last Updated | Change |
 |---|---|---|
+| 1.30 | 12-24-26 11:11 | § 6.3: opening a Normal or Pinned item counts as reading it (Doug, 12-24-26, #172, option B); §§ 6.1, 6.2 and 6.4 follow. |
 | 1.29 | 12-24-26 10:28 | § 6.1: an unread item has its button in Past news too (#172). § 6.3 unchanged: opening an item is not reading it. |
 | 1.28 | 12-23-26 01:40 | § 4.1: Reminders in one column, one line each; the 12-02-26 two to a line withdrawn (#166). v0.516.0. |
 | 1.27 | 12-13-26 22:07 | § 8, phase 4: one dated paragraph on what Doug's rulings of 12-13-26 supersede (My Analytics, Chapter Analytics for every member, the asks as Reminders, the fallback). |

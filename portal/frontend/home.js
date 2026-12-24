@@ -1311,9 +1311,9 @@
   }
 
   // --- Chapter News (phase 5) -------------------------------------------------------
-  // GET /api/portal/home/news: the member's unread items, in order (the
-  // server's news/rules.py decides). Dismiss and I have read this act in
-  // place (ruling 1); Past news opens below the list.
+  // GET /api/portal/home/news: the member's items not yet put away, in order,
+  // each Unread or Opened (the server's news/rules.py decides). Dismiss and I
+  // have read this act in place (ruling 1); Past news opens below the list.
   var NEWS_URL = "/api/portal/home/news";
 
   function readJson(r) {
@@ -1321,6 +1321,44 @@
       if (!r.ok) throw new Error((d && d.detail) || ("the server answered " + r.status));
       return d;
     });
+  }
+
+  // Opening an item counts as reading it (Doug, 12-24-26, #172): the number
+  // goes down at once and the item stays until it is dismissed. An item to
+  // confirm is not read by opening it, and where the CRM cannot record an
+  // opening nothing changes. An opening that could not be recorded is not
+  // reported: the item is marked Unread again and the text stays open.
+  function newsOpened(sec, it) {
+    if (!sec._recordsOpening || it.state !== "Unread" || it.importance === "Must acknowledge") return;
+    // The item's rows as they are now, in the list and in Past news: either
+    // may have been drawn again meanwhile.
+    function mark(from, to) {
+      sec.querySelectorAll(".news-item").forEach(function (li) {
+        if (li._news.id === it.id && li._news.state === from) CBMNews.setState(li, to);
+      });
+      newsCount(sec);
+    }
+    mark("Unread", "Opened");
+    // Sent after busy.js's 150 ms, so the title shows no spinner: the item is
+    // already open and there is nothing to wait for.
+    setTimeout(function () {
+      fetch(NEWS_URL + "/" + encodeURIComponent(it.id) + "/open", {
+        method: "POST", credentials: "same-origin", keepalive: true,
+      }).then(readJson).then(function (d) {
+        if (d.recorded) mark("Unread", "Opened"); else mark("Opened", "Unread");
+      }).catch(function () { mark("Opened", "Unread"); });
+    }, 200);
+  }
+
+  // The number beside the title: the items in the list still Unread.
+  function newsCount(sec) {
+    var count = sec.querySelector(".home2__newscount");
+    if (!count) return;
+    var n = Array.prototype.filter.call(sec._body.querySelectorAll(".news-item"), function (li) {
+      return li._news.state === "Unread" && !li.closest(".home2__past");
+    }).length;
+    count.textContent = n ? n + " unread" : "";
+    count.hidden = !n;
   }
 
   function newsAct(sec, it, action, btn) {
@@ -1370,6 +1408,7 @@
       items.forEach(function (it) { 
         ul.appendChild(CBMNews.item(it, {
           past: true,
+          onOpen: function (item) { newsOpened(sec, item); },
           onAct: function (item, action, btn) { newsAct(sec, item, action, btn); },
           dismissButton: dismissButton,
         }));
@@ -1386,10 +1425,12 @@
     clearBody(body);
     var items = data.items || [];
     state.newsBlocks = !!data.blocksHiding;
+    sec._recordsOpening = !!data.recordsOpening;
     if (items.length) {
       var ul = el("ul", "cbm-rows home2__news");
       items.forEach(function (it) {
         ul.appendChild(CBMNews.item(it, {
+          onOpen: function (item) { newsOpened(sec, item); },
           onAct: function (item, action, btn) { newsAct(sec, item, action, btn); },
           dismissButton: dismissButton,
         }));
@@ -1402,8 +1443,7 @@
     body.appendChild(past);
     sec._past = past;
     if (state.newsDigest) loadDigest();
-    var count = sec.querySelector(".home2__newscount");
-    if (count) { count.textContent = items.length ? items.length + " unread" : ""; count.hidden = !items.length; }
+    newsCount(sec);
     apply();
   }
 

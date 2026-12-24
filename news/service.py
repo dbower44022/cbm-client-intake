@@ -21,6 +21,7 @@ import asyncio
 import logging
 import re
 import time
+import weakref
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -95,6 +96,20 @@ async def audience_options(client) -> list[str]:
     return [o for o in (field or {}).get("options") or [] if o]
 
 
+async def records_opening(client) -> bool:
+    """Whether the CRM's receipt offers *Opened* (#172,
+    ``crm-plans/chapter-news-opened.json``). Until it does, opening an item
+    records nothing and everything works as before; the feature comes on
+    without a restart, as the client keeps metadata for a minute at most."""
+    try:
+        defs = await client.metadata(f"entityDefs.{RECEIPT}.fields")
+    except Exception as exc:  # noqa: BLE001 — unknown is not present
+        log.warning("chapter news: could not read the receipt's actions: %s", exc)
+        return False
+    field = defs.get("action") if isinstance(defs, dict) else None
+    return rules.OPENED in ((field or {}).get("options") or [])
+
+
 # --- the items, kept for the process ---------------------------------------------
 
 _items: dict[str, Any] = {"at": 0.0, "task": None}
@@ -152,10 +167,26 @@ async def member_receipts(client, user_id: str) -> dict[str, dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
     for r in rows:
         nid = r.get("newsId")
-        # Two receipts for one pair (a race): an acknowledgement wins.
-        if nid and (nid not in out or r.get("action") == rules.ACKNOWLEDGED):
-            out[nid] = r
+        if nid:
+            out[nid] = _stronger(out.get(nid), r)
     return out
+
+
+_STRENGTH = {rules.OPENED: 0, rules.ACKNOWLEDGED: 2}
+
+
+def _stronger(a: Optional[dict[str, Any]], b: dict[str, Any]) -> dict[str, Any]:
+    """Of two receipts for one member and item (a race between two servers),
+    the one that counts: acknowledged, then dismissed, then opened."""
+    if a is None:
+        return b
+    return b if _STRENGTH.get(b.get("action"), 1) > _STRENGTH.get(a.get("action"), 1) else a
+
+
+#: One write at a time for each member and item in this process, so a double
+#: click or two tabs find the receipt the first one made.
+_receipt_locks: weakref.WeakValueDictionary[tuple[str, str], asyncio.Lock] = (
+    weakref.WeakValueDictionary())
 
 
 async def item_receipts(client, news_id: str) -> list[dict[str, Any]]:
@@ -170,22 +201,37 @@ async def record_receipt(client, item: dict[str, Any], user: dict[str, Any], act
     """The member's receipt for the item, made if there is none.
 
     The pair of item and member is unique (§ 6.4): a second click finds the
-    existing receipt and changes nothing. Returns (receipt, created)."""
+    existing receipt and changes nothing. The one change ever made to a
+    receipt is from Opened to Dismissed or Acknowledged, never back.
+    Returns (receipt, created)."""
+    key = (item["id"], user.get("userId") or "")
+    lock = _receipt_locks.get(key)
+    if lock is None:
+        lock = _receipt_locks[key] = asyncio.Lock()
+    async with lock:
+        return await _record_receipt(client, item, user, action, now)
+
+
+async def _record_receipt(client, item: dict[str, Any], user: dict[str, Any], action: str,
+                          now: Optional[datetime]) -> tuple[dict[str, Any], bool]:
     user_id = user.get("userId") or ""
     existing = await client.list(
         RECEIPT, select=RECEIPT_FIELDS, max_size=5,
         where=[{"type": "equals", "attribute": "newsId", "value": item["id"]},
                {"type": "equals", "attribute": "memberId", "value": user_id}])
-    rows = existing.get("list") or []
-    if rows:
-        return rows[0], False
+    have: Optional[dict[str, Any]] = None
+    for row in existing.get("list") or []:
+        have = _stronger(have, row)
+    if have and (rules.put_away(have) or action == rules.OPENED):
+        return have, False
     when = rules.stamp(now or datetime.now(timezone.utc))
     who = user.get("name") or user.get("userName") or user_id
-    created = await client.create(RECEIPT, {
-        "name": f"{action}: {item.get('name') or ''} — {who}"[:255],
-        "newsId": item["id"], "memberId": user_id,
-        "action": action, "actedAt": when,
-    })
+    acted = {"name": f"{action}: {item.get('name') or ''} — {who}"[:255],
+             "action": action, "actedAt": when}
+    if have:
+        await client.update(RECEIPT, have["id"], acted)
+        return {**have, **acted}, False
+    created = await client.create(RECEIPT, {**acted, "newsId": item["id"], "memberId": user_id})
     return {**created, "newsId": item["id"], "memberId": user_id, "action": action,
             "actedAt": when}, True
 
@@ -244,7 +290,8 @@ def read_count(item: dict[str, Any], audience: list[dict[str, Any]],
     """How many of the item's audience have read it, out of how many."""
     ids = {m["id"] for m in audience}
     read = {r.get("memberId") for r in receipts
-            if r.get("newsId") == item.get("id") and r.get("memberId") in ids}
+            if r.get("newsId") == item.get("id") and r.get("memberId") in ids
+            and rules.has_read(item, r)}
     return {"read": len(read), "of": len(ids)}
 
 
@@ -252,18 +299,19 @@ def report(item: dict[str, Any], audience: list[dict[str, Any]],
            receipts: list[dict[str, Any]]) -> dict[str, Any]:
     """§ 6.2: how many of the audience have read the item, out of how many,
     and who has not; for an item to acknowledge, who acknowledged and when.
-    A receipt from someone no longer in the audience is not counted."""
+    Opened, dismissed and acknowledged are kept apart, so an opening is never
+    taken for a confirmation (#172). A receipt from someone no longer in the
+    audience is not counted."""
     by_member: dict[str, dict[str, Any]] = {}
     for r in receipts:
         mid = r.get("memberId")
         if r.get("newsId") != item.get("id") or not mid:
             continue
-        if mid not in by_member or r.get("action") == rules.ACKNOWLEDGED:
-            by_member[mid] = r
+        by_member[mid] = _stronger(by_member.get(mid), r)
     read, not_read = [], []
     for m in sorted(audience, key=lambda m: m["name"].lower()):
         r = by_member.get(m["id"])
-        if r:
+        if rules.has_read(item, r):
             read.append({"name": m["name"], "action": r.get("action"), "at": r.get("actedAt")})
         else:
             not_read.append({"name": m["name"]})
@@ -271,7 +319,8 @@ def report(item: dict[str, Any], audience: list[dict[str, Any]],
         "of": len(audience), "read": len(read),
         "mustAcknowledge": rules.must_acknowledge(item),
         "acknowledged": [x for x in read if x["action"] == rules.ACKNOWLEDGED],
-        "dismissed": [x for x in read if x["action"] != rules.ACKNOWLEDGED],
+        "opened": [x for x in read if x["action"] == rules.OPENED],
+        "dismissed": [x for x in read if x["action"] not in (rules.ACKNOWLEDGED, rules.OPENED)],
         "notRead": not_read,
     }
 
@@ -294,7 +343,7 @@ def member_body(item: dict[str, Any]) -> str:
     return _ATTACH_RE.sub(lambda m: base + m.group(1), html)
 
 
-def member_view(item: dict[str, Any], state: str = "Unread") -> dict[str, Any]:
+def member_view(item: dict[str, Any], state: str = "Unread", on_home: bool = True) -> dict[str, Any]:
     cta = None
     if item.get("ctaLabel") and item.get("ctaUrl"):
         cta = {"label": item["ctaLabel"], "url": item["ctaUrl"]}
@@ -308,6 +357,7 @@ def member_view(item: dict[str, Any], state: str = "Unread") -> dict[str, Any]:
         "expiresAt": item.get("expiresAt"),
         "cta": cta,
         "state": state,
+        "onHome": on_home,
     }
 
 
