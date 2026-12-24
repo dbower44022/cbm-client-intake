@@ -5,6 +5,23 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.519.0] — 2026-12-23
+
+Members see: nothing. Administrators find the backup settings of Resources
+under a heading of their own, *Resources backup copy*.
+
+- **#158 task 3, the records of the Resources feature** (`central/resources/`,
+  behind `CENTRAL_RESOURCES`, off): twelve tables (`0077_central_resources`),
+  the one rule for who sees what, search, versions, lists, ratings, flags,
+  client links and access records, offered to the chapters as chapter API 1.7.
+  No screen yet.
+- The Association's nightly reset keeps the library and empties client links,
+  access records, ratings and flags.
+- `scripts/resources_storage_trial.py`: the check of a replaced file runs the
+  application's own move, because the store ignores the copy's condition.
+- Checked: the full test suite on the merged tree; the records on a real
+  Postgres. Owed: the changed trial on the test bucket.
+
 ## [0.518.1] — 2026-12-23
 
 Members see: nothing. Administrators find the file storage settings of
