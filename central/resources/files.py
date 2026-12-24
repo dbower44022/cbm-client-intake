@@ -39,6 +39,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, AsyncIterator, Callable, Mapping, Optional, Union
 from urllib.parse import quote
+from xml.etree import ElementTree
 
 import httpx
 
@@ -151,10 +152,12 @@ def presign(*, key_id: str, secret: str, region: str, host: str, method: str, pa
 
 def signed_headers(*, key_id: str, secret: str, region: str, host: str, method: str, path: str,
                    now: float, params: Optional[Mapping[str, str]] = None,
-                   headers: Optional[Mapping[str, str]] = None, body: bytes = b"") -> dict[str, str]:
-    """The headers of a request the central system makes itself."""
+                   headers: Optional[Mapping[str, str]] = None, body: bytes = b"",
+                   digest: str = "") -> dict[str, str]:
+    """The headers of a request the central system makes itself. ``digest``:
+    the SHA-256 of a body sent piece by piece, known beforehand."""
     stamp = _stamp(now)
-    digest = hashlib.sha256(body).hexdigest()
+    digest = digest or hashlib.sha256(body).hexdigest()
     sent = {**(headers or {}), "x-amz-content-sha256": digest, "x-amz-date": stamp}
     names, sig = signature(secret=secret, region=region, method=method, path=path,
                            params=params or {}, headers={**sent, "host": host}, payload=digest,
@@ -349,6 +352,55 @@ class Storage:
         await self._put(key, body, content_type)
         return await self.stat(key)
 
+    async def fill(self, key: str, pieces: AsyncIterator[bytes], *, size: int, sha256: str,
+                   content_type: str) -> None:
+        """Store a file piece by piece, so a video is never held in memory. A
+        name already in use is refused. The length and the fingerprint are said
+        first, so a store never keeps a file that ends early. Tried once: after
+        a failure, look at what is there before sending it again."""
+        check_key(key)
+        _check_type(content_type)
+        if not 0 < size <= MAX_UPLOAD_BYTES or not re.fullmatch(r"[0-9a-f]{64}", sha256 or ""):
+            raise ValueError("the file's size or fingerprint is not known")
+        await self.ensure_private()
+        if await self._stat_or_none(key) is not None:
+            raise StorageChanged("There is already a file at that place.")
+        path = f"/{key}"
+        headers = signed_headers(**self._sign, method="PUT", path=path, now=self._clock(), digest=sha256,
+                                 headers={"content-type": content_type, "x-amz-acl": "private",
+                                          "content-length": str(size)})
+        r = await self._send("PUT", f"https://{self.host}{path}", headers, pieces, 900.0, tries=1)
+        if r.status_code >= 300:
+            raise _refusal("PUT", r)
+
+    async def listing(self) -> dict[str, StoredFile]:
+        """Every file in the bucket by its key, without its type. It reads and
+        changes nothing. A key this module did not make is listed too."""
+        out: dict[str, StoredFile] = {}
+        token = ""
+        while True:
+            params = {"list-type": "2", **({"continuation-token": token} if token else {})}
+            r = await self._send("GET", f"https://{self.host}/?{_query(params)}", lambda: signed_headers(
+                **self._sign, method="GET", path="/", params=params, now=self._clock()))
+            if r.status_code != 200:
+                raise _refusal("GET", r)
+            try:
+                page = ElementTree.fromstring(r.content)
+                if not page.tag.endswith("ListBucketResult"):
+                    raise ValueError(page.tag)
+                for f in page.iterfind("{*}Contents"):
+                    key = f.findtext("{*}Key", "")
+                    out[key] = StoredFile(key=key, size=int(f.findtext("{*}Size", "")), content_type="",
+                                          etag=f.findtext("{*}ETag", "").strip('"'))
+                more, last = page.findtext("{*}IsTruncated") == "true", token
+                token = page.findtext("{*}NextContinuationToken", "") if more else ""
+            except (ElementTree.ParseError, ValueError):
+                raise StorageError("The store's list of files could not be read.") from None
+            if not more:
+                return out
+            if token in ("", last):   # never take part of a list for the whole
+                raise StorageError("The store's list of files ended early.")
+
     async def move(self, source: str, target: str, *, etag: str) -> StoredFile:
         """Move the file that was checked, named by its ``etag``.
 
@@ -446,13 +498,13 @@ class Storage:
             raise _refusal(method, r)
         return r
 
-    async def _send(self, method: str, url: str, headers: Any, body: bytes = b"",
-                    timeout: float = 60.0) -> httpx.Response:
+    async def _send(self, method: str, url: str, headers: Any, body: Any = b"",
+                    timeout: float = 60.0, tries: int = 3) -> httpx.Response:
         """One request, tried three times while the store is busy or unreachable
         (its limits page asks for this on 503). Every request here is safe to
-        repeat."""
-        for attempt in range(3):
-            last = attempt == 2
+        repeat, but for a file sent piece by piece (``tries`` 1)."""
+        for attempt in range(tries):
+            last = attempt == tries - 1
             try:
                 r = await self.http.request(
                     method, url, headers=headers() if callable(headers) else headers,

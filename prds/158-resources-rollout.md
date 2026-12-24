@@ -1,10 +1,10 @@
 # 158 — Resources: the rollout
 
-Last Updated: 12-23-26 19:22 · Revision 0.3 — change log at the end.
+Last Updated: 12-23-26 23:09 · Revision 0.4 — change log at the end.
 
 **Status:** draft. Nothing here has been run. No bucket, key or subscription exists because of this file. Every step that changes a live system waits for Doug's go, given in words for that step.
 
-This is the plan file named by tasks 2, 5, 8 and 10 of `prds/158-resources-design-plan.md`. It holds task 2's live steps: object storage switched on in the Association's hosting account, the test bucket and its key, and the trial ruling RD1 requires. Tasks 5, 8 and 10 add their steps here when they are built.
+This is the plan file named by tasks 2, 5, 8 and 10 of `prds/158-resources-design-plan.md`. It holds task 2's live steps: object storage switched on in the Association's hosting account, the test bucket and its key, and the trial ruling RD1 requires. Task 5's live steps are under *Task 5 — the backup copy*. Tasks 8 and 10 add theirs when they are built.
 
 ## What it costs
 
@@ -89,7 +89,104 @@ Run on `bma-resources-test` in nyc3, from the Association's web console, on Doug
 
 **Run again 12-23-26 22:36, on 0.520.0, with that check changed: all 17 passed.** Still owed: one large video.
 
+## Task 5 — the backup copy
+
+**Status:** draft, 12-23-26. Nothing below has been run. No account, bucket or key at the second provider exists because of this file. Every step waits for Doug's go for that step.
+
+The code is `central/resources/backup.py`, run once a night by the worker, and `scripts/resources_restore.py`. What they do, and the restore's order: `DEPLOYMENT.md` § *Resources: the backup copy and the restore*.
+
+### What it costs
+
+- **Storage: 6.95 dollars per TB a month, the first 10 GB always free.** 100 GB costs about 63 cents a month. Backblaze states no minimum file size and no minimum storage time. Read on 12-23-26: https://www.backblaze.com/cloud-storage/pricing
+- **Downloads are free up to three times the average amount stored in the month**, then 0.01 dollars per GB. Same page. Each new file is read back once, to prove it, and a restore reads every file once.
+- **Requests** to upload, read and list are free for a pay-as-you-go account. Same page.
+- **At DigitalOcean**, each file leaves the application once, to be copied. App Platform includes a monthly amount of outgoing transfer, 40 GiB for a component of the smallest size, shared by the team's applications; more costs 0.02 dollars per GiB. Read on 12-23-26: https://docs.digitalocean.com/products/app-platform/details/pricing/. 100 GB of new files in one month costs about 2 dollars at most, once.
+
+### What the provider needs (its documentation, read 12-23-26)
+
+- **Signature:** AWS Signature Version 4 only, over HTTPS only, the signature the main storage already uses. https://www.backblaze.com/docs/cloud-storage-call-the-s3-compatible-api
+- **Address:** `https://s3.<region>.backblazeb2.com`, shown as *Endpoint* on the bucket. The region is part of the address and is signed. The code puts the bucket's name in front of the address, a form the same page gives.
+- **Checksum headers:** the upload page lists none (https://www.backblaze.com/apidocs/s3-put-object), and other people have reported that the provider refuses the newer `x-amz-checksum` headers. So none is sent. The file's SHA-256 is part of the signature, and every copy is read back whole and compared with its record. The documentation does not say whether the provider checks the signed SHA-256; nothing here relies on it.
+- **One upload:** 5 GB at most, so a 2 GB video goes as one file. https://www.backblaze.com/docs/cloud-storage-large-files
+- **The key:** limited to one bucket, with `listFiles`, `readFiles` and `writeFiles`, and **without** `deleteFiles`. The console offers only *Read and Write*, *Read Only* and *Write Only*, and its page does not say which of them may delete, so the key is made with the provider's command-line tool, which names each permission. The master key does not work with this interface. https://www.backblaze.com/docs/cloud-storage-s3-compatible-app-keys
+- **Versions:** always on. A second upload under the same name, or a "hide", adds a version and keeps the older one. Only `deleteFiles` removes a version. So someone who stole the key could hide a copy, and could not destroy it. https://www.backblaze.com/docs/cloud-storage-file-versions
+- **Object Lock** also stops the account's owner from deleting a file, until a set day. It costs nothing extra, can be switched on later on an existing bucket, and can never be switched off again. https://www.backblaze.com/docs/cloud-storage-object-lock. **It stays off here:** the key and the versions already protect the copy from the application. The cost: a person signed in to the Backblaze account can delete the copy.
+
+### Before the steps
+
+- The release that carries task 5 is live on the Association's test application (`bma-intake`), and step 3 above is done.
+- The runbook page for Doug is written from these steps, with every value copied from its source and checked. This file is not that page.
+- Doug opens the account, enters the payment details and handles the keys himself. No key passes through a chat or a file. The command-line tool asks for the master key at a prompt.
+
+### Step 5 — the account and the private bucket
+
+1. Doug opens a Backblaze account with B2 Cloud Storage, in the Association's name, with an address the Association keeps, and two-step sign-in. **Someone must own this account and keep it paid** (RD3): an unpaid account is a lost backup.
+2. *B2 Cloud Storage*, *Buckets*, *Create a Bucket*: name `bma-resources-copy-test`, **Private**, Object Lock **Disabled**. Leave *Lifecycle Settings* on keeping all versions: a rule there can delete files.
+3. Copy the bucket's *Endpoint* value.
+
+**Dry run:** none is offered; the form is read back before *Create a Bucket*.
+**Undo:** delete the bucket, which must be empty first; then close the account.
+**Doug's go must name:** the Backblaze account in the Association's name, the bucket, and the price per TB.
+
+### Step 6 — the key that can add and not delete
+
+On Doug's desktop computer (host name doug-System-Product-Name), in a terminal, after `cd ~/work`:
+
+1. In the Backblaze console, *Application Keys*, *Generate New Master Application Key*. It is shown once.
+2. `uvx b2 account authorize` asks for the master key's ID and the master key.
+3. `uvx b2 key create --bucket bma-resources-copy-test bma-intake-backup-test listFiles,readFiles,writeFiles` prints the new key's ID and the key, once.
+4. `uvx b2 key list --long` must show, for `bma-intake-backup-test`, that bucket and exactly `listFiles,readFiles,writeFiles`. If `deleteFiles` is there, stop.
+5. Doug enters the key in step 7.
+6. After step 9, `uvx b2 account clear` removes the sign-in from the computer.
+
+**Dry run:** item 4 reads back what was made.
+**Undo:** delete the key in *Application Keys*. The nightly copy then fails, and says so in an alert, until its settings are cleared.
+**Doug's go must name:** the key, limited to that bucket, that can add and not delete.
+
+### Step 7 — the four settings
+
+System Settings (`/setup`) at https://apps.businessmentorsassociation.org/, under *Resources backup copy*: the address (`https://` and the *Endpoint* value), the bucket `bma-resources-copy-test`, the access key and the secret key. The hour stays 7, which is 07:00 UTC, before the Association's nightly reset. *Central resources* must be on.
+
+**Dry run:** none. Nothing is sent before the hour comes.
+**Undo:** clear the secret key. No pass starts after that, and a running pass stops before its next file.
+**Doug's go must name:** the four settings in the Association's System Settings.
+
+### Step 8 — the first passes and the alert
+
+1. Set the hour to the next full hour, in UTC, and read the log of `delivery-worker` after it. Expected: `resources backup: {'copied': N, 'proved': 0, 'missing': 0, 'wrong': 0, 'failed': 0}`, where N is the number of files that passed their check.
+2. The next hour, the same way. Expected: every number is 0. **If `proved` is not 0, tell the coordinator:** the two providers mark the same file differently, so every file would be downloaded again every night, and beyond three times the stored amount that costs money.
+3. The alert, with one training file: `uvx b2 ls --recursive b2://bma-resources-copy-test` lists the names; `uvx b2 file hide "b2://bma-resources-copy-test/<that name>"` hides one. After the next pass, one alert names that file and says that a new copy was made, and the pass after it sends none.
+4. Set the hour back to 7.
+
+**Undo:** for item 3, none is needed: the pass makes the copy again, and the hidden version is kept.
+**Doug's go must name:** hiding one training file's copy in `bma-resources-copy-test`.
+
+### Step 9 — the restore, proved
+
+1. In the Association's hosting account, make a second private bucket in `nyc3`, `bma-resources-restore-test`, with *Restrict File Listing* and no CORS rule, and a key limited to it, **Read/Write/Delete**. The 5 dollars a month already cover it.
+2. DigitalOcean, the Association's account, Apps, `bma-intake`, Console, component `delivery-worker`, then `cd /app`.
+3. **Dry run:** `.venv/bin/python scripts/resources_restore.py --bucket bma-resources-restore-test --ask-key`. It asks for the new bucket's key and shows nothing while it is pasted. Expected: the number of files on record, as many in the backup copy, none marked *HAS NO COPY*, *it is empty*, *Dry run: nothing was written*.
+4. **The restore:** the same line with `--apply` at the end. Expected: *N of N files are in the bucket and every byte of them is proved*, one *pass* for each type of file, and *The restore is complete.*
+5. Delete the second bucket and its key.
+
+**Undo:** item 5. The backup copy and the main bucket are only read.
+**Doug's go must name:** the second bucket, the restore into it, and its deletion.
+
+**What this does not prove.** The restore of the database, which the provider does on its own page. Whether Word or PowerPoint opens a restored file: the script opens one file of each type by a link and compares its first part, and has already compared every byte with the fingerprint, so the file is the one that was checked.
+
+### The words to ask Doug for
+
+> **158.5** — May I set up the nightly backup copy of the resource files for the Association's test system? You would open an account at Backblaze, a different company from DigitalOcean, in the Association's name. It costs 6.95 dollars per TB a month, with the first 10 GB free, so close to nothing for the test files. Someone must own that account and keep it paid. You would make one private bucket, `bma-resources-copy-test`, and one key that can add files to it and not delete them, and enter both in System Settings. Then I check two passes, hide one training file's copy to see the alert arrive, and restore everything into an empty bucket, `bma-resources-restore-test`, which is deleted afterwards. No page changes for anyone.
+>
+> The go, in your words: **"Go: open the Backblaze account in the Association's name, make the bucket bma-resources-copy-test and its key that cannot delete, enter them in the Association's System Settings, test the alert on one training file, and prove the restore in bma-resources-restore-test, then delete that bucket."**
+
+### For production (task 11)
+
+A bucket and a key of its own, never the test ones. On `bma-central` settings are changed only in the spec: the four backup settings go on `delivery-worker`, and the main storage's four on both components. **Its alerts must reach a person:** the pass sends them to `ALERT_EMAIL_TO` or `ALERT_WEBHOOK_URL`, and without a working one they only reach the log. Whether `bma-central` has one was not checked.
+
 ## Still to settle before a real file is stored
+
+- **The production bucket's upload rule must allow every address that uploads, and https://central.businessmentorsassociation.org is one of them**, because the central Committee uploads from the central system's own pages. So the rule for production holds that address as well as the address of each chapter's application, with the same method, headers and max age as step 2. The Association's test bucket needs no second address: its central system and its chapter application share https://apps.businessmentorsassociation.org.
 
 - **The bucket's versioning.** The design switches it on. The provider offers it only through its interface for programs, with a key that has full access to every bucket (https://docs.digitalocean.com/reference/api/spaces/). A picture in its guide shows an *Object Versioning* section on the bucket's *Settings* tab, so look there in step 2, and change nothing. With it on, a deleted or refused upload stays in the bucket, unseen and charged for, until a rule removes old copies. The trial does not need it. The production steps (task 11) must hold both: versioning, and the rule that removes old copies after a set number of days.
 - **The Association's nightly reset.** It empties the application's record tables, and the bucket is not part of it, so files would stay with no record. Task 3 must say whether the Resources tables are emptied.
@@ -98,6 +195,7 @@ Run on `bma-resources-test` in nyc3, from the Association's web console, on Doug
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-23-26 23:09 | Claude (Claude Code, helper 158-backup) | Task 5's live steps, their cost, what the second provider needs, and the words of the go. The production bucket's upload rule must also allow https://central.businessmentorsassociation.org. |
 | 0.3 | 12-23-26 19:22 | Claude (Claude Code, coordinator) | The trial's result, and what it changes in task 4. |
 | 0.2 | 12-23-26 10:54 | Claude (Claude Code, coordinator) | How long a deleted bucket is held, corrected. Doug's steps are on a runbook page, `prds/158-storage-runbook.html`. |
 | 0.1 | 12-23-26 00:05 | Claude (Claude Code, helper 158-storage) | First version: task 2's live steps, the confirmed price, and the words of the go. |
