@@ -921,3 +921,23 @@ def test_the_preview_serves_the_three_members_and_my_settings():
         assert c.get("/mysettings/?as=mentor").status_code == 200
         assert c.get("/mysettings/api/me").json()["homePanels"] == mod.MEMBERS["mentor"]["sections"]
         assert c.get("/portal/home.js").status_code == 200 and c.get("/shared/busy.js").status_code == 200
+
+
+def test_resources_is_locked_at_the_end_of_the_row_and_in_the_narrow_drop_down():
+    """Doug, 12-24-26 (#158): every member looks things up in Resources, so
+    it never moves under More; it stands before Public pages and Directories."""
+    resources = _app("Resources", "/resources/")
+    assert _bar_items([CM, resources, EMAIL]) == ["Client Management", "My Email"]   # not one of the row's own
+    draw = """
+      var nav = document.getElementById("home2Nav"), all = document.querySelector(".home2__allapps");
+      all.children[0].click();
+      out = { order: nav.children.map(function (c) { return c.children.length ? c.children[0].textContent : c.textContent; }),
+              narrow: words(all.children[1]) };
+    """
+    out = _page(_data([CM, EMAIL, SERVERS, SETUP, resources, REPORTS], ALL), draw)
+    assert out["order"] == ["Client Management", "My Email", "My reports", "System Admin▾", "More▾",
+                            "Resources", "Public pages▾", "Directories▾"]
+    assert out["narrow"][-6:] == ["Resources", "Public pages", "Workshops and Webinars", "Request a Mentor",
+                                  "Directories", "Mentors"]
+    # Where the chapter has no Resources, nothing stands there.
+    assert "Resources" not in _page(_data([CM, EMAIL], ALL), draw)["order"]

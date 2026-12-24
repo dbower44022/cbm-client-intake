@@ -5,6 +5,29 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.521.0] — 2026-12-24
+
+Members see: nothing until a switch is on.
+
+- **#158, the Resources application** (`resources/`, behind `RESOURCES`, off):
+  search, a resource's page with its video or download, ratings, flags,
+  versions and *Suggest a resource* for every member; the chapter committee's
+  part. Its link is locked at the end of the home page's row, before Public
+  pages (UI-30, Doug 12-24-26).
+- **#158, the central review screen**: the Resources tab of Central services,
+  behind `CENTRAL_RESOURCES`, off.
+- **#158, the backup copy** (`central/resources/backup.py`,
+  `scripts/resources_restore.py`): every night to a second provider, each copy
+  proved. It runs only when its four settings are entered.
+- **#169, a report's destination** behind `CENTRAL_MODES`, off: a system that
+  is itself a central system can hold a second connection, to production, and
+  each report then asks for Production or Testing. A chapter never shows it.
+- `UI-STANDARDS.md` 0.57: the report form's two bands (UI-6, UI-20), two
+  Central services entries and the place of Resources (UI-30).
+- Database: `0078_central_modes`, one column on the waiting reports.
+- Checked: the full test suite on the merged tree; every new page on a local
+  copy, and by Doug. Owed: the live checks when each switch goes on.
+
 ## [0.520.0] — 2026-12-23
 
 Members see: nothing.

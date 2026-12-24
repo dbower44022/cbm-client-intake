@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-23-26 23:18 · Revision 0.56 — see the change log at the end.
+Last Updated: 12-24-26 00:43 · Revision 0.57 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -581,8 +581,8 @@ Build: the header, its menu, the Help pop-up and the designated-tab list are sha
   - **Marketing ▾**: Ambassador Review, Analytics, Chapter News, Event Administration, Marketing Management and Submission Admin. It stands where the first of them stood.
   - **System Admin ▾**: Central services, Server Administration, System Settings and User Administration. On a system with two central systems, **Central services (Production)** and **Central services (Testing)** take the place of the one entry, each opening in its own tab (Doug, 12-23-26, #169, ruling CM7). It comes after every other application. My reports is not part of it.
   - Marketing and System Admin move under **More ▾** whole, each under its name.
-- **Locked at the end of the row, after More ▾, and never under it:** **Public pages ▾** (the chapter's public forms and its workshops and webinars page, each opening in a new tab), then **Directories ▾**, always last.
-- **No Applications button at any width.** In a window narrower than 720 pixels, one drop-down, **Applications ▾**, takes the place of the row and holds everything in it: each application, and each group under its name, Public pages and Directories included.
+- **Locked at the end of the row, after More ▾, and never under it:** **Resources**, where the chapter has it (a plain link; every member looks things up there, and those with the most applications would otherwise find it under More ▾; Doug, 12-24-26, #158), then **Public pages ▾** (the chapter's public forms and its workshops and webinars page, each opening in a new tab), then **Directories ▾**, always last.
+- **No Applications button at any width.** In a window narrower than 720 pixels, one drop-down, **Applications ▾**, takes the place of the row and holds everything in it: each application, and each group under its name, Resources, Public pages and Directories included.
 - **One way to the Ambassador activity page:** **Log an activity**, in the member's menu. It is never a link in the row, in Marketing or in Applications, and it does not count toward Marketing's two.
 - Why: the row had grown past one line, a button named Applications sat beside the applications themselves, and two controls opened the same page.
 
@@ -852,6 +852,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.57 | 12-24-26 00:43 | Claude (Claude Code, coordinator) | UI-30: **Resources** is locked at the end of the home page's row, before Public pages (Doug, 12-24-26, #158). |
 | 0.56 | 12-23-26 23:18 | Claude (Claude Code, helper 169-central-modes) | Doug's rulings CM5 and CM7 of 12-23-26 (#169, `prds/169-central-modes-plan.md`, task 2). UI-6 and UI-20: two exceptions for one use, the band that says a report goes to Production (red) or to Testing (amber and black stripes). UI-30: two Central services entries under System Admin where there are two central systems. Built behind `CENTRAL_MODES`; no chapter has either. No rule number changed. |
 | 0.55 | 12-23-26 01:59 | Claude (Claude Code, coordinator) | UI-19: an Overdue row names the year of a session more than 90 days old, also in the current year (#167). |
 | 0.54 | 12-23-26 01:38 | Claude (Claude Code, helper 166-reminders-look) | Doug's approval of 12-23-26 of the look of the home page's Reminders (#166, `prds/166-reminders-look/`). Three exceptions, each with his reason: UI-6 (the × is soft red), UI-19 (an × in place of the **Dismiss** button on the home page's rows) and UI-20 (the × and *Show N more* have their own size and look). UI-19 also gains one column and one line for each reminder, which withdraws his ruling of 12-02-26 (staff and course rows two to a line), the row's shading, the full-width *Show N more* and a session named by its date alone. No rule number changed. |

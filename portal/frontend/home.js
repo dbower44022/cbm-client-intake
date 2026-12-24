@@ -121,6 +121,9 @@
   //: member's own menu, so it is never a link in the bar, in Marketing or in
   //: Applications, and never counts toward Marketing's two (Doug, 12-13-26).
   var MENU_ONLY_URL = "/ambassador/";
+  //: Resources is something every member looks things up in, as Directories
+  //: is: locked at the end of the row, never under More (Doug, 12-24-26).
+  var LOCKED_URL = "/resources/";
   //: The administration applications, one "System Admin" menu (Doug,
   //: 12-13-26). Central services has two addresses and only one ever shows:
   //: a CRM administrator's own way in, and the hand-off every member has
@@ -141,7 +144,7 @@
   // Client Management comes first, so it is the last to move under More
   // (Doug, 12-03-26); the rest keep the server's order.
   function barItems(list) {
-    var apps = (list || []).filter(function (a) { return a.url !== MENU_ONLY_URL; });
+    var apps = (list || []).filter(function (a) { return a.url !== MENU_ONLY_URL && a.url !== LOCKED_URL; });
     var cmAt = apps.map(function (a) { return a.url; }).indexOf("/mentorsessions/");
     if (cmAt > 0) apps.unshift(apps.splice(cmAt, 1)[0]);
     var out = [], tail = [], made = {};
@@ -283,13 +286,14 @@
     nav.id = "home2Nav";
     nav.setAttribute("aria-label", "Applications");
     var dirs = data.directories || [], pages = data.forms || [];
+    var locked = (data.apps || []).filter(function (a) { return a.url === LOCKED_URL; });
     // What the bar shows, in order, for the More menu and for Applications.
     var items = barItems(data.apps).map(function (it) {
       var node = it.group ? dropMenu(it.group, it.id, it.entries) : appLink(it.entries[0]);
       nav.appendChild(node);
       return { node: node, group: it.group, entries: it.entries };
     });
-    if (!items.length && !dirs.length && !pages.length) {
+    if (!items.length && !locked.length && !dirs.length && !pages.length) {
       nav.appendChild(el("span", "home2__who", "No applications are open to you yet."));
     }
 
@@ -300,6 +304,7 @@
     var all = dropShell("Applications", "home2Apps", function (menu) {
       menu.textContent = "";
       items.forEach(function (i) { listInto(menu, i, all.shut); });
+      if (locked.length) listInto(menu, { group: null, entries: locked }, all.shut);
       if (pages.length) {
         menu.appendChild(el("span", "home2__morehead", "Public pages"));
         pages.forEach(function (p) {
@@ -317,8 +322,10 @@
 
     bar.appendChild(nav);
     state.fitNav = items.length ? priorityNav(nav, items, all.wrap) : function () {};
-    // Public pages and then Directories are locked at the end of the row,
-    // after More, and never move under it (Doug, 12-03-26 and 12-13-26).
+    // Resources, Public pages and then Directories are locked at the end of
+    // the row, after More, and never move under it (Doug, 12-03-26, 12-13-26
+    // and 12-24-26).
+    locked.forEach(function (a) { nav.appendChild(appLink(a)); });
     if (pages.length) nav.appendChild(pagesMenu(pages));
     if (dirs.length) nav.appendChild(directoriesMenu(dirs));
 
