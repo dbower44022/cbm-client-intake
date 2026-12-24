@@ -1,6 +1,6 @@
 # resources/ — the Resources application, the chapter's side
 
-Last Updated: 12-23-26 23:03 · Revision 0.1 — change log at the end.
+Last Updated: 12-24-26 01:37 · Revision 0.4 — change log at the end.
 
 Loaded when a session works in this folder. Plan: `prds/158-resources-design-plan.md` (RD1 to RD8), requirements `prds/158-resources-requirements.md` (RS1 to RS23). The central side, which holds every resource, is `central/resources/` (`central/CLAUDE.md`).
 
@@ -17,6 +17,45 @@ Loaded when a session works in this folder. Plan: `prds/158-resources-design-pla
 - **The grids are on the grid standard** (UI-31): `RS.grid` is the one place that declares a toolbar.
 - **Publishing asks for a draft of the summary once**, when the version is opened for approval (RS11), and shows the central system's words when none was made.
 
+## A client's link (task 8)
+
+Behind `RESOURCES_CLIENT_LINKS` as well as `RESOURCES` (`client.offered`), read per request; off, no tab and 404. The client's page is `client.py`, the mentor's side `client_link.py`.
+
+- **The link's secret is in the one email and in the client's browser, nowhere else.** `client_link.send` makes it and sends the central system its hash; the CRM's copies of the email are written through `_Hiding`; no answer to a member's page carries it. On the client's page `secret.js`, the first script, moves it from `/resources/c/<secret>` to behind the `#`, and each request carries it in the body as `secretLink`, a name `busy.js` hides. `client._NoSecret` takes it out of the web server's log. **Never put it in an address the page asks for, and never load a script before `secret.js`.**
+- **`client.gate` runs on every request**, not only when the page opens: the central system knows a link that was switched off or replaced, and only this chapter's CRM knows the engagement's close (RS14: `closeDate`, else the last change, plus `RESOURCES_CLIENT_GRACE_DAYS`). It fails closed. A changed last day is told to the central system, which then refuses by itself too.
+- **A client is named to the central system by the hash alone** (`client.ask`), and `client.unnamed` takes their name, business, address and phone out of the search words and a problem's note. A new text a client can type goes through it.
+- **An unknown link answers one thing**, whatever was wrong with it. The words for each kind of link are `client.CLOSED`.
+- **Words for a client name nothing of ours**: `client._send` turns any fault of the chapter's or the central system's into `client.DOWN`.
+- **What Send showed is what is sent**: the preview's `mark` covers the email, the address and the link that stops; a difference is refused. The words are the CRM template `ClientResourcesLink`, a named template, made by `scripts/seed_resources_link_template.py`; it must hold `[[resourcesLink]]`.
+- **An email that does not go switches the new link off.** The earlier link has stopped by then, and the refusal says so.
+- `links.js` and `links.css` draw the tab in Client Management and the list in Mentor Administration.
+- Local copy: `scripts/dev/client_link_preview.py`. Tests: `tests/test_resources_client.py`, `tests/test_resources_client_browser.py`.
+
+## The public page (task 9)
+
+`public.py`, at `/resources/public/`, behind `RESOURCES_PUBLIC_PAGE` as well as `RESOURCES`, read per request; off, 404. It is made whole on the server (`public_frontend/page.html` is its frame), works without scripts, and wears the website's menu (`events.pages._nav_html`) and the webinars page's stylesheet, served at `site.css`.
+
+- **No page's source carries the address of a file or of a video**, a public video's included. Opening is a POST; `public.js` reads the answer, and without it the browser is redirected.
+- **A visitor is "the public" and nothing more** to the central system. Never send an address, a browser's name or a referrer with a question, and never set a cookie. `_NoVisitor` takes the address and the search words out of the web server's log line for these pages.
+- **An id that is not on the held list is answered here without asking**, in the same words as an unknown one. `LIBRARY` holds the list for `RESOURCES_PUBLIC_CACHE_SECONDS` (never under a second) and a refusal for 10 seconds; opening a file always asks.
+- **A view is counted by asking the central system for the resource.** A program that says it reads pages for a search engine gets the last answer and is not counted.
+- **The limits** are constants in `public.py`, held in memory and so for each web process: `SEARCHES`, `VIEWS`, `OPENS`, and `DAY`, the bytes that a day's links may add up to. Past the first two the page still answers, from what it holds.
+- **Visitors do not rate**: the requirements say so, and the central system refuses them.
+- Local copy: `scripts/dev/public_resources_preview.py`. Tests: `tests/test_resources_public.py`, `tests/test_resources_public_browser.py`.
+
+## The assistant: Describe what you need (task 10)
+
+For members (a pop-up from the toolbar) and clients (a box above the search), never on the public page. The central side is `central/resources/assistant.py`, which chooses what Claude is given, holds the limits and checks the answer again. Here:
+
+- **There only where the chapter's monthly limit is above 0** (`service.assistant_on`), and for clients where `RESOURCES_CLIENT_QUESTIONS` is above 0 too. Otherwise neither page shows it. The limit is the central administrator's to set, the number of questions the chapter's (RD7).
+- **No client's name leaves this application in a question.** A client's goes through `client.unnamed`; a member's through `service.without_names`, with the people and businesses of their own Client Management list. Both lose every email address and telephone number. When the names cannot be read, the question goes nowhere. A member can still name somebody who is not their client: the page asks them not to.
+- **The question and the answer are kept nowhere.** They travel as `secretQuestion` and `secretAnswer`, names that `busy.js` hides from a defect report, and are never logged. What the pages say is kept must stay true: change both texts with any change to it.
+- **What Claude wrote is shown with `textContent`**, never as HTML. A test fails on `innerHTML` in either page script.
+- **An answer is waited for 55 seconds** (`service._Patient`), longer than the central system gives Claude and shorter than the page waits. The other calls keep their 15.
+- **The 80 percent warning** arrives with an answer, once a month, as `chapterWarning`. `service.answered` takes it out and sends it to the alert address; the person asking never sees it.
+- Which model: `scripts/resources_assistant_compare.py`, a dry run unless `--apply`, which is paid for.
+- Local copy, with a stand-in for Claude: `scripts/dev/assistant_preview.py`. Tests: `tests/test_resources_assistant.py`, `tests/test_resources_assistant_browser.py`, `tests/test_resources_assistant_compare.py`.
+
 ## The View screen of a resource (UI-25)
 
 Header: the title; Type and size, Category, For, From, On our chapter's list, Version and date (all *Always shown*; Category *Shown when filled*). Then: the video (*for a video*); About, with Description and What is inside (*Always shown*); Rating; Problems you reported (*Shown when filled*); Versions, newest first.
@@ -31,4 +70,7 @@ Header: the title; Type and size, Category, For, From, On our chapter's list, Ve
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-24-26 01:37 | Claude (Claude Code, helper 158-assistant) | *The assistant* (topic 158, task 10). |
+| 0.3 | 12-24-26 01:17 | Claude (Claude Code, helper 158-public-page) | *The public page* (topic 158, task 9). |
+| 0.2 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | *A client's link* (topic 158, task 8). |
 | 0.1 | 12-23-26 23:03 | Claude (Claude Code, helper 158-members-app) | First version, with the application (topic 158, task 7). |

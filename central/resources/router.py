@@ -21,7 +21,7 @@ from core.config import get_settings
 
 from .. import contract
 from .. import service as central_service
-from . import files, service
+from . import assistant, files, service
 from .service import Person
 from .store import resource_store
 
@@ -59,7 +59,7 @@ def use_claude(client: Any) -> None:
 
 
 def claude(settings: Any) -> Any:
-    """The client that drafts summaries, on this system's own key; None without one."""
+    """The client that drafts summaries and answers questions, on this system's own key; None without one."""
     if _claude is not None or not (settings.anthropic_api_key or "").strip():
         return _claude
     import anthropic
@@ -151,8 +151,9 @@ async def resource_categories(ask: Ask) -> dict:
 
 @_post("/ask")
 async def resource_ask(ask: Ask) -> dict:
-    """The assistant: "not available yet" until task 10."""
-    return await service.ask(ask.store, await ask.person(), ask.body)
+    """*Describe what you need*: the assistant's recommendations (RS10)."""
+    settings = get_settings()
+    return await assistant.answer(ask.store, settings, claude(settings), ask.person, ask.body)
 
 
 @_post("/usage")

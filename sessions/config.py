@@ -408,6 +408,11 @@ class DomainConfig:
     # prds/feedback-send-plan.md). Client Management only; FEEDBACK_SURVEYS decides
     # per request, and every route answers 404 while it is off.
     feedback_tab: bool = False
+    # The Resources tab (#158, task 8): the client's own link to the resources
+    # and what they opened. Client Management only; offered while RESOURCES
+    # and RESOURCES_CLIENT_LINKS are on and the central system offers
+    # Resources (``resources.client.offered``), else every route answers 404.
+    resources_tab: bool = False
 
     # --- Quick add (Doug's request 2026-08-12). See :class:`CreateSpec`. The
     # mentor domain deliberately has none: a client engagement arrives through
@@ -699,6 +704,7 @@ MENTOR = DomainConfig(
     # Business Evaluation phase 2: the Evaluations tab and Send Evaluation.
     evaluations_tab=True,
     feedback_tab=True,
+    resources_tab=True,
     primary_contact_id_attr="primaryEngagementContactId",
     default_session_type="Client Session",
     list_select=(

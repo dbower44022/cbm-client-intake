@@ -152,3 +152,30 @@ async def test_a_file_is_taken_off_a_draft_and_never_off_a_published_version(sto
     (main,) = await store.find("file", version_id=v, role="main")
     with pytest.raises(Conflict):
         await store.remove_file(rid, v, main["id"])
+
+
+async def test_questions_asked_at_once_by_several_programs_do_not_pass_a_limit_together(store, monkeypatch):
+    """Task 10: the reservation, with no lock shared, against the real database."""
+    import asyncio
+    from collections import defaultdict
+
+    from central.resources import assistant
+    from central.resources.service import Person
+    from core.config import Settings
+
+    class Apart(defaultdict):
+        def __getitem__(self, key):
+            return asyncio.Lock()
+    monkeypatch.setattr(assistant, "_locks", Apart())
+    now = datetime.now(timezone.utc)
+    await store.set_chapter("ch-ask", {"monthly_limit": 1.0})
+
+    async def ask(person):
+        return await assistant._reserve(store, Settings(_env_file=None), person, 3, "claude-sonnet-5-6", 0.3, now, key=True)
+    member = Person("member", "ch-ask", id="u-1")
+    got = await asyncio.gather(*(ask(member) for _ in range(8)))
+    assert sum(1 for i, _ in got if i) <= 3 and await store.spent("ch-ask", now - timedelta(days=1)) <= 1.0
+    await store.set_chapter("ch-ask", {"monthly_limit": 100.0})
+    client = Person("client", "ch-ask", id="c-1", engagement_id="e-1")
+    got = await asyncio.gather(*(ask(client) for _ in range(8)))
+    assert sum(1 for i, _ in got if i) <= 3 and await store.questions("ch-ask", "e-1", now - timedelta(days=1)) <= 3

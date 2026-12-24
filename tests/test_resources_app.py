@@ -88,7 +88,9 @@ def ch(monkeypatch):
 
 
 def routes():
-    return [(next(iter(r.methods)), r.path[len(API):]) for r in resources_router.routes]
+    """The members' and the committee's; a client's are ``tests/test_resources_client.py``'s."""
+    return [(next(iter(r.methods)), r.path[len(API):]) for r in resources_router.routes
+            if r.path.startswith(API) and not r.path.startswith(API + "/client/")]
 
 
 def fill(path):

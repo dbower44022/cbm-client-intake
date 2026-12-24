@@ -872,14 +872,7 @@ def test_a_members_suggestion(world):
     assert world.call("resource_upload", {"person": MEMBER, "contentType": PDF, "size": 9}, **at).status_code == 404
 
 
-# --- the assistant, not built yet -----------------------------------------------------------
-
-
-def test_the_assistant_is_not_available_yet(world):
-    for person in (MEMBER, CLIENT):
-        r = world.ok("resource_ask", {"person": person, "question": "A plan?", "questionLimit": 10})
-        assert r["available"] is False and "not available yet" in r["message"]
-    assert world.call("resource_ask", {"person": PUBLIC, "question": "A plan?"}).status_code == 403
+# --- the assistant's cost; its answers are tests/test_resources_assistant.py's ------------------
 
 
 def test_a_chapters_use_of_the_assistant_against_its_limit(world):
