@@ -1,8 +1,6 @@
-# 169 · Central services on the Association: Production Mode and Testing Mode
+# 169 · Central services on the Association: reports to Production or Testing
 
-Last Updated: 12-23-26 13:19 · Revision 0.1 — draft; see change log at the end.
-
-**Where we stopped.** The design is approved except one question: what a training sign-in may do (open question 1). Nothing is built and no live system is changed. Next: Doug's answer, then he types "169 is ready" to the coordinator.
+Last Updated: 12-23-26 19:20 · Revision 1.0 — finished; see change log at the end.
 
 ## The problem, in Doug's words
 
@@ -24,68 +22,71 @@ Verified 12-23-26 by reading the code or the live logs, unless marked.
 6. A waiting report (`reporting_report`) does not record which central system it is for.
 7. The nightly reset keeps `central_link`, `reporting_report` and the test copy's reports, people and roles (`core/sandbox_reset.KEEP_TABLES`).
 8. Each central system holds its own roles, keyed by chapter and internal user id.
-9. `set_session` also runs when membership is refreshed and in `/reporting/open`, not only at sign-in. The return to Production Mode belongs in the sign-in itself.
-10. Inferred, not checked: an Association account newer than the nightly baseline is gone the next morning, so a production role given to it is lost.
-11. Production runs the `release` branch, v0.461.0 today. It next moves with the chapter release of 01-04-27 (stated by the coordinator).
+9. Inferred, not checked: an Association account newer than the nightly baseline is gone the next morning, so a production role given to it is lost.
+10. Production runs the `release` branch, v0.461.0 today. It next moves with the chapter release of 01-04-27 (stated by the coordinator).
 
 ## Options considered
 
 - **Two separate lists, as today.** Benefit: nothing to build. Weakness: a real defect found in testing is easily missed.
 - **Point the Association at production, with crm-test as the practice chapter.** Benefit: one list. Weakness: release notes break until production is updated, and crm-test must be kept running.
 - **A mode for the whole application.** Benefit: simpler. Weakness: one person leaving it in Testing Mode hides everyone's real defects.
-- **A mode per person (chosen).** Benefit: one tester cannot redirect another. Weakness: more to build, and two people may see different lists.
+- **A mode per person** (approved first, then replaced). Benefit: one tester cannot redirect another. Weakness: a mode to notice, switch and reset, and no good starting value for a training sign-in.
+- **Two check boxes on the form, one or both.** Benefit: covers a report wanted in both places. Weakness: two copies, with two references and two conversations, each to be closed.
+- **One required choice on the form, nothing chosen at first (chosen).** Benefit: decided for each report where it is sent, with nothing to switch or reset. Weakness: one extra click on every report.
 
 ## Rulings (Doug, 12-23-26)
 
-- **CM1.** The mode belongs to the person, not the application. Doug: "I like A".
-- **CM2.** Every sign-in starts in Production Mode; Testing Mode is temporary. Doug: "the system should default back to production mode on each login. It can be switched to "Training/Testing" Mode temperarily."
-- **CM3.** A very visible indicator, shown only on the Association's system, says which central system is connected. Doug: "a very visual indicator that only shows on the association system".
-- **CM4.** Three signals: the send button names the destination; the defect form has a band and border; the header of every page has a label. Doug: "yes".
+- **CM1.** Withdrawn, replaced by CM7. It gave each person a mode. Doug: "I like A".
+- **CM2.** Withdrawn, replaced by CM7. It returned the mode to Production at each login. Doug: "the system should default back to production mode on each login".
+- **CM3.** A very visible indicator, shown only on the Association's system, warns that a report goes to production, "so that we do not flood the central server with test data".
+- **CM4.** The send button names the destination, and the form has a band and border. Doug: "yes". The third signal approved with it, a label in the header, is withdrawn by CM7.
 - **CM5.** The band is an exception to the interface rules, for this one use: red without a problem (UI-6) and a filled shape that is not a button (UI-20). Doug: "yes".
 - **CM6.** No confirmation pop-up before sending. Approved with CM4.
+- **CM7.** Each report asks for its destination, Production or Testing: one choice, required, with nothing chosen at first. There is no mode. The menu has an entry for each central system, and *My reports* shows both. It began with Doug's "How about changing the UI to include two check boxes"; offered one choice or both, he answered "a", one choice. It applies to every sign-in, training sign-ins included.
 
 ## The design
 
-**Two connections.** The present connection stays as it is and serves Testing Mode. A second connection, to production, is added beside it with its own address, enrollment code and token. It carries only reports, *My reports* and the way in to the Central services screens. Release notes and shared courses always use the first connection, whatever the mode.
+**Two connections.** The present connection stays as it is and is Testing. A second connection, to production, is added beside it with its own address, enrollment code and token. It carries only reports, *My reports* and the way in to the Central services screens. Release notes and shared courses always use the first connection.
 
-**The Association keeps its central role.** The test copy goes on receiving Testing Mode reports and holding its courses (topic 145) and release notes (topic 132). Their testing is unaffected.
+**The Association keeps its central role.** The test copy goes on receiving Testing reports and holding its courses (topic 145) and release notes (topic 132). Their testing is unaffected.
 
 **Only on the Association.** The feature is behind a new switch, `CENTRAL_MODES`, off by default. It takes effect only when the production connection is enrolled and the application is itself a central system (`CENTRAL_SERVICES`). A chapter never shows any of it.
 
-**The mode** is kept in the person's signed-in session. A sign-in sets Production Mode; a membership refresh does not change it. The nightly reset does not touch it: whoever signs in again starts in Production Mode.
+**The choice, at the top of the form.** "Where should this report go?", marked Required, with two round buttons and nothing chosen:
+- **PRODUCTION**: "A real defect or idea. Goes to the support list for all chapters."
+- **TESTING**: "Practice only. No one will act on it."
 
-**The destination is fixed when the report is filed.** The form sends the destination it displayed, and the server stores it with the report. A mode changed in another tab cannot send a report somewhere other than the button said. If production cannot be reached, the report waits for production and is never sent to the test copy instead.
-
-**Keeping practice away from production's readers.** A Testing Mode report goes only to the test copy's database, so the people who read production's list never see it. If someone files practice in Production Mode by mistake, the report is marked as coming from the Association, and the support team can close it.
-
-**What follows the mode:** the defect form, *My reports*, the report Reminders on the home page, and the Central services menu entry.
-
-**The signals**
-
-| Where | Production Mode | Testing Mode |
+| After choosing | Production | Testing |
 |---|---|---|
-| Send button | **Send to PRODUCTION** | **Send to the test system** |
 | Band and border on the form | Solid red: "PRODUCTION: this goes to the real support list for all chapters." | Amber and black stripes: "TESTING: this is practice. No one will act on it." |
-| Button in the band | **Switch to Testing** | **Switch to Production** |
-| Header label, every page | Central services: PRODUCTION | Central services: TESTING |
+| Send button | **Send to PRODUCTION** | **Send to the test system** |
 
-- Switching inside the form changes the person's mode and keeps everything typed, and the screenshot.
-- The header label is a button; pressing it changes the mode.
+- Before a choice there is no band and the button reads **Send report**. Pressing it says to choose Production or Testing first (UI-8).
+- The choice can be changed until the report is sent. Typing and the screenshot are kept.
+- A draft brought back does not bring back the choice; it is made again.
 - The words and the stripes differ as well as the colour (UI-34).
-- The test copy's own Central services page always carries the striped band, because that page is always the test copy.
-- The production system's page is not changed. It runs its own version and knows nothing of modes.
 
-**Build order.** Nothing here needs production's next version: reports, *My reports* and the sign-in are all served at API 1.4. The work can go live before or after 01-04-27.
+**The destination is stored with the report.** The server refuses a report that names none while the feature is on. If production cannot be reached, the report waits for production and is never sent to the test copy instead.
 
-## Open question
+**Reading reports.**
+- The menu has **Central services (Production)** and **Central services (Testing)** in place of the one entry.
+- *My reports* lists the person's reports from both, with a column and a filter, *Sent to*. If one system cannot answer, the other's still show, with a sentence saying which is missing.
+- *Across the network*, following a report and the form's "Already reported?" suggestions use production only, so nobody is matched to a practice report.
+- Report Reminders on the home page come from both.
+- The test copy's own Central services page always carries the striped band. The production system's page is not changed.
 
-**1. What may a training sign-in do?** Claude proposed on 12-23-26 that training sign-ins always go to the test copy, and Doug did not rule on it. It conflicts with the purpose: a tester signed in as a training mentor could not report a real defect. Recommended instead: a training sign-in starts in Testing Mode and may switch to Production. That would be an exception to CM2.
+**Keeping practice away from production's readers.** A Testing report goes only to the test copy's database. Practice sent to production by mistake is marked as coming from the Association, and the support team can close it.
+
+**The nightly reset** has nothing to reset, because no mode is kept. It keeps both connections and every report (fact 7). Practice reports therefore pile up on the test copy.
+
+**Build order.** Nothing here needs production's next version: reports, *My reports*, following and the sign-in are all served at API 1.4. The work can go live before or after 01-04-27.
 
 ## Left out
 
-- Moving existing reports from the test copy to production.
+- Moving existing reports, or a report sent to the wrong place, from one system to the other.
+- Clearing practice reports from the test copy. Worth considering once the real defects already there are dealt with.
 - Any change to the production central system's code.
-- Separate modes for release notes or shared courses.
+- A choice of system for release notes or shared courses.
 
 ## Tasks for the coordinator
 
@@ -97,19 +98,19 @@ Verified 12-23-26 by reading the code or the live logs, unless marked.
 - **Depends on** — nothing.
 - **Switch** — `CENTRAL_MODES`, off by default, read per request and per worker pass. Off: today's behaviour; a report already waiting for production keeps its destination and waits.
 - **Changes to a chapter's system** — none.
-- **Checks** — Tests: each token goes only to its own address; a report is delivered only to its stored destination, including after a mode change; one connection failing does not stop the other; release notes and courses use the first connection only; `scripts/rotate_encryption_key.py` re-locks both tokens; with the switch off, the existing central services tests pass unchanged. Live: a released build with the switch off leaves the Association's present connection enrolled.
+- **Checks** — Tests: each token goes only to its own address; a report is delivered only to its stored destination; one connection failing does not stop the other; release notes and courses use the first connection only; `scripts/rotate_encryption_key.py` re-locks both tokens; with the switch off, the existing central services tests pass unchanged. Live: a released build with the switch off leaves the Association's present connection enrolled.
 - **Stop for Doug** — no stop.
 
-### 2. modes-and-signals
+### 2. choose-the-destination
 
-- **Name** — modes-and-signals (`feat/169-central-modes-signals`).
-- **What it delivers** — A person on the Association sees which central system they are connected to, switches mode, and files a report where the button says.
-- **Touches** — `portal/router.py` (sign-in sets the mode; the menu entry; the Reminders); `reporting/router.py` (the state, the change of mode, the destination on a report, `/reporting/open`); `reporting/frontend/`; `frontend/shared/header.js`, `frontend/shared/reportform.js` and their stylesheets; `frontend/shared/tokens.css`; `central/frontend/` (the band on the test copy); `UI-STANDARDS.md` (CM5's exceptions under UI-6 and UI-20, the header label under UI-30); `reporting/CLAUDE.md`; tests.
-- **Depends on** — 1, and Doug's answer to open question 1.
-- **Switch** — `CENTRAL_MODES`. Off: no label, no band, and the button reads **Send report**.
+- **Name** — choose-the-destination (`feat/169-central-modes-form`).
+- **What it delivers** — On the Association, every report asks whether it goes to Production or Testing, and a person can open and follow both.
+- **Touches** — `frontend/shared/reportform.js`, `frontend/shared/header.js` and their stylesheets; `frontend/shared/tokens.css`; `reporting/router.py` (the state Help reads, the destination on a report, `/reporting/open` for each system), `reporting/members.py`, `reporting/frontend/`; `portal/router.py` and `portal/frontend/home.js` (the two menu entries, the Reminders); `central/frontend/` (the band on the test copy); `UI-STANDARDS.md` (CM5's exceptions under UI-6 and UI-20; the two entries in UI-30's System Admin list); `reporting/CLAUDE.md`; tests.
+- **Depends on** — 1.
+- **Switch** — `CENTRAL_MODES`. Off: no question, no band, one menu entry, and the button reads **Send report**.
 - **Changes to a chapter's system** — none.
-- **Checks** — Tests: every way of signing in, the shared sign-in box included, starts in the ruled mode; a membership refresh keeps the mode; a mode changed in another tab does not redirect an open form; switching keeps the typing and the screenshot; a chapter shows none of it even with the switch on; no button is disabled (UI-8).
-- **Stop for Doug** — He reviews both modes on a local copy.
+- **Checks** — Tests: nothing is chosen when the form opens, a restored draft included; sending without a choice is refused by the page in words and by the server; changing the choice keeps the typing and the screenshot; *My reports* shows both systems, and one failing does not hide the other; suggestions never offer a Testing report; a chapter shows none of it even with the switch on; no button is disabled (UI-8).
+- **Stop for Doug** — He reviews the form in both choices, and *My reports*, on a local copy.
 
 ### 3. connect-the-association
 
@@ -123,11 +124,12 @@ Verified 12-23-26 by reading the code or the live logs, unless marked.
   2. The Association's System Settings: production's address and the enrollment code entered. Undo: clear them.
   3. The Association's System Settings: `CENTRAL_MODES` on. Undo: off.
   4. Production central system: the Support team role for the Association sign-ins Doug names. Undo: remove the role.
-- **Checks** — Live, on the Association: one report in each mode arrives in its own list and not in the other; signing out and in returns to the ruled mode; *My reports* follows the mode; release notes still open in Help. Both check reports are then closed.
+- **Checks** — Live, on the Association: one report sent to each arrives in its own list and not in the other; *My reports* shows both, each marked with where it went; each menu entry opens its own system; release notes still open in Help. Both check reports are then closed.
 - **Stop for Doug** — He looks at both lists before the check reports are closed.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-23-26 19:20 | Claude (Claude Code) | Ruling CM7: one required choice on each report replaces the mode. CM1, CM2 and the header label are withdrawn; the open question on training sign-ins is closed by it. Design and task 2 rewritten. |
 | 0.1 | 12-23-26 13:19 | Claude (Claude Code) | First draft, from the discussion with Doug on 12-23-26: rulings CM1 to CM6, one open question, three tasks. |
