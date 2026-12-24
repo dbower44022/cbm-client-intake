@@ -1,6 +1,6 @@
 # The Ambassador Program — user guide
 
-Last Updated: 12-24-26 11:07 · Revision 1.4 — see change log at the end.
+Last Updated: 12-24-26 12:14 · Revision 1.5 — see change log at the end.
 
 How members log what they do to spread the word, and how the program team
 answers them. What the program is for and what the application does with
@@ -95,8 +95,8 @@ The form asks about the event, not about a person:
 - **What happened?** Required. A few sentences. A story is about a client,
   so tell only what they would be glad to see shared, and leave out money,
   personal matters and anything said in confidence in a mentoring session.
-- **Have they agreed that we may share it?** **Yes**, **No** or **Not
-  asked**. The program team shares a story only on a Yes.
+- **Have they agreed that we may share it?** Required. **Yes**, **No** or
+  **Not asked**; choose **Not asked** if you do not know. The program team shares a story only on a Yes.
 
 Every success story goes to the program team, with or without a request for
 follow-up.
@@ -213,6 +213,7 @@ member made, read-only.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.5 | 12-24-26 12:14 | Claude (Claude Code, coordinator) | A success story asks whether they agreed that it may be shared before it can be saved; **Not asked** is a full answer (Doug, 12-24-26). |
 | 1.4 | 12-24-26 11:07 | Claude (Claude Code, helper 172-ambassador-forms) | An event and a success story have a form of their own, and every success story waits on the review list until it is marked as seen (topic 172 item 3, Doug's option B, 12-24-26). |
 | 1.3 | 12-13-26 23:50 | Claude (Claude Code) | The ZIP code box is named **Zipcode** on screen, sits beside **Phone**, and what the number means is explained here (Doug's rulings of 12-13-26 23:07 and 23:41). |
 | 1.2 | 12-13-26 23:05 | Claude (Claude Code) | Logging an activity: the social media platforms of a post report and the optional ZIP code of every other report, in the form, My activity, Correct and the review list (Doug's rulings AP1 to AP8, 12-13-26). Both appear only once the chapter's CRM has their fields. |

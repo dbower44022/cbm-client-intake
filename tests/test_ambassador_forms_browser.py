@@ -109,6 +109,9 @@ def test_a_story_is_told_and_its_person_stays_in_sight(page, base):
     _pick(page, MADE)
     _pick(page, STORY)
     assert page.input_value("#storyText") == "They hired four people."   # kept
+    _save(page)                                # the sharing question is required
+    assert "Choose Not asked if you do not know" in page.inner_text("#formError")
+    assert page.evaluate("document.activeElement.dataset.consent") == "Yes"
     page.click('[data-consent="Not asked"]')
     page.click('[data-fu="no"]')
     with page.expect_request("**/reports") as req:
@@ -140,6 +143,10 @@ def test_the_correct_window_holds_the_answers_and_says_what_it_removes(page, bas
     assert "removes the event's details" in page.inner_text("#editClears")
     page.click("#editSave")
     assert "what happened" in page.inner_text("#editError")
+    page.fill("#editStoryText", "They hired four people.")
+    page.click("#editSave")
+    assert "Choose Not asked" in page.inner_text("#editError")
+    assert page.evaluate("document.activeElement.id") == "editConsent"
     page.click("#editCancel")
 
 

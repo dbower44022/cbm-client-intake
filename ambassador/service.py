@@ -224,11 +224,11 @@ def _zip_changes(row: dict[str, Any], changes: dict[str, Any], activity: str) ->
 def _form_changes(row: dict[str, Any], changes: dict[str, Any], activity: str,
                   found: platforms.Detected) -> dict[str, Any]:
     """What a correction does to an event's and a story's answers. Those of
-    another activity are cleared, as the platforms are. The event's name and
-    the story cannot be emptied, and a report changed to an event or a story
-    must have them; a report from before the fields may stay without."""
+    another activity are cleared, as the platforms are. A required answer
+    (``forms.REQUIRED``) cannot be emptied, and a report changed to an event
+    or a story must have them; one saved without an answer may stay without."""
     mine = forms.FIELDS_OF.get(activity, ())
-    required = forms.REQUIRED.get(activity, "")
+    required = forms.REQUIRED.get(activity, ())
     moved = activity != (row.get("activityType") or "")
     for f in mine:
         if f not in found.answers and str(changes.get(f) or "").strip():
@@ -237,8 +237,10 @@ def _form_changes(row: dict[str, Any], changes: dict[str, Any], activity: str,
     # An answer left as it was is not judged again.
     sent = {f: changes[f] for f in mine if f in changes
             and not _reads_same(row.get(f), changes[f] if changes[f] != "" else None)}
-    if required in found.answers and moved:
-        sent.setdefault(required, row.get(required) or "")
+    if moved:
+        for f in required:
+            if f in found.answers:
+                sent.setdefault(f, row.get(f) or "")
     want, problem = forms.clean(activity, sent, found)
     if problem:
         raise CorrectionRefused(problem)

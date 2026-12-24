@@ -31,9 +31,14 @@ from . import config as cfg
 #: The two activities, and the answers each one holds.
 FIELDS_OF: dict[str, tuple[str, ...]] = {cfg.REPRESENTED: cfg.EVENT_FIELDS,
                                          cfg.SUCCESS_STORY: cfg.STORY_FIELDS}
-#: The answer each form cannot be saved without.
-REQUIRED: dict[str, str] = {cfg.REPRESENTED: cfg.EVENT_NAME, cfg.SUCCESS_STORY: cfg.STORY_TEXT}
-MISSING: dict[str, str] = {cfg.EVENT_NAME: cfg.EVENT_MISSING, cfg.STORY_TEXT: cfg.STORY_MISSING}
+#: The answers each form cannot be saved without, the main one first: the note
+#: asks for that one while the CRM lacks its field. Whether a story may be
+#: shared is required since Doug's ruling of 12-24-26 (172.5).
+REQUIRED: dict[str, tuple[str, ...]] = {
+    cfg.REPRESENTED: (cfg.EVENT_NAME,),
+    cfg.SUCCESS_STORY: (cfg.STORY_TEXT, cfg.STORY_CONSENT)}
+MISSING: dict[str, str] = {cfg.EVENT_NAME: cfg.EVENT_MISSING, cfg.STORY_TEXT: cfg.STORY_MISSING,
+                           cfg.STORY_CONSENT: cfg.CONSENT_MISSING}
 NOTE_MISSING: dict[str, str] = {cfg.REPRESENTED: cfg.EVENT_NOTE_MISSING,
                                 cfg.SUCCESS_STORY: cfg.STORY_NOTE_MISSING}
 
@@ -103,7 +108,7 @@ def clean(activity: str, sent: dict[str, Any], found: Any) -> tuple[dict[str, An
         else:
             value = str(value).replace("\r\n", "\n").strip()
             if not value:
-                if field in found.answers and field == REQUIRED[activity]:
+                if field in found.answers and field in REQUIRED[activity]:
                     return {}, MISSING[field]
                 continue
             if field == cfg.STORY_CONSENT:
@@ -194,10 +199,10 @@ def offer(found: Any) -> dict[str, Any]:
     def one(activity: str, note_help: str) -> dict[str, Any]:
         asked = [f for f in FIELDS_OF[activity] if f in found.answers]
         required = REQUIRED[activity]
-        dark = required not in asked
-        return {"activity": activity, "fields": asked, "required": required,
+        dark = required[0] not in asked
+        return {"activity": activity, "fields": asked, "required": [f for f in required if f in asked],
                 "limits": {f: found.answers[f] for f in asked},
-                "missing": MISSING[required],
+                "missing": {f: MISSING[f] for f in required},
                 "noteHelp": note_help if dark else "",
                 "noteMissing": NOTE_MISSING[activity] if dark else ""}
 

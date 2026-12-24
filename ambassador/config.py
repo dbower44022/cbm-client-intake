@@ -127,6 +127,8 @@ FORM_LABELS: dict[str, str] = {
 }
 EVENT_MISSING = "Type the event's name."
 STORY_MISSING = "Say what happened, in a few sentences."
+CONSENT_MISSING = ("Answer \"Have they agreed that we may share it?\". Choose Not asked if you "
+                   "do not know.")
 PEOPLE_INVALID = ("Enter the number of people in digits, such as 40, or leave the box empty.")
 CONSENT_INVALID = ("Answer \"Have they agreed that we may share it?\" with one of the "
                    "choices shown.")

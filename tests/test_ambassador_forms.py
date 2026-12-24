@@ -101,6 +101,12 @@ def test_a_crm_without_the_fields_folds_the_person_away_and_asks_in_the_note(mon
 def test_the_event_name_and_the_story_are_required_once_asked():
     assert _refused(cfg.REPRESENTED, eventName=" ") == cfg.EVENT_MISSING
     assert _refused(cfg.SUCCESS_STORY, storyText="") == cfg.STORY_MISSING
+    assert _refused(cfg.SUCCESS_STORY, storyText="s", storyConsent="") == cfg.CONSENT_MISSING
+    assert _ok(cfg.SUCCESS_STORY, storyText="s", storyConsent="Not asked")["storyConsent"] == "Not asked"
+    # A CRM without the sharing field never asks for it.
+    dark = platforms.Detected([], True, {"storyText": 4000}, ())
+    assert "storyConsent" not in _ok(cfg.SUCCESS_STORY, dark, storyText="s", storyConsent="")
+    assert forms.offer(dark)["story"]["required"] == ["storyText"]
     # A page opened before the CRM had the field did not ask.
     assert "eventName" not in _ok(cfg.REPRESENTED)
     got = _ok(cfg.REPRESENTED, **EVENT)
@@ -266,6 +272,13 @@ async def test_a_correction_changes_clears_and_requires_the_answers():
     with pytest.raises(service.CorrectionRefused) as e:
         await service.correct(crm, a["id"], {"activityType": cfg.SUCCESS_STORY}, 14, found=FULL)
     assert str(e.value) == cfg.STORY_MISSING
+    with pytest.raises(service.CorrectionRefused) as e:
+        await service.correct(crm, a["id"], {"activityType": cfg.SUCCESS_STORY, "storyText": "s"}, 14, found=FULL)
+    assert str(e.value) == cfg.CONSENT_MISSING
+    b = _saved(crm, activityType=cfg.SUCCESS_STORY, **STORY)
+    with pytest.raises(service.CorrectionRefused) as e:
+        await service.correct(crm, b["id"], {"storyConsent": ""}, 14, found=FULL)
+    assert str(e.value) == cfg.CONSENT_MISSING
     _b, after = await service.correct(crm, a["id"], {"activityType": cfg.SUCCESS_STORY, **STORY}, 14, found=FULL)
     assert after == {"activityType": cfg.SUCCESS_STORY, "eventName": None, "eventHost": None, **STORY}
 
@@ -277,6 +290,9 @@ async def test_a_report_from_before_the_fields_is_corrected_without_them():
     _b, after = await service.correct(crm, a["id"], {"note": "new", "storyText": "", "storyConsent": ""},
                                       14, found=FULL)
     assert after == {"note": "new"}
+    # Its story can be told without the answer it never had.
+    _b, after = await service.correct(crm, a["id"], {"storyText": "s", "storyConsent": ""}, 14, found=FULL)
+    assert after == {"storyText": "s"}
     dark = FakeCrm()
     b = _saved(dark, activityType=cfg.REPRESENTED)
     with pytest.raises(service.CorrectionRefused, match="Write it in the note"):

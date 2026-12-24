@@ -139,12 +139,13 @@
   }
 
   // What is wrong with an event's or a story's answers, as {field, text}, or
-  // null. ``needed`` is false for a report that never had its first answer. Pure.
+  // null. ``needed(field)`` is false for a report that never had that answer. Pure.
   function ownProblem(own, values, needed) {
     if (!own) return null;
-    if (needed && own.fields.indexOf(own.required) !== -1 && !String(values[own.required] || "").trim()) {
-      return { field: own.required, text: own.missing };
-    }
+    var empty = own.required.filter(function (f) {
+      return needed(f) && !String(values[f] || "").trim();
+    })[0];
+    if (empty) return { field: empty, text: own.missing[empty] };
     var n = String(values.peopleReached || "").replace(/,/g, "").trim();
     if (own.fields.indexOf("peopleReached") !== -1 && n && !/^[0-9]+$/.test(n)) {
       return { field: "peopleReached", text: own.peopleInvalid };
@@ -603,7 +604,7 @@
       if (missing) { say(err, missing); social.focus(); return; }
     }
     var own = ownForm(S.activity, S.session.forms), answers = ownValues();
-    var wrong = ownProblem(own, answers, true);
+    var wrong = ownProblem(own, answers, function () { return true; });
     var ofStory = own && own === S.session.forms.story;
     if (wrong && !ofStory) { say(err, wrong.text); $(wrong.field).focus(); return; }
     // Only a person block on screen is sent.
@@ -624,7 +625,12 @@
       var badZip = zipProblem($("zipCode").value, S.session.zip);
       if (badZip) { say(err, badZip); $("zipCode").focus(); return; }
     }
-    if (wrong) { say(err, wrong.text); $(wrong.field).focus(); return; }
+    if (wrong) {
+      say(err, wrong.text);
+      // The sharing question is a row of choices, not a box.
+      (wrong.field === "storyConsent" ? $("consentChoices").querySelector("button") : $(wrong.field)).focus();
+      return;
+    }
     if (S.followUp === null) { say(err, "Answer “Does {{abbr}} need to follow up?”"); return; }
     if (S.followUp && !$("note").value.trim()) {
       say(err, "You asked for follow-up: say in “Anything we should know?” what help you need.");
@@ -846,8 +852,10 @@
     if (own) {
       var answers = {};
       own.fields.forEach(function (f) { answers[f] = $(EDIT_OWN[f]).value.trim(); });
-      // A report from before the question may stay without its answer.
-      var wrong = ownProblem(own, answers, !!r[own.required] || r.activityType !== own.activity);
+      // A report saved without an answer may stay without it.
+      var wrong = ownProblem(own, answers, function (f) {
+        return !!r[f] || r.activityType !== own.activity;
+      });
       if (wrong) { say(err, wrong.text); $(EDIT_OWN[wrong.field]).focus(); return; }
       own.fields.forEach(function (f) { body[f] = answers[f]; });
     }

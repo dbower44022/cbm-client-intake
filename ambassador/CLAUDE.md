@@ -101,6 +101,8 @@ Claude Code loads this file only when a session works in this folder.
   was typed; `forms.split` puts in the note, in words, what the CRM cannot
   keep; a too-long text is refused, never cut. Where only a note is shown (an
   email, a session), use `forms.with_note`, never `note` alone.
+- **The sharing question is required on a new story** (Doug, 12-24-26,
+  172.5; `forms.REQUIRED`). A story saved without an answer may stay without.
 - **Only "Yes" is an agreement to share a story** (`forms.agreed`). A new
   screen that shows a story shows its words too.
 - **A success story leaves the review list only by Seen**, whatever happened
