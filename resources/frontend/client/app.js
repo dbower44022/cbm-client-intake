@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   var TYPES = { pdf: "PDF", docx: "Word", pptx: "PowerPoint", xlsx: "Excel", png: "Picture", jpg: "Picture", video: "Video" };
-  var all = [], found = null, asked = null, kept = 0, left = null;
+  var all = [], found = null, asked = null, kept = 0, left = null, leftIn = "#list";
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
@@ -78,12 +78,30 @@
       pick.value = used.indexOf(chosen) < 0 ? "" : chosen;
       $("until").textContent = d.until ? "Your mentoring has closed. This link works until " + day(d.until) + "." : "";
       $("until").hidden = !d.until;
-      route();
+      return offer();
     }).catch(function (e) {
       if (e.status !== 403) closed("Your resources could not load", e.message, true);
     });
   }
+  /* Whether there is an assistant, asked before the list is shown so that the
+     page does not move under the reader; the list never waits long for it. */
+  function offer() {
+    var late = new Promise(function (r) { setTimeout(r, 4000); });
+    return Promise.race([ask("/assistant").catch(function () { return null; }), late]).then(function (d) {
+      $("askForm").hidden = !(d && d.on);
+      if (d && d.on) $("needCount").textContent = "You can ask " + d.questions + (d.questions === 1 ? " question" : " questions") + " a month.";
+      if ($("closedView").hidden) route();
+    });
+  }
   function fold(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function toOne(a, id, from) {
+    a.href = location.href; a.dataset.id = id;
+    a.addEventListener("click", function (ev) {
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+      ev.preventDefault(); kept = window.scrollY; left = id; leftIn = from;
+      history.pushState({ one: id }, "", location.href); route();
+    });
+  }
   function draw() {
     var words = fold($("words").value).split(/\s+/).filter(Boolean), category = $("category").value, q = $("words").value.trim();
     var inside = found && found.words === q ? found.ids : [];
@@ -97,8 +115,7 @@
     list.textContent = "";
     rows.forEach(function (r) {
       var li = el("li", "rc__item"), h = el("h2"), a = el("a", null, r.title);
-      a.href = location.href; a.dataset.id = r.id;
-      a.addEventListener("click", function (ev) { if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); kept = window.scrollY; left = r.id; history.pushState({ one: r.id }, "", location.href); route(); });
+      toOne(a, r.id, "#list");
       h.appendChild(a); li.appendChild(h);
       li.appendChild(el("p", "rc__facts", facts(r)));
       li.appendChild(el("p", "rc__about", r.description));
@@ -125,12 +142,45 @@
     }, 350);
   }
 
+  // --- describe what you need --------------------------------------------------------------------
+  /* Claude's words are shown as text, never as HTML. The question and the
+     answer travel under names that begin "secret" and are kept nowhere. */
+  var asking = false;
+  function describe(ev) {
+    ev.preventDefault();
+    var need = $("need"), bad = $("needWrong"), out = $("answers");
+    if (asking) { say(bad, "Claude is still reading. Wait for its answer first."); return; }
+    say(bad);
+    if (!need.value.trim()) { say(bad, "Describe what you need."); need.focus(); return; }
+    asking = true;
+    out.textContent = "";
+    out.appendChild(el("p", "rc__waiting", "Claude is reading all the resources. This can take up to a minute."));
+    ask("/ask", { secretQuestion: need.value }).then(function (d) {
+      var a = d.secretAnswer;
+      out.textContent = "";
+      if (!a.available) { say(bad, a.message); return; }
+      if (!a.recommendations.length) { out.appendChild(el("p", "rc__about", a.message)); return; }
+      out.appendChild(el("h2", "rc__fits", a.recommendations.length === 1 ? "This resource fits" : "These resources fit, best first"));
+      var ul = el("ul", "rc__list");
+      a.recommendations.forEach(function (r) {
+        var li = el("li", "rc__item"), h = el("h3"), link = el("a", null, r.title);
+        toOne(link, r.id, "#answers");
+        h.appendChild(link); li.appendChild(h);
+        li.appendChild(el("p", "rc__facts", facts(r)));
+        li.appendChild(el("p", "rc__about", r.reason || r.description));
+        ul.appendChild(li);
+      });
+      out.appendChild(ul);
+    }).catch(function (e) { out.textContent = ""; say(bad, e.message); })
+      .finally(function () { asking = false; });
+  }
+
   // --- one resource ------------------------------------------------------------------------------
   function route() {
     var id = history.state && history.state.one;
     if (!id) {
       show("listView"); document.title = "Resources"; draw(); window.scrollTo(0, kept);
-      var from = left && document.querySelector('#list a[data-id="' + left + '"]');
+      var from = left && document.querySelector(leftIn + ' a[data-id="' + left + '"]');
       if (from) from.focus({ preventScroll: true });
       left = null;
       return;
@@ -300,6 +350,7 @@
       var a = el("a", null, w[1]); a.href = w[2]; ways.appendChild(a); first = false;
     });
   })();
+  $("askForm").addEventListener("submit", describe);
   $("words").addEventListener("input", look);
   $("category").addEventListener("change", draw);
   $("findForm").addEventListener("submit", function (ev) { ev.preventDefault(); look(); });

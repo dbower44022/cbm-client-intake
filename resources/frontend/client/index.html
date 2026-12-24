@@ -38,6 +38,15 @@
     </section>
 
     <section id="listView" hidden>
+      <!-- The assistant (task 10): left out where the chapter has none. -->
+      <form class="rc__ask" id="askForm" hidden>
+        <div class="cbm-field"><label for="need">Describe what you need</label>
+          <textarea id="need" name="secretQuestion" rows="3" maxlength="2000" aria-describedby="needWrong needHelp"></textarea>
+          <p class="form-error" id="needWrong" role="alert" hidden></p>
+          <p class="rc__facts" id="needHelp">Please leave out names. Claude, an AI service made by Anthropic, reads your question and normally deletes it within 30 days. We keep a lasting record that you asked and when, and never your question or the answer. <span id="needCount"></span></p></div>
+        <button type="submit" class="cbm-button">Find resources for me</button>
+        <div id="answers" role="status"></div>
+      </form>
       <form class="rc__find" id="findForm" role="search">
         <div class="cbm-field"><label for="words">Search</label>
           <input type="search" id="words" maxlength="200" autocomplete="off" /></div>

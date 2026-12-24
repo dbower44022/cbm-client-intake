@@ -1,6 +1,6 @@
 # resources/ — the Resources application, the chapter's side
 
-Last Updated: 12-24-26 01:17 · Revision 0.3 — change log at the end.
+Last Updated: 12-24-26 01:37 · Revision 0.4 — change log at the end.
 
 Loaded when a session works in this folder. Plan: `prds/158-resources-design-plan.md` (RD1 to RD8), requirements `prds/158-resources-requirements.md` (RS1 to RS23). The central side, which holds every resource, is `central/resources/` (`central/CLAUDE.md`).
 
@@ -43,6 +43,19 @@ Behind `RESOURCES_CLIENT_LINKS` as well as `RESOURCES` (`client.offered`), read 
 - **Visitors do not rate**: the requirements say so, and the central system refuses them.
 - Local copy: `scripts/dev/public_resources_preview.py`. Tests: `tests/test_resources_public.py`, `tests/test_resources_public_browser.py`.
 
+## The assistant: Describe what you need (task 10)
+
+For members (a pop-up from the toolbar) and clients (a box above the search), never on the public page. The central side is `central/resources/assistant.py`, which chooses what Claude is given, holds the limits and checks the answer again. Here:
+
+- **There only where the chapter's monthly limit is above 0** (`service.assistant_on`), and for clients where `RESOURCES_CLIENT_QUESTIONS` is above 0 too. Otherwise neither page shows it. The limit is the central administrator's to set, the number of questions the chapter's (RD7).
+- **No client's name leaves this application in a question.** A client's goes through `client.unnamed`; a member's through `service.without_names`, with the people and businesses of their own Client Management list. Both lose every email address and telephone number. When the names cannot be read, the question goes nowhere. A member can still name somebody who is not their client: the page asks them not to.
+- **The question and the answer are kept nowhere.** They travel as `secretQuestion` and `secretAnswer`, names that `busy.js` hides from a defect report, and are never logged. What the pages say is kept must stay true: change both texts with any change to it.
+- **What Claude wrote is shown with `textContent`**, never as HTML. A test fails on `innerHTML` in either page script.
+- **An answer is waited for 55 seconds** (`service._Patient`), longer than the central system gives Claude and shorter than the page waits. The other calls keep their 15.
+- **The 80 percent warning** arrives with an answer, once a month, as `chapterWarning`. `service.answered` takes it out and sends it to the alert address; the person asking never sees it.
+- Which model: `scripts/resources_assistant_compare.py`, a dry run unless `--apply`, which is paid for.
+- Local copy, with a stand-in for Claude: `scripts/dev/assistant_preview.py`. Tests: `tests/test_resources_assistant.py`, `tests/test_resources_assistant_browser.py`, `tests/test_resources_assistant_compare.py`.
+
 ## The View screen of a resource (UI-25)
 
 Header: the title; Type and size, Category, For, From, On our chapter's list, Version and date (all *Always shown*; Category *Shown when filled*). Then: the video (*for a video*); About, with Description and What is inside (*Always shown*); Rating; Problems you reported (*Shown when filled*); Versions, newest first.
@@ -57,6 +70,7 @@ Header: the title; Type and size, Category, For, From, On our chapter's list, Ve
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-24-26 01:37 | Claude (Claude Code, helper 158-assistant) | *The assistant* (topic 158, task 10). |
 | 0.3 | 12-24-26 01:17 | Claude (Claude Code, helper 158-public-page) | *The public page* (topic 158, task 9). |
 | 0.2 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | *A client's link* (topic 158, task 8). |
 | 0.1 | 12-23-26 23:03 | Claude (Claude Code, helper 158-members-app) | First version, with the application (topic 158, task 7). |

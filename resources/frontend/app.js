@@ -354,6 +354,7 @@
     state.categories = d.categories; state.committee = d.committee;
     state.accepts = d.accepts; state.transcripts = d.transcripts;
     $("committeeTab").hidden = !d.committee;
+    $("describeBtn").hidden = !d.assistant;   // left out where the chapter has no assistant (UI-8)
   }
   RS.basics = function () {
     return state.basics || (state.basics = api("/list?scope=all").then(function (d) { take(d); lists.all = d.resources; },
@@ -370,6 +371,61 @@
     take(d); lists[s] = d.resources;
     if (scope() !== s) return;
     g.set(lists[s]); g.bar.refresh();
+  }
+
+  // --- describe what you need (task 10) --------------------------------------------------------------
+  /* The assistant. The question and the answer stay in this page's memory, so
+     opening the pop-up again shows them, and go nowhere else: both travel
+     under names that begin "secret", which busy.js leaves out of a report.
+     What Claude wrote is shown as text, never as HTML. */
+  var asked = { question: "", answer: null, busy: false, shown: null };
+  function describe() {
+    var form = el("div", "rs__form"), need = RS.area(asked.question, 2000, 4), out = el("div", "rs__found");
+    need.name = "secretQuestion";
+    var f = RS.field("What do you need?", need, { need: "Required", size: "wide",
+      help: "Describe the situation and leave out names. Claude, an AI service made by Anthropic, reads your question and normally deletes it within 30 days. "
+        + "We keep a lasting record that you asked and when, and never your question or the answer.",
+      check: function () { return need.value.trim() ? "" : "Describe what you need."; } });
+    out.setAttribute("role", "status");
+    form.appendChild(f); form.appendChild(out);
+    need.addEventListener("input", function () { asked.question = need.value; });
+    var d = CBMDialog.open({ title: "Describe what you need", body: form, close: "Close",
+      onClose: function () { asked.shown = null; },
+      actions: [{ label: "Find resources", main: true, keepOpen: true, run: function (dlg) {
+        if (asked.busy) { dlg.say("Claude is still reading. Wait for its answer first."); return false; }
+        if (!RS.ready([f], dlg)) return false;
+        asked.busy = true; asked.answer = null; asked.shown.draw();
+        return post("/ask", { secretQuestion: need.value }).then(function (x) { asked.answer = x.secretAnswer; },
+          function (e) { asked.answer = { available: false, message: e.message }; })
+          .then(function () { asked.busy = false; if (asked.shown) asked.shown.draw(); });
+      } }] });
+    /* The pop-up that is open now draws the answer, also when another one asked. */
+    asked.shown = { draw: function () {
+      var a = asked.answer;
+      out.textContent = "";
+      d.say(a && !a.available ? a.message : "");
+      if (asked.busy) out.appendChild(el("p", "rs__waiting", "Claude is reading the whole library. This can take up to a minute."));
+      if (!a || !a.available) return;
+      if (!a.recommendations.length) { out.appendChild(el("p", "rs__text", a.message)); return; }
+      out.appendChild(el("h3", "rs__foundhead", a.recommendations.length === 1 ? "This resource fits" : "These resources fit, best first"));
+      var ul = el("ul", "rs__list");
+      a.recommendations.forEach(function (r) {
+        var li = el("li"), link = el("a", "rs__name", r.title);
+        link.href = "?resource=" + encodeURIComponent(r.id);
+        link.addEventListener("click", function (ev) {
+          if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+          ev.preventDefault(); d.close(); go({ resource: r.id });
+        });
+        li.appendChild(link);
+        li.appendChild(el("p", "rs__muted", [RS.typeWord(r.type), r.category,
+          r.rating && r.rating.count ? r.rating.average.toFixed(1) + " ★ (" + r.rating.count + ")" : ""].filter(Boolean).join(" · ")));
+        li.appendChild(el("p", "rs__note", r.reason || r.description));
+        ul.appendChild(li);
+      });
+      out.appendChild(ul);
+      out.scrollIntoView({ block: "nearest" });
+    } };
+    asked.shown.draw();
   }
 
   // --- my suggestions ------------------------------------------------------------------------------------
@@ -710,6 +766,7 @@
       });
     });
     document.querySelectorAll("[data-act=suggest]").forEach(function (b) { b.addEventListener("click", suggest); });
+    $("describeBtn").addEventListener("click", describe);
     $("openBtn").addEventListener("click", function () { catalogue().openChosen(); });
     $("openMineBtn").addEventListener("click", function () { grids.mine.openChosen(); });
     $("retryBtn").addEventListener("click", function () { state.basics = null; route(); });

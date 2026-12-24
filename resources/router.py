@@ -88,11 +88,11 @@ async def resources(request: Request, scope: str = "all") -> dict:
     """Every resource the member may see: the whole network's and the
     chapter's, or with ``scope=chapter`` what this chapter lists or made."""
     who = await _member(request)
-    found, categories = await asyncio.gather(
+    found, categories, assistant = await asyncio.gather(
         _ask(who, "resources", {"scope": "chapter" if scope == "chapter" else "all"}),
-        _ask(who, "resource_categories"))
+        _ask(who, "resource_categories"), service.assistant_on(service.ask(*who, "resource_usage")))
     return {"resources": found.get("resources") or [], "categories": categories.get("categories") or [],
-            "committee": service.in_committee(*who), "accepts": service.ACCEPTS,
+            "assistant": assistant, "committee": service.in_committee(*who), "accepts": service.ACCEPTS,
             "transcripts": service.TRANSCRIPTS}
 
 
@@ -106,6 +106,19 @@ async def search(request: Request, words: str = "", scope: str = "all") -> dict:
     found = await _ask(who, "resources", {"words": words[:200],
                                           "scope": "chapter" if scope == "chapter" else "all"})
     return {"ids": [r.get("id") for r in found.get("resources") or []]}
+
+
+@members.post("/ask")
+async def ask_assistant(request: Request) -> dict:
+    """*Describe what you need* (RS10). Neither the question nor the answer is
+    kept or logged."""
+    who = await _member(request)
+    question = (await _body(request)).get("secretQuestion")
+    try:
+        return service.answered(who[0], await service.ask_assistant(*who, question))
+    except service.Refused as exc:
+        words = service.ASSISTANT_DOWN if exc.status >= 500 else exc.detail
+        raise HTTPException(status_code=exc.status, detail=words) from None
 
 
 @members.get("/items/{resource_id}")
@@ -336,6 +349,34 @@ async def publish(request: Request, resource_id: str, version_id: str) -> dict:
     return answer
 
 
+# --- the assistant on a client's page (task 10) ------------------------------------------------
+
+clients = APIRouter(prefix=client.api.prefix, tags=["resources-client"])
+
+
+@clients.post("/assistant")
+async def client_assistant(request: Request) -> dict:
+    """Whether the page offers the assistant, and how many questions a month."""
+    v = await client._visit(request)
+    n = max(0, v.settings.resources_client_questions)
+    return {"on": n > 0 and await service.assistant_on(client.ask(v, "resource_usage")), "questions": n}
+
+
+@clients.post("/ask")
+async def client_ask(request: Request) -> dict:
+    """A client's question, without what names them (``client.unnamed``)."""
+    v = await client._visit(request)
+    try:
+        text = await client.unnamed(v.settings, v.link, str(v.body.get("secretQuestion") or ""), "(name removed)")
+        answer = await client.ask(v, "resource_ask", {
+            "question": service.without_names(text), "questionLimit": max(0, v.settings.resources_client_questions)})
+    except service.Refused as exc:
+        words = service.ASSISTANT_DOWN if exc.status >= 500 else exc.detail
+        raise HTTPException(status_code=exc.status, detail=words) from None
+    return service.answered(v.settings, answer)
+
+
 router.include_router(members)
+router.include_router(clients)
 router.include_router(client.router)
 router.include_router(public.router)

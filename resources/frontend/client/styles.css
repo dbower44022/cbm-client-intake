@@ -11,6 +11,15 @@
 .rc__closed p { margin: 0 0 12px; }
 .rc__closed p:last-of-type { margin-bottom: 0; }
 
+.rc__ask { margin: 0 0 24px; padding: 16px; border: 1px solid var(--cbm-border); border-radius: 8px; }
+.rc__ask .cbm-field { margin-bottom: 12px; }
+.rc__ask .rc__list { border-top: 0; }
+.rc__ask .rc__item:last-child { border-bottom: 0; padding-bottom: 0; }
+.rc__ask .rc__item h3 { margin: 0 0 2px; font-size: 18px; }
+.rc__ask .rc__item h3 a { display: inline-block; padding: 4px 0; }
+.rc__fits { margin: 20px 0 0; font-size: 18px; }
+.rc__waiting { margin: 16px 0 0; font-weight: 600; }
+
 .rc__find { display: grid; grid-template-columns: 3fr 2fr; gap: 0 16px; }
 .rc__find .cbm-field { margin-bottom: 12px; min-width: 0; }
 .rc :is(input[type="search"], select, textarea) { box-sizing: border-box; width: 100%; min-height: 44px; font-size: 16px; }
@@ -51,5 +60,6 @@
   .rc .intake__header h1 { font-size: 30px; }
   .rc__find { grid-template-columns: 1fr; }
   .rc__title { font-size: 24px; }
+  .rc__ask > .cbm-button { width: 100%; }
   .rc__acts .cbm-button { flex: 1 1 100%; }
 }
