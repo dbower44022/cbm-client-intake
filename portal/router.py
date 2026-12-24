@@ -280,6 +280,9 @@ async def _extra_tiles(payload: dict, user: dict[str, Any], settings: Settings) 
         # administrators' own way in where both would show.
         payload["apps"] = [a for a in payload["apps"] if a.get("url") != "/central/"]
         payload["apps"].append(tile)
+    tile = await _resources_tile(settings)
+    if tile:
+        payload["apps"].append(tile)
     mine = await _my_reports_tile(settings)
     if mine:
         payload["apps"].append(mine)
@@ -302,6 +305,19 @@ async def _central_tile(settings: Settings) -> dict[str, str] | None:
             return {"title": "Central services", "url": "/reporting/open", "target": "cbm-central"}
     except Exception as exc:  # noqa: BLE001 — a tile never breaks the portal
         log.warning("central services tile: the link could not be read: %s", exc)
+    return None
+
+
+async def _resources_tile(settings: Settings) -> dict[str, str] | None:
+    """*Resources* (#158, RS8): every signed-in member's, while ``RESOURCES``
+    is on and the central system offers them (API 1.7). It asks this chapter's
+    own database only, so a central system that is down never slows the portal."""
+    if not settings.resources:
+        return None
+    from resources.service import offered
+
+    if await offered(settings):
+        return {"title": "Resources", "url": "/resources/", "target": "cbm-resources"}
     return None
 
 

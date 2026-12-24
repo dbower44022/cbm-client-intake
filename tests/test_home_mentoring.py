@@ -218,7 +218,7 @@ STAFF_PAGES = (
     "events/frontend/index.html", "mentoradmin/frontend/index.html",
     "mentorprofile/frontend/index.html", "myemail/frontend/index.html",
     "mysettings/frontend/index.html",
-    "news/frontend/index.html", "ops/frontend/index.html", "portal/frontend/event.html",
+    "news/frontend/index.html", "ops/frontend/index.html", "portal/frontend/event.html", "resources/frontend/index.html",
     "portal/frontend/index.html", "sessions/frontend/index.html",
     "setup/frontend/index.html",
 )
@@ -245,7 +245,7 @@ def test_no_staff_stylesheet_sizes_by_the_window_without_the_zoom_correction():
     roots = ("frontend/shared", "portal", "sessions", "assignments", "mentoradmin",
              "mentorprofile", "myemail", "ops", "campaigns/frontend", "directory",
              "events/frontend", "analytics", "setup", "activity", "news",
-             "mysettings")
+             "mysettings", "resources")
     found = []
     for r in roots:
         for p in (ROOT / r).rglob("*"):

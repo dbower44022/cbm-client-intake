@@ -72,6 +72,7 @@ CENTRAL_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "central" / "fro
 USERS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "users" / "frontend"
 MYSETTINGS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "mysettings" / "frontend"
 REPORTING_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "reporting" / "frontend"
+RESOURCES_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "resources" / "frontend"
 NEWS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "news" / "frontend"
 AMBASSADOR_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "ambassador" / "frontend"
 COURSES_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "courses" / "frontend"
@@ -1233,6 +1234,11 @@ def create_app(
         from reporting.router import router as reporting_router
 
         app.include_router(reporting_router)
+        # Resources (prds/158-resources-design-plan.md, task 7). Always
+        # mounted; RESOURCES is read per request.
+        from resources.router import router as resources_router
+
+        app.include_router(resources_router)
         # User Administration (prds/user-administration-plan.md). Always
         # mounted; USER_ADMIN is read per request.
         from users import api_router as users_router
@@ -1698,6 +1704,28 @@ def create_app(
             "/reporting/reports",
             BrandedStaticFiles(directory=str(REPORTING_FRONTEND_DIR), html=True),
             name="reporting-frontend",
+        )
+    if settings.assignments_active and RESOURCES_FRONTEND_DIR.is_dir():
+        # Resources (#158, task 7): the page answers 404 while RESOURCES is
+        # off or the central system does not offer them (read per request);
+        # its assets are served either way, as for My reports.
+        @app.get("/resources", include_in_schema=False)
+        @app.get("/resources/", include_in_schema=False)
+        @app.get("/resources/index.html", include_in_schema=False)
+        async def resources_shell() -> HTMLResponse:
+            from resources.service import offered
+
+            live = get_settings()
+            if not await offered(live):
+                raise HTTPException(status_code=404, detail="Not found.")
+            html = render_branding(
+                (RESOURCES_FRONTEND_DIR / "index.html").read_text(encoding="utf-8"), live)
+            return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+        app.mount(
+            "/resources",
+            BrandedStaticFiles(directory=str(RESOURCES_FRONTEND_DIR), html=True),
+            name="resources-frontend",
         )
     if settings.assignments_active and NEWS_FRONTEND_DIR.is_dir():
         app.mount(

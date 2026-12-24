@@ -760,6 +760,19 @@ def test_the_drop_down_keeps_to_the_right_end_when_the_toolbar_wraps():
 #: Every page on the toolbar: its HTML and script, and the part of each that
 #: belongs to the converted grid (start marker, end marker).
 CONVERTED = {
+    # Resources (#158; tests/test_resources_app.py names each one's filters).
+    "Resources": {
+        "html": ("resources/frontend/index.html", '<section id="catalogueView"', '<section id="mineView"'),
+        "js": ("resources/frontend/app.js", "// --- one grid", "// --- my suggestions"),
+    },
+    "Resources, my suggestions": {
+        "html": ("resources/frontend/index.html", '<section id="mineView"', '<section id="committeeView"'),
+        "js": ("resources/frontend/app.js", "// --- my suggestions", "function suggest() {"),
+    },
+    "Resources, the committee": {
+        "html": ("resources/frontend/index.html", '<section id="ownPart"', '<section id="pageView"'),
+        "js": ("resources/frontend/committee.js", "// --- the grids", "function answerFlag(id) {"),
+    },
     "Chapter News": {
         "html": ("news/frontend/index.html", '<div id="gridView"', '<div id="workView"'),
         "js": ("news/frontend/app.js", "// --- the grid (stop 1", "// --- the Actions menu"),
