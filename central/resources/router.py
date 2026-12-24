@@ -49,6 +49,24 @@ def storage() -> Optional[files.Storage]:
         return None
 
 
+#: A test sets this to a client of its own.
+_claude: Any = None
+
+
+def use_claude(client: Any) -> None:
+    global _claude
+    _claude = client
+
+
+def claude(settings: Any) -> Any:
+    """The client that drafts summaries, on this system's own key; None without one."""
+    if _claude is not None or not (settings.anthropic_api_key or "").strip():
+        return _claude
+    import anthropic
+
+    return anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key.strip(), timeout=90.0, max_retries=1)
+
+
 class Ask:
     """One request: the chapter, its body, the record store and who is asking."""
 
@@ -337,8 +355,11 @@ async def resource_uploaded(ask: Ask, resource_id: str, version_id: str) -> dict
 
 @_post("/{resource_id}/versions/{version_id}/summary")
 async def resource_summary(ask: Ask, resource_id: str, version_id: str) -> dict:
-    """Save the summary, or ask for a draft: "not available yet" until task 4."""
-    return await service.summarise(ask.store, await ask.person(), resource_id, version_id, ask.body)
+    """Save the summary, or ask for a draft (RS11). Without a key, or past the
+    chapter's limit, the answer says to write it by hand."""
+    settings = get_settings()
+    return await service.summarise(ask.store, await ask.person(), resource_id, version_id, ask.body,
+                                   storage=storage(), settings=settings, claude=claude(settings))
 
 
 @_post("/{resource_id}/versions/{version_id}/publish")

@@ -18,16 +18,20 @@ client's name has no field to arrive in.
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
 import logging
+import os
 import re
+import tempfile
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
-from typing import Any, Iterable, Mapping, Optional
+from datetime import date, datetime, timedelta, timezone
+from typing import Any, Callable, Iterable, Mapping, Optional
 from urllib.parse import urlsplit
 
 from ..service import Refused
-from . import files
-from .files import StorageError, StorageNotFound
+from . import checks, files, summary
+from .files import StorageChanged, StorageError, StorageNotFound
 from .store import CENTRAL, RETIRED, WAITING, Conflict, by, now_utc
 
 log = logging.getLogger("cbm_intake.central.resources")
@@ -53,7 +57,9 @@ LINK_EXPIRED = "This link has expired. Ask your mentor for a new one."
 NO_STORAGE = "The central system has no file storage set up, so no file can be opened or sent."
 STORAGE_DOWN = "The file storage could not be reached. Try again in a few minutes."
 ASSISTANT_LATER = "The assistant is not available yet. Search by words or choose a category."
-SUMMARY_LATER = "A draft summary is not available yet. Write the summary by hand."
+NOT_ARRIVED = "The file never arrived. Send it again."
+FILE_GONE = "The file is no longer in the storage. Send it again."
+FILE_CHANGED = "The file was replaced after it was sent. Send it again."
 PUBLIC_VIDEO = ("A video on a public website can be seen by anyone, so its audience must be Public. "
                 "Upload the video instead to keep it for members or clients.")
 
@@ -583,16 +589,285 @@ async def uploaded(store: Any, storage: Optional[files.Storage], person: Person,
 
 
 async def summarise(store: Any, person: Person, resource_id: str, version_id: str,
-                    body: Mapping[str, Any]) -> dict[str, Any]:
-    """Save the summary the committee wrote or corrected (RS11). Without one in
-    the request, a draft is asked for, which task 4 builds."""
+                    body: Mapping[str, Any], *, storage: Optional[files.Storage] = None,
+                    settings: Any = None, claude: Any = None) -> dict[str, Any]:
+    """Save the summary the committee wrote or corrected, or, without one in the
+    request, draft it (RS11)."""
     committee(person)
-    _, v = await draft(store, person, resource_id, version_id)
+    r, v = await draft(store, person, resource_id, version_id)
     if "summary" not in body:
-        return {"summary": v["summary"], "drafted": False, "message": SUMMARY_LATER}
+        return await draft_summary(store, storage, settings, claude, r, v, person)
     text = _words(body.get("summary"), "the summary", 10_000, lines=True)
     await store.change("version", v["id"], {"summary": text, "summary_source": "person" if text else ""})
     return {"summary": text, "drafted": False, "message": ""}
+
+
+#: The versions whose draft is being written by this process.
+_drafting: set[str] = set()
+
+
+async def draft_summary(store: Any, storage: Optional[files.Storage], settings: Any, claude: Any,
+                        resource: Mapping[str, Any], version: Mapping[str, Any], person: Person,
+                        now: Optional[datetime] = None) -> dict[str, Any]:
+    """Claude's draft of a version's summary, made once and counted against
+    ``person``'s chapter (RD7). It never takes the place of what a person
+    wrote. ``claude`` is a client, or None without a key. When there is no
+    draft, the message says why, and the reviewer writes it."""
+    def answer(message: str, text: str = "", drafted: bool = False) -> dict[str, Any]:
+        return {"summary": text, "drafted": drafted, "message": message}
+
+    if version["summary"]:
+        return answer(summary.CHECK if version["summary_source"] == "assistant" else "", version["summary"])
+    if claude is None:
+        return answer(summary.NO_KEY)
+    when = now or now_utc()
+    try:
+        _, limit, spent = await _month(store, settings, person.chapter_id, when)
+    except Exception as exc:  # noqa: BLE001 — a cost that cannot be read never opens the limit
+        log.error("resources: the month's cost could not be read (%s)", type(exc).__name__)
+        return answer(summary.UNREAD)
+    if limit <= 0 or spent >= limit:
+        return answer(summary.OFF if limit <= 0 else summary.SPENT.format(limit=limit))
+    if version["id"] in _drafting:
+        return answer(summary.BUSY)
+    _drafting.add(version["id"])
+    try:
+        block, note = await _material(store, storage, settings, resource, version)
+        if block is None and not resource["description"]:
+            return answer(summary.NOTHING)
+        made = await summary.draft(claude, resource, block, model=settings.resources_summary_model)
+        if made.cost:
+            await store.add("ai_use", {"at": when, **person.columns, "kind": "summary",
+                                       "resource_id": resource["id"], "version_id": version["id"],
+                                       "model": made.model[:64], "cost": made.cost})
+        if not made.text:
+            return answer(made.message)
+        kept = await store.change("version", version["id"], {
+            "summary": made.text, "summary_source": "assistant"}, summary="", number=None)
+        if not kept:   # someone wrote one, or approved the version, meanwhile
+            return answer("", (await store.get("version", version["id"]))["summary"])
+        return answer(summary.CHECK + note, made.text, True)
+    finally:
+        _drafting.discard(version["id"])
+
+
+async def _material(store: Any, storage: Optional[files.Storage], settings: Any,
+                    resource: Mapping[str, Any], version: Mapping[str, Any]
+                    ) -> tuple[Optional[dict[str, Any]], str]:
+    """What Claude is given of a version's file, and what the reviewer is told
+    about it. Only a file that passed its check is read; a video by its
+    transcript."""
+    def without(why: str) -> tuple[None, str]:
+        return None, summary.FROM_DESCRIPTION.format(why=why)
+
+    passed = {f["role"]: f for f in await store.find("file", version_id=version["id"], state="passed")}
+    main = passed.get("main")
+    if version["video_url"] or main and main["content_type"] == files.VIDEO:
+        f = passed.get("transcript")
+        if f is None:
+            return without("the video has no transcript")
+    elif main is None:
+        return without("no file has passed its check yet")
+    else:
+        f = main
+    kind = _type(f["content_type"])
+    most = {"pdf": summary.MAX_PDF_BYTES, "png": summary.MAX_PICTURE_BYTES, "jpg": summary.MAX_PICTURE_BYTES}
+    if f["size"] > most.get(kind, f["size"]):
+        return without("the file is too large to be read")
+
+    async def read(s: files.Storage) -> tuple[Optional[dict[str, Any]], str]:
+        with tempfile.TemporaryDirectory(prefix="resource-") as folder:
+            path = os.path.join(folder, "file")
+            await _fetch(s, f["storage_key"], f["size"], path)
+            if kind in ("png", "jpg"):
+                return summary.bytes_block(_read(path), f["content_type"]), ""
+            found = await checks.words(path, kind, _unpacked(settings), summary.MAX_CHARS)
+            if kind == "pdf":
+                if found["pages"] > summary.MAX_PAGES:
+                    return without(f"the PDF has more than {summary.MAX_PAGES} pages")
+                return summary.bytes_block(_read(path), f["content_type"]), ""
+            if not found["text"].strip():
+                return without("no text was found in the file")
+            return summary.text_block(found["text"], "The resource"), (
+                " Only the beginning of the file was read, because it is long." if found["cut"] else "")
+
+    try:
+        return await _stored(storage, read)
+    except (StorageNotFound, checks.Refused, OSError) as exc:
+        log.warning("resources: a file could not be read for its summary (%s)", type(exc).__name__)
+        return without("the file could not be read")
+
+
+def _read(path: str) -> bytes:
+    with open(path, "rb") as f:
+        return f.read()
+
+
+# --- the check of an upload (RD4), by the worker ---------------------------------------------
+
+#: One file's check is given up after this, and tried again later.
+CHECK_TIME = timedelta(minutes=30)
+#: How long a file is one worker's. Longer than CHECK_TIME, so a file is never
+#: another's while the first still works on it.
+LEASE = timedelta(minutes=40)
+#: The wait before a file is tried again, after a fault that is not the file's.
+AGAIN = timedelta(minutes=5)
+#: Older than any upload link can be, with the time a slow upload takes.
+UPLOAD_OVER = timedelta(hours=24)
+
+
+def _unpacked(settings: Any) -> int:
+    return max(1, int(settings.resources_unpacked_max_mb)) * 1024 * 1024
+
+
+async def check_uploads(store: Any, storage: Optional[files.Storage], settings: Any, *,
+                        on: Callable[[], bool] = lambda: True) -> dict[str, int]:
+    """One pass of the worker: every file that waits, one at a time, then what
+    is left over in the storage. ``on`` is asked before each file."""
+    done = {"passed": 0, "refused": 0, "later": 0, "removed": 0}
+    if storage is None:
+        return done
+    while on():
+        now = now_utc()
+        claimed = await store.claim_files(now, now + LEASE, limit=1)
+        if not claimed:
+            break
+        done[await check_file(store, storage, settings, claimed[0])] += 1
+    if on():
+        done["removed"] = await _clean(store, storage)
+    return done
+
+
+async def check_file(store: Any, storage: files.Storage, settings: Any, f: Mapping[str, Any]) -> str:
+    """Check one file this worker holds: ``passed``, ``refused`` or ``later``.
+
+    Every step is recorded before it is taken, so a check cut off anywhere goes
+    on from there; and every change is made only while the file is still held,
+    so a worker that lost it, or a file replaced meanwhile, changes nothing."""
+    held = {"state": "waiting", "lease_until": f["lease_until"]}
+    try:
+        async with asyncio.timeout(CHECK_TIME.total_seconds()):
+            return "passed" if await _pass(store, storage, settings, f, held) else "later"
+    except checks.Refused as exc:
+        message = str(exc)
+    except StorageNotFound:
+        message = FILE_GONE
+    except StorageChanged:
+        message = FILE_CHANGED
+    except asyncio.CancelledError:   # the worker stops: the next one goes on at once
+        await store.change("file", f["id"], {"lease_until": None}, **held)
+        raise
+    except Exception as exc:  # noqa: BLE001 — the storage, the database, or a fault of ours
+        log.warning("resources: the check of file %s is tried again later (%s: %s)", f["id"],
+                    type(exc).__name__, exc if isinstance(exc, StorageError) else "")
+        await store.change("file", f["id"], {"lease_until": now_utc() + AGAIN}, **held)
+        return "later"
+    if not await store.change("file", f["id"], {"state": "refused", "message": message, "lease_until": None,
+                                                "checked_at": now_utc()}, **held):
+        return "later"
+    log.info("resources: file %s was refused: %s", f["id"], message)
+    try:
+        await _remove(store, storage, await store.get("file", f["id"]))
+    except StorageError as exc:   # the next pass removes it
+        log.warning("resources: refused file %s is not deleted yet (%s)", f["id"], exc)
+    return "refused"
+
+
+async def _pass(store: Any, storage: files.Storage, settings: Any, f: Mapping[str, Any],
+                held: Mapping[str, Any]) -> bool:
+    """Move the upload to where no upload link reaches, check that copy, and
+    give it its permanent name. False when the file is no longer this worker's."""
+    aside, final, sha = f["held_key"], f["storage_key"], f["sha256"]
+    if not aside:
+        aside = files.file_key(f["resource_id"], f["version_id"])
+        if not await store.change("file", f["id"], {"held_key": aside}, **held):
+            return False
+    if not final:   # a permanent name is given only after the check
+        try:
+            there = await storage.stat(aside)
+        except StorageNotFound:
+            there = await storage.move(f["incoming_key"], aside, etag=f["etag"])
+        if (there.etag, there.size, there.content_type) != (f["etag"], f["size"], f["content_type"]):
+            raise StorageChanged(FILE_CHANGED)
+        sha = await _examine(storage, aside, f, settings)
+        final = files.file_key(f["resource_id"], f["version_id"])
+        if not await store.change("file", f["id"], {"storage_key": final, "sha256": sha}, **held):
+            return False
+    await storage.move(aside, final, etag=f["etag"])
+    return await store.change("file", f["id"], {
+        "state": "passed", "message": "", "held_key": "", "lease_until": None, "checked_at": now_utc()}, **held)
+
+
+async def _examine(storage: files.Storage, key: str, f: Mapping[str, Any], settings: Any) -> str:
+    """Hold the file to the rules and answer its fingerprint. A video goes past
+    piece by piece and is kept nowhere."""
+    kind = _type(f["content_type"])
+    if kind == "mp4":
+        video = checks.Video(f["size"])
+        sha = await _through(storage, key, f["size"], video.feed)
+        video.finish()
+        return sha
+    with tempfile.TemporaryDirectory(prefix="resource-") as folder:
+        path = os.path.join(folder, "file")
+        sha = await _fetch(storage, key, f["size"], path)
+        await checks.check(path, kind, _unpacked(settings))
+        return sha
+
+
+async def _fetch(storage: files.Storage, key: str, size: int, path: str) -> str:
+    with open(path, "xb") as out:
+        return await _through(storage, key, size, out.write)
+
+
+async def _through(storage: files.Storage, key: str, size: int, take: Callable[[bytes], Any]) -> str:
+    """Give every byte of a file to ``take``, in order, away from the event loop."""
+    sha, seen = hashlib.sha256(), 0
+
+    def work(piece: bytes) -> None:
+        sha.update(piece)
+        take(piece)
+
+    async for piece in storage.stream(key):
+        seen += len(piece)
+        if seen > size:
+            break
+        await asyncio.to_thread(work, piece)
+    if seen != size:
+        raise StorageChanged(FILE_CHANGED)
+    return sha.hexdigest()
+
+
+async def _remove(store: Any, storage: files.Storage, f: Mapping[str, Any], *, incoming: bool = False) -> None:
+    """Delete what a refused or replaced file left. Its *incoming* place is
+    forgotten only once no link can fill it again."""
+    keys = {k: f[k] for k in ("incoming_key", "held_key", "storage_key") if f[k]}
+    if f["state"] not in ("refused", "replaced"):
+        keys = {k: v for k, v in keys.items() if k == "incoming_key"}
+    for key in keys.values():
+        await storage.delete(key)
+    forget = {k: "" for k in keys if incoming or k != "incoming_key"}
+    if forget:
+        await store.change("file", f["id"], forget, state=f["state"])
+
+
+async def _clean(store: Any, storage: files.Storage) -> int:
+    """Delete what uploads left behind. An upload never finished is refused in
+    words first."""
+    over = now_utc() - UPLOAD_OVER
+    n = 0
+    for f in await store.leftover_files(over):
+        old = f["created_at"] < over
+        if f["state"] == "uploading":
+            if not await store.change("file", f["id"], {"state": "refused", "message": NOT_ARRIVED,
+                                                        "checked_at": now_utc()}, state="uploading"):
+                continue
+            f = {**f, "state": "refused"}
+        try:
+            await _remove(store, storage, f, incoming=old)
+            n += 1
+        except StorageError as exc:
+            log.warning("resources: file %s left something that is not deleted yet (%s)", f["id"], exc)
+    return n
 
 
 async def _conflict(work: Any) -> Any:
@@ -880,11 +1155,16 @@ async def ask(store: Any, person: Person, body: Mapping[str, Any]) -> dict[str, 
 async def usage(store: Any, settings: Any, chapter_id: str,
                 now: Optional[datetime] = None) -> dict[str, Any]:
     """What the assistant cost this chapter this month, against its limit (RD7)."""
-    when = (now or now_utc()).astimezone(timezone.utc)
-    month = when.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    month, limit, spent = await _month(store, settings, chapter_id, now or now_utc())
+    return {"month": f"{month:%Y-%m}", "limit": round(limit, 2), "spent": round(spent, 2),
+            "warning": limit > 0 and spent >= WARN_AT * limit}
+
+
+async def _month(store: Any, settings: Any, chapter_id: str, now: datetime) -> tuple[datetime, float, float]:
+    """The month, the chapter's limit and what it has spent, questions and
+    summaries together."""
+    month = now.astimezone(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     own = await store.get("chapter", chapter_id)
     limit = own["monthly_limit"] if own and own["monthly_limit"] is not None \
         else settings.resources_assistant_default_budget
-    spent = await store.spent(chapter_id, month)
-    return {"month": f"{month:%Y-%m}", "limit": round(float(limit), 2), "spent": round(spent, 2),
-            "warning": limit > 0 and spent >= WARN_AT * limit}
+    return month, float(limit), await store.spent(chapter_id, month)

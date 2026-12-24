@@ -875,14 +875,11 @@ def test_a_members_suggestion(world):
 # --- the assistant, not built yet -----------------------------------------------------------
 
 
-def test_the_assistant_and_the_draft_summary_are_not_available_yet(world):
+def test_the_assistant_is_not_available_yet(world):
     for person in (MEMBER, CLIENT):
         r = world.ok("resource_ask", {"person": person, "question": "A plan?", "questionLimit": 10})
         assert r["available"] is False and "not available yet" in r["message"]
     assert world.call("resource_ask", {"person": PUBLIC, "question": "A plan?"}).status_code == 403
-    i, v = _draft(world)
-    r = world.ok("resource_summary", {"person": COMMITTEE}, resource_id=i, version_id=v)
-    assert r["drafted"] is False and "not available yet" in r["message"]
 
 
 def test_a_chapters_use_of_the_assistant_against_its_limit(world):
@@ -952,6 +949,18 @@ async def _store_body(s):
     assert [f["id"] for f in await s.claim_files(T0 + timedelta(minutes=6), T0 + timedelta(minutes=9))] == [f1]
     assert not await s.change("file", f1, {"state": "passed"}, state="uploading")
     assert await s.change("file", f1, {"state": "passed"}, state="waiting")
+    # What a file left in the storage, for the sweep: never a waiting one's.
+    day = T0 + timedelta(days=1)
+    for n, (state, keys) in enumerate((("waiting", ("a", "b", "c")), ("uploading", ("a", "", "")), ("passed", ("a", "", "c")),
+                                       ("refused", ("", "b", "")), ("replaced", ("", "", "c")),
+                                       ("passed", ("", "", "c")), ("refused", ("", "", "")))):
+        x = (await s.add("version", {"resource_id": two, "created_at": T0}))["id"]
+        await s.add_file({"resource_id": two, "version_id": x, "role": "main", "size": 5, "state": state,
+                          "content_type": PDF, "created_at": T0 + timedelta(minutes=n),
+                          **dict(zip(("incoming_key", "held_key", "storage_key"), keys))})
+    assert [f["state"] for f in await s.leftover_files(day)] == ["uploading", "passed", "refused", "replaced"]
+    assert [f["state"] for f in await s.leftover_files(T0)] == ["refused", "replaced"]
+    assert len(await s.leftover_files(day, limit=1)) == 1
     v2, _ = await version(one, summary="Second")
     await s.publish(one, v2, who, now=T0)
     await s.publish(one, v1, who, now=T0 + timedelta(days=1))
