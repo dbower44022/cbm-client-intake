@@ -5,6 +5,21 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.522.1] — 2026-12-24
+
+Members see: in Chapter News, an unread item under Past news can be dismissed
+there, and the number goes down at once. **Home** always ends on the home
+page; before, it could close the tab and leave no page.
+
+- **#172, two reports from Cleveland:** 1E89EB6C (Chapter News) and C5A54BCE
+  (Home, `goHome` in `frontend/shared/header.js`).
+- The picture sent with a report is drawn with the page's own letters; before,
+  words in it could wrap or overlap that did not on the page.
+- At the Larger text size, *I have read this* no longer covers a title.
+- Released together with 0.521.1 and 0.522.0.
+- Checked: the full test suite on the merged tree; both faults seen and seen
+  gone on a local copy.
+
 ## [0.522.0] — 2026-12-24
 
 Members see: nothing until a switch is on.
