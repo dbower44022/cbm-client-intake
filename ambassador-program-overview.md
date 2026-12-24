@@ -1,6 +1,6 @@
 # The Ambassador Program — how it works
 
-Last Updated: 12-13-26 23:05 · Revision 1.2 — see change log at the end.
+Last Updated: 12-24-26 11:07 · Revision 1.3 — see change log at the end.
 
 For the people who run the Ambassador Program and for the board. It says
 what the program is for, who does what, and what the application does with
@@ -87,6 +87,16 @@ reach. The application then works through it:
 on the review list until someone marks it done with a note. The member is
 emailed that note.
 
+**When the member represented the organization at an event.** The report
+names the event, who held it, its ZIP code and about how many people the
+member spoke to. A person is asked for only when the member met someone worth
+recording.
+
+**When the member identified a success story.** The report says whose story
+it is, what happened, and whether they agreed that it may be shared. Every
+story waits on the program team's review list until someone marks it as seen,
+and says plainly when it may not be shared.
+
 **When a referred person applies.** Whichever way they apply (the public
 form, a partner's link, a staff screen), the application finds them by email
 address. A new client's engagement carries the member's credit; a partner
@@ -121,7 +131,9 @@ for it):
 - contacts awaiting review;
 - referrals made and referrals that applied, for clients, partners and
   funders;
-- ambassador contacts recorded on partners, funders and clients.
+- ambassador contacts recorded on partners, funders and clients;
+- events the organization was represented at, and people spoken to there;
+- success stories.
 
 Members see no figures, only their own list. Mentor Administration sees each
 member's activities on the member's record, read-only.
@@ -151,6 +163,7 @@ Named so they are not lost, each a later phase if the program needs it:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 12-24-26 11:07 | Claude (Claude Code, helper 172-ambassador-forms) | What happens to an event report and a success story, and their figures (topic 172 item 3). |
 | 1.2 | 12-13-26 23:05 | Claude (Claude Code) | The six activities: a post report names its social media platforms, and every other report may carry a ZIP code (Doug's rulings AP1 to AP8, 12-13-26). |
 | 1.1 | 12-13-26 21:14 | Claude (Claude Code) | What is measured: the page is for the Analytics team and administrators; the program team no longer opens Analytics for it (Doug's ruling of 12-13-26 (option C)). |
 | 1.0 | 11-21-26 22:59 | Claude (Claude Code) | Created (decision AM9, Doug 11-21-26), from the build as checked on the Business Mentors Association's system (v0.360.0 to v0.361.0). |

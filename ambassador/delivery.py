@@ -36,7 +36,7 @@ from core.resumable import ResumableClient, run_step_once
 
 from . import config as cfg
 from . import email as am_email
-from . import notify, platforms, referrals
+from . import forms, notify, platforms, referrals
 from .lookup import is_member_address
 
 log = logging.getLogger("cbm_intake.ambassador")
@@ -69,7 +69,8 @@ def readable_corrections(corrections: list[dict[str, Any]]) -> str:
 def activity_payload(report: dict[str, Any],
                      found: platforms.Detected = platforms.NOTHING) -> dict[str, Any]:
     """The activity record as first written, before routing. ``found`` says
-    which of the platform and ZIP code fields this CRM has: a post report
+    which of the later fields this CRM has: an event's and a story's own
+    answers go in theirs, or in the note where there is none; a post report
     then carries the platforms the CRM still knows (an unknown option would
     make the CRM refuse the whole record), and any other report its ZIP code."""
     platform_options = found.platforms
@@ -77,6 +78,8 @@ def activity_payload(report: dict[str, Any],
     entered = p.get("contact") or {}
     corrections = readable_corrections(p.get("corrections") or [])
     kind = p.get("personKind") or ""
+    own, for_note = forms.split(p, found)
+    note = "\n".join([*for_note, *([n] if (n := (p.get("note") or "").strip()) else [])])
     body: dict[str, Any] = {
         "name": activity_name(p, report.get("user_name") or ""),
         "activityDate": p.get("activityDate"),
@@ -92,7 +95,8 @@ def activity_payload(report: dict[str, Any],
         "corrections": corrections or None,
         "matchStatus": cfg.M_PENDING,
         "marketingAgreed": bool(p.get("marketingAgreed")),
-        "note": (p.get("note") or "").strip() or None,
+        "note": note or None,
+        **own,
         "followUpRequested": bool(p.get("followUp")),
         "followUpDone": False,
         "referralOutcome": cfg.O_NOT_YET if p.get("activityType") == cfg.REFERRED
@@ -247,7 +251,7 @@ async def record_contact(client: Any, settings: Any, target: dict[str, Any], *,
     contact_name = contact.get("name") or person_name(p.get("contact") or {})
     created = await client.create(cfg.SESSION, session_payload(
         target, mentor_name=mentor_name, date=p.get("activityDate") or "",
-        activity=p.get("activityType") or "", note=(p.get("note") or "").strip(),
+        activity=p.get("activityType") or "", note=forms.with_note(p),
         contact_name=contact_name))
 
     async def _attendee() -> None:
@@ -268,7 +272,7 @@ async def record_contact(client: Any, settings: Any, target: dict[str, Any], *,
             org=settings.organization_name, ambassador=mentor_name, contact=contact_name,
             organization=contact.get("accountName") or "",
             activity=p.get("activityType") or "", date=p.get("activityDate") or "",
-            note=(p.get("note") or "").strip(),
+            note=forms.with_note(p),
             record_words=f"{target['words']}, {target['record'].get('name') or ''}",
             link_url=f"{notify.base_url(settings)}/{target['slug']}/record/"
                      f"{target['record']['id']}?tab=sessions")
@@ -323,7 +327,7 @@ async def alert_follow_up(client: Any, settings: Any, report: dict[str, Any]) ->
     filled = am_email.follow_up_requested(
         org=settings.organization_name, ambassador=report.get("user_name") or "an ambassador",
         activity=p.get("activityType") or "", date=p.get("activityDate") or "",
-        contact=person_name(p.get("contact") or {}), note=(p.get("note") or "").strip(),
+        contact=person_name(p.get("contact") or {}), note=forms.with_note(p),
         link_url=f"{notify.base_url(settings)}/ambassador/review/")
     return await notify.send(settings, to, filled, what="follow-up")
 
@@ -339,7 +343,7 @@ async def _referral_email(client: Any, settings: Any, report: dict[str, Any], ki
     filled = am_email.referral_received(
         org=settings.organization_name, ambassador=report.get("user_name") or "an ambassador",
         person=person_name(entered), organization=entered.get("organization") or "",
-        kind_words=referrals.KIND_WORDS.get(kind, ""), note=(p.get("note") or "").strip(),
+        kind_words=referrals.KIND_WORDS.get(kind, ""), note=forms.with_note(p),
         link_url=f"{notify.base_url(settings)}/{slug}/record/{made.get('profileId')}")
     await notify.send(settings, to, filled, what="referral-received")
 
@@ -353,7 +357,8 @@ async def deliver(client: ResumableClient, settings: Any, report: dict[str, Any]
     # A failed metadata read raises and the delivery is retried: reading it
     # as "no such field" would record the report without them.
     fields = (await platforms.detect(client, strict=True)
-             if p.get(cfg.PLATFORMS_FIELD) or p.get(cfg.ZIP_FIELD) else platforms.NOTHING)
+             if p.get(cfg.PLATFORMS_FIELD) or p.get(cfg.ZIP_FIELD) or forms.answered(p)
+             else platforms.NOTHING)
     created = await client.create(cfg.ACTIVITY, activity_payload(report, fields))
     activity_id = created["id"]
     entered = p.get("contact") or {}
@@ -411,8 +416,10 @@ async def deliver(client: ResumableClient, settings: Any, report: dict[str, Any]
             else:
                 result["matchStatus"] = cfg.M_NOT_MATCHED
                 # Someone else, met and named, with nothing to follow up: the
-                # report stands on its own and needs no review (PRD § 4.2).
-                if kind == cfg.SOMEONE_ELSE and not p.get("followUp"):
+                # report stands on its own and needs no review (PRD § 4.2). A
+                # success story always waits for the program team to see it.
+                if kind == cfg.SOMEONE_ELSE and not p.get("followUp") \
+                        and p.get("activityType") != cfg.SUCCESS_STORY:
                     result["reviewOutcome"] = cfg.R_SEEN
 
     if p.get("followUp"):

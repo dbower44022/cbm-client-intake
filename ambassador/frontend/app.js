@@ -16,6 +16,12 @@
    6. The ZIP code (ruling AP8): an optional box on every activity but the
       post activity, labelled "Zipcode", on the title and phone row;
       offered only when the CRM has the field (session.zip).
+   7. An event and a success story have a form of their own (topic 172 item 3,
+      Doug 12-24-26; session.forms): each question only when the CRM has its
+      field, and the note asks for the event or the story until then. The
+      person block of an event opens only when someone was met
+      (activities[].person). What was typed stays in a question that is put
+      away, and only the questions on screen are sent.
 
    Buttons are never disabled for validation: a click says what is missing. */
 (function () {
@@ -25,6 +31,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var S = {
     session: null, activity: "", kind: "", agree: null, followUp: null,
+    met: null, consent: "",   // the person block's question; the story's agreement
     found: null,        // {field: value} filled from our records
     lookedUp: "",       // the email last looked up
     companyId: "", contactId: "", token: "", editing: null, mine: [], grid: null,
@@ -103,14 +110,80 @@
   function showZip(fieldId, labelId, inputId, activity) {
     var label = zipLabel(activity, S.session.zip);
     $(fieldId).hidden = !label;
-    // In the form the box shares the title and phone row.
+    // In the form the box shares the title and phone row; an event's stands
+    // among the event's own questions, and the two are never each other's.
     if (fieldId === "zipQ") {
-      $("titlePhoneZip").classList.toggle("am__tpz--zip", !!label);
-      $("titlePhoneZip").parentNode.classList.toggle("am__grid--zip", !!label);
+      var event = activity === S.session.forms.event.activity;
+      var home = event ? $("eventGrid") : $("titlePhoneZip");
+      if ($("zipQ").parentNode !== home) {
+        $(inputId).value = "";
+        home.insertBefore($("zipQ"), event ? $("peopleReachedField") : null);
+      }
+      $("titlePhoneZip").classList.toggle("am__tpz--zip", !!label && !event);
+      $("titlePhoneZip").parentNode.classList.toggle("am__grid--zip", !!label && !event);
     }
     if (!label) { $(inputId).value = ""; return; }
     // Marked as its neighbours Title and Phone are: with no "(optional)".
     $(labelId).textContent = label;
+  }
+
+  // --- an event's and a story's own questions -------------------------------------
+
+  // The form of an activity that has one (session.forms), or null. Pure.
+  function ownForm(activity, forms) {
+    var own = null;
+    ["event", "story"].forEach(function (k) {
+      if (forms && forms[k] && forms[k].activity === activity) own = forms[k];
+    });
+    return own;
+  }
+
+  // What is wrong with an event's or a story's answers, as {field, text}, or
+  // null. ``needed`` is false for a report that never had its first answer. Pure.
+  function ownProblem(own, values, needed) {
+    if (!own) return null;
+    if (needed && own.fields.indexOf(own.required) !== -1 && !String(values[own.required] || "").trim()) {
+      return { field: own.required, text: own.missing };
+    }
+    var n = String(values.peopleReached || "").replace(/,/g, "").trim();
+    if (own.fields.indexOf("peopleReached") !== -1 && n && !/^[0-9]+$/.test(n)) {
+      return { field: "peopleReached", text: own.peopleInvalid };
+    }
+    return null;
+  }
+
+  // The help under the note, for the activity and the follow-up answer. Pure.
+  function noteWords(activity, followUp, forms) {
+    var plain = "Keep client details and confidential mentoring information out of this form.";
+    var own = ownForm(activity, forms);
+    if (followUp) {
+      return "Tell us what help you need. " + ((own && own.noteHelp)
+        || (own ? "" : "An event or organization name helps."));
+    }
+    if (own && own.noteHelp) return own.noteHelp;
+    if (own && own === forms.story) return "Leave out anything said in confidence in a mentoring session.";
+    return own ? plain : "An event or organization name helps. " + plain;
+  }
+
+  function showNote() {
+    $("noteHelp").textContent = noteWords(S.activity, S.followUp, S.session.forms).trim();
+  }
+
+  // Each of the five questions, in the form: on screen for its activity, when
+  // the CRM has its field.
+  function showOwn() {
+    var forms = S.session.forms, own = ownForm(S.activity, forms);
+    forms.event.fields.concat(forms.story.fields).forEach(function (f) {
+      $(f + "Field").hidden = !own || own.fields.indexOf(f) === -1;
+    });
+    // The event's heading needs a question under it: its ZIP code is one.
+    $("eventQ").hidden = !(own && own === forms.event && (own.fields.length || zipLabel(S.activity, S.session.zip)));
+  }
+
+  function ownValues() {
+    return { eventName: $("eventName").value.trim(), eventHost: $("eventHost").value.trim(),
+             peopleReached: $("peopleReached").value.trim(), storyText: $("storyText").value.trim(),
+             storyConsent: S.consent };
   }
 
   // One set of tick boxes with its "Which one?" box: the form has one, the
@@ -228,6 +301,8 @@
       if (!b) return;
       S.activity = b.getAttribute("data-act");
       press(acts, "[data-act]", S.activity, "data-act");
+      // Someone already typed is never put out of sight by a new choice.
+      S.met = personTyped() ? true : null;
       showContact();
     });
     var kinds = $("kindChoices");
@@ -250,10 +325,28 @@
       if (!b) return;
       S.followUp = b.getAttribute("data-fu") === "yes";
       press(b.parentNode, "[data-fu]", b.getAttribute("data-fu"), "data-fu");
-      $("noteHelp").textContent = S.followUp
-        ? "Tell us what help you need. An event or organization name helps."
-        : "An event or organization name helps. Keep client details and confidential mentoring information out of this form.";
+      showNote();
     });
+    $("metQ").addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-met]");
+      if (!b) return;
+      S.met = b.getAttribute("data-met") === "yes";
+      showContact();
+    });
+    var consent = $("consentChoices"), editConsent = $("editConsent");
+    S.session.forms.story.consent.forEach(function (c) {
+      consent.appendChild(choiceButton(c, c, "data-consent"));
+    });
+    consent.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-consent]");
+      if (!b) return;
+      S.consent = b.getAttribute("data-consent");
+      press(consent, "[data-consent]", S.consent, "data-consent");
+    });
+    [""].concat(S.session.forms.story.consent).forEach(function (c) {
+      var o = el("option", null, c || "Not answered"); o.value = c; editConsent.appendChild(o);
+    });
+    $("storyCare").textContent = S.session.forms.story.care;
     var editType = $("editType");
     S.session.activities.forEach(function (a) {
       var o = el("option", null, a.label); o.value = a.value; editType.appendChild(o);
@@ -269,6 +362,7 @@
     }
     editType.addEventListener("change", function () {
       showZip("editZipField", "editZipLabel", "editZip", editType.value);
+      showEditOwn(editType.value);
     });
 
     $("cEmail").addEventListener("change", lookupEmail);
@@ -297,12 +391,23 @@
     return a;
   }
 
+  function personTyped() {
+    return Object.keys(CONTACT_FIELDS).some(function (id) { return $(id).value.trim(); });
+  }
+
   function showContact() {
     var a = activityDef();
-    var show = a && a.contact !== "none";
+    var person = (a && a.person) || {};
+    $("metQ").hidden = !person.ask;
+    $("metLabel").textContent = person.ask || "";
+    press($("metQ"), "[data-met]", S.met === null ? "" : (S.met ? "yes" : "no"), "data-met");
+    var show = a && a.contact !== "none" && (!person.ask || S.met === true);
     $("contactBlock").hidden = !show;
-    $("contactLegend").textContent = a && a.contact === "required"
-      ? "Who did you refer?" : "Who did you talk to? (optional)";
+    $("contactLegend").textContent = person.legend || "";
+    $("kindQ").hidden = !person.kinds;
+    showAgree();
+    showOwn();
+    showNote();
     // Any other activity hides the platforms and clears them (ruling AP1).
     if (S.platforms) S.platforms.show(S.activity === S.session.platforms.activity);
     // The post activity hides the ZIP code and clears it (ruling AP8).
@@ -312,32 +417,38 @@
   function setKind(kind) {
     S.kind = kind;
     press($("kindChoices"), "[data-kind]", kind, "data-kind");
-    var referral = S.session.referralKinds.indexOf(kind) !== -1;
-    $("agreeQ").hidden = !referral;
-    if (!referral) S.agree = null;
+    if (S.session.referralKinds.indexOf(kind) === -1) S.agree = null;
+    showAgree();
+  }
+
+  function showAgree() {
+    $("agreeQ").hidden = $("kindQ").hidden || S.session.referralKinds.indexOf(S.kind) === -1;
   }
 
   function resetForm() {
     S.activity = ""; S.kind = ""; S.agree = null; S.followUp = null;
     S.found = null; S.lookedUp = ""; S.companyId = ""; S.contactId = "";
+    S.met = null; S.consent = "";
     S.token = newToken();
     $("actDate").value = S.session.today;
     $("actDate").max = S.session.today;
     Object.keys(CONTACT_FIELDS).forEach(function (id) {
       $(id).value = ""; $(id).classList.remove("am__filled");
     });
-    $("note").value = "";
+    ["note", "eventName", "eventHost", "peopleReached", "storyText"].forEach(function (id) { $(id).value = ""; });
     ["actChoices", "kindChoices"].forEach(function (id) {
       Array.prototype.forEach.call($(id).querySelectorAll(".am__choice"), function (b) {
         b.setAttribute("aria-pressed", "false");
       });
     });
-    Array.prototype.forEach.call(document.querySelectorAll("[data-agree],[data-fu]"), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-agree],[data-fu],[data-met],[data-consent]"), function (b) {
       b.setAttribute("aria-pressed", "false");
     });
     $("contactBlock").hidden = true; $("agreeQ").hidden = true;
     if (S.platforms) S.platforms.show(false);
     showZip("zipQ", "zipLabel", "zipCode", "");
+    $("metQ").hidden = true;
+    showOwn(); showNote();
     $("foundNote").hidden = true; $("memberNote").hidden = true;
     $("companyPick").hidden = true; $("peopleList").hidden = true;
     say($("formError"), "");
@@ -491,32 +602,42 @@
       var missing = platformProblem(social.ticked(), social.otherText(), S.session.platforms);
       if (missing) { say(err, missing); social.focus(); return; }
     }
-    var values = a.contact === "none" ? null : contactValues();
-    var named = values && (values.contactId || values.email || values.firstName || values.lastName);
+    var own = ownForm(S.activity, S.session.forms), answers = ownValues();
+    var wrong = ownProblem(own, answers, true);
+    var ofStory = own && own === S.session.forms.story;
+    if (wrong && !ofStory) { say(err, wrong.text); $(wrong.field).focus(); return; }
+    // Only a person block on screen is sent.
+    var values = $("contactBlock").hidden ? null : contactValues();
+    var named = values && (values.contactId || values.email || values.firstName || values.lastName
+                           || (ofStory && values.organization));
+    if (values && a.person.ask && !named) { say(err, a.person.askMissing); $("cEmail").focus(); return; }
     if (a.contact === "required" && !named) {
       say(err, "Say who you referred: their email address, or their name."); $("cEmail").focus(); return;
     }
     if (!$("memberNote").hidden && values && values.email) {
       say(err, "That is a member's address: clear it, or log the activity without a contact."); return;
     }
-    if (named && !S.kind) { say(err, "Answer “This person is…”."); return; }
+    var kinds = !!(named && a.person.kinds);
+    if (kinds && !S.kind) { say(err, "Answer “This person is…”."); return; }
     var zipOn = !$("zipQ").hidden;
     if (zipOn) {
       var badZip = zipProblem($("zipCode").value, S.session.zip);
       if (badZip) { say(err, badZip); $("zipCode").focus(); return; }
     }
+    if (wrong) { say(err, wrong.text); $(wrong.field).focus(); return; }
     if (S.followUp === null) { say(err, "Answer “Does {{abbr}} need to follow up?”"); return; }
     if (S.followUp && !$("note").value.trim()) {
       say(err, "You asked for follow-up: say in “Anything we should know?” what help you need.");
       $("note").focus(); return;
     }
+    if (own && own.noteMissing && !$("note").value.trim()) { say(err, own.noteMissing); $("note").focus(); return; }
     var body = {
       submissionToken: S.token,
       activityDate: $("actDate").value,
       activityType: S.activity,
       contact: named ? values : null,
-      personKind: named ? S.kind : "",
-      marketingAgreed: !!S.agree,
+      personKind: kinds ? S.kind : "",
+      marketingAgreed: !!(kinds && S.agree),
       followUp: S.followUp,
       note: $("note").value.trim(),
       corrections: named ? corrections(values) : []
@@ -526,6 +647,7 @@
       body.socialPlatformOther = social.otherText();
     }
     if (zipOn) body.zipCode = $("zipCode").value.trim();
+    if (own) own.fields.forEach(function (f) { body[f] = answers[f]; });
     var btn = $("saveBtn");
     var done = window.CBMBusy ? CBMBusy.start(btn) : function () {};
     api("/reports", { method: "POST", body: JSON.stringify(body) }).then(function (res) {
@@ -555,12 +677,20 @@
     return label;
   }
 
+  // A story's first words, so its row stays short; Correct shows it whole. Pure.
+  function shorten(text, most) {
+    var t = String(text || "").replace(/\s+/g, " ").trim();
+    return t.length > most ? t.slice(0, most).replace(/\s+\S*$/, "") + "…" : t;
+  }
+
   function loadMine() {
     var p = api("/mine").then(function (res) {
       S.mine = res.rows || [];
       $("mineHelp").textContent = "You can correct the date, activity"
         + (S.session.platforms ? ", social media platforms" : "")
-        + (S.session.zip ? ", Zipcode" : "") + " and note of a report for "
+        + (S.session.zip ? ", Zipcode" : "")
+        + (S.session.forms.event.fields.length ? ", event details" : "")
+        + (S.session.forms.story.fields.length ? ", success story" : "") + " and note of a report for "
         + (res.editDays || S.session.editDays) + " days after you save it.";
       drawMine();
       $("mineView").hidden = false;
@@ -595,7 +725,9 @@
         what.appendChild(el("span", "am__platformline", platformWords(
           r.platforms, r.platformOther, S.session.platforms ? S.session.platforms.other : "Other")));
       }
-      if (r.zipCode) what.appendChild(el("span", "am__platformline", "Zipcode " + r.zipCode));
+      if (r.storyText) what.appendChild(el("span", "am__platformline", shorten(r.storyText, 90)));
+      var place = [r.eventName, r.zipCode ? "Zipcode " + r.zipCode : ""].filter(Boolean).join(" · ");
+      if (place) what.appendChild(el("span", "am__platformline", place));
       tr.appendChild(what);
       tr.appendChild(el("td", null, r.contact || "—"));
       var fu = el("td", null, r.followUp || "—");
@@ -621,6 +753,23 @@
     S.grid.bar.drawn({ shown: kept, total: S.mine.length, tbody: body });
   }
 
+  // Correct's box for each of the five answers.
+  var EDIT_OWN = { eventName: "editEventName", eventHost: "editEventHost", peopleReached: "editPeople",
+                   storyText: "editStoryText", storyConsent: "editConsent" };
+
+  function showEditOwn(activity) {
+    var own = ownForm(activity, S.session.forms), r = S.editing;
+    Object.keys(EDIT_OWN).forEach(function (f) {
+      $("edit-" + f).hidden = !own || own.fields.indexOf(f) === -1;
+    });
+    // Another activity does not hold them: said before it is saved.
+    var was = r && r.activityType !== activity ? ownForm(r.activityType, S.session.forms) : null;
+    var lost = was && was.fields.some(function (f) { return r[f] !== "" && r[f] !== null && r[f] !== undefined; });
+    say($("editClears"), lost ? "Saving with this activity removes "
+      + (was === S.session.forms.story ? "the story and the answer about sharing it" : "the event's details")
+      + " from the report. Copy what you want to keep into the note." : "");
+  }
+
   function openCorrection(r) {
     if (!r.editable) {
       // Never a hidden or disabled button: the click says why.
@@ -639,6 +788,15 @@
     }
     showZip("editZipField", "editZipLabel", "editZip", r.activityType);
     if (!$("editZipField").hidden) $("editZip").value = r.zipCode || "";
+    Object.keys(EDIT_OWN).forEach(function (f) {
+      var v = r[f] === null || r[f] === undefined ? "" : String(r[f]);
+      // An answer the CRM no longer offers stays as it is until it is changed.
+      if (f === "storyConsent" && v && S.session.forms.story.consent.indexOf(v) === -1) {
+        var o = el("option", null, v); o.value = v; $("editConsent").appendChild(o);
+      }
+      $(EDIT_OWN[f]).value = v;
+    });
+    showEditOwn(r.activityType);
     say($("editError"), "");
     $("editDialog").hidden = false;
     $("editDate").focus();
@@ -650,6 +808,7 @@
     ["editDate", "editType", "editNote"].forEach(function (id) { $(id).parentNode.hidden = true; });
     if (S.editPlatforms) S.editPlatforms.show(false);
     $("editZipField").hidden = true;
+    showEditOwn("");
     $("editSave").hidden = true;
     $("editDialog").hidden = false;
     var restore = function () {
@@ -682,6 +841,15 @@
       var badZip = zipProblem($("editZip").value, S.session.zip);
       if (badZip) { say(err, badZip); $("editZip").focus(); return; }
       body.zipCode = $("editZip").value.trim();
+    }
+    var own = ownForm($("editType").value, S.session.forms);
+    if (own) {
+      var answers = {};
+      own.fields.forEach(function (f) { answers[f] = $(EDIT_OWN[f]).value.trim(); });
+      // A report from before the question may stay without its answer.
+      var wrong = ownProblem(own, answers, !!r[own.required] || r.activityType !== own.activity);
+      if (wrong) { say(err, wrong.text); $(EDIT_OWN[wrong.field]).focus(); return; }
+      own.fields.forEach(function (f) { body[f] = answers[f]; });
     }
     var done = window.CBMBusy ? CBMBusy.start($("editSave")) : function () {};
     api("/mine/" + encodeURIComponent(r.id), { method: "PUT", body: JSON.stringify(body) })

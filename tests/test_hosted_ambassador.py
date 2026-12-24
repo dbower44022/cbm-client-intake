@@ -8,7 +8,7 @@ AA2 and AA4, 12-19-26; ``prds/124-analytics-access-plan.md``).
   ``hosted-page.js``, and mounts the ``ambassador-review`` host's Ambassador
   Program page;
 - Back names the review list and returns to it;
-- the page served from the ambassador-review host holds all eight panels; a
+- the page served from the ambassador-review host holds all eleven panels; a
   member outside the program's review team is refused with the team named.
 """
 
@@ -140,11 +140,11 @@ def test_the_page_is_served_under_ambassador_review(monkeypatch):
 
 # --- what the program's review team is sent -------------------------------------------------
 
-def test_all_eight_panels_reach_the_review_team(monkeypatch):
+def test_all_eleven_panels_reach_the_review_team(monkeypatch):
     status, body = _get(monkeypatch, PROGRAM, HOST)
     assert status == 200, body
     assert _panels(body) == AMBASSADOR_PANELS
-    assert len(body["panels"]) == 8
+    assert len(body["panels"]) == 11
     assert body["host"]["title"] == "Program figures" and body["host"]["app"] == "Ambassador Review"
 
 

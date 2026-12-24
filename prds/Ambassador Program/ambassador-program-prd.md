@@ -1,6 +1,6 @@
 # Ambassador Program — product requirements (build document)
 
-Last Updated: 12-13-26 21:14 · Revision 0.3 · Status: approved 11-21-26; built as v0.360.0
+Last Updated: 12-24-26 11:07 · Revision 0.4 · Status: approved 11-21-26; built as v0.360.0
 
 This is an implementation document for the cbm-client-intake applications,
 so it names the CRM (EspoCRM) and its record types. The decisions behind it
@@ -103,6 +103,10 @@ the labels.
 4. I made a community introduction
 5. I represented {{abbr}} at an event
 6. I identified a success story
+
+*Changed 12-24-26 (Doug's option B, topic 172 item 3): activities 5 and 6
+have questions of their own, and a success story always joins the review list
+of § 5.2 until marked Seen. The decision record holds the detail.*
 
 ### 3.4 The contact block and the lookups (AM3, AM3a)
 
@@ -632,3 +636,4 @@ not used. Where the build differs from this document, and why:
 |---|---|---|---|
 | 0.1 | 11-21-26 02:24 | Claude (Claude Code) | First draft, from decisions AM1 to AM7 of 11-21-26. |
 | 0.3 | 12-13-26 21:14 | Claude (Claude Code) | § 6: a dated line; the review team no longer opens Analytics for the page (Doug's ruling of 12-13-26 (option C)). |
+| 0.4 | 12-24-26 11:07 | Claude (Claude Code, helper 172-ambassador-forms) | § 3.3: a dated line; an event and a success story have a form of their own (topic 172 item 3). |
