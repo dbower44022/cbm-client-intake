@@ -274,7 +274,13 @@ async def _extra_tiles(payload: dict, user: dict[str, Any], settings: Settings) 
     tile = await _campaign_calls_tile(user, settings)
     if tile:
         payload["apps"].append(tile)
-    tile = await _central_tile(settings)
+    two = await _central_tiles(settings)
+    tile = await _central_tile(settings) if two is None else None
+    if two is not None:
+        # A CRM administrator's own way in opens the test copy as well.
+        testing = any(t["target"] == "cbm-central" for t in two)
+        payload["apps"] = [{**a, "title": _CENTRAL_TITLES["central"]} if a.get("url") == "/central/" else a
+                           for a in payload["apps"] if not (testing and a.get("url") == "/central/")] + two
     if tile:
         # One Central services tile: the hand-off replaces the CRM
         # administrators' own way in where both would show.
@@ -308,6 +314,32 @@ async def _central_tile(settings: Settings) -> dict[str, str] | None:
     return None
 
 
+#: The two entries of the System Admin menu, by connection (#169, CM7).
+_CENTRAL_TITLES = {"production": "Central services (Production)", "central": "Central services (Testing)"}
+
+
+async def _central_tiles(settings: Settings) -> list[dict[str, str]] | None:
+    """One way in to each central system while there are two
+    (prds/169-central-modes-plan.md); None where there is one, as in every
+    chapter. Each opens in a tab of its own."""
+    try:
+        from reporting import members
+        from reporting import service as reporting
+        from reporting.store import FIRST, PRODUCTION, link_store
+
+        if not await members.in_effect(settings):
+            return None
+        out = []
+        for connection, url, target in ((PRODUCTION, "/reporting/open?system=production", "cbm-central-production"),
+                                        (FIRST, "/reporting/open", "cbm-central")):
+            if reporting.can_open(settings, await link_store(settings, connection).get(), connection):
+                out.append({"title": _CENTRAL_TITLES[connection], "url": url, "target": target})
+        return out
+    except Exception as exc:  # noqa: BLE001 — a tile never breaks the portal
+        log.warning("central services tiles: the links could not be read: %s", exc)
+        return None
+
+
 async def _resources_tile(settings: Settings) -> dict[str, str] | None:
     """*Resources* (#158, RS8): every signed-in member's, while ``RESOURCES``
     is on and the central system offers them (API 1.7). It asks this chapter's
@@ -329,11 +361,8 @@ async def _my_reports_tile(settings: Settings) -> dict[str, str] | None:
         return None
     try:
         from reporting import members
-        from reporting.store import link_store
 
-        store = link_store(settings)
-        link = await store.get() if store is not None else None
-        if members.connected(settings, link):
+        if await members.any_connection(settings, members.connected):
             return {"title": "My reports", "url": "/reporting/reports/", "target": "cbm-reporting"}
     except Exception as exc:  # noqa: BLE001 — a tile never breaks the portal
         log.warning("my reports tile: the link could not be read: %s", exc)
@@ -1241,7 +1270,12 @@ async def home_needs(request: Request) -> dict:
             gone = dismissal_store(settings)
             if rules is not None and gone is not None:
                 gone = _TolerantKeys(gone, not_read)
-            rows = await members.reminders(settings, link_store(settings), gone, user, now=now)
+            if await members.in_effect(settings):   # Production and Testing (#169)
+                rows, wrong = await members.reminders_in_both(settings, gone, user, now=now)
+                for exc in wrong:
+                    failed("reports", exc)
+            else:
+                rows = await members.reminders(settings, link_store(settings), gone, user, now=now)
             items.extend(needs.report_items(r for r in rows if shows(r["kind"])))
         except Exception as exc:  # noqa: BLE001 — this kind only
             failed("reports", exc)

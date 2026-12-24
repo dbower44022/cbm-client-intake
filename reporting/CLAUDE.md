@@ -40,8 +40,28 @@ Plan and rulings: `prds/central-services-plan.md`. The central role is
     failing or slow never stops the other. The worker and *Check now* call
     these, never `run_once` or `deliver_due` alone.
   - Both set to the same address: the second sends nothing and says so.
+- **Production or Testing on screen (#169, task 2, CM3 to CM7).**
+  `members.in_effect` is what every page and address asks; false, all of it is
+  as in a chapter. The member's word for `production` is Production, for
+  `central` Testing (`members.SYSTEM_WORDS`).
+  - **`?system=` names the central system** in a link and an API address
+    (`/reporting/open`, `?report=`, `seen`, `reply`, `follow`). Without it, the
+    first connection: links made before the switch go on working. A new link
+    to a report must name its system, or it opens at the wrong one.
+  - The form (`destinations: true`) asks first where the report goes. The
+    choice is never kept in the draft, and `POST /reporting/api/reports`
+    refuses a report that names none.
+  - `my_reports_in_both` and `reminders_in_both` read both side by side; a
+    system that fails is named and never hides the other. *Across the
+    network*, following and the form's suggestions are production's alone; the
+    suggestions show only once Production is chosen, because supporting one
+    acts there.
+  - `GET /reporting/api/test-copy`, without a sign-in, puts the striped band
+    on this application's own Central services page.
+  - Tests: `tests/test_central_modes_form.py`, `tests/test_central_modes_browser.py`.
   - Tests: `tests/test_central_modes.py`, `tests/test_central_modes_pg.py`;
-    local copy: `scripts/dev/central_modes_preview.py`.
+    local copy: `scripts/dev/central_modes_preview.py` (with no database, task 2's
+    screens; with one, System Settings).
 - **A code is sent once**: `spent_code_hash` is the last code sent, accepted
   or refused. A used code is cleared from System Settings
   (`settings_store.clear`); one set in the deployment's configuration cannot

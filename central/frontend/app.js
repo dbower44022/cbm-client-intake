@@ -857,7 +857,18 @@
 
   // --- start -------------------------------------------------------------------------
 
+  /* The test copy beside the production central system says so on every view,
+   * a refusal included, so it is asked before the sign-in (#169). The
+   * production central system does not serve the address: no band. */
+  function testBand() {
+    fetch("/reporting/api/test-copy", { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { $("testBand").hidden = !(d && d.testCopy); })
+      .catch(function () { /* no answer: the page itself says what is wrong */ });
+  }
+
   async function start() {
+    testBand();
     try {
       me = await api("/session");
     } catch (e) {

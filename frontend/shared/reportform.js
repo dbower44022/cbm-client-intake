@@ -19,6 +19,13 @@
  * is open, and offered back if the form is closed and opened again; closing
  * with typing asks first (UI-18). Send saves the report in the chapter's own
  * database and says so on the button; the chapter sends it on (CS20).
+ *
+ * Production or Testing (prds/169-central-modes-plan.md, CM3 to CM7), only
+ * with `destinations: true`, which Help passes where the server says there
+ * are two central systems. The first question is then where the report goes.
+ * Nothing is chosen when the form opens, and a restored draft never brings
+ * the choice back. A choice puts a band and a border on the pop-up and names
+ * the system on the send button; it may change until the report is sent.
  */
 (function () {
   "use strict";
@@ -31,6 +38,17 @@
     ["happened", "What happened?"],
     ["expected", "What did you expect?"],
   ];
+
+  /* Each central system's choice, band and send button, by the destination
+     the server knows it by. */
+  var SYSTEMS = {
+    production: { word: "PRODUCTION", what: "A real defect or idea. Goes to the support list for all chapters.",
+      band: "PRODUCTION: this goes to the real support list for all chapters.", send: "Send to PRODUCTION" },
+    central: { word: "TESTING", what: "Practice only. No one will act on it.",
+      band: "TESTING: this is practice. No one will act on it.", send: "Send to the test system" },
+  };
+  var LOOKS = { production: "production", central: "testing" };
+  var CHOOSE = "Choose Production or Testing first.";
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -255,13 +273,17 @@
       wrap.appendChild(lab);
       wrap.appendChild(control);
       if (o.help) wrap.appendChild(el("p", o.warn ? "cbm-rpt__warn" : "cbm-rpt__help", o.help));
-      var err = el("p", "cbm-rpt__err");
+      var err = el("p", "cbm-rpt__err" + (o.steady ? " cbm-rpt__err--steady" : ""));
       err.setAttribute("data-cbm-inline", "");
       err.hidden = true;
       wrap.appendChild(err);
       (o.into || grid).appendChild(wrap);
       fields[name] = { c: control, err: err, check: o.check };
-      control.addEventListener("blur", function () { check(name); }, true);
+      control.addEventListener("blur", function (e) {
+        // Moving between a group's own choices does not leave the field.
+        if (o.steady && e.relatedTarget && control.contains(e.relatedTarget)) return;
+        check(name);
+      }, true);
       return control;
     }
     function check(name) {
@@ -271,6 +293,66 @@
       f.err.hidden = !why;
       if (f.c.classList) f.c.classList.toggle("cbm-rpt--bad", !!why);
       return !why;
+    }
+
+    // Where the report goes. The message under it keeps its place while it is
+    // empty: the keyboard starts here, so the first click elsewhere leaves
+    // the field, and nothing may move under that click.
+    var systems = null, destination = "", band = null;
+    var send = { label: "Send report" };
+    if (opts.destinations) {
+      systems = el("div", "cbm-rpt__systems");
+      systems.setAttribute("role", "radiogroup");
+      Object.keys(SYSTEMS).forEach(function (k) {
+        var lab = el("label", "cbm-rpt__system");
+        var r = el("input"); r.type = "radio"; r.name = "cbm-rpt-destination"; r.value = k;
+        r.addEventListener("change", function () { if (r.checked) chooseSystem(k); });
+        var words = el("span");
+        words.appendChild(el("strong", "cbm-rpt__sysword", SYSTEMS[k].word));
+        words.appendChild(el("span", "cbm-rpt__syswhat", SYSTEMS[k].what));
+        lab.appendChild(r); lab.appendChild(words);
+        systems.appendChild(lab);
+      });
+      field("destination", "Where should this report go?", systems, { group: true, required: true, wide: true,
+        steady: true, check: function () { return destination ? "" : CHOOSE; } });
+      band = el("div", "cbm-band cbm-rpt__band");
+      band.setAttribute("role", "status");
+    }
+    // How many other fields a refused Send named, while the choice was missing.
+    var refused = null;
+    function needWords(unchosen, more) {
+      return [unchosen ? CHOOSE : "", !more ? "" : more + (unchosen ? " other" : "") + (more === 1 ? " field needs" : " fields need")
+        + " attention."].filter(Boolean).join(" ");
+    }
+    function chooseSystem(k) {
+      if (sending || doneWords) {
+        drawSystem();
+        dlg.say(sending ? "The report is being sent, so where it goes can no longer change."
+          : "This report is already " + (doneWords.indexOf("Sent") === 0 ? "sent" : "saved") + ", so where it goes can no longer change.");
+        return;
+      }
+      destination = k;
+      drawSystem();
+      // The foot no longer asks for what was just chosen.
+      if (refused !== null) { dlg.say(needWords(false, refused)); refused = null; }
+      check("destination");
+      drawSimilar();
+    }
+    // The radio buttons, the band, the border and the send button follow
+    // `destination`; "" is no choice.
+    function drawSystem() {
+      systems.querySelectorAll("input").forEach(function (r) { r.checked = r.value === destination; });
+      band.textContent = "";
+      band.className = "cbm-band cbm-rpt__band" + (destination ? " cbm-band--" + LOOKS[destination] : "");
+      if (destination) band.appendChild(el("span", "cbm-band__words", SYSTEMS[destination].band));
+      Object.keys(LOOKS).forEach(function (k) {
+        dlg.el.classList.toggle("cbm-rpt-dlg--" + LOOKS[k], k === destination);
+      });
+      var was = send.label;
+      send.label = destination ? SYSTEMS[destination].send : "Send report";
+      dlg.el.querySelectorAll(".cbm-dlg__btn--main").forEach(function (b) {
+        if (b.textContent === was) b.textContent = send.label;
+      });
     }
 
     // Problem or Idea: Report a defect chose Problem, Request an enhancement
@@ -302,12 +384,17 @@
     similar.setAttribute("aria-live", "polite");
     similar.hidden = true;
     grid.appendChild(similar);
-    var summaries = null, simTimer = null, supported = {};
+    // With two central systems these are production's reports, and supporting
+    // one acts there, so they are offered only once Production is chosen.
+    var summaries = null, simTimer = null, supported = {}, from = "";
     function loadSummaries() {
       if (summaries) return summaries;
       summaries = window.fetch("/reporting/api/network", { credentials: "same-origin", headers: { Accept: "application/json" } })
         .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) { return d && d.features && d.features.follow ? (d.reports || []) : []; })
+        .then(function (d) {
+          from = d && d.system ? "?system=" + encodeURIComponent(d.system) : "";
+          return d && d.features && d.features.follow ? (d.reports || []) : [];
+        })
         .catch(function () { return []; });
       return summaries;
     }
@@ -331,8 +418,10 @@
     var CLOSED = ["fixed", "built", "cant_reproduce", "as_designed", "duplicate", "declined"];
     function drawSimilar() {
       var words = tokens(title.value);
-      if (!words.length) { similar.hidden = true; return; }
+      function offered() { return !systems || destination === "production"; }
+      if (!words.length || !offered()) { similar.hidden = true; return; }
       loadSummaries().then(function (list) {
+        if (!offered()) return;   // the choice changed while they loaded
         var need = Math.min(2, words.length);
         var hits = list.filter(function (r) { return !r.yours && CLOSED.indexOf(r.status) < 0; })
           .map(function (r) { return { r: r, n: score(words, r.summary) }; })
@@ -362,7 +451,7 @@
       });
     }
     function supportIt(r, b) {
-      window.fetch("/reporting/api/reports/" + encodeURIComponent(r.id) + "/follow", { method: "POST",
+      window.fetch("/reporting/api/reports/" + encodeURIComponent(r.id) + "/follow" + from, { method: "POST",
         credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ following: true, supporting: true }) })
         .then(function (resp) { return resp.json().catch(function () { return {}; }).then(function (j) { return { ok: resp.ok, j: j }; }); })
@@ -479,12 +568,18 @@
       return !!(v.title.trim() || v.trying.trim() || v.happened.trim() || v.expected.trim());
     }
     function restore(v) {
+      if (systems) { destination = ""; drawSystem(); check("destination"); drawSimilar(); }
       kinds.querySelectorAll("input").forEach(function (r) { r.checked = r.value === v.kind; });
       title.value = v.title || ""; urgency.value = v.urgency || "";
       QUESTIONS.forEach(function (q) { fields[q[0]].c.value = v[q[0]] || ""; });
     }
     var sending = false, done = false, doneWords = "";
-    function keep() { if (!done) writeDraft(typed() ? { at: Date.now(), values: values() } : null); }
+    function keep(e) {
+      // Where the report goes is no part of the draft, and choosing it must
+      // not throw away an earlier draft still on offer.
+      if (systems && e && systems.contains(e.target)) return;
+      if (!done) writeDraft(typed() ? { at: Date.now(), values: values() } : null);
+    }
     form.addEventListener("input", keep);
     form.addEventListener("change", keep);
 
@@ -497,7 +592,7 @@
         if (!typed() || done) writeDraft(null);
         if (opts.onClose) opts.onClose();
       },
-      actions: [{ label: "Send report", main: true, keepOpen: true, run: function (d, b) {
+      actions: [Object.assign(send, { main: true, keepOpen: true, run: function (d, b) {
         if (sending) return false;
         if (done) {
           // Never sent twice; the press says why (UI-8).
@@ -508,8 +603,11 @@
         }
         var bad = Object.keys(fields).filter(function (n) { return !check(n); });
         if (bad.length) {
-          d.say(bad.length === 1 ? "1 field needs attention." : bad.length + " fields need attention.");
+          var unchosen = bad[0] === "destination", more = bad.length - (unchosen ? 1 : 0);
+          refused = unchosen ? more : null;
+          d.say(needWords(unchosen, more));
           var first = fields[bad[0]].c;
+          if (unchosen) first = first.querySelector("input");
           if (first.scrollIntoView) first.scrollIntoView({ block: "center" });
           if (first.focus) first.focus();
           return false;
@@ -521,6 +619,7 @@
           expected: v.expected.trim(), urgency: v.urgency, app: opts.app || document.title,
           page: location.pathname + location.search, failures: failures, requests: requests, state: state,
           screenshot: shot || "" };
+        if (systems) body.destination = destination;
         if (detail) {
           body.form = formInfo; body.actions = actions; body.console = consoleLines;
           if (pageAge != null) body.pageAgeMs = pageAge;
@@ -559,8 +658,10 @@
             d.say("The report was not saved: the connection failed. Your typing is kept. Try again in a minute.");
             return false;
           });
-      } }],
+      } })],
     });
+    // Between the title and the fields, so it never scrolls away.
+    if (band) dlg.el.insertBefore(band, dlg.body);
 
     // The screenshot leaves this form out of the picture.
     dlg.el.setAttribute("data-cbm-noshot", "");

@@ -11,6 +11,11 @@ It re-reads the person's sign-in from this chapter's CRM, so a sign-in that
 has ended, or an account that was deleted, opens nothing; asks the central
 system for a one-time ticket; and sends the browser there. A refusal is shown
 in words on a page of its own.
+
+**Production and Testing** (prds/169-central-modes-plan.md CM7), while
+``members.in_effect`` holds: an address names its central system with
+``?system=`` (a connection's id, ``production`` or ``central``). One without a
+name, from an older link, means the first connection.
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from html import escape
+from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -26,7 +32,7 @@ from assignments.auth import AuthError, clear_session, current_user, refresh_mem
 from core.config import get_settings
 
 from . import delivery, service
-from .store import link_store, queue_store
+from .store import CONNECTIONS, FIRST, PRODUCTION, link_store, queue_store
 
 router = APIRouter(tags=["reporting"])
 log = logging.getLogger("cbm_intake.reporting")
@@ -67,20 +73,23 @@ def _page(text: str, status: int) -> HTMLResponse:
 
 
 @router.get("/reporting/open")
-async def open_central(request: Request):
+async def open_central(request: Request, system: str = FIRST):
     settings = get_settings()
+    if system not in CONNECTIONS:
+        return _page("This link does not name a central system. Open Central services from the home page.", 404)
+    back = "/?next=/reporting/open" + (quote(f"?system={system}") if system != FIRST else "")
     user = current_user(request)
     if not user:
-        return RedirectResponse("/?next=" + "/reporting/open", status_code=303)
+        return RedirectResponse(back, status_code=303)
     try:
         # The chapter sign-in must still be alive, and the email comes with it.
         user = await refresh_membership(settings, user)
         set_session(request, user)
     except AuthError:
         clear_session(request)
-        return RedirectResponse("/?next=" + "/reporting/open", status_code=303)
+        return RedirectResponse(back, status_code=303)
     try:
-        target = await service.open_central(settings, link_store(settings), user)
+        target = await service.open_central(settings, link_store(settings, system), user)
     except service.NotOpened as exc:
         log.info("central services: not opened for %s: %s", user.get("userName"), exc)
         return _page(str(exc), 409)
@@ -93,9 +102,10 @@ async def open_central(request: Request):
 async def _can_report(settings) -> bool:
     if not settings.central_reporting:
         return False
+    from . import members
+
     try:
-        store = link_store(settings)
-        return delivery.can_report(settings, await store.get() if store is not None else None)
+        return await members.any_connection(settings, delivery.can_report)
     except Exception as exc:  # noqa: BLE001 — Help falls back to email, never breaks
         log.warning("central services: the link could not be read: %s", exc)
         return False
@@ -108,17 +118,35 @@ async def report_state(request: Request) -> dict:
         raise HTTPException(status_code=401, detail="Not authenticated.")
     settings = get_settings()
     ok = await _can_report(settings)
-    mine = False
+    mine = both = False
     if ok:
         from . import members
 
         try:
-            store = link_store(settings)
-            mine = members.connected(settings, await store.get() if store is not None else None)
+            mine = await members.any_connection(settings, members.connected)
+            both = await members.in_effect(settings)
         except Exception:  # noqa: BLE001 — Help still opens
             mine = False
     # More detail in a report (#121): Help passes it to the report form.
-    return {"reports": ok, "myReports": mine, "detail": bool(ok and settings.report_detail)}
+    out = {"reports": ok, "myReports": mine, "detail": bool(ok and settings.report_detail)}
+    if both:  # the form asks where the report goes (#169, CM7)
+        out["destinations"] = True
+    return out
+
+
+@router.get("/reporting/api/test-copy")
+async def test_copy() -> dict:
+    """Whether this application's own Central services page is the test copy
+    beside production, so that the page carries its band (#169). It is asked
+    without a sign-in: the band is there on every view of that page."""
+    from . import members
+
+    settings = get_settings()
+    try:
+        return {"testCopy": await members.in_effect(settings)}
+    except Exception as exc:  # noqa: BLE001 — a warning is shown rather than lost
+        log.warning("central services: the production link could not be read: %s", exc)
+        return {"testCopy": True}
 
 
 # --- release notes (prds/132-release-notes-plan.md, task 3) ----------------------------------
@@ -178,8 +206,8 @@ async def release_note(note_id: str, request: Request) -> dict:
 async def _send_now(report_id: str) -> None:
     settings = get_settings()
     try:
-        await delivery.deliver_due(settings, link_store(settings), queue_store(settings),
-                                   report_id=report_id)
+        # By whichever connection the report names, and no other.
+        await delivery.deliver_all(settings, queue_store(settings), report_id=report_id)
     except Exception as exc:  # noqa: BLE001 — the worker tries again within a minute
         log.warning("central services: the first try to send report %s failed: %s",
                     report_id[:8].upper(), exc)
@@ -212,9 +240,18 @@ async def file_report(request: Request) -> dict:
         raise HTTPException(status_code=400, detail="The report could not be read. Try again.")
     if not isinstance(body, dict):
         raise HTTPException(status_code=400, detail="The report could not be read. Try again.")
+    from . import members
+
+    destination = str(body.get("destination") or "")
+    if not destination and await members.in_effect(settings):
+        # Never assumed (CM7). A page opened before the switch asks nothing.
+        raise HTTPException(status_code=422, detail=(
+            "Choose Production or Testing first. If the form does not ask, reload the page and open "
+            "it again: your typing is offered back."))
     try:
         saved = await delivery.capture(settings, queue_store(settings), user, body,
-                                       browser=request.headers.get("user-agent", ""))
+                                       browser=request.headers.get("user-agent", ""),
+                                       destination=destination or FIRST)
     except delivery.NotSaved as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     # The first try runs as its own task: a slow central system never holds
@@ -254,31 +291,44 @@ def _unavailable(exc: service.Unavailable) -> HTTPException:
 
 @router.get("/reporting/api/mine")
 async def my_reports(request: Request) -> dict:
-    """The member's own reports, those waiting to send first (CS20)."""
+    """The member's own reports, those waiting to send first (CS20); from
+    both central systems, each naming its own, while there are two (#169)."""
     from . import members
 
     user = _member(request)
     settings = get_settings()
+    if await members.in_effect(settings):
+        return await members.my_reports_in_both(settings, queue_store(settings), user)
     return await members.my_reports(settings, link_store(settings), queue_store(settings), user)
 
 
 @router.get("/reporting/api/network")
 async def network_reports(request: Request) -> dict:
-    """Every triaged report across the network, by its summary (CS19)."""
+    """Every triaged report across the network, by its summary (CS19): only
+    production's while there are two central systems, so that nobody is matched
+    to a practice report (#169)."""
     from . import members
 
     user = _member(request)
     settings = get_settings()
+    if await members.in_effect(settings):
+        return {**await members.network(settings, link_store(settings, PRODUCTION), user),
+                "system": PRODUCTION}
     return await members.network(settings, link_store(settings), user)
 
 
-async def _act(request: Request, endpoint: str, report_id: str, body: dict | None = None) -> dict:
+async def _act(request: Request, endpoint: str, report_id: str, body: dict | None = None,
+               system: str = "") -> dict:
+    """One act at the central system that holds the report (``system``)."""
     from . import members
 
     user = _member(request)
     settings = get_settings()
+    if system and system not in CONNECTIONS:
+        raise HTTPException(status_code=400, detail="This link does not name a central system. Reload the page.")
     try:
-        report = await members.act(settings, link_store(settings), user, endpoint, report_id, body)
+        report = await members.act(settings, link_store(settings, system or FIRST), user, endpoint,
+                                   report_id, body)
     except service.Unavailable as exc:
         raise _unavailable(exc)
     return {"report": report}
@@ -295,29 +345,34 @@ async def _json(request: Request) -> dict:
 
 
 @router.post("/reporting/api/reports/{report_id}/seen")
-async def report_seen(report_id: str, request: Request) -> dict:
+async def report_seen(report_id: str, request: Request, system: str = "") -> dict:
     """The member opened their report: a question's 30-day clock starts the
     first time they see it (CS13)."""
-    return await _act(request, "report_seen", report_id)
+    return await _act(request, "report_seen", report_id, system=system)
 
 
 @router.post("/reporting/api/reports/{report_id}/reply")
-async def report_reply(report_id: str, request: Request) -> dict:
+async def report_reply(report_id: str, request: Request, system: str = "") -> dict:
     """The member answers in the conversation (CS18)."""
     body = await _json(request)
     text = str(body.get("text") or "").strip()
     if not text:
         raise HTTPException(status_code=400, detail="Write your reply first.")
-    return await _act(request, "report_reply", report_id, {"text": text[:4000]})
+    return await _act(request, "report_reply", report_id, {"text": text[:4000]}, system)
 
 
 @router.post("/reporting/api/reports/{report_id}/follow")
-async def report_follow(report_id: str, request: Request) -> dict:
+async def report_follow(report_id: str, request: Request, system: str = "") -> dict:
     """Follow, support (*This is my problem too*), withdraw support, or stop
-    following (CS19)."""
+    following (CS19). A practice report is never followed (#169)."""
+    from . import members
+
+    _member(request)
     body = await _json(request)
+    if system != PRODUCTION and await members.in_effect(get_settings()):
+        raise HTTPException(status_code=409, detail="Only Production reports can be followed. Reload the page.")
     return await _act(request, "report_follow", report_id,
-                      {"following": bool(body.get("following")), "supporting": bool(body.get("supporting"))})
+                      {"following": bool(body.get("following")), "supporting": bool(body.get("supporting"))}, system)
 
 
 @router.post("/reporting/api/reminders/dismiss")
