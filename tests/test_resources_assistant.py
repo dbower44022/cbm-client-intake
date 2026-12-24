@@ -503,6 +503,20 @@ def test_a_clients_question_names_nobody(link, claude):
     assert set(body) == {"question", "questionLimit", "person"} and set(body["person"]) == {"kind", "linkHash"}
 
 
+def test_a_pasted_link_reaches_neither_claude_nor_the_central_system(link, claude):
+    """The link opens the resources for whoever holds it (task 8)."""
+    i = link.resource("Plan", audience="clients", owner="central")
+    secret = link.given()
+    link.sent.clear()
+    words = f"A plan. My page is https://chapter.example.org/resources/c/{secret} and /resources/c/#{secret}"
+    assert link.client("/ask", secret, secretQuestion=words).json()["secretAnswer"]["available"] is True
+    link.client("/search", secret, words=words)
+    assert link.client(f"/items/{i}/flag", secret, note=words).status_code == 200
+    assert link.good("POST", "/ask", secretQuestion=words)["secretAnswer"]["available"] is True
+    assert len(link.sent) >= 4 and secret not in json.dumps(link.sent) + json.dumps(claude.calls)
+    assert "/resources/c/(hidden)" in need(claude.calls[0])
+
+
 def test_a_members_question_does_not_name_their_clients(link, claude, monkeypatch):
     link.resource("Plan", owner="central")
     read = []

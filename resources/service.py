@@ -15,6 +15,7 @@ the name of who did it (``named``); never when they look, open, rate or flag.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 import time
@@ -25,6 +26,7 @@ import httpx
 from assignments.auth import is_member
 from central import contract
 from central.resources import files
+from core.email_clean import hide_client_links
 from reporting import service as central
 
 log = logging.getLogger("cbm_intake.resources")
@@ -141,13 +143,15 @@ def _way(endpoint: str, sent: Mapping[str, Any]) -> Optional[httpx.AsyncBaseTran
 
 async def send(settings: Any, endpoint: str, sent: Mapping[str, Any], **ids: str) -> dict[str, Any]:
     """The one way out. Its callers settle who asks: :func:`ask` from the
-    sign-in, ``client.ask`` from the hash of the client's link."""
+    sign-in, ``client.ask`` from the hash of the client's link. A client's link
+    that someone pasted into a question or a note goes without its secret."""
     from reporting.store import link_store
 
     if not all(_ID.fullmatch(i) for i in ids.values()):
         raise Refused(404, NOT_FOUND)
+    sent = json.loads(hide_client_links(json.dumps(dict(sent))))
     try:
-        answer = await central.ask_central(settings, link_store(settings), endpoint, dict(sent),
+        answer = await central.ask_central(settings, link_store(settings), endpoint, sent,
                                            transport=_way(endpoint, sent), **ids)
     except central.Unavailable as exc:
         # 504 and 524: a gateway on the way stopped waiting.
