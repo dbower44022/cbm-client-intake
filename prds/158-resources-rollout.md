@@ -202,22 +202,23 @@ The template is `ClientResourcesLink`, made once in each chapter's CRM. In the h
 
 ### Step 11 — the switch and the look
 
-1. System Settings at https://apps.businessmentorsassociation.org/: *Resources — client links* on; *Client link grace period* stays 90; *Chapter email* and *Chapter phone* are what the client's page shows as the contact.
+1. System Settings at https://apps.businessmentorsassociation.org/: *Resources — client links* on; *Resources — client link grace period* stays 90; *Chapter contact email* and *Chapter telephone* are what the client's page shows as the contact.
 2. **A client with an address that can receive email.** The training clients' addresses are invented, and the pop-up refuses them in words. One client contact on a training engagement needs an address Doug can read. It returns to its old value overnight.
-3. As a mentor who is no administrator, on that engagement in Client Management, the *Resources* tab: *Send resources link*, read the email in the pop-up, *Send*. Expected: *The link was emailed to …*, and the link is *On*.
-4. On a phone, from the email: the page opens with no password; the members' resource is not in the list or the search; a file downloads; a video plays; a star is kept.
-5. The tab again: what was opened, with the time and the version. The engagement's Communications tab holds the email, with *(hidden)* where the link's secret was.
-6. *Send resources link* again: the pop-up says that the link they have now stops. After sending, the first link says that it was replaced.
-7. *Switch off link*. Expected: the client's page says that the link has been switched off, with the chapter's contact.
-8. The mentor's record in Mentor Administration, *Resources* tab: what the mentor opened.
-9. The web log: search it for `/resources/c/`. Expected: only `/resources/c/(hidden)` and `/resources/c/`.
+3. **A mentor with a real mailbox.** The email goes from the mentor's own mailbox, and a training mentor has none (`mentoradmin/CLAUDE.md`, *Training mentors*). The mentor must be a member with a mailbox on the chapter's own domain, who is no administrator, and the training engagement must be theirs for the day.
+4. As that mentor, on that engagement in Client Management, the *Resources* tab: *Send resources link*, read the email in the pop-up, *Send*. Expected: *The link was emailed to …*, and the link is *On*.
+5. On a phone, from the email: the page opens with no password; the members' resource is not in the list or the search; a file downloads; a video plays; a star is kept.
+6. The tab again: what was opened, with the time and the version. The engagement's Communications tab holds the email, with *(hidden)* where the link's secret was.
+7. *Send resources link* again: the pop-up says that the link they have now stops. After sending, the first link says that it was replaced.
+8. *Switch off link*. Expected: the client's page says that the link has been switched off, with the chapter's contact.
+9. The mentor's record in Mentor Administration, *Resources* tab: what the mentor opened.
+10. The web log: search it for `/resources/c/`. Expected: only `/resources/c/(hidden)` and `/resources/c/`.
 
 **Undo:** *Resources — client links* off. The tab goes and every link stops opening at once.
 **Doug's go must name:** the switch, and one real email to an address of his own.
 
 ### The words to ask Doug for
 
-> **158.8** — May I switch on the client's link on the Association's test system? I would create one email template in its CRM, `ClientResourcesLink`, after a dry run, and switch on *Resources — client links*. One made-up client would be given an email address of yours for the day, and one email would be sent to it from a training mentor's mailbox. You would then open the link on your phone. Clients of Cleveland and the other chapters are not touched.
+> **158.8** — May I switch on the client's link on the Association's test system? I would create one email template in its CRM, `ClientResourcesLink`, after a dry run, and switch on *Resources — client links*. One made-up client would be given an email address of yours for the day, and one email would be sent to it from the mailbox of a member who has a real one, and that member would be its mentor for the day. You would then open the link on your phone. Clients of Cleveland and the other chapters are not touched.
 >
 > The go, in your words: **"Go: create the email template ClientResourcesLink in the Association's CRM, switch on Resources client links there, and send one link to my own address."**
 
