@@ -462,11 +462,13 @@
             return;
           }
           supported[r.id] = true;
-          done = true;
-          writeDraft(null);
           window.CBMDialog.done(b, "Added");
           setTimeout(drawSimilar, 2000);
-          dlg.say("You now follow " + r.reference + " and support it. There is no need to send this report. "
+          var added = "You now follow " + r.reference + " and support it. ";
+          if (sending || done) { dlg.say(added + "Follow it under My reports."); return; }
+          covered = true;
+          writeDraft(null);
+          dlg.say(added + "There is no need to send this report. "
             + "Close the form, or send it if your problem is a different one. Follow it under My reports.");
         }, function () { dlg.say("Your support was not added: the connection failed. Try again in a minute."); });
     }
@@ -573,11 +575,15 @@
       title.value = v.title || ""; urgency.value = v.urgency || "";
       QUESTIONS.forEach(function (q) { fields[q[0]].c.value = v[q[0]] || ""; });
     }
-    var sending = false, done = false, doneWords = "";
+    // `done` is saved or sent, and never sent again. `covered` is a report the
+    // member supported instead: this one closes without a question, and still
+    // sends (#171). Going on with it makes it the member's own again.
+    var sending = false, done = false, covered = false, doneWords = "";
     function keep(e) {
       // Where the report goes is no part of the draft, and choosing it must
       // not throw away an earlier draft still on offer.
       if (systems && e && systems.contains(e.target)) return;
+      covered = false;
       if (!done) writeDraft(typed() ? { at: Date.now(), values: values() } : null);
     }
     form.addEventListener("input", keep);
@@ -585,11 +591,11 @@
 
     var dlg = window.CBMDialog.open({
       title: "Report a problem or idea", body: form, size: "large",
-      dirty: function () { return !done && !sending && typed(); },
+      dirty: function () { return !done && !covered && !sending && typed(); },
       onClose: function () {
         // Closing after "Discard changes" throws the typing away; closing
         // after sending has nothing left to keep.
-        if (!typed() || done) writeDraft(null);
+        if (!typed() || done || covered) writeDraft(null);
         if (opts.onClose) opts.onClose();
       },
       actions: [Object.assign(send, { main: true, keepOpen: true, run: function (d, b) {
@@ -629,8 +635,11 @@
           if (JSON.stringify(body).length > 2300000 && body.bodies) { delete body.bodies; body.bodiesNote = "too large"; }
           if (JSON.stringify(body).length > 2300000 && body.screenshot) body.screenshot = "";
         }
+        // A client's resources link on the page or in the words goes without its secret (#158).
+        var text = JSON.stringify(body);
+        if (B.hideLinks) text = B.hideLinks(text);
         return window.fetch("/reporting/api/reports", { method: "POST", credentials: "same-origin",
-          headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) })
+          headers: { "Content-Type": "application/json", Accept: "application/json" }, body: text })
           .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
           .then(function (res) {
             sending = false;

@@ -19,6 +19,7 @@ from core import contact_details, long_lists
 from core.config import Settings, get_settings
 from core.espo import EspoError
 from core.member_kinds import is_member_contact
+from core.email_clean import hide_client_links
 from core.gmail import GmailClient, SandboxAddressRefused, build_mime, parse_message
 
 from . import crm
@@ -414,7 +415,7 @@ async def get_conversation(
             "to": m.get("toAddresses"),
             "cc": m.get("ccAddresses"),
             "subject": m.get("name"),
-            "bodyHtml": m.get("bodyCleaned") or "",
+            "bodyHtml": hide_client_links(m.get("bodyCleaned")),
             "gmailMessageId": m.get("gmailMessageId"),
             "sourceMailbox": m.get("sourceMailbox"),
             "rfcMessageId": m.get("rfcMessageId"),
@@ -1089,11 +1090,11 @@ async def write_back_email(
     from datetime import datetime, timezone
 
     payload: dict[str, Any] = {
-        "name": subject or "(no subject)",
+        "name": hide_client_links(subject) or "(no subject)",
         "status": "Sent",
         "from": sender,
         "to": ";".join(to),
-        "body": body_html,
+        "body": hide_client_links(body_html),
         "isHtml": True,
         "dateSent": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
         # sender attribution = createdBy — the record is created as the acting user
@@ -1347,7 +1348,7 @@ async def send_message(
         )
         wb_payload = {
             "subject": subject or "(no subject)",
-            "bodyHtml": body_html,
+            "bodyHtml": hide_client_links(body_html),
             "to": to,
             "cc": cc,
             "bcc": bcc,
@@ -1455,7 +1456,7 @@ async def send_quick_message(
                 break
         wb_payload = {
             "subject": subject or "(no subject)",
-            "bodyHtml": body_html,
+            "bodyHtml": hide_client_links(body_html),
             "to": to,
             "cc": cc,
             "bcc": bcc,

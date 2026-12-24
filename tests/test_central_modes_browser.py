@@ -213,6 +213,64 @@ def test_suggestions_are_productions_and_only_once_production_is_chosen(page):
     assert asked.value.url.endswith("/follow?system=production") and asked.value.status == 200
 
 
+def _support(page, base, modes, width):
+    """The form with a title like a report already there, and *This is my
+    problem too* pressed on it."""
+    page.set_viewport_size({"width": width, "height": 900})
+
+    def not_yet_supported(route):    # an earlier test may have supported it
+        answer = route.fetch()
+        body = answer.json()
+        for report in body["reports"]:
+            report["supporting"] = False
+        route.fulfill(response=answer, json=body)
+    page.route("**/reporting/api/network", not_yet_supported)
+    if modes == "off":
+        page.goto(base + "/preview/switch/off")
+        _mine(page, base)
+    _open(page)
+    if modes == "on":
+        page.check(PROD)
+    page.fill("#cbm-rpt-title", "Partner list export stops")
+    page.click("text=This is my problem too")
+    page.wait_for_function("document.querySelector('.cbm-dlg__note').textContent.includes('You now follow')")
+
+
+@pytest.mark.parametrize("width", [1440, 400])
+@pytest.mark.parametrize("modes", ["on", "off"])
+def test_after_supporting_a_report_this_one_can_still_be_sent(page, base, modes, width):
+    """What the form says is what Send does (#171)."""
+    _support(page, base, modes, width)
+    assert "or send it if your problem is a different one" in page.text_content(".cbm-dlg__note")
+    # Send as it stands checks the form, as ever: it does not call it saved.
+    page.click(MAIN)
+    assert "attention" in page.text_content(".cbm-dlg__note") and page.sent == []
+    page.fill("#cbm-rpt-happened", "Mine stops at 20 rows.")
+    page.select_option("#cbm-rpt-urgency", "slows")
+    page.click(MAIN)
+    page.wait_for_selector("text=/^Sent, reference/")
+    assert [r["title"] for r in page.sent] == ["Partner list export stops"]
+    # Once sent it is never sent again.
+    page.click(MAIN)
+    assert page.text_content(".cbm-dlg__note").startswith("This report is sent") and len(page.sent) == 1
+
+
+@pytest.mark.parametrize("modes", ["on", "off"])
+def test_after_supporting_a_report_the_form_closes_without_a_question(page, base, modes):
+    _support(page, base, modes, 1440)
+    assert page.evaluate("sessionStorage.getItem('cbm-report-draft')") is None
+    page.locator("dialog:has(.cbm-rpt) .cbm-dlg__btn--close").click()
+    page.wait_for_selector(".cbm-rpt", state="detached")
+    _mine(page, base)
+    # Going on with it makes it the member's own again: kept, and asked about.
+    _support(page, base, modes, 1440)
+    page.fill("#cbm-rpt-happened", "Mine stops at 20 rows.")
+    assert "20 rows" in page.evaluate("sessionStorage.getItem('cbm-report-draft')")
+    page.keyboard.press("Escape")
+    page.wait_for_selector("text=Keep editing")
+    assert page.sent == []
+
+
 @pytest.mark.parametrize("scheme", ["none", "active"])
 def test_the_two_bands_differ_in_more_than_colour(page, scheme):
     page.emulate_media(forced_colors=scheme)

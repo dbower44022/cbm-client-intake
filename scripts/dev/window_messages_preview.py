@@ -5,7 +5,9 @@ funder, and Partner Management's Add a partner: a message belongs in the foot
 of the window that is open, and a save that works leaves no old one. The
 pages are the application's own (``grid_sessions_preview.py``); the saves are
 kept in this process. ``/refuse?on=1`` makes every save answer as a CRM that
-refuses it, ``/refuse?on=0`` puts it right. Nothing here touches a live system.
+refuses it, ``/refuse?on=0`` puts it right. ``/fields?answer=wait`` holds the
+answer that names a form's fields, ``fail`` refuses it, ``unbuilt`` says the CRM
+has no grants yet, ``now`` lets it through. Nothing here touches a live system.
 
 Start it (from the repository root)::
 
@@ -24,9 +26,12 @@ import grid_sessions_preview as grids  # noqa: E402
 
 PORT = 8994
 REFUSED = "The CRM refused this save: No edit access."
+UNREAD = "Could not load the form's fields. The CRM is not answering."
 
 
 def build(plain: bool = False):
+    import asyncio
+
     from starlette.applications import Starlette
     from starlette.responses import JSONResponse
     from starlette.routing import Route
@@ -35,7 +40,7 @@ def build(plain: bool = False):
     from sessions import config, service
 
     domains = {"partnersessions": config.PARTNER, "sponsorsessions": config.SPONSOR}
-    state: dict[str, Any] = {"refuse": False, "grants": {}, "deliverables": {}}
+    state: dict[str, Any] = {"refuse": False, "grants": {}, "deliverables": {}, "fields": "now"}
 
     def saved(kept: dict[str, dict], key: str, changes: dict[str, Any]) -> dict[str, Any]:
         kept.setdefault(key, {"id": key}).update(changes)
@@ -48,6 +53,19 @@ def build(plain: bool = False):
     async def refuse(request):
         state["refuse"] = request.query_params.get("on") == "1"
         return JSONResponse(state["refuse"])
+
+    async def fields(request):
+        state["fields"] = request.query_params.get("answer", "now")
+        return JSONResponse(state["fields"])
+
+    async def form_fields(request):
+        while state["fields"] == "wait":
+            await asyncio.sleep(0.05)
+        if state["fields"] == "fail":
+            return JSONResponse({"detail": UNREAD}, status_code=502)
+        if state["fields"] == "unbuilt":
+            return JSONResponse({"available": False, "fields": [], "options": {}, "required": []})
+        return JSONResponse(grids.form_spec(request.url.path.rsplit("/", 1)[1]))
 
     def write(answer):
         async def view(request):
@@ -82,6 +100,9 @@ def build(plain: bool = False):
     api = "/{slug}/api"
     routes = [
         Route("/refuse", refuse),
+        Route("/fields", fields),
+        Route(api + "/contributionfields", form_fields),
+        Route(api + "/grantfields", form_fields),
         Route(api + "/createfields", create_fields),
         Route(api + "/createcompanies", companies),
         Route(api + "/records", write(lambda r, c: {"id": "R2", "name": c.get("name"), "accountCreated": True}), methods=["POST"]),
@@ -117,6 +138,7 @@ def main() -> None:
     print(f"  {base}/sponsorsessions/                              + Add funder")
     print(f"  {base}/partnersessions/                              + Add partner")
     print(f"  {base}/refuse?on=1   every save is refused (?on=0 puts it right)")
+    print(f"  {base}/fields?answer=wait   a form's fields do not arrive (fail, unbuilt; now lets them through)")
     print("Stop with Ctrl+C.", flush=True)
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
 
