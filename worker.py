@@ -372,6 +372,29 @@ def _start_resources_sweep(settings: Settings, task: Optional[asyncio.Task], due
             now + timedelta(seconds=settings.resources_upload_check_seconds))
 
 
+#: The hour a nightly pass was booked under, and when it is due.
+Booked = Optional[tuple[int, datetime]]
+
+
+def _start_resources_backup(settings: Settings, task: Optional[asyncio.Task], booked: Booked
+                            ) -> tuple[Optional[asyncio.Task], Booked]:
+    """Start the nightly copy of the resource files (#158, task 5) at its hour,
+    in a task of its own, so delivery never waits for it. A change of the
+    switch, the key or the hour counts at once."""
+    from central.resources import backup as _backup
+
+    if not _backup.switched_on(settings):
+        return task, None
+    now, hour = datetime.now(timezone.utc), settings.resources_backup_hour_utc
+    coming = (hour, _next_local_hour(hour, "UTC", now, label="resources backup"))
+    if booked is None or booked[0] != hour:
+        return task, coming
+    if now < booked[1] or (task is not None and not task.done()):
+        return task, booked
+    return (asyncio.create_task(_backup.nightly(
+        settings, on=lambda: _backup.switched_on(get_settings()))), coming)
+
+
 async def main() -> None:
     settings = get_settings()
     setup_logging(settings.log_level)
@@ -454,6 +477,8 @@ async def main() -> None:
     # Resources (#158): the check of new uploads, in a task of its own.
     next_resources = datetime.now(timezone.utc)
     resources_task: Optional[asyncio.Task] = None
+    backup_task: Optional[asyncio.Task] = None
+    backup_booked: Booked = None
     next_server_rollup = datetime.now(timezone.utc) + timedelta(seconds=300)
     next_server_cloud = datetime.now(timezone.utc) + timedelta(seconds=60)
     # The survey engine's retry pass, one cadence per survey purpose.
@@ -680,9 +705,9 @@ async def main() -> None:
             )
         if settings.central_only_active:
             # The central system alone, with no CRM (phase 6, OPEN-ITEMS
-            # #116 item 5): the heartbeat, the central sweep and the check of
-            # new resources (#158), and nothing below, every job of which
-            # serves a chapter and most a CRM.
+            # #116 item 5): the heartbeat, the central sweep, the check of
+            # new resources and their nightly copy (#158), and nothing below,
+            # every job of which serves a chapter and most a CRM.
             try:
                 from core.worker_switches import snapshot as switch_snapshot
 
@@ -692,6 +717,7 @@ async def main() -> None:
             if datetime.now(timezone.utc) >= next_central_sweep:
                 next_central_sweep = await _central_sweep(settings)
             resources_task, next_resources = _start_resources_sweep(settings, resources_task, next_resources)
+            backup_task, backup_booked = _start_resources_backup(settings, backup_task, backup_booked)
             if not stop.is_set():
                 try:
                     await asyncio.wait_for(stop.wait(), timeout=settings.worker_poll_seconds)
@@ -1236,6 +1262,7 @@ async def main() -> None:
         if settings.central_services and now >= next_central_sweep:
             next_central_sweep = await _central_sweep(settings)
         resources_task, next_resources = _start_resources_sweep(settings, resources_task, next_resources)
+        backup_task, backup_booked = _start_resources_backup(settings, backup_task, backup_booked)
 
         if (settings.news_digest_weekday, settings.news_digest_hour) != news_sched:
             news_sched = (settings.news_digest_weekday, settings.news_digest_hour)
@@ -1269,10 +1296,13 @@ async def main() -> None:
             except asyncio.TimeoutError:
                 pass
 
-    if resources_task is not None and not resources_task.done():
-        # The file being checked is handed back, and the next worker goes on.
-        resources_task.cancel()
-        await asyncio.wait([resources_task], timeout=10)
+    # The file being checked is handed back, and the next worker goes on; a copy
+    # cut off is not kept by the store, and the next night sends it again.
+    busy = [t for t in (resources_task, backup_task) if t is not None and not t.done()]
+    for t in busy:
+        t.cancel()
+    if busy:
+        await asyncio.wait(busy, timeout=10)
     log.info("worker stopped cleanly (SIGTERM/SIGINT) — no in-flight delivery")
 
 

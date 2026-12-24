@@ -15,6 +15,7 @@ import re
 from datetime import datetime, timezone
 from typing import Optional
 from urllib.parse import parse_qsl, quote, unquote
+from xml.sax.saxutils import escape
 
 import httpx
 
@@ -37,7 +38,8 @@ class FakeClock:
 class StandIn:
     def __init__(self, bucket: str = "bma-resources-test",
                  origin: str = "https://apps.example.org", faults: tuple[str, ...] = ()) -> None:
-        self.host = f"{bucket}.{REGION}.digitaloceanspaces.com"
+        self.region, self.host = REGION, f"{bucket}.{REGION}.digitaloceanspaces.com"
+        self.page = 1000   # how many files one answer to a list holds
         self.bucket, self.origin, self.faults = bucket, origin, set(faults)
         self.files: dict[str, tuple[bytes, str, str]] = {}   # key -> body, type, acl
         self.clock = FakeClock()
@@ -57,12 +59,16 @@ class StandIn:
         pairs = "&".join(sorted(f"{enc(k)}={enc(v)}" for k, v in query.items()))
         path = quote(unquote(r.url.raw_path.decode().split("?")[0]), safe="/-._~")
         request = f"{r.method}\n{path}\n{pairs}\n{head}\n{names}\n{payload}"
-        text = (f"AWS4-HMAC-SHA256\n{stamp}\n{stamp[:8]}/{REGION}/s3/aws4_request\n"
+        text = (f"AWS4-HMAC-SHA256\n{stamp}\n{stamp[:8]}/{self.region}/s3/aws4_request\n"
                 + hashlib.sha256(request.encode()).hexdigest())
         k = ("AWS4" + SECRET).encode()
-        for part in (stamp[:8], REGION, "s3", "aws4_request", text):
+        for part in (stamp[:8], self.region, "s3", "aws4_request", text):
             k = hmac.new(k, part.encode(), hashlib.sha256).digest()
         return k.hex()
+
+    def _trusted(self, digest: str) -> tuple[str, ...]:
+        """A store that takes the fingerprint it is told, without looking."""
+        return (digest,) if "trusting" in self.faults else ()
 
     def _who(self, r: httpx.Request, query: dict[str, str], body: bytes) -> Optional[str]:
         """'' for a stranger, 'key' for a good signature, None for a bad one."""
@@ -71,7 +77,7 @@ class StandIn:
             m = re.fullmatch(r"AWS4-HMAC-SHA256 Credential=([^/]+)/\S+,SignedHeaders=([^,]+),"
                              r"Signature=([0-9a-f]{64})", auth)
             digest = r.headers.get("x-amz-content-sha256", "")
-            good = (m and m[1] == KEY_ID and digest == hashlib.sha256(body).hexdigest()
+            good = (m and m[1] == KEY_ID and digest in (hashlib.sha256(body).hexdigest(), *self._trusted(digest))
                     and hmac.compare_digest(m[3], self._signed_by(
                         r, query, m[2], r.headers.get("x-amz-date", ""), digest)))
             return "key" if good else None
@@ -157,6 +163,8 @@ class StandIn:
                 old = (b"swapped", old[1], old[2])
             self.files[key] = old
             return httpx.Response(200, text="<CopyObjectResult></CopyObjectResult>")
+        if r.method == "GET" and not key:
+            return self._list(query)
         if r.method == "DELETE":
             self.files.pop(key, None)
             return httpx.Response(204, headers={"x-amz-delete-marker": "true"}
@@ -176,5 +184,41 @@ class StandIn:
             return httpx.Response(206, content=data[start:end + 1], headers=headers)
         return httpx.Response(200, content=data, headers=headers)
 
+    def _list(self, query: dict[str, str]) -> httpx.Response:
+        assert query["list-type"] == "2"
+        # A token a careless caller breaks: it must come back as it was given.
+        after = query.get("continuation-token", "").removeprefix("t+/= &").removesuffix("%")
+        keys = [k for k in sorted(self.files) if k > after]
+        more = len(keys) > self.page and "short-list" not in self.faults
+        found = "".join(f"<Contents><Key>{escape(k)}</Key><Size>{len(self.files[k][0])}</Size>"
+                        f"<ETag>{escape(self.etag(k), {chr(34): '&quot;'})}</ETag></Contents>"
+                        for k in keys[:self.page])
+        token = escape(f"t+/= &{keys[self.page - 1]}%") if more and "no-token" not in self.faults else ""
+        return httpx.Response(200, text=(
+            '<?xml version="1.0" encoding="UTF-8"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+            f"{found}<IsTruncated>{str(more).lower()}</IsTruncated>"
+            f"<NextContinuationToken>{token}</NextContinuationToken></ListBucketResult>"))
+
     def etag(self, key: str) -> str:
         return f'"{hashlib.md5(self.files[key][0]).hexdigest()}"'
+
+
+class SecondStandIn(StandIn):
+    """The second provider (task 5), with a key that can add, read and list. It
+    fails the test on a request that would delete or replace a file."""
+
+    def __init__(self, bucket: str = "bma-resources-copy-test", faults: tuple[str, ...] = ()) -> None:
+        super().__init__(bucket, faults=faults)
+        self.region = "us-east-005"
+        self.address = f"s3.{self.region}.backblazeb2.com"
+        self.host = f"{bucket}.{self.address}"
+
+    def _answer(self, r: httpx.Request) -> httpx.Response:
+        key = unquote(r.url.path).lstrip("/")
+        assert r.method in ("GET", "HEAD", "PUT"), f"{r.method} at the second provider"
+        assert r.method != "PUT" or key not in self.files, f"{key} would be replaced"
+        out = super()._answer(r)
+        if r.method == "PUT" and out.status_code == 200 and "corrupt" in self.faults and "check/" not in key:
+            body, kind, acl = self.files[key]
+            self.files[key] = (body[:-1] + bytes([body[-1] ^ 1]), kind, acl)
+        return out

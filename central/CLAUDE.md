@@ -273,6 +273,18 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   replaces what a person wrote; a document is material, never an instruction,
   and the call offers no tool. Tests: `tests/test_central_resources_checks.py`
   and `tests/test_central_resources_uploads.py`.
+- **The files' nightly copy at a second provider (topic 158, task 5,
+  `resources/backup.py`).** The worker starts it at
+  `RESOURCES_BACKUP_HOUR_UTC` (`worker._start_resources_backup`, a task of its
+  own), only with every `resources_backup_*` setting and `CENTRAL_RESOURCES`.
+  Only `passed` files are copied, under their own `storage_key`. **Nothing here
+  deletes or replaces a copy**: `Copies` refuses those calls and its key cannot
+  delete. **`backed_up_at` means the copy was read back and its fingerprint
+  matched**, never that an upload was answered; a new way of copying goes
+  through `backup.copy`. A wrong copy is told and left for a person. The
+  restore is `scripts/resources_restore.py`, the order `DEPLOYMENT.md`
+  § *Resources: the backup copy and the restore*. Tests:
+  `tests/test_central_resources_backup.py`.
 
 - **The Resources tab (topic 158, task 6).** `/central/api/resources`
   (`resources/editor_router.py`), 404 while `CENTRAL_RESOURCES` is off; every
@@ -361,9 +373,10 @@ frozen record `tests/fixtures/central_api_v1.json`.
   twelve `central_resource…` tables; in tests
   `tests/central_fakes.MemoryResourceStore`), `service.py` (the rules, and
   the worker's sweep), `checks.py` (what a file may be), `summary.py` (the
-  draft summary), `router.py` (the chapter endpoints), and task 6's `review.py`
-  (the rules of the Resources tab) and `editor_router.py` (its API); the page
-  script is `frontend/resources.js` with `frontend/resources.css`.
+  draft summary), `backup.py` (the nightly copy), `router.py` (the chapter
+  endpoints), and task 6's `review.py` (the rules of the Resources tab) and
+  `editor_router.py` (its API); the page script is `frontend/resources.js` with
+  `frontend/resources.css`.
 - `frontend/`: five tabs (History since phase 6; Courses, topic 145, the sixth; Resources, topic 158, the seventh), Reports and Review (support team, committee;
   administrators see the tabs; drawn by `reports.js`, which shares
   `app.js`'s helpers through `window.CS`), Chapters (the grid and a

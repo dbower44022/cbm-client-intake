@@ -633,6 +633,31 @@ well: re-delivery is idempotent (per-record `progress`), and replayed rows
 dedupe on `uq_submission_form_token`. Comms sync cursors restore stale =
 the next pass re-reads the gap; Message-ID dedup absorbs the overlap.
 
+### Resources: the backup copy and the restore
+
+Resources (#158) keeps its **records in the central database** and its **files in object storage**. They are backed up apart, and both are needed.
+
+- **The records** are covered by the managed database's own backups: one a day, kept seven days, with a restore to a chosen moment (*Restore runbook* above).
+- **The files** are copied every night to Backblaze B2, another provider (ruling RD3), by the worker of the central system: `central/resources/backup.py`, at `RESOURCES_BACKUP_HOUR_UTC`. It runs only while `CENTRAL_SERVICES` and `CENTRAL_RESOURCES` are on and all four `RESOURCES_BACKUP_…` settings are set. Only files that passed their check are copied, each under the name it has in the main bucket, and each is read back whole and held to the fingerprint on its record. The key can add and not delete. The log line is `resources backup: {…}`.
+
+**An alert comes at most once a night, in one message.** What each means:
+
+- *its copy was gone. A new one was made*: nothing to do, but find out who removed or hid it.
+- *its copy is wrong*: it is left as it is, because nothing in the application replaces a copy, and the alert comes each night until a person acts. The restore script's dry run names its place. Hide it, on a computer signed in to the Backblaze account with its command-line tool: `uvx b2 file hide "b2://<bucket>/<place>"`. The next pass makes a new copy, and the hidden one is kept.
+- *it could not be copied*, *did not run*, *did not finish*: it is tried again the next night. Twice in a row means the key, the bucket, or a file missing from the main storage.
+
+**The restore, in this order. The database comes first**, because the records say which files there are, where each belongs and what its fingerprint is. Skip step 2 if only the files are lost, and steps 3 to 5 if only the database is lost.
+
+1. Switch `CENTRAL_RESOURCES` off, so that nobody opens a file that is not there and no pass runs meanwhile.
+2. Restore the database, to the latest moment before the loss, and point the web and worker components at it (*Restore runbook* above).
+3. Make an empty private bucket, with the upload rule and a key as in `prds/158-resources-rollout.md` steps 1 to 3, and put its region, name and key in the settings.
+4. In the central application's console, component `delivery-worker`, `cd /app`, the dry run, which writes nothing:
+   `.venv/bin/python scripts/resources_restore.py --bucket <the new bucket>`
+5. The same line with `--apply`. It copies each file, reads it back whole, compares every fingerprint, and opens one file of each type by a link. It must end with *The restore is complete.* After an interruption, run it again with `--not-empty "this bucket already holds files"`: a file already there is checked and never replaced. The same words are needed for any bucket that is not empty.
+6. Switch `CENTRAL_RESOURCES` on, and open one resource of each kind as a member.
+
+**What can be missing afterwards.** A file that passed its check after the last night's copy has a record and no copy: the dry run marks it *HAS NO COPY*, and its committee uploads it again as a new version. A file newer than the moment the database went back to has a copy and no record: the script counts it and leaves it alone.
+
 ### Assignment-stamp integrity (v0.117.0–0.121.0)
 
 Mentors and co-mentors can only touch records whose `assignedUsers` include
