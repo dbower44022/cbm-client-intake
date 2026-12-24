@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resources · {{org}}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/panel.css" />
+  <link rel="stylesheet" href="/shared/dialog.css" />
+  <link rel="stylesheet" href="/shared/grid.css" />
+  <link rel="stylesheet" href="/shared/gridbar.css" />
+  <link rel="stylesheet" href="/resources/styles.css" />
+</head>
+<body class="cbm-page">
+  <!-- Resources (#158, task 7; RS8, RS15). app.js draws the lists and a
+       resource's page, committee.js the committee's part, send.js sends files. -->
+  <main class="cbm-container rs">
+    <header class="rs__header">
+      <div><h1>Resources</h1></div>
+      <div class="rs__header-user">
+        <span class="cbm-training-slot" data-training-slot></span>
+        <a class="cbm-button cbm-button--secondary" href="/">Home</a>
+      </div>
+    </header>
+
+    <!-- A whole page that failed (UI-29). -->
+    <section id="msgView" class="rs__msg" hidden>
+      <p id="msgText" role="status" data-cbm-inline></p>
+      <p class="rs__buttons">
+        <button type="button" class="cbm-button cbm-button--secondary" id="retryBtn">Try again</button>
+        <button type="button" class="cbm-button cbm-button--secondary" id="msgBackBtn">Back to Resources</button>
+        <a class="cbm-button cbm-button--secondary" href="/">Home</a>
+      </p>
+    </section>
+
+    <section id="listView" hidden>
+      <nav class="rs__tabs" role="tablist" aria-label="Resources" id="tabs">
+        <button type="button" class="rs__tab" role="tab" data-view="all">All chapters</button>
+        <button type="button" class="rs__tab" role="tab" data-view="chapter">Our chapter</button>
+        <button type="button" class="rs__tab" role="tab" data-view="mine">My suggestions</button>
+        <button type="button" class="rs__tab" role="tab" data-view="committee" id="committeeTab" hidden>Committee</button>
+      </nav>
+
+      <!-- What the member may read. The toolbar, the filters, the count and the
+           search are the shared ones (UI-31): app.js declares them. -->
+      <section id="catalogueView" hidden>
+        <div id="catalogueBar"></div>
+        <div class="rs__actions" id="catalogueActions">
+          <button type="button" class="cbm-button cbm-button--secondary" data-act="suggest">Suggest a resource</button>
+          <button type="button" class="cbm-button" id="openBtn">Open resource</button>
+        </div>
+        <div class="rs__gridwrap">
+          <table class="rs__grid" id="catalogueGrid">
+            <thead><tr>
+              <th data-col="title" data-kind="name">Title</th>
+              <th data-col="category" data-kind="name">Category</th>
+              <th data-col="audience" data-kind="name">For</th>
+              <th data-col="type" data-kind="code">Type</th>
+              <th data-col="rating" data-kind="name">Rating</th>
+              <th data-col="listed" data-kind="code">Our list</th>
+              <th data-col="owner" data-kind="name">From</th>
+              <th data-col="updated" data-kind="date">Updated</th>
+              <th data-col="description" data-kind="long">Description</th>
+            </tr></thead>
+            <tbody id="catalogueRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="mineView" hidden>
+        <div id="mineBar"></div>
+        <div class="rs__actions" id="mineActions">
+          <button type="button" class="cbm-button cbm-button--secondary" id="openMineBtn">Open suggestion</button>
+          <button type="button" class="cbm-button" data-act="suggest">Suggest a resource</button>
+        </div>
+        <div class="rs__gridwrap">
+          <table class="rs__grid" id="mineGrid">
+            <thead><tr>
+              <th data-col="title" data-kind="name">Title</th>
+              <th data-col="state" data-kind="name">Answer</th>
+              <th data-col="sent" data-kind="date">Sent</th>
+              <th data-col="category" data-kind="name">Category</th>
+              <th data-col="reply" data-kind="long">The committee's reply</th>
+            </tr></thead>
+            <tbody id="mineRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- The chapter's resources committee only (RS15); the server refuses
+           everyone else. Drawn by committee.js. -->
+      <section id="committeeView" hidden>
+        <nav class="rs__tabs rs__tabs--sub" role="tablist" aria-label="Committee" id="parts">
+          <button type="button" class="rs__tab" role="tab" data-part="own">Our resources</button>
+          <button type="button" class="rs__tab" role="tab" data-part="suggestions">Suggestions</button>
+          <button type="button" class="rs__tab" role="tab" data-part="flags">Problems</button>
+          <button type="button" class="rs__tab" role="tab" data-part="submissions">Sent to the network</button>
+        </nav>
+        <section id="ownPart" hidden>
+          <div id="ownBar"></div>
+          <div class="rs__actions" id="ownActions">
+            <button type="button" class="cbm-button cbm-button--secondary" id="openOwnBtn">Open resource</button>
+            <button type="button" class="cbm-button" id="addBtn">Add a resource</button>
+          </div>
+          <div class="rs__gridwrap">
+            <table class="rs__grid" id="ownGrid">
+              <thead><tr>
+                <th data-col="title" data-kind="name">Title</th>
+                <th data-col="state" data-kind="name">Status</th>
+                <th data-col="category" data-kind="name">Category</th>
+                <th data-col="audience" data-kind="name">For</th>
+                <th data-col="type" data-kind="code">Type</th>
+                <th data-col="version" data-kind="code">Version</th>
+                <th data-col="listed" data-kind="code">Our list</th>
+                <th data-col="by" data-kind="name">Added by</th>
+                <th data-col="added" data-kind="date">Added</th>
+              </tr></thead>
+              <tbody id="ownRows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section id="suggestionsPart" hidden>
+          <div id="suggestionsBar"></div>
+          <div class="rs__actions" id="suggestionsActions">
+            <button type="button" class="cbm-button" id="openSuggestionBtn">Open suggestion</button>
+          </div>
+          <div class="rs__gridwrap">
+            <table class="rs__grid" id="suggestionsGrid">
+              <thead><tr>
+                <th data-col="title" data-kind="name">Title</th>
+                <th data-col="by" data-kind="name">From</th>
+                <th data-col="added" data-kind="date">Sent</th>
+                <th data-col="category" data-kind="name">Category</th>
+                <th data-col="note" data-kind="long">Note</th>
+              </tr></thead>
+              <tbody id="suggestionsRows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section id="flagsPart" hidden>
+          <div id="flagsBar"></div>
+          <div class="rs__actions" id="flagsActions">
+            <button type="button" class="cbm-button cbm-button--secondary" id="openFlagBtn">Open resource</button>
+            <button type="button" class="cbm-button" id="answerFlagBtn">Answer</button>
+          </div>
+          <div class="rs__gridwrap">
+            <table class="rs__grid" id="flagsGrid">
+              <thead><tr>
+                <th data-col="title" data-kind="name">Resource</th>
+                <th data-col="version" data-kind="code">Version</th>
+                <th data-col="by" data-kind="name">From</th>
+                <th data-col="added" data-kind="date">Sent</th>
+                <th data-col="note" data-kind="long">What is wrong</th>
+              </tr></thead>
+              <tbody id="flagsRows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section id="submissionsPart" hidden>
+          <div id="submissionsBar"></div>
+          <div class="rs__actions" id="submissionsActions">
+            <button type="button" class="cbm-button" id="openSubmissionBtn">Open resource</button>
+          </div>
+          <div class="rs__gridwrap">
+            <table class="rs__grid" id="submissionsGrid">
+              <thead><tr>
+                <th data-col="title" data-kind="name">Resource</th>
+                <th data-col="state" data-kind="name">Answer</th>
+                <th data-col="by" data-kind="name">Sent by</th>
+                <th data-col="added" data-kind="date">Sent</th>
+                <th data-col="decided" data-kind="date">Answered</th>
+                <th data-col="reply" data-kind="long">The central Committee's note</th>
+              </tr></thead>
+              <tbody id="submissionsRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </section>
+
+    <!-- One resource, for reading (UI-25). -->
+    <section id="pageView" hidden></section>
+    <!-- One of our own resources, or a suggestion, for the people working on it. -->
+    <section id="workView" hidden></section>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+
+  <!-- busy.js first, before any other script can start a request (UI-1). -->
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+  <script src="/shared/training.js"></script>
+  <script src="/shared/dialog.js"></script>
+  <script src="/shared/dropmenu.js"></script>
+  <script src="/shared/gridbar.js"></script>
+  <script src="/shared/grid.js"></script>
+  <script src="/resources/send.js"></script>
+  <script src="/resources/app.js"></script>
+  <script src="/resources/committee.js"></script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>
