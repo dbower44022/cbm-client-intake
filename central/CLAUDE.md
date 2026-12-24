@@ -232,8 +232,9 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   `listing` or `shown`, and what it hides answers 404 in `NOT_FOUND`'s words.
   Never filter by audience or owner elsewhere. The chapter committee's work on
   its own drafts is the one other door, `managed` (and `_editable`, for a
-  member's own suggestion while it waits). **`open_file` is the only place an address of a file or a
-  video is answered, and it writes the access record first**: no record, no
+  member's own suggestion while it waits). **`hand_out` is the only place an address of a file or a
+  video is answered, and it writes the access record first**; `open_file` and
+  the review's `open_submitted` settle first whether the person may: no record, no
   link. Actions are `view`, `download` and `play`.
   **A client is named by the hash of their link and nothing else**: the
   engagement and Contact come from the link's own row, so switching it off
@@ -272,6 +273,29 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   replaces what a person wrote; a document is material, never an instruction,
   and the call offers no tool. Tests: `tests/test_central_resources_checks.py`
   and `tests/test_central_resources_uploads.py`.
+
+- **The Resources tab (topic 158, task 6).** `/central/api/resources`
+  (`resources/editor_router.py`), 404 while `CENTRAL_RESOURCES` is off; every
+  rule is in `resources/review.py`. The **Committee** decides submissions,
+  revises, edits and retires the network's resources, answers their flags and
+  owns the category list; an **administrator** sets each chapter's monthly
+  limit (RD7) and removes a person's history (RD5). Neither role does the
+  other's work. **Nobody decides, or changes the summary of, a submission of
+  their own chapter** (`review._decider`; `store.decide` refuses it again).
+  **A chapter's resource is open to the Committee only through a submission
+  that waits** (`_reviewed`); returned or declined, only the decision shows.
+  The network's resources go through the same functions as a chapter's own:
+  `service.Person.central` makes them the person's own (`Person.owns`), and
+  **only `review.reviewer` sets it, never a request**. Approving and
+  publishing need a summary, and send the one on the screen with the one it
+  began from, so a summary changed meanwhile is never approved unread. A
+  signed address is answered as `secretLink` or `secretUpload`, names that
+  `busy.js` and `reports.mask_secrets` keep out of a defect report. **The
+  history entry of a removed history names no person and no id.** Every other
+  action is in the central history, category *Resources*. The page is
+  `frontend/resources.js`; local copy:
+  `scripts/dev/central_resources_preview.py`. Tests:
+  `tests/test_central_resources_review.py` and `tests/test_central_resources_page.py`.
 
 ## How the API is versioned
 
@@ -337,8 +361,10 @@ frozen record `tests/fixtures/central_api_v1.json`.
   twelve `central_resource…` tables; in tests
   `tests/central_fakes.MemoryResourceStore`), `service.py` (the rules, and
   the worker's sweep), `checks.py` (what a file may be), `summary.py` (the
-  draft summary) and `router.py` (the chapter endpoints).
-- `frontend/`: five tabs (History since phase 6; Courses, topic 145, the sixth), Reports and Review (support team, committee;
+  draft summary), `router.py` (the chapter endpoints), and task 6's `review.py`
+  (the rules of the Resources tab) and `editor_router.py` (its API); the page
+  script is `frontend/resources.js` with `frontend/resources.css`.
+- `frontend/`: five tabs (History since phase 6; Courses, topic 145, the sixth; Resources, topic 158, the seventh), Reports and Review (support team, committee;
   administrators see the tabs; drawn by `reports.js`, which shares
   `app.js`'s helpers through `window.CS`), Chapters (the grid and a
   chapter's page) and People (the grid, Grant a role, Remove a role, Hand

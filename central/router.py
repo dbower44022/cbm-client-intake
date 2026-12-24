@@ -160,7 +160,9 @@ async def session(request: Request) -> dict:
             "codeHours": service.CODE_HOURS, "apiVersion": contract.API_VERSION,
             # The Courses tab (prds/145-course-editor-plan.md, task 5): shown
             # while CENTRAL_COURSES is on, read per request.
-            "coursesOn": bool(get_settings().central_courses)}
+            "coursesOn": bool(get_settings().central_courses),
+            # The Resources tab (prds/158-resources-design-plan.md, task 6).
+            "resourcesOn": bool(get_settings().central_resources)}
 
 
 @router.post("/claim")
@@ -863,6 +865,12 @@ router.include_router(_courses_editor_router)
 from .resources.router import chapter_router as _resources_chapter_router  # noqa: E402
 
 chapter_router.include_router(_resources_chapter_router)
+
+# The Resources tab's API (task 6): the central Committee's review and the
+# administrator's part, under /central/api/resources.
+from .resources.editor_router import router as _resources_editor_router  # noqa: E402
+
+router.include_router(_resources_editor_router)
 
 
 # --- release notes (prds/132-release-notes-plan.md, task 1, RN4) ----------------------------

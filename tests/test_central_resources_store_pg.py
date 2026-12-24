@@ -136,3 +136,19 @@ async def test_two_people_at_once(store):
     assert len(await store.find("file", version_id=v, state="waiting")) == 1
     claims = await asyncio.gather(*(store.claim_files(T0, T0 + timedelta(minutes=1)) for _ in range(3)))
     assert sum(len(c) for c in claims) == 1
+
+
+async def test_a_file_is_taken_off_a_draft_and_never_off_a_published_version(store):
+    rid = (await store.add("resource", {"owner": CENTRAL, "title": "z", "audience": "members", "created_at": T0}))["id"]
+    v = (await store.add("version", {"resource_id": rid, "created_at": T0}))["id"]
+    sent = {"resource_id": rid, "version_id": v, "content_type": "text/vtt", "size": 1, "created_at": T0}
+    await store.add_file({**sent, "role": "main", "state": "passed"})
+    bad = (await store.add_file({**sent, "role": "transcript", "state": "refused"}))["id"]
+    with pytest.raises(Conflict):
+        await store.publish(rid, v, {})
+    assert await store.remove_file(rid, v, bad) is True and await store.remove_file(rid, v, bad) is False
+    assert (await store.get("file", bad))["state"] == "replaced"
+    await store.publish(rid, v, {})
+    (main,) = await store.find("file", version_id=v, role="main")
+    with pytest.raises(Conflict):
+        await store.remove_file(rid, v, main["id"])
