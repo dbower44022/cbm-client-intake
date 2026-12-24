@@ -87,6 +87,8 @@ Run on `bma-resources-test` in nyc3, from the Association's web console, on Doug
 - **Task 4 checks the file only after it has been moved** out of *incoming*, to a holding place no upload link can reach, and gives it its permanent name after the check. Then a file cannot be replaced between the check and the use. The comparison uses the store's MD5 mark, which a person who makes both files can match on purpose, so the move alone is not proof.
 - The trial's check changes to match: `Storage.move`, with the file replaced between its look and the copy, must refuse and leave nothing behind.
 
+**Run again 12-23-26 22:36, on 0.520.0, with that check changed: all 17 passed.** Still owed: one large video.
+
 ## Still to settle before a real file is stored
 
 - **The bucket's versioning.** The design switches it on. The provider offers it only through its interface for programs, with a key that has full access to every bucket (https://docs.digitalocean.com/reference/api/spaces/). A picture in its guide shows an *Object Versioning* section on the bucket's *Settings* tab, so look there in step 2, and change nothing. With it on, a deleted or refused upload stays in the bucket, unseen and charged for, until a rule removes old copies. The trial does not need it. The production steps (task 11) must hold both: versioning, and the rule that removes old copies after a set number of days.
