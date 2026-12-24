@@ -171,6 +171,23 @@ def test_usage_cost_is_tokens_at_the_models_price_plus_searches():
     assert n == 4 and cost == pytest.approx(4.0 + 2.0 + 0.04)
 
 
+@pytest.mark.parametrize("model, dollars", [
+    ("claude-opus-5-6", 4 + 2.0 + 0.2), ("claude-sonnet-5-6", 2 + 1.0 + 0.1), ("claude-sonnet-5-5", 2 + 1.0 + 0.1),
+    ("claude-sonnet-5", 2 + 1.0 + 0.2), ("claude-haiku-5-5", 0.5 + 0.25 + 0.05), ("claude-unknown", 4 + 2.0 + 0.2)])
+def test_the_price_of_each_model(model, dollars):
+    """A million read, 100,000 written and a million read again from the cache."""
+    u = {"input_tokens": 1_000_000, "output_tokens": 100_000, "cache_read_input_tokens": 1_000_000}
+    assert research.usage_cost(u, model)[0] == pytest.approx(dollars)
+
+
+def test_haiku_costs_more_for_a_prompt_over_100_000_tokens_cache_included():
+    def cost(**u):
+        return research.usage_cost(u, "claude-haiku-5-5")[0]
+    assert cost(input_tokens=100_000) == pytest.approx(0.01)
+    assert cost(input_tokens=100_001) == pytest.approx(0.05, rel=1e-3)
+    assert cost(input_tokens=1, cache_read_input_tokens=100_000) == pytest.approx(0.005, rel=1e-3)
+
+
 def test_the_request_carries_only_what_E7_allows():
     s = research.Subject(name="Smith Bakery LLC", street="123 Main St", city="Cleveland", postal="44113",
                          associates=["Jane Doe"])

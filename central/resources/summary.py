@@ -35,11 +35,6 @@ MAX_PDF_BYTES = 12 * 1024 * 1024
 MAX_PICTURE_BYTES = 3 * 1024 * 1024
 MAX_SUMMARY = 10_000
 
-#: Dollars per million tokens read and written, for models that
-#: ``enrichment.research.PRICES`` does not list yet (Anthropic's price page,
-#: read 12-22-26).
-PRICES = {"claude-sonnet-5-6": (2.0, 10.0, 0.10), "claude-opus-5-6": (4.0, 20.0, 0.20)}
-
 BY_HAND = " Write the summary by hand."
 NO_KEY = "A draft summary is not set up: the central system has no Anthropic API key." + BY_HAND
 OFF = "The assistant is switched off for this chapter, so no draft was written." + BY_HAND
@@ -68,20 +63,6 @@ class Draft:
     model: str = ""
 
 
-def _cost(usage: Any, model: str) -> float:
-    from enrichment.research import usage_cost
-
-    if model not in PRICES or usage is None:
-        return usage_cost(usage, model)[0]
-    read, write, again = PRICES[model]
-
-    def n(name: str) -> float:
-        return getattr(usage, name, None) or 0
-
-    return ((n("input_tokens") + 1.25 * n("cache_creation_input_tokens")) * read
-            + n("output_tokens") * write + n("cache_read_input_tokens") * again) / 1_000_000
-
-
 def text_block(text: str, name: str) -> dict[str, Any]:
     return {"type": "document", "title": name,
             "source": {"type": "text", "media_type": "text/plain", "data": text}}
@@ -108,6 +89,8 @@ async def draft(client: Any, resource: Mapping[str, Any], block: Optional[dict[s
                 model: str) -> Draft:
     """Ask for one draft. Never raises for a fault of the service; a call that
     was charged for says its cost, whatever came of it."""
+    from enrichment.research import message_cost
+
     async def ask() -> Any:
         async with client.beta.messages.stream(**request(resource, block, model)) as stream:
             return await stream.get_final_message()
@@ -118,7 +101,7 @@ async def draft(client: Any, resource: Mapping[str, Any], block: Optional[dict[s
         log.warning("resources: a draft summary failed (%s)", type(exc).__name__)
         return Draft(message=FAILED, model=model)
     used = getattr(answer, "model", None) or model
-    out = Draft(cost=_cost(getattr(answer, "usage", None), used), model=used)
+    out = Draft(cost=message_cost(answer, model), model=used)
     stop = getattr(answer, "stop_reason", None)
     text = "".join(b.text for b in answer.content if getattr(b, "type", "") == "text")
     text = "".join(c for c in text if c == "\n" or c.isprintable())
