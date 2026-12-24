@@ -5,6 +5,25 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.521.1] — 2026-12-24
+
+Members see: in Funder Management, *Add contribution* and *Add grant* pressed
+while the tab is still loading wait and then open the full form. After *This
+is my problem too*, a report can still be sent, as the form says. On a phone,
+words in many lists stay whole and the list scrolls sideways. The public
+webinars page no longer slides sideways.
+
+- **#168 (12):** the two windows wait for their fields; a failed read says so.
+- **#171 (1):** Send after *This is my problem too* sends.
+- **#171 (2):** the shared grid no longer lets a column shrink to one letter
+  in a narrow window; the grids of My reports and Central services at every
+  width. Grids with no scrolling box still break words (`OPEN-ITEMS.md` #171).
+- **#171 (3):** `.pub__hero` no longer grows past the window.
+- **#158:** a client's personal resources link is hidden in conversations,
+  *View original*, the CRM's copies and defect reports. The feature is off.
+- Checked: the full test suite on the merged tree; each fault seen and seen
+  gone on a local copy.
+
 ## [0.521.0] — 2026-12-24
 
 Members see: nothing until a switch is on.
