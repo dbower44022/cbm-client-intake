@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import copy
 import logging
 import os
 import sys
@@ -250,23 +251,35 @@ class Trial:
         raise Failed("the file is still at its old place")
 
     async def check_replaced(self) -> None:
+        """``Storage.move`` itself, with the file replaced after its first look
+        and before the copy. The store was found to ignore the copy's condition
+        (12-23-26), so the move's own comparison is what must catch it."""
         source = self.key()
         there = await self.store.write(source, self.body, PDF)
-        await self.store.write(source, self.body[::-1], PDF)
         target = files.file_key(uuid.uuid4(), uuid.uuid4())
         self.mine.append(target)
-        # Asked of the store itself, past the look Storage.move takes first.
-        r = await self._copy_if(source, target, there.etag)
-        need(r, "the store copied a file that had been replaced")
+        racing, other = copy.copy(self.store), self.body[::-1]
 
-    async def _copy_if(self, source: str, target: str, etag: str) -> bool:
+        async def request(method: str, key: str, **kw: Any) -> httpx.Response:
+            if "x-amz-copy-source" in (kw.get("headers") or {}):
+                await self.store.write(source, other, PDF)
+            return await self.store._request(method, key, **kw)
+
+        racing._request = request  # type: ignore[method-assign]
         try:
-            await self.store._request("PUT", target, headers={
-                "x-amz-copy-source": f"/{self.store.bucket}/{source}",
-                "x-amz-copy-source-if-match": f'"{etag}"', "x-amz-acl": "private"})
+            await racing.move(source, target, etag=there.etag)
         except files.StorageChanged:
-            return True
-        return False
+            pass
+        except StorageError as exc:
+            raise Failed(f"the move was refused, but not because the file was replaced: {exc}") from None
+        else:
+            raise Failed("the application moved a file that had been replaced")
+        need(await self.store.read(source) == other, "the file was not replaced, so nothing was proved")
+        try:
+            await self.store.stat(target)
+        except files.StorageNotFound:
+            return
+        raise Failed("the replaced file was left at the new place")
 
     async def ask(self, url: str, origin: str) -> httpx.Response:
         """The question a browser asks before it uploads."""

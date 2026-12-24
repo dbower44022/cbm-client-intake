@@ -26,7 +26,9 @@ MAJORS: tuple[int, ...] = (1,)
 #: ``CENTRAL_COURSES`` is on (404 otherwise, as for a central system that is off).
 #: 1.6 (prds/132-release-notes-plan.md, task 1, RN4): the published release
 #: notes (``release_notes``), answered only while ``CENTRAL_RELEASE_NOTES`` is on.
-API_VERSION = "1.6"
+#: 1.7 (prds/158-resources-design-plan.md, task 3): Resources, every endpoint of
+#: the whole plan, answered only while ``CENTRAL_RESOURCES`` is on.
+API_VERSION = "1.7"
 PREFIX = "/central/api/v1"
 
 #: The headers every chapter request carries (the handshake). Each is optional
@@ -40,6 +42,28 @@ HEADERS: tuple[str, ...] = (HEADER_VERSION, HEADER_RELEASE, HEADER_API)
 #: (never grows inside a major). ``optional``: body fields it may carry.
 #: ``answers``: fields every answer carries (never shrinks inside a major,
 #: except through RETIRED). A dotted name is a field inside an object.
+def _resources(path: str, requires: tuple[str, ...], optional: tuple[str, ...],
+               answers: tuple[str, ...]) -> dict:
+    """An endpoint of Resources, added in 1.7."""
+    return {"method": "POST", "path": f"{PREFIX}/resources{path}", "requires": requires,
+            "optional": optional, "answers": ("apiVersion", "majors", *answers), "since": "1.7"}
+
+
+#: Who is asking (#158). ``kind`` is member, client or public. A member is named
+#: by the chapter's internal user id, and ``committee`` says that they are in
+#: the chapter's resources committee, which only the chapter can check. A client
+#: is named by ``linkHash``, the SHA-256 of their link's token, and by nothing
+#: else. **A client's name is never sent.**
+_PERSON = ("person.kind",)
+_PERSON_MAY = ("person.userId", "person.name", "person.committee", "person.linkHash")
+_MEMBER = ("person.kind", "person.userId")
+_MEMBER_MAY = ("person.name", "person.committee")
+_COMMITTEE = ("person.kind", "person.userId", "person.committee")
+_NAME = ("person.name",)
+_R = "/{resource_id}"
+_V = "/{resource_id}/versions/{version_id}"
+_CARD = ("resource", "resource.id", "resource.title", "resource.status", "resource.versions")
+
 ENDPOINTS: dict[str, dict] = {
     "enroll": {
         "method": "POST", "path": PREFIX + "/enroll",
@@ -167,6 +191,82 @@ ENDPOINTS: dict[str, dict] = {
         "answers": ("apiVersion", "majors", "notes"),
         "since": "1.6",
     },
+    # Added in 1.7 (prds/158-resources-design-plan.md, task 3): Resources. What
+    # each does is in ``central/resources/router.py``. Every endpoint of the
+    # whole plan is declared here at once; ``resource_ask`` answers
+    # ``available: false`` until task 10, and ``resource_summary`` drafts
+    # nothing until task 4. A chapter that finds no 1.7, or a 404
+    # (``CENTRAL_RESOURCES`` off), shows no resources.
+    #
+    # For everyone: what ``central.resources.service.visible`` allows.
+    "resources": _resources("", _PERSON, _PERSON_MAY + ("words", "categoryId", "audience", "scope"),
+                            ("resources",)),
+    "resource_categories": _resources("/categories", (), (), ("categories",)),
+    "resource": _resources(_R, _PERSON, _PERSON_MAY, (
+        "resource", "resource.id", "resource.title", "resource.description", "resource.category",
+        "resource.audience", "resource.owner", "resource.listed", "resource.rating.average",
+        "resource.rating.count", "resource.type", "resource.version", "resource.summary",
+        "resource.yourStars", "resource.yourFlags", "resource.versions")),
+    # ``version`` (a member only) is an earlier version's number; ``versionId``
+    # a draft, for the people working on it; ``role`` may be ``transcript``.
+    "resource_open": _resources(_R + "/open", _PERSON, _PERSON_MAY + ("version", "versionId", "role"), (
+        "link", "link.url", "link.seconds", "link.play", "link.site", "link.type", "link.version")),
+    "resource_rate": _resources(_R + "/rate", _PERSON + ("stars",), _PERSON_MAY,
+                                ("yourStars", "rating.average", "rating.count")),
+    "resource_flag": _resources(_R + "/flag", _PERSON + ("note",), _PERSON_MAY,
+                                ("flag.id", "flag.status")),
+    # ``questionLimit``: the chapter's number of questions per client a month (RD7).
+    "resource_ask": _resources("/ask", _PERSON + ("question",), _PERSON_MAY + ("questionLimit",),
+                               ("available", "message", "recommendations")),
+    "resource_usage": _resources("/usage", (), (), ("month", "limit", "spent", "warning")),
+    # A member's suggestion. The answer's ids take the file, by ``resource_upload``.
+    "resource_suggest": _resources("/suggest", _MEMBER + ("title",), _MEMBER_MAY + (
+        "description", "categoryId", "note"), ("resourceId", "versionId")),
+    "resources_own": _resources("/own", _MEMBER, _MEMBER_MAY, ("resources",)),
+    "resource_own": _resources(_R + "/own", _MEMBER, _MEMBER_MAY, _CARD),
+    # The chapter committee's work.
+    "resource_queues": _resources("/queues", _COMMITTEE, _NAME, ("suggestions", "flags", "submissions")),
+    "resource_new": _resources("/new", _COMMITTEE + ("title",), _NAME + (
+        "description", "categoryId", "audience"), ("resourceId",)),
+    "resource_edit": _resources(_R + "/edit", _COMMITTEE, _NAME + (
+        "title", "description", "categoryId", "audience"), _CARD),
+    "resource_list": _resources(_R + "/list", _COMMITTEE + ("listed",), _NAME, ("resourceId", "listed")),
+    "resource_submit": _resources(_R + "/submit", _COMMITTEE, _NAME + ("versionId", "note"),
+                                  ("submission.id", "submission.status")),
+    "resource_retire": _resources(_R + "/retire", _COMMITTEE, _NAME, _CARD),
+    "resource_suggestion_decide": _resources(_R + "/suggestion", _COMMITTEE + ("decision",),
+                                             _NAME + ("reply",), _CARD),
+    "resource_flag_decide": _resources("/flags/{flag_id}/decide", _COMMITTEE + ("status", "reply"), _NAME,
+                                       ("flag.id", "flag.status", "flag.reply")),
+    # Versions. ``resource_upload`` gives the link by which the browser sends
+    # the file to the storage; ``resource_uploaded`` says it was sent; its
+    # check is read in ``resource_own``.
+    "resource_version_new": _resources(_R + "/versions/new", _COMMITTEE + ("changeNote",),
+                                       _NAME + ("videoUrl",), ("versionId",)),
+    "resource_upload": _resources(_V + "/upload", _MEMBER + ("contentType", "size"),
+                                  _MEMBER_MAY + ("role",),
+                                  ("upload.fileId", "upload.url", "upload.headers", "upload.seconds")),
+    "resource_uploaded": _resources(_V + "/uploaded", _MEMBER + ("fileId",), _MEMBER_MAY,
+                                    ("file.id", "file.state", "file.message")),
+    "resource_summary": _resources(_V + "/summary", _COMMITTEE, _NAME + ("summary",),
+                                   ("summary", "drafted", "message")),
+    "resource_publish": _resources(_V + "/publish", _COMMITTEE, _NAME, _CARD),
+    # The client's link (RS2). The chapter makes the token and sends its hash.
+    # ``resource_link_check`` answers for a link that is off or has expired too,
+    # so the client's page can say so; every other endpoint refuses it (403).
+    "resource_links": _resources("/links", _MEMBER + ("engagementId",), _MEMBER_MAY, ("links",)),
+    "resource_link_new": _resources("/links/new", _MEMBER + ("engagementId", "contactId", "tokenHash"),
+                                    _MEMBER_MAY + ("expiresOn",), ("link.id", "link.status")),
+    "resource_link_check": _resources("/links/check", ("linkHash",), ("expiresOn",), (
+        "link.id", "link.status", "link.offReason", "link.engagementId", "link.contactId",
+        "link.sentByUserId", "link.sentAt", "link.expiresOn")),
+    "resource_link_off": _resources("/links/{link_id}/off", _MEMBER, _MEMBER_MAY,
+                                    ("link.id", "link.status")),
+    # Who opened what (RS21).
+    "resource_access_client": _resources("/access/client", _MEMBER + ("engagementId",), _MEMBER_MAY,
+                                         ("accesses",)),
+    "resource_access_member": _resources("/access/member", _MEMBER + ("userId",), _MEMBER_MAY,
+                                         ("accesses",)),
 }
 
 #: Answer fields retired inside major 1: name -> (endpoint, the version of

@@ -70,6 +70,13 @@ def test_integrity_and_alert_settings_are_with_their_features():
         assert PLACEMENT[key] == (AREA_PLATFORM, "Alerts and checks")
 
 
+def test_the_two_storage_keys_of_resources_are_under_headings_of_their_own():
+    """Their labels are almost the same, and one was entered as the other (#158)."""
+    for part in ("key_id", "secret", "bucket"):
+        assert PLACEMENT[f"resources_storage_{part}"][1] == "Resources file storage"
+        assert PLACEMENT[f"resources_backup_{part}"][1] == "Resources backup copy"
+
+
 @pytest.mark.asyncio
 async def test_switch_off_sends_no_areas():
     payload = await page_payload(FakeStore())

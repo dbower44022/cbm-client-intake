@@ -161,6 +161,13 @@ RESET_TABLES: tuple[str, ...] = (
     # The home page Reminders each member dismissed (#164): their keys name
     # CRM records the restore puts back or takes away.
     "home_reminder_dismissal",
+    # Resources (#158): the clients' links, who opened what, and the ratings
+    # and flags. Each names a CRM user, engagement or Contact that the restore
+    # puts back or takes away. The resources themselves are kept, below.
+    "central_resource_link",
+    "central_resource_access",
+    "central_resource_rating",
+    "central_resource_flag",
 )
 
 #: Configuration, authored artefacts and instance bookkeeping: never touched.
@@ -242,6 +249,19 @@ KEEP_TABLES: frozenset[str] = frozenset(
         # hash (prds/132-release-notes-plan.md, task 1). Real, never training data.
         "central_release_note",
         "central_publish_key",
+        # Resources held on the central system (#158): the library, as courses
+        # above. Their files are in object storage, which no reset empties: a
+        # file whose record was gone would stay there, unseen and paid for.
+        "central_resource",
+        "central_resource_version",
+        "central_resource_file",
+        "central_resource_submission",
+        "central_resource_listing",
+        "central_resource_category",
+        # What the assistant cost, real money its monthly limit reads, and each
+        # chapter's limit.
+        "central_resource_ai_use",
+        "central_resource_chapter",
         # The central system's published courses as this chapter fetched
         # them (task 4): a copy of real courses, never training data.
         "course_copy",

@@ -406,3 +406,229 @@ class MemoryCourseStore:
 
     async def count(self):
         return len(self.courses)
+
+
+class MemoryResourceStore:
+    """In-memory twin of ``central.resources.store.ResourceStore``. Its search
+    knows whole words only; the database's own is tested in
+    ``tests/test_central_resources_store_pg.py``."""
+
+    def __init__(self) -> None:
+        from central.resources.store import TABLES
+
+        self.rows: dict[str, dict[str, dict[str, Any]]] = {name: {} for name in TABLES}
+
+    def _new(self, table, values):
+        """A row with every column, as the database would fill it."""
+        from central.resources.store import TABLES
+
+        t, _ = TABLES[table]
+        unknown = set(values) - set(t.c.keys())
+        assert not unknown, unknown
+        row = {c.name: None if c.server_default is None else c.type.python_type(c.server_default.arg)
+               for c in t.c}
+        row.update(copy.deepcopy(dict(values)))
+        if table != "chapter":
+            row["id"] = row["id"] or str(uuid.uuid4())
+        for c in t.c:
+            assert c.nullable or row[c.name] is not None, c.name
+            size = getattr(c.type, "length", None)
+            assert size is None or len(row[c.name] or "") <= size, c.name
+        self.rows[table][row["chapter_id" if table == "chapter" else "id"]] = row
+        return copy.deepcopy(row)
+
+    def _find(self, table, **where):
+        from central.resources.store import TABLES
+
+        def fits(row):
+            return all(row[k] in v if isinstance(v, (list, tuple, set)) else row[k] == v
+                       for k, v in where.items())
+
+        return sorted((r for r in self.rows[table].values() if fits(r)),
+                      key=lambda r: r[TABLES[table][1]])
+
+    async def add(self, table, values):
+        return self._new(table, values)
+
+    async def get(self, table, row_id):
+        r = self.rows[table].get(row_id)
+        return copy.deepcopy(r) if r else None
+
+    async def find(self, table, **where):
+        return copy.deepcopy(self._find(table, **where))
+
+    async def change(self, table, row_id, values, **expect):
+        for r in self._find(table, id=row_id, **expect):
+            r.update(copy.deepcopy(values))
+            return True
+        return False
+
+    async def catalogue(self, chapter_id, *, words="", resource_id=""):
+        out = []
+        for r in self.rows["resource"].values():
+            if resource_id and r["id"] != resource_id:
+                continue
+            v = self.rows["version"].get(r["current_version_id"]) or {}
+            f = next(iter(self._find("file", version_id=v.get("id"), role="main", state="passed")), {})
+            stars = [x["stars"] for x in self._find("rating", resource_id=r["id"])]
+            category = self.rows["category"].get(r["category_id"]) or {}
+            row = {**copy.deepcopy(r), "category_name": category.get("name"),
+                   "version_number": v.get("number"), "version_at": v.get("approved_at"),
+                   "video_url": v.get("video_url"), "content_type": f.get("content_type"),
+                   "size": f.get("size"),
+                   "listed": bool(self._find("listing", resource_id=r["id"], chapter_id=chapter_id,
+                                             ended_at=None)),
+                   "rating_average": sum(stars) / len(stars) if stars else 0.0,
+                   "rating_count": len(stars)}
+            texts = [(row["title"], 8), (row["category_name"], 4), (row["description"], 2),
+                     (row["summary"], 1)]
+            found = [[weight for text, weight in texts if w in (text or "").lower().split()]
+                     for w in words.lower().split()]
+            if all(found):
+                out.append((-sum(max(x) for x in found), -row["rating_average"] if words else 0,
+                            row["title"].lower(), row["id"], row))
+        return [x[-1] for x in sorted(out, key=lambda x: x[:-1])]
+
+    def _ready(self, version_id):
+        from central.resources.store import NOT_READY, Conflict, ready
+
+        version = self.rows["version"][version_id]
+        if not ready(version, [(f["role"], f["state"]) for f in self._find("file", version_id=version_id)
+                               if f["state"] != "replaced"]):
+            raise Conflict(NOT_READY)
+        return version
+
+    def _not_waiting(self, resource_id):
+        from central.resources.store import WAITING, Conflict
+
+        if self._find("submission", resource_id=resource_id, status="waiting"):
+            raise Conflict(WAITING)
+
+    async def add_file(self, values):
+        from central.resources.store import APPROVED, Conflict
+
+        self._not_waiting(values["resource_id"])
+        if self.rows["version"][values["version_id"]]["number"] is not None:
+            raise Conflict(APPROVED)
+        for f in self._find("file", version_id=values["version_id"], role=values["role"]):
+            f.update(state="replaced", lease_until=None)
+        return self._new("file", values)
+
+    async def claim_files(self, now, lease_until, limit=5):
+        due = [f for f in self._find("file", state="waiting")
+               if f["lease_until"] is None or f["lease_until"] < now][:limit]
+        for f in due:
+            f["lease_until"] = lease_until
+        return copy.deepcopy(due)
+
+    def _make_current(self, resource_id, version_id, who, when):
+        from central.resources.store import by
+
+        version = self._ready(version_id)
+        if version["resource_id"] != resource_id:
+            raise LookupError(version_id)
+        if version["number"] is None:
+            last = max((v["number"] or 0 for v in self._find("version", resource_id=resource_id)))
+            version.update(number=last + 1, approved_at=when, **by("approved", who, chapter=True))
+        self.rows["resource"][resource_id].update(current_version_id=version_id, status="published",
+                                                  summary=version["summary"], updated_at=when)
+
+    async def publish(self, resource_id, version_id, who, now=None):
+        from central.resources.store import APPROVED, RETIRED, Conflict
+
+        if self.rows["resource"][resource_id]["status"] == "retired":
+            raise Conflict(RETIRED)
+        self._not_waiting(resource_id)
+        if self.rows["version"][version_id]["number"] is not None:
+            raise Conflict(APPROVED)
+        self._make_current(resource_id, version_id, who, now or _now())
+
+    async def submit(self, values):
+        from central.resources.store import RETIRED, Conflict
+
+        if self.rows["resource"][values["resource_id"]]["status"] == "retired":
+            raise Conflict(RETIRED)
+        self._not_waiting(values["resource_id"])
+        self._ready(values["version_id"])
+        return self._new("submission", values)
+
+    async def decide(self, submission_id, status, who, note="", now=None):
+        from central.resources.store import CENTRAL, DECIDED, OWN_CHAPTER, Conflict, by
+
+        when = now or _now()
+        s = self.rows["submission"].get(submission_id)
+        if s is None:
+            raise LookupError(submission_id)
+        if who.get("chapter_id") == s["chapter_id"]:
+            raise Conflict(OWN_CHAPTER)
+        if s["status"] != "waiting":
+            raise Conflict(DECIDED)
+        if status == "approved":
+            self._make_current(s["resource_id"], s["version_id"], who, when)
+            self.rows["resource"][s["resource_id"]]["owner"] = CENTRAL
+        s.update(status=status, decided_at=when, decision_note=note, **by("decided", who, chapter=True))
+        return copy.deepcopy(s)
+
+    async def set_listed(self, chapter_id, resource_id, listed, who, now=None):
+        from central.resources.store import by
+
+        when = now or _now()
+        current = self._find("listing", chapter_id=chapter_id, resource_id=resource_id, ended_at=None)
+        if bool(current) is listed:
+            return False
+        if listed:
+            self._new("listing", {"chapter_id": chapter_id, "resource_id": resource_id,
+                                  "listed_at": when, **by("listed", who)})
+        else:
+            current[0].update(ended_at=when, **by("ended", who))
+        return True
+
+    async def rate(self, resource_id, person, stars, now=None):
+        when = now or _now()
+        whose = {k: person[k] for k in ("chapter_id", "person_kind", "person_id")}
+        for r in self._find("rating", resource_id=resource_id, **whose):
+            r.update(stars=stars, updated_at=when)
+            return
+        self._new("rating", {"resource_id": resource_id, "stars": stars, "created_at": when, **person})
+
+    async def add_link(self, values):
+        for old in self._find("link", chapter_id=values["chapter_id"], status="active",
+                              engagement_id=values["engagement_id"], contact_id=values["contact_id"]):
+            old.update(status="off", off_reason="replaced", off_at=values["sent_at"],
+                       off_by_user_id=values.get("sent_by_user_id", ""),
+                       off_by_name=values.get("sent_by_name", ""))
+        return self._new("link", values)
+
+    async def accesses(self, chapter_id, *, engagement_id="", user_id="", limit=1000):
+        whose = ({"person_kind": "client", "engagement_id": engagement_id} if engagement_id
+                 else {"person_kind": "member", "person_id": user_id})
+        rows = self._find("access", chapter_id=chapter_id, **whose)[::-1][:limit]
+        return [{**copy.deepcopy(a), "title": (self.rows["resource"].get(a["resource_id"]) or {}).get("title"),
+                 "version_number": (self.rows["version"].get(a["version_id"]) or {}).get("number")}
+                for a in rows]
+
+    async def forget_person(self, chapter_id, person_kind, person_id):
+        if not person_id:
+            return 0
+        whose = {"chapter_id": chapter_id, "person_kind": person_kind, "person_id": person_id}
+        theirs = self._find("access", **whose)
+        for table in ("rating", "flag"):
+            for r in self._find(table, **whose):
+                r.update(person_id=f"removed:{r['id']}" if table == "rating" else "", engagement_id="")
+        for a in theirs:
+            a.update(person_id="", engagement_id="", link_id="")
+        return len(theirs)
+
+    async def spent(self, chapter_id, since):
+        return float(sum(u["cost"] for u in self._find("ai_use", chapter_id=chapter_id)
+                         if u["at"] >= since))
+
+    async def questions(self, chapter_id, engagement_id, since):
+        return len([u for u in self._find("ai_use", chapter_id=chapter_id, engagement_id=engagement_id,
+                                          person_kind="client", kind="question") if u["at"] >= since])
+
+    async def set_chapter(self, chapter_id, values):
+        if chapter_id in self.rows["chapter"]:
+            self.rows["chapter"][chapter_id].update(values)
+        else:
+            self._new("chapter", {"chapter_id": chapter_id, **values})

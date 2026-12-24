@@ -59,7 +59,6 @@ async def test_every_check_passes_on_a_store_that_behaves_and_nothing_is_left():
     ("loose-headers", {"copy"}),
     ("no-name", {"opens"}),
     ("no-parts", {"seek"}),
-    ("loose-copy", {"replaced"}),
     ("no-cors", {"origin"}),
     ("wide-cors", {"origin", "stranger"}),
     ("failed-copy", {"move"}),
@@ -73,6 +72,52 @@ async def test_each_fault_is_noticed_and_the_files_still_deleted(fault, expected
         assert fails(text) == expected, text
     assert (trial.BACK_TO_DOUG in text) is (fault in ("no-expiry", "late-expiry"))
     assert not s.files
+
+
+async def test_a_store_that_ignores_the_copy_condition_passes_because_the_move_catches_it():
+    """The real store does this (12-23-26): it copies a file replaced since it was read."""
+    s = StandIn(faults=("loose-copy",))
+    code, text = await go(s)
+    assert code == 0, text
+    assert not s.files
+
+
+@pytest.mark.parametrize("faults, words", [
+    ((), "refused, but not because the file was replaced"),
+    (("loose-copy",), "moved a file that had been replaced"),
+])
+async def test_a_move_that_trusts_its_first_look_is_noticed(faults, words, monkeypatch):
+    async def careless(self, source, target, *, etag):
+        there = await self.stat(source)
+        try:
+            await self._request("PUT", target, headers={
+                "x-amz-copy-source": f"/{self.bucket}/{source}",
+                "x-amz-copy-source-if-match": f'"{etag}"', "x-amz-acl": "private"})
+        except files.StorageChanged:
+            raise files.StorageError("something else")
+        await self.delete(source)
+        return there
+
+    monkeypatch.setattr(files.Storage, "move", careless)
+    s = StandIn(faults=faults)
+    code, text = await go(s)
+    assert code == 1 and "replaced" in fails(text) and words in text, text
+    assert not s.files
+
+
+async def test_a_refused_move_that_leaves_the_file_behind_is_noticed(monkeypatch):
+    right = files.Storage.move
+
+    async def untidy(self, source, target, *, etag):
+        try:
+            return await right(self, source, target, etag=etag)
+        except files.StorageChanged:
+            await self.write(target, b"left behind", trial.PDF)
+            raise
+
+    monkeypatch.setattr(files.Storage, "move", untidy)
+    code, text = await go(StandIn())
+    assert code == 1 and fails(text) == {"replaced"} and "left at the new place" in text, text
 
 
 @pytest.mark.parametrize("fault", ["public-list", "public-files", "down"])
