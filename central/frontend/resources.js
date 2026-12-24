@@ -516,7 +516,10 @@
         var got = await post(summaryPath(v), { draft: true });
         if (got.summary) { took(got); if (got.drafted) v.summarySource = "assistant"; say(); }
         if (got.message) CS.message(got.drafted ? "The draft is ready" : "No draft was written", got.message);
-      } catch (e) { CS.failed(e); }
+      } catch (e) {
+        if (e.status !== 504 && e.status !== 524) return CS.failed(e);
+        CS.message("The draft is not here yet", "It is taking longer than usual. Press Draft with Claude again in a minute or two: a finished draft is kept and will be shown. You can also write the summary by hand.");
+      }
     }));
   }
   function summaryPath(v) { return page.kind === "submission" ? pathOf() + "/summary" : versionPath(v) + "/summary"; }

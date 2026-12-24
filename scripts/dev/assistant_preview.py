@@ -136,7 +136,7 @@ def build(port: int):
     store = resource_store._override
     here = next(iter(central_store._override.rows))
     central_resources.use_claude(Claude())
-    service._way = lambda endpoint: None   # the central system is inside this program
+    service._way = lambda *_: None   # the central system is inside this program
 
     async def clients(settings: Any, user: Any) -> Any:
         return ["Maria Lopez", "Dev Shah"], ["Riverside Bakery", "Lakewood Cycles"]

@@ -21,7 +21,7 @@ from core.config import get_settings
 
 from .. import contract
 from .. import service as central_service
-from . import assistant, files, service
+from . import assistant, files, service, spending
 from .service import Person
 from .store import resource_store
 
@@ -159,7 +159,7 @@ async def resource_ask(ask: Ask) -> dict:
 @_post("/usage")
 async def resource_usage(ask: Ask) -> dict:
     """What the assistant cost this chapter this month, against its limit."""
-    return await service.usage(ask.store, get_settings(), ask.chapter["id"])
+    return await spending.usage(ask.store, get_settings(), ask.chapter["id"])
 
 
 # --- a member's suggestion, and the committee's work ----------------------------------------

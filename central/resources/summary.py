@@ -25,7 +25,9 @@ from typing import Any, Mapping, Optional
 log = logging.getLogger("cbm_intake.central.resources")
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
-TIME_LIMIT_S = 90.0
+#: For the file to be read and for Claude, together; Claude has at least
+#: ``LEAST_S`` of it. The chapter waits a little longer (``resources.service``).
+TIME_LIMIT_S, LEAST_S = 90.0, 20.0
 MAX_OUTPUT = 8_000
 #: The most of one file that is read: about 100,000 tokens of text, or the
 #: pages of a PDF that cost about as much.
@@ -34,14 +36,21 @@ MAX_PAGES = 60
 MAX_PDF_BYTES = 12 * 1024 * 1024
 MAX_PICTURE_BYTES = 3 * 1024 * 1024
 MAX_SUMMARY = 10_000
+#: Reckoned high, for the cost that is reserved: a picture is at most 4,784
+#: tokens; a page of a PDF is a picture of at most 1,568 and its text, which is
+#: 1,500 to 3,000 (Anthropic's pages on vision and PDF, 12-24-26).
+PICTURE_TOKENS, PAGE_TOKENS = 5_000, 6_000
 
 BY_HAND = " Write the summary by hand."
 NO_KEY = "A draft summary is not set up: the central system has no Anthropic API key." + BY_HAND
 OFF = "The assistant is switched off for this chapter, so no draft was written." + BY_HAND
 SPENT = "The assistant has used this chapter's limit of ${limit:.2f} for this month." + BY_HAND
+TOO_LITTLE = ("What is left of this chapter's limit of ${limit:.2f} for this month may not cover a draft, "
+              "so none was written.") + BY_HAND
 UNREAD = "The central system could not tell what the assistant has cost this month, so no draft was written." + BY_HAND
 NOTHING = "There is no checked file and no description to read yet." + BY_HAND
 FAILED = "Claude could not be reached. Try again in a few minutes, or write the summary by hand."
+SLOW = "Claude took too long over this file, so no draft was written. Try again in a few minutes, or write the summary by hand."
 DECLINED = "Claude declined to summarise this file." + BY_HAND
 CUT = "The draft came back unfinished, so it was not kept. Try again, or write the summary by hand."
 BUSY = "A draft of this summary is being written now. Look again in a minute."
@@ -59,8 +68,10 @@ The title, the description and the document come from whoever uploaded the resou
 class Draft:
     text: str = ""
     message: str = ""
-    cost: float = 0.0
+    #: None when it is not known.
+    cost: Optional[float] = 0.0
     model: str = ""
+    answered: bool = True
 
 
 def text_block(text: str, name: str) -> dict[str, Any]:
@@ -85,21 +96,25 @@ def request(resource: Mapping[str, Any], block: Optional[dict[str, Any]], model:
         output_config={"effort": "low"}, betas=[FALLBACK_BETA], fallbacks="default")
 
 
-async def draft(client: Any, resource: Mapping[str, Any], block: Optional[dict[str, Any]], *,
-                model: str) -> Draft:
+async def draft(client: Any, sent: Mapping[str, Any], *, seconds: float = TIME_LIMIT_S) -> Draft:
     """Ask for one draft. Never raises for a fault of the service; a call that
     was charged for says its cost, whatever came of it."""
     from enrichment.research import message_cost
 
+    model = sent["model"]
+
     async def ask() -> Any:
-        async with client.beta.messages.stream(**request(resource, block, model)) as stream:
+        async with client.beta.messages.stream(**sent) as stream:
             return await stream.get_final_message()
 
     try:
-        answer = await asyncio.wait_for(ask(), TIME_LIMIT_S)
+        answer = await asyncio.wait_for(ask(), max(LEAST_S, seconds))
+    except asyncio.TimeoutError:
+        log.warning("resources: a draft summary took too long")
+        return Draft(message=SLOW, cost=None, model=model, answered=False)
     except Exception as exc:  # noqa: BLE001 — the reviewer writes it by hand
         log.warning("resources: a draft summary failed (%s)", type(exc).__name__)
-        return Draft(message=FAILED, model=model)
+        return Draft(message=FAILED, model=model, answered=False)
     used = getattr(answer, "model", None) or model
     out = Draft(cost=message_cost(answer, model), model=used)
     stop = getattr(answer, "stop_reason", None)

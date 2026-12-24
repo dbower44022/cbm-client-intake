@@ -14,7 +14,7 @@ a reason, which is plain text without addresses or telephone numbers.
 
 **The limits hold for questions asked at the same moment.** Before Claude is
 asked, the most that the question can cost is written down as spent
-(:func:`_reserve`); afterwards the true cost takes its place. The month's
+(``spending.py``); afterwards the true cost takes its place. The month's
 dollars are the chapter's (RD7), questions and summaries together; the month's
 questions are the client's, counted by engagement, so that a new link does not
 begin a new count.
@@ -29,16 +29,16 @@ import asyncio
 import json
 import logging
 import re
-from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Awaitable, Callable, Mapping, Optional, Sequence
 
-from enrichment.research import message_cost, prices
+from enrichment.research import message_cost
 
 from ..service import Refused
-from . import service
+from . import service, spending
 from .service import Person
+from .spending import most_cost
 from .store import now_utc
 from .summary import FALLBACK_BETA, text_block
 
@@ -53,8 +53,6 @@ MAX_REASON = 400
 #: The room of one resource's texts, and of all of them together. In a very
 #: large library each gets less; none is left out.
 MAX_ENTRY, MAX_LIBRARY = 4_000, 1_200_000
-#: Of text in bytes, reckoned high: a token is about four of them.
-BYTES_PER_TOKEN = 2.0
 
 STILL = " You can still search and browse the list."
 MENTOR = " Your mentor can help you find what you need."
@@ -110,13 +108,6 @@ def request(rows: Sequence[Mapping[str, Any]], question: str, model: str) -> dic
     if "haiku" not in model:   # the one family for which no other model takes over
         out.update(betas=[FALLBACK_BETA], fallbacks="default")
     return out
-
-
-def most_cost(sent: Mapping[str, Any]) -> float:
-    """The most this request can cost, reckoned high."""
-    tokens = len(json.dumps(sent, ensure_ascii=False).encode()) / BYTES_PER_TOKEN + 1_000
-    read, write, _ = prices(sent["model"], tokens)
-    return (tokens * read + sent["max_tokens"] * write) / 1_000_000
 
 
 @dataclass
@@ -198,11 +189,6 @@ async def choose(client: Any, sent: Mapping[str, Any], count: int) -> Choice:
 # --- the limits ----------------------------------------------------------------------------------
 
 
-#: One question of a chapter at a time reads the limits and writes its own cost.
-#: This holds within one process; :func:`_reserve` looks again for the others.
-_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
-
-
 def question_limit(settings: Any, body: Mapping[str, Any]) -> int:
     """The chapter's number of questions per client a month (RD7), as it says."""
     n = body.get("questionLimit")
@@ -211,64 +197,16 @@ def question_limit(settings: Any, body: Mapping[str, Any]) -> int:
 
 async def _reserve(store: Any, settings: Any, person: Person, asks: int, model: str, most: float,
                    when: datetime, *, key: bool) -> tuple[str, str]:
-    """Write the question down with the most it can cost. Answers its row's id,
-    or "" and the words that say why it is not asked."""
+    """Write the question down with the most it can cost (``spending.reserve``).
+    Answers its row's id, or "" and the words that say why it is not asked."""
     client = person.kind == "client"
-    out_of_money = SPENT_CLIENT if client else SPENT
-    asked_all = ASKED.format(n="1 question" if asks == 1 else f"{asks} questions")
-
-    async def used() -> tuple[float, int]:
-        spent = await store.spent(person.chapter_id, month)
-        return spent, await store.questions(person.chapter_id, person.engagement_id, month) if client else 0
-
-    month, limit, _ = await service._month(store, settings, person.chapter_id, when)
-    if limit <= 0 or client and asks <= 0:
-        return "", OFF
     if not key:
-        return "", NO_KEY
-    async with _locks[person.chapter_id]:
-        spent, asked = await used()
-        if client and asked >= asks:
-            return "", asked_all
-        if spent + most > limit:
-            return "", out_of_money
-        row = await store.add("ai_use", {"at": when, **person.columns, "kind": "question",
-                                         "model": model[:64], "cost": most})
-        spent, asked = await used()
-        if spent > limit + 1e-9 or client and asked > asks:   # another process was as quick
-            await store.change("ai_use", row["id"], {"kind": "refused", "cost": 0.0})
-            return "", asked_all if client and asked > asks else out_of_money
-        return row["id"], ""
-
-
-async def _settle(store: Any, row_id: str, choice: Choice) -> None:
-    """The true cost in place of the most it could be. When the cost is not
-    known, or this fails, the higher figure stands."""
-    values: dict[str, Any] = {"model": choice.model[:64]}
-    if choice.cost is not None:
-        values["cost"] = choice.cost
-    if not choice.counts:
-        values["kind"] = "unanswered"
-    try:
-        await store.change("ai_use", row_id, values)
-    except Exception as exc:  # noqa: BLE001 — the answer is still the person's
-        log.error("resources: a question's cost was not written (%s)", type(exc).__name__)
-
-
-async def warning(store: Any, settings: Any, chapter_id: str, when: datetime) -> Optional[dict[str, Any]]:
-    """What to tell the chapter's administrators, the first time in a month that
-    80 percent of its limit is spent (RD7); None every other time."""
-    try:
-        async with _locks[chapter_id]:
-            now = await service.usage(store, settings, chapter_id, when)
-            own = await store.get("chapter", chapter_id)
-            if not now["warning"] or own and own["warned_month"] == now["month"]:
-                return None
-            await store.set_chapter(chapter_id, {"warned_month": now["month"]})
-        return {k: now[k] for k in ("month", "limit", "spent")}
-    except Exception as exc:  # noqa: BLE001 — the next question tries again
-        log.error("resources: the 80 percent warning could not be settled (%s)", type(exc).__name__)
-        return None
+        _, limit, _ = await spending.month(store, settings, person.chapter_id, when)
+        return "", OFF if limit <= 0 or client and asks <= 0 else NO_KEY
+    row_id, why = await spending.reserve(store, settings, person, {"kind": "question", "model": model}, most, when,
+                                         asks=asks if client else None)
+    return row_id, {"": "", spending.OFF: OFF, spending.MONEY: SPENT_CLIENT if client else SPENT,
+                    spending.QUESTIONS: ASKED.format(n="1 question" if asks == 1 else f"{asks} questions")}[why]
 
 
 # --- one question ----------------------------------------------------------------------------------
@@ -302,8 +240,8 @@ async def answer(store: Any, settings: Any, claude: Any, who: Callable[[], Await
     choice = Choice(message=refused)
     if row_id:
         choice = await choose(claude, sent, len(rows))
-        await _settle(store, row_id, choice)
-    told = await warning(store, settings, person.chapter_id, when)
+        await spending.settle(store, row_id, choice.model, choice.cost, answered=choice.counts)
+    told = await spending.warning(store, settings, person.chapter_id, when)
     extra = {"chapterWarning": told} if told else {}
     if choice.message:
         return said(choice.message, **extra)

@@ -281,7 +281,7 @@
       RS.tell("Publish", "Write a description and choose a category first: people read them to choose. Choose Edit details under Other Actions.");
       return;
     }
-    var form = el("div", "rs__form"), words = RS.area(v.summary, 10000, 9), was = v.summary, note = el("p", "rs__help rs__field--wide");
+    var form = el("div", "rs__form"), words = RS.area(v.summary, 10000, 9), was = v.summary, unseen = false, note = el("p", "rs__help rs__field--wide");
     note.setAttribute("role", "status");
     var f = RS.field("What is inside", words, { size: "wide", help: "A summary of the content. Search reads it, and so do the people who may see the resource. Open the file and check it before you publish." });
     form.appendChild(f); form.appendChild(note);
@@ -289,17 +289,24 @@
       actions: [
         { label: "Open the file", keepOpen: true, run: function () { return RS.open(r.id, { versionId: v.id }, !!v.videoUrl).catch(quiet); } },
         { label: "Publish", main: true, run: async function () {
-          if (words.value !== v.summary) { await post(version(r.id, v.id) + "/summary", { summary: words.value }); v.summary = was = words.value; }
+          // A draft that is not in the box must not be published unread, so an empty box is saved as such.
+          if (words.value !== v.summary || unseen) { await post(version(r.id, v.id) + "/summary", { summary: words.value }); v.summary = was = words.value; unseen = false; }
           await post(version(r.id, v.id) + "/publish");
           RS.changed(); RS.route();
         } }] });
     // A draft of the summary is made once a version, when it is opened for approval.
     if (!v.summary) {
-      note.textContent = "Asking the assistant for a draft of the summary…";
-      post(version(r.id, v.id) + "/summary").then(function (d) {
-        if (!words.value.trim() && d.summary) { words.value = was = v.summary = d.summary; }
+      note.textContent = "Claude is writing a draft of the summary. This can take up to a minute and a half. You can write it yourself meanwhile.";
+      unseen = true;
+      post(version(r.id, v.id) + "/summary", {}, 110000).then(function (d) {
+        if (d.summary && words.value.trim()) { note.textContent = "Claude's draft was not used, because you wrote your own."; return; }
+        if (d.summary) { words.value = was = v.summary = d.summary; unseen = false; }
         note.textContent = d.message;
-      }, function (e) { note.textContent = "No draft was written: " + e.message + " Write the summary by hand."; });
+      }, function (e) {
+        note.textContent = e.timeout || e.status === 504 || e.status === 524 || e instanceof TypeError
+          ? "No answer came yet. Close this window, then choose Publish again in a minute or two: a finished draft is kept and will be here. You can also write the summary by hand."
+          : "No draft was written: " + e.message + " Write the summary by hand.";
+      });
     }
   }
   function submit(r) {

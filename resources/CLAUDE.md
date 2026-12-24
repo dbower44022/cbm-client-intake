@@ -15,7 +15,7 @@ Loaded when a session works in this folder. Plan: `prds/158-resources-design-pla
 - **A refused transcript can only be replaced** (`RS.STUCK`): no address of the chapter API takes a file off a draft, and a draft with a refused file cannot be published.
 - **Search** is two things at once: the words a row shows, in the browser, and the central system's own search, which also reads the summary; its finds join the rows, best first (`lookInside`).
 - **The grids are on the grid standard** (UI-31): `RS.grid` is the one place that declares a toolbar.
-- **Publishing asks for a draft of the summary once**, when the version is opened for approval (RS11), and shows the central system's words when none was made.
+- **Publishing asks for a draft of the summary once**, when the version is opened for approval (RS11), and shows the central system's words when none was made. The chapter waits 95 seconds (`service.DRAFT_SECONDS`) and the page 110, longer than the central system takes. Past that, `service.Late` says that the draft is still being written, never that Resources are unavailable; the central system keeps a draft nobody waited for. **A draft that is not in the box is never published unread**: Publish then saves the box as it is, also when it is empty.
 
 ## A client's link (task 8)
 
@@ -51,8 +51,8 @@ For members (a pop-up from the toolbar) and clients (a box above the search), ne
 - **No client's name leaves this application in a question.** A client's goes through `client.unnamed`; a member's through `service.without_names`, with the people and businesses of their own Client Management list. Both lose every email address and telephone number. When the names cannot be read, the question goes nowhere. A member can still name somebody who is not their client: the page asks them not to.
 - **The question and the answer are kept nowhere.** They travel as `secretQuestion` and `secretAnswer`, names that `busy.js` hides from a defect report, and are never logged. What the pages say is kept must stay true: change both texts with any change to it.
 - **What Claude wrote is shown with `textContent`**, never as HTML. A test fails on `innerHTML` in either page script.
-- **An answer is waited for 55 seconds** (`service._Patient`), longer than the central system gives Claude and shorter than the page waits. The other calls keep their 15.
-- **The 80 percent warning** arrives with an answer, once a month, as `chapterWarning`. `service.answered` takes it out and sends it to the alert address; the person asking never sees it.
+- **An answer is waited for 55 seconds** (`service._Patient`), longer than the central system gives Claude and shorter than the page waits. A draft summary has a wait of its own (`service._way`); the other calls keep their 15.
+- **The 80 percent warning** arrives with an answer to a question or a draft summary, once a month, as `chapterWarning`. `service.send` takes it out and sends it to the alert address; the person asking never sees it.
 - Which model: `scripts/resources_assistant_compare.py`, a dry run unless `--apply`, which is paid for.
 - Local copy, with a stand-in for Claude: `scripts/dev/assistant_preview.py`. Tests: `tests/test_resources_assistant.py`, `tests/test_resources_assistant_browser.py`, `tests/test_resources_assistant_compare.py`.
 
