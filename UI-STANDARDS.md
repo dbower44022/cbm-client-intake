@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-24-26 00:43 · Revision 0.57 — see the change log at the end.
+Last Updated: 12-25-26 14:03 · Revision 0.58 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -455,7 +455,7 @@ Build: each record type's View screen is designed on purpose, never generated fr
   - a person's name parts as one name
   - phone and email together as one block for reaching them, as compose links (UI-14)
   - a date with its meaning, such as "Joined March 2023, 2 years ago"
-  - a count against its limit, such as "2 of 3 clients", with a small bar
+  - a count against its limit, such as "2 of 3 clients", with a small bar; the mentor profile shows two plain numbers instead (Doug, 12-25-26)
   - a yes-or-no field as words, such as "Training completed ✓", never "true"
 - **Groups in the order a reader needs them:** how to reach them; the current state and anything needing attention; the details; the history. The record's own bookkeeping (created, modified, by whom) comes last and muted.
 - **Empty fields:** an *Always shown* field with no value reads "Not set" (UI-24), in amber where it matters, such as "Missing: phone number"; a *Shown when filled* field with no value does not appear.
@@ -852,6 +852,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.58 | 12-25-26 14:03 | Claude (Claude Code, coordinator) | UI-25: the mentor profile shows its active clients and their maximum as two numbers, with no bar (Doug, 12-25-26, #173). |
 | 0.57 | 12-24-26 00:43 | Claude (Claude Code, coordinator) | UI-30: **Resources** is locked at the end of the home page's row, before Public pages (Doug, 12-24-26, #158). |
 | 0.56 | 12-23-26 23:18 | Claude (Claude Code, helper 169-central-modes) | Doug's rulings CM5 and CM7 of 12-23-26 (#169, `prds/169-central-modes-plan.md`, task 2). UI-6 and UI-20: two exceptions for one use, the band that says a report goes to Production (red) or to Testing (amber and black stripes). UI-30: two Central services entries under System Admin where there are two central systems. Built behind `CENTRAL_MODES`; no chapter has either. No rule number changed. |
 | 0.55 | 12-23-26 01:59 | Claude (Claude Code, coordinator) | UI-19: an Overdue row names the year of a session more than 90 days old, also in the current year (#167). |

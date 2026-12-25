@@ -438,14 +438,14 @@ def test_f3_the_mentors_view_screen_shows_it_to_staff_where_the_crm_has_it():
     with_field = mentor_views.build_view(_rec(**{PREFS: text}), {**FDEFS, PREFS: {"type": "text"}}, "m1")
     items = {i["name"]: i for g in with_field["groups"] for i in g["items"]}
     assert items[PREFS]["value"] == text and items[PREFS]["kind"] == "longtext"
-    assert items[PREFS]["label"] == "Client preferences"
+    assert items[PREFS]["label"] == "Client preference notes"
     group = next(g for g in with_field["groups"] if any(i["name"] == PREFS for i in g["items"]))
-    assert group["title"] == "Mentoring now"
+    assert group["title"] == "Client Preferences"
     without = mentor_views.build_view(_rec(**{PREFS: text}), FDEFS, "m1")
     assert PREFS not in {i["name"] for g in without["groups"] for i in g["items"]}
-    # Empty, it takes no room (Shown when filled).
+    # Empty, it says so: staff look for it here (Doug, 12-25-26, #173).
     empty = mentor_views.build_view(_rec(), {**FDEFS, PREFS: {"type": "text"}}, "m1")
-    assert PREFS not in {i["name"] for g in empty["groups"] for i in g["items"]}
+    assert {i["name"]: i for g in empty["groups"] for i in g["items"]}[PREFS]["value"] is None
     assert PREFS in mentor_views.extra_select({PREFS: {"type": "text"}})
     assert PREFS not in mentor_views.extra_select({})
     assert PREFS in mentor_views.MENTOR_VIEW.names()                  # scripts/check_view_fields.py

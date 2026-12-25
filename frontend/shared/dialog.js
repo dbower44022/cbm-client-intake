@@ -217,6 +217,12 @@
       try { dlg.showModal(); } catch (e) { dlg.setAttribute("open", ""); }
       if (Date.now() - innerEscapeAt >= 300) tryClose();
     });
+    // Over a window of the page's own, Escape closes this pop-up alone: the
+    // window's handler listens on the document and would cancel it too (#173).
+    dlg.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && handle.under.length
+          && !adopted.some(function (a) { return a.into === dlg; })) ev.stopPropagation();
+    });
     // Enter in a one-line field does the main action, unless it deletes.
     dlg.addEventListener("keydown", function (ev) {
       if (ev.key !== "Enter" || ev.shiftKey || ev.isComposing) return;
@@ -228,6 +234,7 @@
       if (b) b.click();
     });
 
+    handle.under = pageOverlays();
     document.body.appendChild(dlg);
     stack.push(handle);
     if (typeof dlg.showModal === "function") dlg.showModal();
@@ -479,14 +486,23 @@
   // whose page behind cannot be clicked. Such a pop-up is taken into the
   // shared pop-up while it shows, and put back where it came from after.
   var adopted = [];   // {el, home, into}
+  // A window that was open before the shared pop-up stays under it: Help,
+  // opened with F1 over a mentor's window, was covered by that window (#173).
+  function pageOverlays() {
+    return Array.prototype.filter.call(document.querySelectorAll(
+      "[role='dialog'], [role='alertdialog'], [aria-modal='true'], [class*='modal'], [class*='overlay']"), function (n) {
+      return !n.closest(".cbm-dlg") && n.getClientRects().length && window.getComputedStyle(n).position === "fixed";
+    });
+  }
   function adoptOverlays() {
     if (!stack.length) return;
-    var top = stack[stack.length - 1].el;
-    Array.prototype.forEach.call(document.querySelectorAll(
-      "[role='dialog'], [role='alertdialog'], [aria-modal='true'], [class*='modal'], [class*='overlay']"), function (n) {
-      if (n.closest(".cbm-dlg") || n.contains(top) || !n.getClientRects().length) return;
+    var handle = stack[stack.length - 1], top = handle.el, now = pageOverlays();
+    // One that has closed since counts as new when it opens again.
+    handle.under = (handle.under || []).filter(function (u) { return now.indexOf(u) !== -1; });
+    now.forEach(function (n) {
+      if (n.closest(".cbm-dlg") || n.contains(top)) return;
+      if (handle.under.some(function (u) { return u === n || u.contains(n); })) return;
       if (adopted.some(function (a) { return a.el === n || a.el.contains(n); })) return;
-      if (window.getComputedStyle(n).position !== "fixed") return;
       var home = document.createComment("cbm-dlg-adopted");
       n.parentNode.insertBefore(home, n);
       top.appendChild(n);
