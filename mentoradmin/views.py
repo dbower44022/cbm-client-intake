@@ -131,7 +131,7 @@ MENTOR_VIEW = ViewArrangement(
         ViewGroup(SETTINGS_GROUP, (
             ViewField("preferredMeetingProvider", "Meeting provider", FILLED, "enum"),
             ViewField("zoomPersonalLink", "Zoom personal room", FILLED, "url"),
-            ViewField("mentorPauseStartDate", "Pause", FILLED, "parts",
+            ViewField("mentorPauseStartDate", "Pause", ALWAYS, "parts",
                       parts=(("mentorPauseStartDate", "start"), ("mentorPauseEndDate", "end"))),
         )),
         ViewGroup("Record", (

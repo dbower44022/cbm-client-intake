@@ -114,6 +114,8 @@ def test_the_groups_doug_asked_for():
     assert groups["Client Preferences"] == ["Preferred stages", "Client preference notes"]
     assert groups["Mentor Settings"] == ["Meeting provider", "Zoom personal room", "Pause"]
     assert groups["Record"][0] == "Sessions"
+    none = _items(views.build_view(_rec(), {**FDEFS, **more}, "m1"))
+    assert none["mentorPauseStartDate"]["value"] is None and "zoomPersonalLink" not in none
     # Not said is said; a member who does not mentor has no such group.
     assert _items(p)["clientPreferences"]["value"] is None
     member = views.build_view(_rec(mentorType="Member"), {**FDEFS, **more}, "m1")

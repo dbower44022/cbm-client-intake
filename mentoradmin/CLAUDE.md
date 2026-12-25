@@ -197,7 +197,8 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
   - **Application outcome**, **Departure** (one line), **About them** (full
     width), **Files** (the résumé) — *Shown when filled*.
   - **Mentor Settings** (#173), directly above Record: Meeting provider, Zoom
-    personal room, the pause as one line — *Shown when filled*.
+    personal room — *Shown when filled*; the pause as one line, *Always
+    shown*, so staff find it when there is none.
   - **Record:** Sessions as one line, the Contact, the Login, then the bookkeeping, muted.
   Left out on purpose, with the reason in `views.py`: the name and photo
   (the header), the Contact mirror fields, the CRM's computed capacity, teams,

@@ -219,7 +219,7 @@ RECORDS: dict[str, dict[str, dict[str, Any]]] = {
             "mp-dana", "Dana Okafor", "dana", "c-dana", mentorTitle="Finance mentor",
             areaOfExpertise=["Finance"], industryExperience=["Manufacturing"], yearsOfExperience=22,
             maximumClientCapacity=3, clientPreferences="Manufacturers and trades.\nHappy to take a turnaround.",
-            mentorStartDate="2022-05-01"),
+            mentorStartDate="2022-05-01", mentorPauseStartDate="2027-02-01", mentorPauseEndDate="2027-03-15"),
         "mp-lee": _mentor(
             "mp-lee", "Lee Park", "lee", "c-lee", mentorTitle="Operations mentor",
             areaOfExpertise=["Operations"], industryExperience=["Retail"], yearsOfExperience=15,
