@@ -178,7 +178,7 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
   - **Mentor Status** (Doug, 12-25-26, #173: these and no others): Status,
     Type, Accepting new clients, Active clients and Max active clients (two
     plain numbers, no bar; the application's own count), Last client assigned,
-    Status notes — *Always shown*.
+    Pause date (one line), Status notes — *Always shown*.
   - **Client Preferences** (#173): Preferred stages and Client preference
     notes — *Always shown*, so an empty one reads "Not set"; left out for a
     member who does not mentor. **Client preference notes**
@@ -197,15 +197,14 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
   - **Application outcome**, **Departure** (one line), **About them** (full
     width), **Files** (the résumé) — *Shown when filled*.
   - **Mentor Settings** (#173), directly above Record: Meeting provider, Zoom
-    personal room — *Shown when filled*; the pause as one line, *Always
-    shown*, so staff find it when there is none.
+    personal room — *Shown when filled*.
   - **Record:** Sessions as one line, the Contact, the Login, then the bookkeeping, muted.
   Left out on purpose, with the reason in `views.py`: the name and photo
   (the header), the Contact mirror fields, the CRM's computed capacity, teams,
   assigned users and the engagements link. **Edit** opens a pop-up of the
   form's own fields in the same order (Name; Contact and personal; Mentor
-  Status; Expertise; Joining and compliance; Departure; About them; Mentor
-  Settings, with the pause; Permission teams), saved by the same Save — the fields stay inside `#editForm`, which
+  Status; Expertise; Joining and compliance; Departure; About them; Permission
+  teams), saved by the same Save — the fields stay inside `#editForm`, which
   Save reads. Birthday and spouse are not in it: they are edited on the
   Contact or in My Mentor Profile.
 - **Mentor Administration never creates a member** (Doug, 12-14-26; *Add a

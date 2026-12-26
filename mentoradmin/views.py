@@ -60,7 +60,7 @@ MENTOR_VIEW = ViewArrangement(
             ViewField("cSpouseName", "Spouse", FILLED),
             ViewField("description", "Personal interests", FILLED, "longtext"),
         )),
-        # Doug, 12-25-26 (#173): these seven and nothing else, the counts as
+        # Doug, 12-25-26 (#173): these eight and nothing else, the counts as
         # two plain numbers.
         ViewGroup("Mentor Status", (
             ViewField("mentorStatus", "Status", ALWAYS, "enum"),
@@ -69,6 +69,8 @@ MENTOR_VIEW = ViewArrangement(
             ViewField(ACTIVE_CLIENTS, "Active clients", ALWAYS, "clients"),
             ViewField("maximumClientCapacity", "Max active clients", ALWAYS, "clients"),
             ViewField("lastClientAssignedDate", "Last client assigned", ALWAYS, "parts"),
+            ViewField("mentorPauseStartDate", "Pause date", ALWAYS, "parts",
+                      parts=(("mentorPauseStartDate", "start"), ("mentorPauseEndDate", "end"))),
             ViewField("mentorStatusNotes", "Status notes", ALWAYS, "longtext"),
         )),
         # Always shown, so a mentor who has said nothing reads "Not set" and
@@ -131,8 +133,6 @@ MENTOR_VIEW = ViewArrangement(
         ViewGroup(SETTINGS_GROUP, (
             ViewField("preferredMeetingProvider", "Meeting provider", FILLED, "enum"),
             ViewField("zoomPersonalLink", "Zoom personal room", FILLED, "url"),
-            ViewField("mentorPauseStartDate", "Pause", ALWAYS, "parts",
-                      parts=(("mentorPauseStartDate", "start"), ("mentorPauseEndDate", "end"))),
         )),
         ViewGroup("Record", (
             ViewField("totalLifetimeSessions", "Sessions", FILLED, "parts",
@@ -219,11 +219,9 @@ def _combined(name: str, rec: dict[str, Any]) -> Optional[dict[str, Any]]:
         start, end = _day(g("mentorPauseStartDate")), _day(g("mentorPauseEndDate"))
         if not start and not end:
             return None
-        parts: list[Any] = ["Paused "]
-        if start:
-            parts.append({"date": start})
-        parts += [" – ", {"date": end}] if end else [" onwards"]
-        return {"parts": parts}
+        if not start:
+            return {"parts": ["Until ", {"date": end}]}
+        return {"parts": [{"date": start}, *([" – ", {"date": end}] if end else [" onwards"])]}
     if name == "lastClientAssignedDate":
         d = _day(g("lastClientAssignedDate"))
         return {"parts": [{"since": d}]} if d else None

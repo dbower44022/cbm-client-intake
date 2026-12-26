@@ -110,9 +110,9 @@ def test_the_groups_doug_asked_for():
     groups = {g["title"]: [i["label"] for i in g["items"]] for g in p["groups"]}
     assert list(groups)[:2] == ["Mentor Status", "Client Preferences"] and list(groups)[-2:] == ["Mentor Settings", "Record"]
     assert groups["Mentor Status"] == ["Status", "Type", "Accepting new clients", "Active clients",
-                                       "Max active clients", "Last client assigned", "Status notes"]
+                                       "Max active clients", "Last client assigned", "Pause date", "Status notes"]
     assert groups["Client Preferences"] == ["Preferred stages", "Client preference notes"]
-    assert groups["Mentor Settings"] == ["Meeting provider", "Zoom personal room", "Pause"]
+    assert groups["Mentor Settings"] == ["Meeting provider", "Zoom personal room"]
     assert groups["Record"][0] == "Sessions"
     none = _items(views.build_view(_rec(), {**FDEFS, **more}, "m1"))
     assert none["mentorPauseStartDate"]["value"] is None and "zoomPersonalLink" not in none
@@ -128,7 +128,10 @@ def test_a_current_pause_is_flagged(monkeypatch):
     monkeypatch.setattr(views, "_today", lambda: dt.date(2026, 12, 13))
     p = views.build_view(_rec(mentorPauseStartDate="2026-12-01", mentorPauseEndDate="2027-01-15"), FDEFS, "m1")
     assert any(a["parts"] == ["Paused until ", {"date": "2027-01-15"}] for a in p["alerts"])
-    assert _items(p)["mentorPauseStartDate"]["value"]["parts"] == ["Paused ", {"date": "2026-12-01"}, " – ", {"date": "2027-01-15"}]
+    assert _items(p)["mentorPauseStartDate"]["value"]["parts"] == [{"date": "2026-12-01"}, " – ", {"date": "2027-01-15"}]
+    only = [_items(views.build_view(_rec(**{k: "2027-01-15"}), FDEFS, "m1"))["mentorPauseStartDate"]["value"]["parts"]
+            for k in ("mentorPauseStartDate", "mentorPauseEndDate")]
+    assert only == [[{"date": "2027-01-15"}, " onwards"], ["Until ", {"date": "2027-01-15"}]]
 
 
 def test_a_field_the_crm_lacks_is_not_shown():

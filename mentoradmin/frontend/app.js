@@ -392,14 +392,13 @@
     ["Contact and personal", ["cbmEmail", "emailAddress", "phoneNumber", "cLinkedInProfile", "addressStreet",
       "addressCity", "addressState", "addressPostalCode", "description"]],
     ["Mentor Status", ["mentorStatus", "mentorType", "acceptingNewClients", "maximumClientCapacity",
-      "mentorStatusNotes"]],
+      "mentorPauseStartDate", "mentorPauseEndDate", "mentorStatusNotes"]],
     ["Expertise", ["areaOfExpertise", "industryExperience", "yearsOfExperience", "fluentLanguages", "boardPosition"]],
     ["Joining and compliance", ["mentorStartDate", "ethicsAgreementAccepted", "termsAccepted", "trainingCompleted",
       "felonyConfiction", "backgroundCheckCompleted", "trainingCompletionDate", "duesStatus", "duesPaymentDate",
       "duesRenewalDate", "backgroundCheckDate", "publicProfile", "cEmploymentStatus", "howDidYouHearAboutCBM"]],
     ["Departure", ["departureDate", "departureReason"]],
     ["About them", ["aboutMentor", "mentorProfessionalBio", "mentoringWhyInterested"]],
-    ["Mentor Settings", ["mentorPauseStartDate", "mentorPauseEndDate"]],
   ];
   var pilotPop = null;
   function pilotOn() { return !!(current && current.view && window.CBMView); }
