@@ -5,6 +5,27 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.524.0] — 2026-12-26
+
+Members see: a mentor's window in Client Administration, and the mentor's
+record in Mentor Administration, show the kinds of client the mentor prefers
+in a section of their own. F1 opens Help in front of any open window.
+
+- **#173, report 89AC4FDB from Cleveland** (Doug, 173.1 and 173.2). *Mentoring
+  now* is **Mentor Status**: Status, Type, Accepting new clients, Active
+  clients, Max active clients, Last client assigned, Pause date and Status
+  notes, with no bar. Below it **Client Preferences**: Preferred stages and,
+  where the CRM has the field, Client preference notes; an empty one reads
+  "Not set". **Mentor Settings**, above Record: Meeting provider and Zoom
+  personal room. The session totals are in Record. The Edit pop-up's section
+  has the new name.
+- **F1 over an application's own window** opened Help behind it, on every
+  page: the shared pop-up took in windows that were open before it. Escape
+  now closes Help alone and leaves the window open.
+- Checked: the full test suite on the merged tree; the window looked at by
+  Doug on a local copy; the F1 fault seen on production and seen gone on a
+  local copy.
+
 ## [0.523.0] — 2026-12-24
 
 Members see: in the Ambassador Activity form, **I represented us at an event**
