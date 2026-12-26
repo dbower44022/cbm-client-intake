@@ -1899,7 +1899,7 @@
         (v.facts || []).forEach(function (f) { if (f.name === "clients") f.value = line; });
         if (!(v.facts || []).some(function (f) { return f.name === "clients"; })) v.facts.splice(1, 0, { name: "clients", value: line });
         (v.groups || []).forEach(function (g) { g.items.forEach(function (it) {
-          if (it.name === "maximumClientCapacity") it.value = { n: m.activeClients, of: cap, noun: "client|clients" };
+          if (it.name === "activeClients") it.value = String(m.activeClients);
         }); });
       }
       var open = document.createElement("a");

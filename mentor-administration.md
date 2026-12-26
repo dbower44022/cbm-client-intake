@@ -110,8 +110,9 @@ session metrics.
 - The **Data completeness** badge reads **Complete** (green) or **Incomplete**
   (red). **Click it** for a popup listing exactly what is missing or incorrect.
 
-- **Client preferences** shows under **Mentoring now** on the mentor's record,
-  where the CRM has the field and the mentor has filled it in. It is what the
+- **Client Preferences** is a section of the mentor's record, under **Mentor
+  Status**. **Preferred stages** are the client stages the mentor ticked.
+  **Client preference notes** shows where the CRM has the field, and is what the
   mentor wrote in **My Profile** about the kinds of clients they prefer, for
   the Client Administration team, as plain text with its line breaks. It is
   read-only here: the mentor changes it in My Profile. It is never shown on

@@ -1,6 +1,6 @@
 # Mentor Administration — from applicant to active mentor
 
-Last Updated: 12-21-26 20:52 · Revision 1.0 — see change log at the end.
+Last Updated: 12-25-26 14:03 · Revision 1.1 — see change log at the end.
 
 This course teaches the work of the Mentor Administration Team. You apply as a made-up mentor, find your applicant in the roster, accept, approve and activate them, edit their profile, pause them and bring them back, check every mentor's accounts, and read the record's history. It runs on the training system and takes about 60 minutes.
 
@@ -193,7 +193,7 @@ Pat Trainee XX
 
 - **Where:** Mentor Administration, your row, the **Mentor** column.
 - **Action:** click your applicant's name.
-- **You should see:** the record, on its **Details** tab, with the name at the top and the status *Candidate* beside it. Under the name: *Chapter email not set*, then *Personal* and your bma.test address. Below them, in amber, *Incomplete: training completed not confirmed*, and the sections **Mentoring now**, **Expertise** and **Joining and compliance**.
+- **You should see:** the record, on its **Details** tab, with the name at the top and the status *Candidate* beside it. Under the name: *Chapter email not set*, then *Personal* and your bma.test address. Below them, in amber, *Incomplete: training completed not confirmed*, and the sections **Mentor Status**, **Expertise** and **Joining and compliance**.
 - **If not:** stop and tell the trainer what happened.
 - **What it does:** opens the applicant's record. Every change in this course is made from here, with the **Edit** button at the right of the name.
 
@@ -213,8 +213,8 @@ Accepting an applicant moves them to *Accepted-Provisional*. The application the
 
 ### 3.2 Choose Accepted-Provisional
 
-- **Where:** the *Edit* pop-up, the section **Mentoring now**, the **Status** list.
-- **Action:** scroll down to **Mentoring now**, open the **Status** list and choose **Accepted-Provisional**.
+- **Where:** the *Edit* pop-up, the section **Mentor Status**, the **Status** list.
+- **Action:** scroll down to **Mentor Status**, open the **Status** list and choose **Accepted-Provisional**.
 - **You should see:** **Accepted-Provisional** in the **Status** list.
 - **If not:** stop and tell the trainer what the list shows.
 - **What it does:** picks the new status. Nothing is saved yet.
@@ -259,8 +259,8 @@ Approving a mentor makes their login, so they can sign in to the applications.
 
 ### 4.2 Choose Approved
 
-- **Where:** the *Edit* pop-up, the section **Mentoring now**, the **Status** list.
-- **Action:** scroll down to **Mentoring now**, open the **Status** list and choose **Approved**.
+- **Where:** the *Edit* pop-up, the section **Mentor Status**, the **Status** list.
+- **Action:** scroll down to **Mentor Status**, open the **Status** list and choose **Approved**.
 - **You should see:** **Approved** in the **Status** list.
 - **If not:** stop and tell the trainer what the list shows.
 - **What it does:** picks the new status. Nothing is saved yet.
@@ -305,8 +305,8 @@ An *Active* mentor can be assigned clients. The login already exists, so this sa
 
 ### 5.2 Choose Active
 
-- **Where:** the *Edit* pop-up, the section **Mentoring now**, the **Status** list.
-- **Action:** scroll down to **Mentoring now**, open the **Status** list and choose **Active**.
+- **Where:** the *Edit* pop-up, the section **Mentor Status**, the **Status** list.
+- **Action:** scroll down to **Mentor Status**, open the **Status** list and choose **Active**.
 - **You should see:** **Active** in the **Status** list.
 - **If not:** stop and tell the trainer what the list shows.
 - **What it does:** picks the new status. Nothing is saved yet.
@@ -372,8 +372,8 @@ Sailing on Lake Erie, and coaching youth soccer.
 
 ### 6.4 Set the maximum number of clients
 
-- **Where:** the *Edit* pop-up, the section **Mentoring now**, the **Maximum client capacity** box.
-- **Action:** scroll down to **Mentoring now**, click in the **Maximum client capacity** box and type the number below.
+- **Where:** the *Edit* pop-up, the section **Mentor Status**, the **Maximum client capacity** box.
+- **Action:** scroll down to **Mentor Status**, click in the **Maximum client capacity** box and type the number below.
 
 ```
 2
@@ -436,15 +436,15 @@ A mentor who needs time away is paused, so they are not offered new clients. Whe
 
 ### 7.2 Choose Paused
 
-- **Where:** the *Edit* pop-up, the section **Mentoring now**, the **Status** list.
-- **Action:** scroll down to **Mentoring now**, open the **Status** list and choose **Paused**.
+- **Where:** the *Edit* pop-up, the section **Mentor Status**, the **Status** list.
+- **Action:** scroll down to **Mentor Status**, open the **Status** list and choose **Paused**.
 - **You should see:** **Paused** in the **Status** list.
 - **If not:** stop and tell the trainer what the list shows.
 - **What it does:** picks the new status. Nothing is saved yet.
 
 ### 7.3 Say why
 
-- **Where:** the *Edit* pop-up, the section **Mentoring now**, the **Status notes** box.
+- **Where:** the *Edit* pop-up, the section **Mentor Status**, the **Status notes** box.
 - **Action:** click in the **Status notes** box and paste the text below.
 
 ```
@@ -473,7 +473,7 @@ Away for a family matter; back next month.
 
 ### 7.6 Read the paused record
 
-- **Where:** your mentor's record, the **Details** tab, the section **Mentoring now**.
+- **Where:** your mentor's record, the **Details** tab, the section **Mentor Status**.
 - **Action:** read **Status** and **Status notes**.
 - **You should see:** **Status** reads *Paused*, and **Status notes** holds your note.
 - **If not:** stop and tell the trainer what the section shows.
@@ -489,15 +489,15 @@ Away for a family matter; back next month.
 
 ### 7.8 Choose Active
 
-- **Where:** the *Edit* pop-up, the section **Mentoring now**, the **Status** list.
-- **Action:** scroll down to **Mentoring now**, open the **Status** list and choose **Active**.
+- **Where:** the *Edit* pop-up, the section **Mentor Status**, the **Status** list.
+- **Action:** scroll down to **Mentor Status**, open the **Status** list and choose **Active**.
 - **You should see:** **Active** in the **Status** list.
 - **If not:** stop and tell the trainer what the list shows.
 - **What it does:** picks the new status. Nothing is saved yet.
 
 ### 7.9 Clear the note
 
-- **Where:** the *Edit* pop-up, the section **Mentoring now**, the **Status notes** box.
+- **Where:** the *Edit* pop-up, the section **Mentor Status**, the **Status notes** box.
 - **Action:** click in the **Status notes** box, select all its text with Ctrl+A, and press Delete.
 - **You should see:** the **Status notes** box empty.
 - **If not:** stop and tell the trainer what happened.
@@ -614,6 +614,7 @@ Every change made to a mentor in the applications is kept on the record's **Hist
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-25-26 14:03 | Claude (Claude Code, coordinator) | The section named Mentoring now is Mentor Status (Doug, 12-25-26, #173). No step changed. |
 | 1.0 | 12-21-26 20:52 | Claude (Claude Code, coordinator) | Approved by Doug (146.4: "the course is right; release it as 1.0."); no longer a draft. Step 3.4 changes when topic 149's emailed password is switched on. |
 | 0.3 | 12-21-26 02:39 | Claude (Claude Code, coordinator) | From the re-walk of 12-21-26 (T-12-21-7): the set-up windows' lines take about half a minute to appear (3.4, 4.4); 5.5 no longer says the header can keep showing Approved, which release 0.508.3 repaired. |
 | 0.2 | 12-21-26 02:31 | Claude (Claude Code, helper 146-training-mentors) | Corrected after the walk of 12-21-26 (T-12-21-6). The search for your applicant can show another trainee whose name starts the same way: use the row with your own full name and Candidate. Clear also empties the search box and shows every mentor, so a new step 2.6 searches again and opening the applicant is now 2.7 (a draft, so the renumbering loses no one's ticks). The record shows saved values at once since release 0.508.3, so 6.8 and 7.6 no longer send you back to the list to reopen it. Tick the terms box itself, not its words (1.5); the setup window's lines can take about 10 seconds to appear (3.4). Still a draft. |

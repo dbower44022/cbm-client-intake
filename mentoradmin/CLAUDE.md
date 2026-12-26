@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-24-26 01:02 · Revision 1.22
+Last Updated: 12-25-26 14:03 · Revision 1.23
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -175,11 +175,13 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
   (the last two read from the linked Contact); personal interests (the
   profile's `description`). Groups, in reading order, drawn denser than the
   Contact and Company screens (`compact`):
-  - **Mentoring now:** Status, Type, Accepting new clients, Clients (count
-    and bar, the application's own count) — *Always shown*; the pause as one
-    line, Last client assigned, Sessions as one line, Business stages they
-    prefer, Client preferences, Meeting provider, Zoom personal room, Status
-    notes — *Shown when filled*. **Client preferences**
+  - **Mentor Status** (Doug, 12-25-26, #173: these and no others): Status,
+    Type, Accepting new clients, Active clients and Max active clients (two
+    plain numbers, no bar; the application's own count), Last client assigned,
+    Pause date (one line), Status notes — *Always shown*.
+  - **Client Preferences** (#173): Preferred stages and Client preference
+    notes — *Always shown*, so an empty one reads "Not set"; left out for a
+    member who does not mentor. **Client preference notes**
     (`CMentorProfile.clientPreferences`, Doug's ruling 12-13-26) is what the
     mentor wrote in My Profile for the Client Administration team: plain
     text, its line breaks kept, read-only here (the pattern of the other
@@ -194,12 +196,14 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
     filled*; Felony conviction only when yes.
   - **Application outcome**, **Departure** (one line), **About them** (full
     width), **Files** (the résumé) — *Shown when filled*.
-  - **Record:** the Contact, the Login, then the bookkeeping, muted.
+  - **Mentor Settings** (#173), directly above Record: Meeting provider, Zoom
+    personal room — *Shown when filled*.
+  - **Record:** Sessions as one line, the Contact, the Login, then the bookkeeping, muted.
   Left out on purpose, with the reason in `views.py`: the name and photo
   (the header), the Contact mirror fields, the CRM's computed capacity, teams,
   assigned users and the engagements link. **Edit** opens a pop-up of the
-  form's own fields in the same order (Name; Contact and personal; Mentoring
-  now; Expertise; Joining and compliance; Departure; About them; Permission
+  form's own fields in the same order (Name; Contact and personal; Mentor
+  Status; Expertise; Joining and compliance; Departure; About them; Permission
   teams), saved by the same Save — the fields stay inside `#editForm`, which
   Save reads. Birthday and spouse are not in it: they are edited on the
   Contact or in My Mentor Profile.
@@ -273,6 +277,7 @@ Behind `MEMBER_REGISTRATION`, read per request (`prds/130-member-registration-pl
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.23 | 12-25-26 14:03 | Claude (Claude Code, coordinator) | The mentor's screen: Mentor Status, Client Preferences and Mentor Settings (Doug, 12-25-26, #173). |
 | 1.22 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | The Resources tab (#158, task 8). |
 | 1.21 | 12-22-26 10:30 | Claude (Claude Code, helper 150-sitting-faults) | Where `TRAINING_MENTORS` is on System Settings; no page here names Cleveland's email domain (#150). |
 | 1.20 | 12-22-26 09:38 | Claude (Claude Code, helper 130-registration-teams) | Teams chosen before approval, a Member's completeness and record (#130, task 2). |

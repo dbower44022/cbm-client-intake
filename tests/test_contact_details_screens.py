@@ -503,12 +503,12 @@ def test_the_mentor_view_shows_other_current_values_companies_and_a_history(worl
 
     view = {"header": [{"name": "emailAddress", "col": 1, "tag": "Personal"}, {"name": "phoneNumber", "col": 1},
                        {"name": "address", "col": 2}],
-            "groups": [{"title": "Mentoring now", "items": []}, {"title": "Record", "muted": True, "items": []}]}
+            "groups": [{"title": "Mentor Status", "items": []}, {"title": "Mentor Settings", "items": []}, {"title": "Record", "muted": True, "items": []}]}
     run(views._contact_details(world.crm, "rosa", view))
     assert [(h["name"].startswith("detail-"), h.get("tag"), h["col"]) for h in view["header"]] == [
         (False, "Personal", 1), (True, "Sends from", 1), (False, None, 1), (True, "Office", 1),
         (False, None, 2), (True, "Home", 2)]
-    assert [g["title"] for g in view["groups"]] == ["Mentoring now", "Companies", "History", "Record"]
+    assert [g["title"] for g in view["groups"]] == ["Mentor Status", "Companies", "History", "Mentor Settings", "Record"]
     assert [i["value"]["name"] for i in view["groups"][1]["items"]] == [
         "Riverside Bakery LLC, Owner", "Lakewood Chamber, Board member"]
     assert len(view["groups"][2]["items"]) == 5

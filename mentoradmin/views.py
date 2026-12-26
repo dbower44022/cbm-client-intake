@@ -35,6 +35,12 @@ HEADER_LAYOUT = {
     "cSpouseName": (2, "Spouse"), "description": (3, None),
 }
 
+# The mentor's active clients as the application counts them (service's
+# clientCounts), not a CRM field.
+ACTIVE_CLIENTS = "activeClients"
+PREFERENCES_GROUP = "Client Preferences"
+SETTINGS_GROUP = "Mentor Settings"
+
 MENTOR_VIEW = ViewArrangement(
     entity="CMentorProfile",
     status_field="mentorStatus",
@@ -54,26 +60,28 @@ MENTOR_VIEW = ViewArrangement(
             ViewField("cSpouseName", "Spouse", FILLED),
             ViewField("description", "Personal interests", FILLED, "longtext"),
         )),
-        ViewGroup("Mentoring now", (
+        # Doug, 12-25-26 (#173): these eight and nothing else, the counts as
+        # two plain numbers.
+        ViewGroup("Mentor Status", (
             ViewField("mentorStatus", "Status", ALWAYS, "enum"),
             ViewField("mentorType", "Type", ALWAYS, "enum"),
             ViewField("acceptingNewClients", "Accepting new clients", ALWAYS, "bool"),
-            ViewField("maximumClientCapacity", "Clients", ALWAYS, "count"),
-            ViewField("mentorPauseStartDate", "Pause", FILLED, "parts",
+            ViewField(ACTIVE_CLIENTS, "Active clients", ALWAYS, "clients"),
+            ViewField("maximumClientCapacity", "Max active clients", ALWAYS, "clients"),
+            ViewField("lastClientAssignedDate", "Last client assigned", ALWAYS, "parts"),
+            ViewField("mentorPauseStartDate", "Pause date", ALWAYS, "parts",
                       parts=(("mentorPauseStartDate", "start"), ("mentorPauseEndDate", "end"))),
-            ViewField("lastClientAssignedDate", "Last client assigned", FILLED, "parts"),
-            ViewField("totalLifetimeSessions", "Sessions", FILLED, "parts",
-                      parts=(("totalLifetimeSessions", "lifetime"), ("totalSessionsLast30Days", "last 30 days"),
-                             ("totalMentoringHours", "hours"))),
-            ViewField("mentorBusinessStagePref", "Business stages they prefer", FILLED, "multi"),
+            ViewField("mentorStatusNotes", "Status notes", ALWAYS, "longtext"),
+        )),
+        # Always shown, so a mentor who has said nothing reads "Not set" and
+        # staff know where to look (#173).
+        ViewGroup(PREFERENCES_GROUP, (
+            ViewField("mentorBusinessStagePref", "Preferred stages", ALWAYS, "multi"),
             # What the mentor wrote in My Profile for the Client Administration
             # team (Doug, 12-13-26): plain text, its line breaks kept. This
             # screen is staff's alone (Mentor Administration, and Client
             # Administration's mentor pop-up).
-            ViewField("clientPreferences", "Client preferences", FILLED, "longtext"),
-            ViewField("preferredMeetingProvider", "Meeting provider", FILLED, "enum"),
-            ViewField("zoomPersonalLink", "Zoom personal room", FILLED, "url"),
-            ViewField("mentorStatusNotes", "Status notes", FILLED, "longtext"),
+            ViewField("clientPreferences", "Client preference notes", ALWAYS, "longtext"),
         )),
         ViewGroup("Expertise", (
             ViewField("areaOfExpertise", "Areas of expertise", ALWAYS, "multi"),
@@ -122,7 +130,14 @@ MENTOR_VIEW = ViewArrangement(
         ViewGroup("Files", (
             ViewField("resumeUpload", "Résumé", FILLED, "file"),
         )),
+        ViewGroup(SETTINGS_GROUP, (
+            ViewField("preferredMeetingProvider", "Meeting provider", FILLED, "enum"),
+            ViewField("zoomPersonalLink", "Zoom personal room", FILLED, "url"),
+        )),
         ViewGroup("Record", (
+            ViewField("totalLifetimeSessions", "Sessions", FILLED, "parts",
+                      parts=(("totalLifetimeSessions", "lifetime"), ("totalSessionsLast30Days", "last 30 days"),
+                             ("totalMentoringHours", "hours"))),
             ViewField("contactRecord", "Contact", FILLED, "link", href="/directory/contacts/record/{id}"),
             ViewField("assignedUser", "Login", FILLED, "user"),
         ) + BOOKKEEPING.fields),
@@ -140,7 +155,7 @@ MENTOR_VIEW = ViewArrangement(
         ("currentActiveClients", "computed by the CRM; the application counts clients itself"),
         ("teams", "access, not information for the reader"),
         ("assignedUsers", "access, not information for the reader"),
-        ("engagements1", "the clients, summed up in Clients"),
+        ("engagements1", "the clients, summed up in Active clients"),
     ),
 )
 
@@ -204,11 +219,9 @@ def _combined(name: str, rec: dict[str, Any]) -> Optional[dict[str, Any]]:
         start, end = _day(g("mentorPauseStartDate")), _day(g("mentorPauseEndDate"))
         if not start and not end:
             return None
-        parts: list[Any] = ["Paused "]
-        if start:
-            parts.append({"date": start})
-        parts += [" – ", {"date": end}] if end else [" onwards"]
-        return {"parts": parts}
+        if not start:
+            return {"parts": ["Until ", {"date": end}]}
+        return {"parts": [{"date": start}, *([" – ", {"date": end}] if end else [" onwards"])]}
     if name == "lastClientAssignedDate":
         d = _day(g("lastClientAssignedDate"))
         return {"parts": [{"since": d}]} if d else None
@@ -330,12 +343,13 @@ def _value(f: ViewField, rec: dict[str, Any], fdefs: dict[str, Any]) -> Any:
         return _combined(n, rec)
     if kind == "address":
         return _address(rec)
-    if kind == "count":
+    if kind == "clients":
         cc = rec.get("clientCounts") or {}
-        active, cap = cc.get("activeClients"), cc.get("maxCapacity", rec.get("maximumClientCapacity"))
-        if active is None and cap is None:
-            return None
-        return {"n": active, "of": cap, "noun": "client|clients"}
+        if n == ACTIVE_CLIENTS:
+            active = cc.get("activeClients")
+            return "Not counted" if active is None else str(active)
+        cap = cc.get("maxCapacity", rec.get(n))
+        return None if cap is None else "No limit" if cap == -1 else str(cap)
     if kind == "user":
         names = rec.get("assignedUsersNames")
         if n == "assignedUser" and isinstance(names, dict) and names:
@@ -449,7 +463,9 @@ async def _contact_details(client: Any, contact_id: str, view: dict[str, Any]) -
                     tag = label.rsplit(" ", 1)[0] if not label.startswith("Other ") else "Other"
                     header.append({**other, "col": item.get("col", 1), "tag": tag})
     view["header"] = header
-    at = next((n for n, g in enumerate(view["groups"]) if g.get("muted")), len(view["groups"]))
+    # Before Mentor Settings, which stands directly above Record (#173).
+    at = next((n for n, g in enumerate(view["groups"]) if g.get("muted") or g["title"] == SETTINGS_GROUP),
+              len(view["groups"]))
     company = parts["primary"].get("Company")
     companies = ([{"name": "company", "label": "Company", "kind": "link", "always": False, "attention": None,
                    "value": {"id": company["companyId"],
@@ -469,10 +485,15 @@ def build_view(rec: dict[str, Any], fdefs: dict[str, Any], mentor_id: str, *,
                base: str = "/mentoradmin/api") -> dict[str, Any]:
     """The View screen's payload for ``frontend/shared/viewscreen.js``."""
     known = set(fdefs) | set(CONTACT_FIELDS) | {"address", "createdAt", "modifiedAt", "createdBy",
-                                                "modifiedBy", "assignedUser", "contactRecord"}
+                                                "modifiedBy", "assignedUser", "contactRecord", ACTIVE_CLIENTS}
     groups: list[dict[str, Any]] = []
     header: list[dict[str, Any]] = []
+    from core.member_kinds import is_member
+
     for g in MENTOR_VIEW.groups:
+        # A member who does not mentor has no clients to prefer.
+        if g.title == PREFERENCES_GROUP and is_member(rec):
+            continue
         items = []
         for f in g.fields:
             if f.name not in known:

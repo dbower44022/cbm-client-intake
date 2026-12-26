@@ -1,6 +1,6 @@
 # assignments/ — Client Administration
 
-Last Updated: 12-22-26 10:30 · Revision 1.13
+Last Updated: 12-25-26 14:03 · Revision 1.14
 
 Detail for the Client Administration application (`/assignments`): the engagement grid, Assign and Reassign, the mentor roster and the editable engagement popup.
 
@@ -76,7 +76,7 @@ full-height grid with a Status filter, and assigns each to a mentor.
   Mentor Administration. **The pop-up is where the team reads a mentor's
   Client Preferences** (`CMentorProfile.clientPreferences`, Doug's ruling
   12-13-26): plain text the mentor writes in My Profile, its line breaks
-  kept, shown where the CRM has the field — in *Mentoring now* on the View
+  kept, shown where the CRM has the field — in *Client Preferences* on the View
   screen, in *Other fields* on the older pop-up, which reads through
   `directory.service.detail(..., staff=True)`, the one caller allowed the
   directory's `STAFF_ONLY_FIELDS`. It is never a column of the roster and is
@@ -202,6 +202,7 @@ Available Mentors' Type is declared by `field`, so it offers "Not set" while a m
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.14 | 12-25-26 14:03 | Claude (Claude Code, coordinator) | The mentor pop-up's Client Preferences section (Doug, 12-25-26, #173). |
 | 1.13 | 12-22-26 10:30 | Claude (Claude Code, helper 150-sitting-faults) | Available never goes below 0; Available Mentors is read again after an Assign or Reassign (#150). |
 | 1.12 | 12-15-26 14:20 | Claude (Claude Code) | New section *Filters and "Not set" (UI-31, #137)* (open item 137, task 3, v0.485.0). |
 | 1.11 | 12-14-26 02:33 | Claude (Claude Code) | Available Mentors on the shared toolbar and filter panel (the grid standard): five declared filters, a starting view of Active, and the members rule of the context stated in words. Written on its branch; renumber at the merge if 1.11 is taken. |

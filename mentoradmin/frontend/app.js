@@ -391,7 +391,7 @@
     ["Name", ["name", "firstName", "lastName"]],
     ["Contact and personal", ["cbmEmail", "emailAddress", "phoneNumber", "cLinkedInProfile", "addressStreet",
       "addressCity", "addressState", "addressPostalCode", "description"]],
-    ["Mentoring now", ["mentorStatus", "mentorType", "acceptingNewClients", "maximumClientCapacity",
+    ["Mentor Status", ["mentorStatus", "mentorType", "acceptingNewClients", "maximumClientCapacity",
       "mentorPauseStartDate", "mentorPauseEndDate", "mentorStatusNotes"]],
     ["Expertise", ["areaOfExpertise", "industryExperience", "yearsOfExperience", "fluentLanguages", "boardPosition"]],
     ["Joining and compliance", ["mentorStartDate", "ethicsAgreementAccepted", "termsAccepted", "trainingCompleted",
