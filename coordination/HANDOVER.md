@@ -87,10 +87,10 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Safe to leave as it is: yes.**
 
 **158 · The Association: Resources is on**
-- **What changed:** System Settings *Central resources* and *Resources* on; six test categories in Central services (Testing). The assistant, the client links and the public page stay off.
+- **What changed:** System Settings *Central resources* and *Resources* on; six test categories in Central services (Testing). The assistant on with a limit of $5 a month since 12-27-26 01:49 (158.16; undo: the limit to 0). The client links and the public page stay off.
 - **When:** 12-26-26 23:38. **Doug's go:** "a" (158.17).
 - **Undo:** *Resources* off, then *Central resources* off. A category or a resource is retired, never deleted.
-- **A4 passed 12-27-26** as Mark Marketing and as Joe Mentor; three made-up resources published, titles beginning "Test:". Owed: a video of 1 to 2 GB, and answers to Joe's test problem and suggestion. **Next:** A7, the assistant (158.16, asked now), then A5, the backup copy (158.9). Nothing changes there on 01-19-27 and 01-20-27.
+- **A4 passed 12-27-26** as Mark Marketing and as Joe Mentor; three made-up resources published, titles beginning "Test:". A7 passed 12-27-26: Joe's test problem answered, his test suggestion declined 14:56. Owed: a video of 1 to 2 GB. **Next:** A5, the backup copy (158.9, asked 12-27-26), then A8, the client's link (158.8). Nothing changes there on 01-19-27 and 01-20-27.
 - **Safe to leave as it is: yes.**
 
 **115 · Cleveland's production: the Sponsor Manager Role gained session access**
@@ -327,7 +327,7 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **What changed:** Business Mentors Association (BMA) is a chapter of the production central system, enrolled 01:11 and listed Active. System Settings, `central_modes` On; overrides 153 before the used code cleared itself. The first connection reads as before (heard from 01:11).
 - **Seen after it:** two entries under System Admin; *Sent to* on My reports, five old reports marked Testing; the release notes still in Help, newest week Dec 14 to 20.
 - **Doug's go:** "a" (169.6), after "runbook is done" (169.5). **Undo:** `central_modes` Off (the enrollment stays); at production, *Mark as left*.
-- **Check reports (12-24-26 01:17):** 7CB9E2EA at Production, 15EB4306 at Testing, each only in its own list. Both are closed as designed; Admin holds Support team on the test copy since 12-26-26 22:45 (169.11; undo: Central services (Testing), People). At production nobody at the Association needs the role until someone there is to answer real reports (told to Doug 12-26-26; 169.9 waits for a name, if ever). **Safe to leave as it is: yes.**
+- **Check reports (12-24-26 01:17):** 7CB9E2EA at Production, 15EB4306 at Testing, each only in its own list. Both are closed as designed (read again on Admin's home page 12-27-26); Admin holds Support team on the test copy since 12-26-26 22:45 (169.11; undo: Central services (Testing), People). At production nobody at the Association needs the role until someone there is to answer real reports (told to Doug 12-26-26; 169.9 waits for a name, if ever). **Safe to leave as it is: yes.**
 
 **169 · The Association: production central's address entered, 12-24-26 01:00** (by the coordinator, in Doug's Chrome, signed in as Admin)
 - **What changed:** System Settings, `central_production_url` = `https://central.businessmentorsassociation.org`; overrides 150 to 151. Nothing is sent while `central_modes` is Off. Read before: `central_services` and `central_reporting` On, `central_services_url` the Association's own address, `courses_from_central` Off.
