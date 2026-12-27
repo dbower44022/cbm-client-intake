@@ -494,6 +494,35 @@ def test_a_read_that_fails_keeps_its_full_panel():
     assert out["text"] == "Your reminders could not be read: the store is down. Reload the page to try again."
 
 
+def test_my_clients_is_read_again_when_the_member_comes_back():
+    """Report 17B69304 (#169): declined in another tab, still Pending here."""
+    first = {"profile": "found", "sessions": [], "clients": [
+        {"id": "e1", "name": "Lori Test 2", "status": "Pending Acceptance", "sessions": []},
+        {"id": "e2", "name": "Riverside Bakery", "status": "Active", "sessions": []}]}
+    out = _page(_data([CM], ["clients"]), """
+      var URL2 = "/api/portal/home/mentoring", FRESH = URL2 + "?fresh=1";
+      function text() { return frame("clients")._body.textContent; }
+      function table() { return frame("clients")._body.querySelector("table"); }
+      out = { before: text(), had: !!table() };
+      var was = table();
+      ANSWERS[FRESH] = JSON.parse(JSON.stringify(ANSWERS[URL2]));
+      document.fire("visibilitychange"); await settle();
+      out.untouched = table() === was;                 // the same list: nothing is drawn again
+      ANSWERS[FRESH] = { __fail: true };
+      document.fire("visibilitychange"); await settle();
+      out.keptOnFailure = table() === was;
+      ANSWERS[FRESH] = { profile: "found", sessions: [], clients: [ANSWERS[URL2].clients[1]] };
+      document.visibilityState = "hidden"; document.fire("visibilitychange"); await settle();
+      out.keptWhileHidden = table() === was;
+      document.visibilityState = "visible"; document.fire("visibilitychange"); await settle();
+      out.after = text(); out.count = frame("clients")._count.textContent;
+    """, answers={"/api/portal/home/mentoring": first})
+    assert "Lori Test 2" in out["before"] and "Pending Acceptance" in out["before"] and out["had"]
+    assert out["untouched"] and out["keptOnFailure"] and out["keptWhileHidden"]
+    assert "Lori Test 2" not in out["after"] and "Riverside Bakery" in out["after"]
+    assert out["count"] == "1 client"
+
+
 # --- H: the public pages are a drop-down in the header ------------------------------
 
 def test_public_pages_are_a_header_drop_down_beside_directories_and_no_panel():
