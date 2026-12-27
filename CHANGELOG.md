@@ -5,6 +5,19 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.524.1] — 2026-12-27
+
+Members see: a client accepted or declined in another tab shows correctly
+under My clients as soon as the member comes back to the home page.
+
+- **#169, report 17B69304 from the Association.** The home page read My
+  clients once, when it opened, so a declined client stayed there as waiting
+  until the page was reloaded. The list is now read again on each return to
+  the tab, past the 20-second shared read, and drawn again only when it
+  differs. A read that fails leaves the list as it was.
+- Checked: the full test suite on the merged tree; the return tried in a
+  browser on a local copy.
+
 ## [0.524.0] — 2026-12-26
 
 Members see: a mentor's window in Client Administration, and the mentor's
