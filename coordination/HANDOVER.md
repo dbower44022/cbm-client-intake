@@ -88,7 +88,7 @@ One entry per change to a live system that is not finished or not safe to leave.
 
 **158 · The Association: Resources is on**
 - **What changed:** System Settings *Central resources* and *Resources* on; six test categories in Central services (Testing). The assistant, the client links and the public page stay off.
-- **When:** 12-26-26 23:40. **Doug's go:** "a" (158.17).
+- **When:** 12-26-26 23:38. **Doug's go:** "a" (158.17).
 - **Undo:** *Resources* off, then *Central resources* off. A category or a resource is retired, never deleted.
 - **Next:** A4, the members' check, as Mark Marketing and then Joe Mentor; made-up files in the session's scratchpad. Nothing changes there on 01-19-27 and 01-20-27.
 - **Safe to leave as it is: yes.**
