@@ -86,6 +86,13 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **What could silently undo it:** a restore of the CRM's files from before that time.
 - **Safe to leave as it is: yes.**
 
+**158 · The Association: Resources is on**
+- **What changed:** System Settings *Central resources* and *Resources* on; six test categories in Central services (Testing). The assistant, the client links and the public page stay off.
+- **When:** 12-26-26 23:40. **Doug's go:** "a" (158.17).
+- **Undo:** *Resources* off, then *Central resources* off. A category or a resource is retired, never deleted.
+- **Next:** A4, the members' check, as Mark Marketing and then Joe Mentor; made-up files in the session's scratchpad. Nothing changes there on 01-19-27 and 01-20-27.
+- **Safe to leave as it is: yes.**
+
 **115 · Cleveland's production: the Sponsor Manager Role gained session access**
 - **System:** Cleveland's production CRM (crm.clevelandbusinessmentors.org), role table.
 - **What changed:** the Sponsor Manager Role gained `CSession`: create yes, read all, edit team, delete no, stream all (the Partner Manager Role's entry). The dry run after it reports "Nothing to do".
