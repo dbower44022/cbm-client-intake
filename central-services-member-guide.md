@@ -1,6 +1,6 @@
 # Central services: reporting problems and ideas
 
-Last Updated: 12-24-26 00:55 · Revision 0.5 — draft for Doug's review; see change log at the end.
+Last Updated: 12-27-26 18:54 · Revision 0.6 — draft for Doug's review; see change log at the end.
 
 ## What this guide covers
 
@@ -139,8 +139,6 @@ You follow your own reports already, so they offer no **Follow**. You cannot sta
 
 This part is only for people who work on the Association's system, https://apps.businessmentorsassociation.org. In every other chapter, skip it: your form asks nothing about it, and your reports always go to the support team.
 
-**Today, with version 0.521.0,** the Association's form asks nothing either, and a report made there goes only to the practice list. The support team for all chapters does not see it. The rest of this part becomes true once the Association is connected to the production central system.
-
 ### Choose where the report goes
 
 The first question on the form is **Where should this report go?** Nothing is chosen at first, and you must choose one:
@@ -217,6 +215,7 @@ If central services cannot be reached, My reports says so in plain words. Your r
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-27-26 18:54 | Claude (Claude Code) | The Association has been connected to production since 12-24-26 (#169): the paragraph saying it was not yet is removed. |
 | 0.5 | 12-24-26 00:55 | Claude (Claude Code, helper 169-central-modes) | New part, *On the Association's test system: Production or Testing* (#169): what is true today and once the Association is connected to production. |
 | 0.4 | 12-23-26 01:38 | Claude (Claude Code, helper 166-reminders-look) | On the home page, Dismiss is now a small × at the right end of the row (#166). |
 | 0.3 | 12-14-26 21:39 | Claude (Claude Code) | Your own reports and Across the network on the grid standard (v0.474.0): Filter opens the panel; Clear. |

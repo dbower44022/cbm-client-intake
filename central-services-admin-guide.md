@@ -1,6 +1,6 @@
 # Central services: guide for administrators, the support team and the committee
 
-Last Updated: 12-24-26 00:55 · Revision 0.3 — draft for Doug's review; see change log at the end.
+Last Updated: 12-27-26 18:54 · Revision 0.4 — draft for Doug's review; see change log at the end.
 
 ## What this guide covers
 
@@ -112,9 +112,7 @@ This part is about one application only, the Association's test system. No other
 
 There are two central systems. **Production** is the one this guide describes, with the real reports of every chapter. **Testing** is a practice copy inside the Association's own application.
 
-**Today, with version 0.521.0,** the Association sends every report to Testing. Its members see one **Central services** and no question on the report form. Production does not list the Association.
-
-**Once the Association is connected to production,** the following is true. The connection is made in the steps of `prds/169-central-modes-plan.md`, "Task 3: the live steps".
+**The Association has been connected to production since 12-24-26:**
 
 - Production's **Chapters** tab lists **Business Mentors Association**, abbreviation **BMA**. Its **Version** is usually newer than the others', and **Release** reads "Not a release". Both are normal.
 - Every report made on the Association's system asks "Where should this report go?". A report sent to **Production** arrives on production's **Reports** tab with **Business Mentors Association** under **Chapter**. Treat it like any other report. A report sent to **Testing** never reaches production.
@@ -391,6 +389,7 @@ The same steps are the way back in. If the only administrator's chapter account 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-27-26 18:54 | Claude (Claude Code) | The Association has been connected to production since 12-24-26 (#169): the text on the time before that is removed. |
 | 0.3 | 12-24-26 00:55 | Claude (Claude Code, helper 169-central-modes) | New part, *The Association: Production and Testing* (#169): what is true today and once the Association is connected to production. How a chapter enrolls: the search box's two names, and which rows to leave alone. Open Central services: the link's place on the newer home page. |
 | 0.2 | 12-14-26 21:39 | Claude (Claude Code) | The Reports tab on the grid standard (v0.474.0): Filter and its panel, the label and count, Clear, Options ▾. |
 | 0.1 | 12-13-26 16:19 | Claude (Claude Code) | First draft, central services phase 6. |

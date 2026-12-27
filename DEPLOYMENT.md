@@ -605,10 +605,7 @@ notes and shared courses use it, and production does not offer them before API
 second goes to production and carries only reports, *My reports* and the way in
 to the Central services screens.
 
-- **Until the live steps are done** (in v0.521.0 `CENTRAL_MODES` is off
-  everywhere), the second connection sends nothing and the Association is not
-  enrolled at production.
-- **Once they are done**, `CENTRAL_MODES` is on at the Association only, and
+- **Live since 12-24-26**: `CENTRAL_MODES` is on at the Association only, and
   the Association is a fourth chapter at production, *Business Mentors
   Association* (BMA). Each report made there asks for Production or Testing.
 - **Its settings** are at the Association's System Settings, all three named
