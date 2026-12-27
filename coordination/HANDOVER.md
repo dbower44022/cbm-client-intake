@@ -90,7 +90,7 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **What changed:** System Settings *Central resources* and *Resources* on; six test categories in Central services (Testing). The assistant on with a limit of $5 a month since 12-27-26 01:49 (158.16; undo: the limit to 0). The client links and the public page stay off.
 - **When:** 12-26-26 23:38. **Doug's go:** "a" (158.17).
 - **Undo:** *Resources* off, then *Central resources* off. A category or a resource is retired, never deleted.
-- **A4 passed 12-27-26** as Mark Marketing and as Joe Mentor; three made-up resources published, titles beginning "Test:". A7 passed 12-27-26: Joe's test problem answered, his test suggestion declined 14:56. Owed: a video of 1 to 2 GB. **Next:** A5, the backup copy (158.9, asked 12-27-26), then A8, the client's link (158.8). Nothing changes there on 01-19-27 and 01-20-27.
+- **A4 passed 12-27-26** as Mark Marketing and as Joe Mentor; three made-up resources published, titles beginning "Test:". A7 passed 12-27-26: Joe's test problem answered, his test suggestion declined 14:56. Owed: a video of 1 to 2 GB. **Next:** A5, the backup copy (158.9, go 12-27-26; Doug is at the runbook `prds/158-backup-account-runbook.html`; his computer keeps the `b2` tool signed in with the master key until the alert test, then `uvx b2 account clear`), then A8, the client's link (158.8). Nothing changes there on 01-19-27 and 01-20-27.
 - **Safe to leave as it is: yes.**
 
 **115 · Cleveland's production: the Sponsor Manager Role gained session access**

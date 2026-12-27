@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backup Account Runbook</title>
+<meta name="claude:search" content="A step-by-step runbook with a done box per step: open a Backblaze storage account, make one private bucket and one key that can add files but not delete them, and enter the key in an application's System Settings. It has copy buttons, a progress count and a reset button.">
+<style>
+:root{--bg:#f3f5f8;--panel:#fff;--fg:#1c2733;--muted:#55616e;--line:#d3dae2;--navy:#17375e;--navy-soft:#d6e1ee;--fill:#e8eef6;--warn:#7a3e00;--warn-soft:#fff0dc;--ok-soft:#e4f1e8;--code:#eef2f6}
+@media (prefers-color-scheme:dark){:root{--bg:#11161c;--panel:#19212a;--fg:#e6ebf1;--muted:#a3b0bd;--line:#334050;--navy:#a9c8ee;--navy-soft:#24364b;--fill:#263648;--warn:#ffc27a;--warn-soft:#3b2a13;--ok-soft:#1d3325;--code:#222d39;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:64rem;margin:0 auto;padding:1.25rem 1rem 0}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .3rem}
+h2{font-size:1.2rem;margin:2.2rem 0 .3rem;color:var(--navy)}
+.meta,.why{color:var(--muted);margin:0 0 .8rem;max-width:75ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:0 0 8px 8px;padding:.55rem .8rem;display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center}
+#progress{font-weight:700;white-space:nowrap}
+.meter{flex:1;min-width:4rem;height:7px;background:var(--line);border-radius:4px;overflow:hidden}
+.meter span{display:block;height:100%;width:0;background:var(--navy)}
+#say{flex-basis:100%;font-size:.9rem}#say:empty{display:none}
+button{font-family:inherit;font-size:14px;font-weight:600;line-height:1;height:36px;padding:0 .9rem;border:0;border-radius:6px;background:var(--fill);color:var(--navy);cursor:pointer;white-space:nowrap}
+button:hover{background:var(--navy-soft)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.9rem 1rem;margin:.8rem 0}
+.box h3{margin:.2rem 0 .4rem;font-size:1.05rem;color:var(--navy)}
+.box li{margin:.3rem 0;max-width:78ch}.box p{margin:.4rem 0;max-width:78ch}
+.box ul,.box ol{padding-left:1.3rem;margin:.3rem 0}
+.caution{background:var(--warn-soft);border-color:var(--warn)}
+.caution h3{color:var(--warn)}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:.6rem 0;padding:.75rem .9rem}
+.head{display:flex;gap:.7rem;align-items:flex-start;font-weight:700;cursor:pointer}
+.head input{width:22px;height:22px;margin:.05rem 0 0;flex:none;accent-color:#17375e}
+.num{color:var(--navy);margin-right:.4rem}
+.done .detail{display:none}.done .head{color:var(--muted);font-weight:500}
+.done{padding:.45rem .9rem}
+.row{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:.1rem .8rem;margin:.5rem 0 0}
+.lbl{font-weight:700;color:var(--navy);font-size:.93rem}
+.row p{margin:0;max-width:78ch;overflow-wrap:anywhere}
+.warn{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:.55rem .75rem;margin:.6rem 0 0}
+.warn p{margin:.15rem 0;max-width:78ch;overflow-wrap:anywhere}
+.row ul{margin:.3rem 0;padding-left:1.2rem}.row li{margin:.2rem 0;overflow-wrap:anywhere}
+.what{color:var(--muted)}
+.field{margin:.15rem 0 .5rem}.field>span{display:block;font-size:.9rem;color:var(--muted)}
+.entry{display:flex;gap:.5rem;align-items:center}
+.entry code{flex:1;min-width:0;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:.4rem .6rem;font:15px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+.back{background:var(--ok-soft)}
+code.in{font:.92em ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:.05rem .3rem;border-radius:4px;overflow-wrap:anywhere}
+table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px solid var(--line);padding:.35rem .5rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.tail{height:100vh}
+@media (max-width:700px){.row{grid-template-columns:1fr}h1{font-size:1.35rem}}
+</style></head><body><div class="wrap">
+<h1>Open the backup account for the Association's resource files</h1>
+<p class="meta">Last Updated: 12-27-26 15:00 · Revision 0.1 · topic 158 · change log at the end</p>
+<div class="bar"><span id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button type="button" id="reset">Reset</button><div id="say" role="status"></div></div>
+<div class="box"><h3>What this does</h3>
+<p>You open an account at Backblaze, a storage company separate from DigitalOcean. In it you make one bucket, which is a named private store for files, and one key that can add files to the bucket but not delete them. You enter the two parts of that key in System Settings. Claude then enters the other two settings, runs the first copies, and tests the alert and the restore.</p>
+<p><strong>Cost:</strong> $6.95 per TB a month, with the first 10 GB free (Backblaze's price page, read 12-23-26). The test files are far below 10 GB. Someone at the Association must keep the account paid: an unpaid account is a lost backup.</p>
+<p><strong>Time:</strong> about 30 minutes, in one sitting (an estimate). Both keys are shown only once.</p></div>
+<div class="box"><h3>Before you start</h3><ul>
+<li>Google Chrome is open on your desktop computer (host name doug-System-Product-Name), in an ordinary window.</li>
+<li>You have chosen the email address that will own the account, and can read its mail. Use an address the Association keeps, best one that more than one person reads. It becomes the account's sign-in name.</li>
+<li>You are signed in to the Association's applications as Admin.</li>
+<li>You type every password yourself.</li>
+<li>“Tell me” on this page means: tell Claude in the terminal session.</li>
+<li>Backblaze's labels come from its documentation, read on 12-27-26. Claude has not seen those screens. “Not confirmed” marks a label Claude could not find there.</li></ul></div>
+<div class="box caution"><h3>No key goes into the chat</h3>
+<p>Never send Claude a key, as text or in a screenshot, and never type one into Claude's terminal session. This page uses a second terminal window of your own.</p></div>
+<div id="steps"></div>
+<div class="box back"><h3>When every step is done</h3>
+<p>Send me the line below, with the bucket's Endpoint value pasted after it. The Endpoint is an address, not a secret.</p>
+<div class="entry"><code id="final">158.9: the backup key is saved. Endpoint: </code><button type="button" id="finalcopy" aria-label="Copy the line to send">Copy</button></div></div>
+<div class="box"><h3>Where the values come from</h3><ul>
+<li>The bucket, the key and its permissions: <code class="in">~/Dropbox/Projects/cbm-client-intake/prds/158-resources-rollout.md</code>, steps 5 to 7.</li>
+<li>The account: https://www.backblaze.com/docs/cloud-storage-enable-backblaze-b2. The bucket: https://www.backblaze.com/docs/cloud-storage-create-and-manage-buckets. The master key: https://www.backblaze.com/docs/cloud-storage-create-and-manage-app-keys.</li>
+<li>The terminal commands and their questions: Backblaze's own command-line tool, version 5.0.4, read on this computer on 12-27-26.</li>
+<li>System Settings: the application's code, version 0.524.0.</li></ul></div>
+<div class="box"><h3>Change log</h3><table><tr><th>Rev</th><th>Date</th><th>Author</th><th>Change</th></tr>
+<tr><td>0.1</td><td>12-27-26 15:00</td><td>Claude (Claude Code, coordinator)</td><td>First version. Not yet run by anyone.</td></tr></table></div>
+<div class="tail"></div></div>
+<script>
+"use strict";
+var STOP = "Stop and tell me exactly what you see. Never send a key.";
+var BUCKET = "bma-resources-copy-test", KEYNAME = "bma-intake-backup-test";
+var BB = "Google Chrome, the Backblaze tab", SET = "Google Chrome, the System Settings tab";
+var FORM = BB + ", the page **Buckets**, the window that **Create a Bucket** opens";
+var TERM = "Your own terminal window on your desktop computer (host name doug-System-Product-Name), at the prompt that ends in `~/work$`";
+function st(title, where, action, o) { o.title = title; o.where = where; o.action = action; return o; }
+function setting(part, from, look, does) {
+  var name = "Resources backup copy — " + part, dlg = SET + ", the box headed **" + name + "**";
+  return [
+    st("Open the setting for the " + part, SET + ", the tab **Settings**, the column **Setting**", "Click the name **" + name + "**.", {
+      see: "A box headed **" + name + "**, with the fields **Value** and **Reason** and the button **Save**.", no: "If the heading begins **Resources file storage**, click **Cancel** and click the right name. For anything else, stop and tell me exactly what you see.", does: "Opens this one setting." }),
+    st("Copy the " + from + " from your terminal", TERM + ", the line that `uvx b2 key create` printed", look, {
+      see: "Only that value is highlighted, with no space at either end.", no: STOP, does: "Puts the value on the clipboard." }),
+    st("Paste the " + part, dlg + ", the field **Value**", "Click in **Value** and press Ctrl+V.", {
+      see: "**Value** is filled in, as text or as dots.", no: STOP, does: does }),
+    st("Give the reason for the " + part, dlg + ", the field **Reason**", "Paste the text below into **Reason**. Leave every other field as it is.", {
+      e: [["Reason", "Backup copy for Resources, topic 158"]], see: "**Reason** holds the text.", no: STOP, does: "Puts the reason in the settings' history." }),
+    st("Save the " + part, dlg, "Click **Save**.", {
+      warn: ["This changes a setting of the Association's test system. Nothing on any member's page changes.",
+        "To undo it: click the name **" + name + "**, then **Reset to deployment value**."],
+      see: "The button reads **Saved ✓** and the box closes. The column **Value** reads **set**.",
+      no: "Stop and tell me the red message. Never send the key.", does: "Stores the value encrypted. Nobody can read it back." })
+  ];
+}
+var SECTIONS = [
+{ title: "1. At Backblaze: open the account", why: "The account belongs to the Association, not to Cleveland and not to one person.", steps: [
+  st("Open the sign-up page", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
+    e: [["Address", "https://www.backblaze.com/b2/sign-up.html"]], see: "Backblaze's sign-up page for B2 Cloud Storage, with a box for an email address.", no: STOP, does: "Opens the form for a new account." }),
+  st("Enter the email address", BB + ", the box for the email address", "Type the Association's address that will own the account.", {
+    see: "The box shows that address, spelled correctly.", no: "Correct it before you go on.", does: "Sets the account's sign-in name." }),
+  st("Ask for the account", BB + ", under the email address", "Click **Get Started Free**. It may read **Get started for free**.", {
+    see: "A message that an email was sent.", no: STOP, does: "Sends a link to that address, to prove that you can read its mail." }),
+  st("Open the link in the email", "The mailbox of that address, in the same Google Chrome window, the email from Backblaze", "Click the verification link. It works for 15 minutes.", {
+    see: "A Backblaze page that asks for a password.", no: "If the link has expired, open the sign-up page again at the address `https://www.backblaze.com/b2/sign-up.html`, and ask for a new email. For anything else, stop and tell me.", does: "Proves the address is yours." }),
+  st("Choose the password", BB + ", the two password boxes", "Type a new password in both boxes, and keep it where the Association keeps its passwords.", {
+    see: "Both boxes are filled in, with no error.", no: STOP, does: "Protects the account. Whoever signs in can delete the backup." }),
+  st("Choose the region", BB + ", the choice of data region", "Choose the region below.", {
+    e: [["Region", "US East"]], warn: ["The region cannot be changed after the account is made."],
+    see: "**US East** is chosen.", no: "If **US East** is not offered, stop and tell me which regions are.", does: "Decides where the copies are stored." }),
+  st("Read the terms", BB + ", the Terms of Service", "Read them, and accept them if you agree for the Association.", {
+    see: "The acceptance is marked.", no: "If you do not agree, stop here and tell me. Nothing has been made.", does: "Accepts the agreement. Only you can do this." }),
+  st("Make the account", BB, "Click **Create Account**.", {
+    warn: ["This opens an account in the Association's name. To undo it: close the account in its settings."],
+    see: "A signed-in Backblaze page, or its sign-in page.", no: "If it asks for a payment card, stop and tell me: its page says that no card is needed. For anything else, stop and tell me what you see.", does: "Makes the account." }),
+  st("Sign in", "Google Chrome, the Backblaze tab, the address bar", "Paste the address below, press Enter, and sign in with the new account if it asks.", {
+    e: [["Address", "https://secure.backblaze.com/user_signin.htm"]], see: "On the left, the heading **B2 Cloud Storage** with **Buckets** and **Application Keys** under it.", no: STOP, does: "Opens the account." }),
+  st("Turn on two-step sign-in", BB + ", the settings of the account, probably **My Settings** on the left (not confirmed)", "Find the setting for two-factor or two-step verification (label not confirmed). Turn it on and follow its instructions.", {
+    see: "The setting reads as on. If it gives you backup codes, keep them with the password.", no: "If you cannot find it, tick this step, go on, and tell me at the end.", does: "Makes a stolen password useless on its own." })
+  ], report: "Nothing to send. Go on to section 2." },
+{ title: "2. At Backblaze: make the private bucket", why: "The bucket holds the copies and nothing else.", steps: [
+  st("Open the buckets", BB + ", the menu on the left, under **B2 Cloud Storage**", "Click **Buckets**.", {
+    see: "The page for buckets, with the button **Create a Bucket**.", no: STOP, does: "Opens the list, which is empty." }),
+  st("Start a new bucket", BB + ", the page **Buckets**", "Click **Create a Bucket**.", { see: "A form that asks for the bucket's name.", no: STOP, does: "Opens the form. Nothing is made yet." }),
+  st("Name the bucket", FORM + ", the box for the name", "Paste the name below.", {
+    e: [["Bucket name", BUCKET]], see: "The box reads `" + BUCKET + "`, with no message that the name is in use.", no: "If the name is in use, stop and tell me. The later steps need the exact name.", does: "Names the bucket. The name cannot be changed later." }),
+  st("Keep it private", FORM + ", the choice between **Private** and **Public**", "Choose **Private**.", { see: "**Private** is chosen.", no: STOP, does: "Nobody can open a copy without a key." }),
+  st("Leave Object Lock off", FORM + ", **Object Lock**", "Read it. If it is on, choose **Disable**. Leave every other setting as it is.", {
+    see: "**Object Lock** is off.", no: STOP, does: "Object Lock can never be switched off again once it is on." }),
+  st("Make the bucket", FORM, "Click **Create a Bucket**.", {
+    warn: ["This makes a bucket in the Association's account. To undo it: delete it on the page **Buckets** while it is empty."],
+    see: "The list shows `" + BUCKET + "`, with a field **Endpoint**.", no: STOP, does: "Makes the store for the copies." }),
+  st("Note the Endpoint", BB + ", the page **Buckets**, `" + BUCKET + "`, the field **Endpoint**", "Copy its value and paste it into a note of your own. It goes into the line you send me at the end.", {
+    see: "A value that starts with `s3.us-east-` and ends with `.backblazeb2.com`.", no: "Stop and tell me the value. It is not a secret.", does: "Keeps the address of the storage." })
+  ], report: "Nothing to send. Go on to section 3 without a break." },
+{ title: "3. At Backblaze: make the master key", why: "The master key opens the whole account. You need it once, to make the smaller key that cannot delete.", steps: [
+  st("Open the keys", BB + ", the menu on the left, under **B2 Cloud Storage**", "Click **Application Keys**.", { see: "A section **Master Application Key**.", no: STOP, does: "Opens the page for keys." }),
+  st("Ask for a master key", BB + ", the page **Application Keys**, the section **Master Application Key**", "Click **Generate New Master Application Key**.", { see: "A question that asks you to confirm.", no: STOP, does: "Starts it. No key is made yet." }),
+  st("Confirm it", BB + ", the page **Application Keys**, the question on the screen", "Click **Yes! Generate Master Key**.", {
+    warn: ["The master key is shown only once: do not close or reload this tab until section 4 is finished.", "A lost master key does no harm: make a new one the same way, and the old one stops working."],
+    see: "The key's ID, called keyID, and the key itself, called applicationKey.", no: STOP, does: "Makes the key that section 4 needs." })
+  ], report: "Send nothing, and no screenshot, because the key is on the screen. Leave the tab open and go on to section 4." },
+{ title: "4. In a terminal: make the key that cannot delete", why: "Backblaze's website does not say which of its keys may delete, so the key is made with its command-line tool, which names each permission.", steps: [
+  st("Open a terminal of your own", "Your desktop computer (host name doug-System-Product-Name), the desktop", "Press Ctrl+Alt+T.", { see: "A new terminal window, with a prompt that ends in `$`. It is not the window where Claude runs.", no: "Open the application **Terminal** from the applications menu.", does: "Opens a window in which only you see the keys." }),
+  st("Go to the work folder", "Your own terminal window on your desktop computer (host name doug-System-Product-Name)", "Paste the line below with Ctrl+Shift+V and press Enter.", { e: [["Command", "cd ~/work"]], see: "The prompt ends in `~/work$`.", no: STOP, does: "Moves to the folder for this work." }),
+  st("Start the tool's sign-in", TERM, "Paste the line below and press Enter.", { e: [["Command", "uvx b2 account authorize"]], see: "The question `Backblaze application key ID:`.", no: STOP, does: "Starts Backblaze's own tool." }),
+  st("Give the master key's ID", "Your own terminal window, at the question `Backblaze application key ID:`", "Go to the Backblaze tab, copy the master key's **keyID**, come back, press Ctrl+Shift+V, and press Enter.", { see: "The question `Backblaze application key:`.", no: STOP, does: "Says which key it is." }),
+  st("Give the master key", "Your own terminal window, at the question `Backblaze application key:`", "Go to the Backblaze tab, copy the master key's **applicationKey**, come back, press Ctrl+Shift+V, and press Enter. The terminal shows nothing while you paste.", {
+    warn: ["The tool keeps this sign-in on your computer. Claude uses it once, to hide one test file's copy for the alert test, and then removes it."],
+    see: "No red error. The prompt `~/work$` is back, perhaps after some lines about the account.", no: "Start again: paste `uvx b2 account authorize`, press Enter, and give the keyID and then the applicationKey. If it fails twice, stop and tell me the error, without a key.", does: "Signs the tool in to the account." }),
+  st("Make the smaller key", TERM, "Paste the line below and press Enter.", {
+    e: [["Command", "uvx b2 key create --bucket " + BUCKET + " " + KEYNAME + " listFiles,readFiles,writeFiles"]],
+    warn: ["This makes a key to the bucket. Its second part is shown only once: leave this window open until section 5 is finished.", "To undo it: delete `" + KEYNAME + "` on the page **Application Keys** at Backblaze."],
+    see: "One line with two values and a space between them. The first is the key's ID, the second is the key.", no: "Stop and tell me the error, without a key.", does: "Makes a key that can list, read and add files in this one bucket, and nothing more." }),
+  st("Read its permissions back", TERM, "Paste the line below and press Enter.", {
+    e: [["Command", "uvx b2 key list --long"]], see: "A line with `" + KEYNAME + "` and `" + BUCKET + "` that ends in `listFiles,readFiles,writeFiles`, in any order.", no: "If `deleteFiles` stands in that line, or anything else is different, stop and tell me that line. It holds no secret.", does: "Proves that the key cannot delete." }),
+  st("Close the Backblaze tab", "Google Chrome, the Backblaze tab that shows the master key", "Close the tab.", { see: "No tab shows the master key.", no: STOP, does: "Takes the master key off the screen. You do not need to keep it." })
+  ], report: "Send nothing, because the new key is on the terminal's screen. Leave that window open and go on to section 5." },
+{ title: "5. In System Settings: enter the two parts of the key", why: "Keep your own terminal window beside the browser. Claude enters the address and the bucket afterwards, so no copy runs yet.", steps: [
+  st("Open System Settings", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
+    e: [["Address", "https://apps.businessmentorsassociation.org/setup/"]], see: "The page **System Settings**, with **Admin** at the top right and the tab **Settings** chosen.", no: "If a sign-in box shows, sign in as Admin, then paste the address again. For anything else, stop and tell me exactly what you see.", does: "Opens the settings of the Association's test system." }),
+  st("Search for the backup settings", SET + ", the tab **Settings**, the box **Search settings**", "Paste the text below into the box.", {
+    e: [["Search settings", "Resources backup copy"]],
+    warn: ["Rows that begin **Resources file storage** have almost the same names. If you see any, leave them alone: they hold the key to the main storage, which works."],
+    see: "Rows that begin **Resources backup copy**: address, bucket, access key, secret key and hour.", no: STOP, does: "Shows only the settings you need." })
+  ].concat(
+    setting("access key", "first value", "Highlight the first of the two values, up to the space, with the mouse. Press Ctrl+Shift+C.", "Names the key."),
+    setting("secret key", "second value", "Highlight the second of the two values, after the space and to its end, with the mouse. Press Ctrl+Shift+C.", "Lets the system add and read copies."), [
+  st("Read the two values", SET + ", the tab **Settings**, the column **Value**", "Read the rows **Resources backup copy — access key** and **Resources backup copy — secret key**.", { see: "Both read **set**.", no: "Tell me which row is different. Never send the key.", does: "Confirms that both parts are stored." }),
+  st("Close your own terminal window", "Your own terminal window, the one that shows the key. Not the window where Claude runs", "Close the window.", { see: "No window shows a key.", no: STOP, does: "Takes the key off the screen. Nobody needs it again." })
+  ]), report: "Send me the line in the green box at the end of the page, with the Endpoint value after it. Add a sentence if you could not turn on two-step sign-in." }
+];
+;(function () {
+  var KEY = "bma-backup-account-runbook-0.1", done = {}, all = [], timer;
+  var $ = function (id) { return document.getElementById(id); };
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
+  // **label** is bold, `value` is code; everything else is plain text.
+  function rich(node, text) {
+    text.split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach(function (p) {
+      if (/^\*\*/.test(p)) node.appendChild(el("strong", null, p.slice(2, -2)));
+      else if (p.length > 2 && p[0] === "`") node.appendChild(el("code", "in", p.slice(1, -1)));
+      else if (p) node.appendChild(document.createTextNode(p));
+    });
+    return node;
+  }
+  function say(text, label, act) {
+    clearTimeout(timer); var s = $("say"); s.textContent = text;
+    if (label) { var b = el("button", null, label); b.type = "button"; b.style.marginLeft = ".6rem"; b.onclick = act; s.appendChild(b); }
+    else timer = setTimeout(function () { s.textContent = ""; margin(); }, 6000);
+    margin();
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(done)); }
+    catch (e) { say("This browser did not save your tick. Do not close or reload this page, or the ticks are lost."); }
+  }
+  function margin() {
+    var h = document.querySelector(".bar").offsetHeight + 8;
+    all.forEach(function (s) { s.row.style.scrollMarginTop = h + "px"; });
+  }
+  function paint() {
+    var n = 0;
+    all.forEach(function (s) { var d = !!done[s.id]; s.cb.checked = d; s.row.classList.toggle("done", d); if (d) n++; });
+    $("progress").textContent = n + " of " + all.length + " done";
+    $("meter").style.width = (100 * n / all.length) + "%";
+  }
+  function row(det, label, text, cls) {
+    var r = el("div", "row" + (cls ? " " + cls : "")); r.appendChild(el("div", "lbl", label));
+    var b = el("div"); if (text) b.appendChild(rich(el("p"), text)); r.appendChild(b); det.appendChild(r); return b;
+  }
+  function copy(b, code) {
+    var ok = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
+    var hand = function () {
+      var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      var good = false; try { good = document.execCommand("copy"); } catch (e) { good = false; }
+      if (good) { s.removeAllRanges(); ok(); } else say("This browser did not allow the copy. The text is selected: press Ctrl+C.");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code.textContent).then(ok, hand); else hand();
+  }
+  SECTIONS.forEach(function (sec, si) {
+    var root = $("steps"); root.appendChild(el("h2", null, sec.title)); root.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (s, i) {
+      var num = (si + 1) + "." + (i + 1), id = "s" + num, box = el("div", "step"); box.id = id;
+      var head = el("label", "head"), cb = el("input"); cb.type = "checkbox"; cb.setAttribute("aria-label", "Step " + num + " done");
+      var t = el("span"); t.appendChild(el("span", "num", num)); rich(t, s.title); head.appendChild(cb); head.appendChild(t);
+      var det = el("div", "detail");
+      row(det, "Where", s.where);
+      if (s.warn) { var w = el("div", "warn"); s.warn.forEach(function (x, k) { rich(w.appendChild(el("p")), (k ? "" : "**Warning.** ") + x); }); det.appendChild(w); }
+      var a = row(det, "Action", s.action);
+      if (s.list) { var u = a.appendChild(el("ul")); s.list.forEach(function (x) { rich(u.appendChild(el("li")), x); }); }
+      (s.e || []).forEach(function (f) {
+        var d = el("div", "field"); d.appendChild(el("span", null, f[0])); var e = el("div", "entry"), c = el("code", null, f[1]), b = el("button", null, "Copy");
+        b.type = "button"; b.setAttribute("aria-label", "Copy " + f[0]); b.onclick = function () { copy(b, c); }; e.appendChild(c); e.appendChild(b); d.appendChild(e); a.appendChild(d);
+      });
+      if (s.pw) a.appendChild(rich(el("p"), s.pw));
+      row(det, "You should see", s.see); row(det, "If not", s.no); row(det, "What it does", s.does, "what");
+      box.appendChild(head); box.appendChild(det); root.appendChild(box); all.push({ id: id, row: box, cb: cb });
+      cb.addEventListener("change", function () {
+        if (cb.checked) done[id] = 1; else delete done[id];
+        save(); paint(); margin();
+        if (!cb.checked) return;
+        var at = all.findIndex(function (x) { return x.id === id; });
+        var next = all.slice(at + 1).find(function (x) { return !done[x.id]; }) || all.find(function (x) { return !done[x.id]; });
+        if (next) next.row.scrollIntoView({ block: "start", behavior: "auto" }); else say("Every step is done.");
+      });
+    });
+    var back = el("div", "box back"); rich(back.appendChild(el("p")), "**Report back.** " + sec.report); root.appendChild(back);
+  });
+  $("finalcopy").onclick = function () { copy($("finalcopy"), $("final")); };
+  $("reset").addEventListener("click", function () {
+    var old = done; done = {}; save(); paint(); window.scrollTo(0, 0);
+    say("All ticks are cleared.", "Put them back", function () { done = old; save(); paint(); $("say").textContent = ""; margin(); });
+  });
+  window.addEventListener("resize", margin);
+  paint(); margin();
+})();
+</script></body></html>
