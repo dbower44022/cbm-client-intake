@@ -710,26 +710,49 @@
     }
   }
 
-  function loadMentoring(frames, greetLine, now) {
-    if (!frames.clients) return;
-    var body = frames.clients._body;
-    var read = fetch(MENTORING_URL, { credentials: "same-origin" }).then(function (r) {
+  // The panel as it stands: its box, the answer it shows, and the number of
+  // the newest read, so an older answer that arrives late is dropped.
+  var mine = { body: null, shown: "", read: 0 };
+  function readMentoring(url) {
+    var n = ++mine.read;
+    return fetch(url, { credentials: "same-origin" }).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (d) {
         if (!r.ok) throw new Error((d && d.detail) || ("the server answered " + r.status));
-        return d;
+        return n === mine.read ? d : null;
       });
     });
+  }
+  function drawMentoring(data) {
+    mine.shown = JSON.stringify(data);
+    fillClients(mine.body, data, new Date());
+    apply();
+  }
+  function loadMentoring(frames) {
+    mine.body = null; mine.shown = "";
+    if (!frames.clients) return;
+    var body = mine.body = frames.clients._body;
+    var read = readMentoring(MENTORING_URL);
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(body, read);
     read.then(function (data) {
-      fillClients(body, data, now);
-      apply();
+      if (data) drawMentoring(data);
     }).catch(function (e) {
+      if (body !== mine.body || mine.shown) return;
       // A failed read empties only this panel, with a line; the rest of
       // the page stands (§ 4.1).
       clearBody(body);
       note(body, "Your clients could not be read: " + e.message + ". Reload the page to try again.");
       apply();
     });
+  }
+  // Back on this tab: a client may have been accepted, declined or changed in
+  // another one (report 17B69304, #169). The list is read afresh and drawn
+  // again only when it differs, so nothing moves otherwise. A read that fails
+  // leaves the list as it was.
+  function rereadMentoring() {
+    if (!mine.body) return;
+    readMentoring(MENTORING_URL + "?fresh=1").then(function (data) {
+      if (data && mine.body && JSON.stringify(data) !== mine.shown) drawMentoring(data);
+    }).catch(function () { /* the list shown stays */ });
   }
 
   // --- My Events (Doug, 12-13-26; was Today) ------------------------------------
@@ -1583,7 +1606,9 @@
   // panels show: read the choice again, so the page follows it and a later
   // save here never puts back what was undone there.
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible" && state.view) loadPrefs();
+    if (document.visibilityState !== "visible" || !state.view) return;
+    loadPrefs();
+    rereadMentoring();
   });
 
   // --- render -------------------------------------------------------------------
@@ -1686,7 +1711,7 @@
       var rc = el("span", "cbm-count home2__newscount home2__needscount"); rc.hidden = true;
       frames.needs.querySelector(".cbm-panel__title").appendChild(rc);
     }
-    loadMentoring(frames, greetLine, now);
+    loadMentoring(frames);
     loadMyEvents(frames, now);
     loadNeeds(frames);
     loadMine(frames);
@@ -1728,6 +1753,7 @@
     if (bar) bar.parentNode.removeChild(bar);
     if (state.barObserver) { state.barObserver.disconnect(); state.barObserver = null; }
     if (state.railObserver) { state.railObserver.disconnect(); state.railObserver = null; }
+    mine.body = null;
     state.fitNav = null;
     document.body.classList.remove("home2-on");
     state.view = null;

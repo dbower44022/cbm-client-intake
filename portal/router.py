@@ -817,12 +817,13 @@ def _home_mentoring(result: dict[str, Any]) -> dict[str, Any]:
 
 
 @router.get("/home/mentoring")
-async def home_mentoring(request: Request) -> dict:
+async def home_mentoring(request: Request, fresh: bool = False) -> dict:
     """Today and My clients for the new home page (prds/home-page-plan.md
     § 4.1; phase 2 question 5, option A). One call of Client Management's own
     list, as the member: their token, their ACL, owned and co-mentored. Not
     there while ``HOME_V2`` is off; refused to a member outside the mentor
-    team, whose page draws neither section."""
+    team, whose page draws neither section. ``fresh`` is a member coming back
+    to the open page: the read kept for a few seconds is not used."""
     settings = get_settings()
     if not settings.home_v2:
         raise HTTPException(status_code=404, detail="Not found.")
@@ -834,7 +835,7 @@ async def home_mentoring(request: Request) -> dict:
     from core.espo import EspoError
 
     try:
-        result = await _member_records(request, settings, user)
+        result = await _member_records(request, settings, user, fresh=fresh)
     except EspoError as exc:
         log.warning("home mentoring read failed for %s: %s", user.get("userName"), exc)
         raise HTTPException(status_code=502, detail="Your clients could not be read from the CRM just now.")
@@ -848,7 +849,7 @@ HOME_SHARED_READ_SECONDS = 20
 
 
 async def _member_records(request: Request, settings: Settings,
-                          user: dict[str, Any]) -> dict[str, Any]:
+                          user: dict[str, Any], *, fresh: bool = False) -> dict[str, Any]:
     """Client Management's own list for this member, read once and shared
     by the home page's two reads (phase 3, answer 8: Needs you adds no
     second engagement read). Kept on the application per sign-in token for
@@ -863,7 +864,7 @@ async def _member_records(request: Request, settings: Settings,
     for k in [k for k, (at, _) in memo.items() if now - at > HOME_SHARED_READ_SECONDS]:
         memo.pop(k, None)
     key = (user.get("userId"), user.get("token"))
-    hit = memo.get(key)
+    hit = None if fresh else memo.get(key)
     if hit is None:
         task = asyncio.ensure_future(
             sessions_service.list_records(MENTOR, client_for(settings, user), user))

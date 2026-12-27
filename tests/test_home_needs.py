@@ -377,6 +377,18 @@ def test_the_two_reads_share_one_engagement_read(monkeypatch):
     assert client.calls.count("related engagements1") == 1
 
 
+def test_a_member_coming_back_gets_a_fresh_read_and_the_next_one_shares_it(monkeypatch):
+    """Report 17B69304 (#169): a decline made seconds after the page opened."""
+    client = _standard()
+    with TestClient(_app(monkeypatch, HOME_V2="true")) as c:
+        _sign_in(monkeypatch, c, client)
+        assert c.get("/api/portal/home/mentoring").status_code == 200
+        assert c.get("/api/portal/home/mentoring?fresh=1").status_code == 200
+        assert client.calls.count("related engagements1") == 2
+        assert c.get("/api/portal/home/needs").status_code == 200
+    assert client.calls.count("related engagements1") == 2
+
+
 def test_email_rows_and_the_unread_count_come_from_one_inbox_run(monkeypatch):
     runs = []
 
