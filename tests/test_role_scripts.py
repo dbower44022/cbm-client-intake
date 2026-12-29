@@ -119,6 +119,7 @@ def test_every_script_that_saves_a_role_is_run_below():
         "align_crmtest_roles", "migrate_api_role_newer_entities", "migrate_training_help_user",
         "build_networkstandard", "apply_api_half", "migrate_chapter_news_schema",
         "grant_sponsor_session_access",     # tests/test_grant_sponsor_session_access.py
+        "grant_role_rights",                # tests/test_grant_role_rights.py
     }
     assert users == covered
 

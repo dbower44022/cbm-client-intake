@@ -10,7 +10,9 @@ posted, so the record's history is intact; only the reporting table missed it.
 
 This adds ``CEvent`` and ``CEventRegistration`` to that list, and since
 10-22-26 the three Campaign Management types (``COutreachCampaign``,
-``CProspect``, ``COutreachTouch``), whose rows were refused the same way. **Idempotent**: a
+``CProspect``, ``COutreachTouch``), whose rows were refused the same way, and
+since 12-29-26 ``CInformationRequest``, which refused Submission Admin's
+"Request status set to …" (#168 (11), Doug's 168.1). **Idempotent**: a
 value already present is not re-added; nothing is ever removed. Dry run by
 default. Runbook: ``OPEN-ITEMS.md`` → CRM prerequisites.
 
@@ -39,8 +41,11 @@ from core.espo import EspoClient
 ENTITY = "CActionLog"
 FIELD = "record"
 #: Events (2026-10-07), then the three Campaign Management types (10-22-26:
-#: every campaign, lead and call-record action's row was refused the same way).
-ADD = ("CEvent", "CEventRegistration", "COutreachCampaign", "CProspect", "COutreachTouch")
+#: every campaign, lead and call-record action's row was refused the same way),
+#: then the information request (12-29-26, #168: a status change made in
+#: Submission Admin was refused the same way).
+ADD = ("CEvent", "CEventRegistration", "COutreachCampaign", "CProspect", "COutreachTouch",
+       "CInformationRequest")
 
 
 async def main() -> int:
