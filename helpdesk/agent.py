@@ -33,6 +33,7 @@ QUESTION_MAX = 1_000
 #: notes are deliberately not here: a member never needs them.
 GUIDES: dict[str, str] = {
     "my-settings.md": "My Settings: a member's own settings",
+    "home-reminders-guide.md": "The home page's Reminders",
     "mentor-administration.md": "Mentor Administration",
     "user-administration.md": "User Administration (CRM administrators)",
     "mentor-directory.md": "The Mentors directory and a mentor's profile page",
@@ -51,7 +52,7 @@ GUIDES: dict[str, str] = {
 
 #: Which guides go with which application (the first part of the address).
 APP_GUIDES: dict[str, tuple[str, ...]] = {
-    "": ("my-settings.md", "chapter-news.md", "training-courses.md"),
+    "": ("my-settings.md", "home-reminders-guide.md", "chapter-news.md", "training-courses.md"),
     "mentoradmin": ("mentor-administration.md",),
     "users": ("user-administration.md",),
     "directory": ("mentor-directory.md", "address-paste.md"),

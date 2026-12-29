@@ -1,6 +1,6 @@
 # Documentation index
 
-Last Updated: 12-29-26 13:26 · Revision 0.5 — change log at the end.
+Last Updated: 12-29-26 13:27 · Revision 0.6 — change log at the end.
 
 Every guide and runbook in this repository and what it covers. The rules about documentation (where status lives, the docs-site sync check, the plan documents, the CRM build handoffs) stay in the root `CLAUDE.md`, section *Documentation*.
 
@@ -40,6 +40,7 @@ Every guide and runbook in this repository and what it covers. The rules about d
 | `training-courses.md` | Training courses: members (the Training button, the reminder, a course page, I need help), the report team (the training report, its download, help questions by step) and administrators (the settings). **Published to the docs site** as *Training Courses → Training courses — user guide* — keep the two in sync. How a course is written and published: `course-editor-guide.md` |
 | `course-editor-guide.md` | **The course editor**, for trainers and course approvers on the central system's Courses tab: the roles, creating and editing a course, Insert ▾, the checks at save, the preview, pictures, publishing a minor revision, asking for and giving approval, returning, retiring, *Review this draft* and its budget. Draft, to be published after Doug's review |
 | `my-settings.md` | **My settings** member and administrator guide; draft, to be published to the docs site after Doug's review |
+| `home-reminders-guide.md` | **Reminders on the home page**, for every member: what each reminder means, what clears it, what dismissing does, and what differs between chapters. Read by the help assistant. Draft, for Doug's review |
 | `business-evaluation-guide.md` | The staff user guide to Business Evaluation and feedback surveys, the whole journey; draft, to be published to the docs site after Doug's review. Its course is `training/evaluation-staff-course/` |
 | `resources-guide.md` | **Resources**: every member (find, open, rate, flag, suggest, the file rules, the assistant and what is recorded), mentors (a client's link), the chapter's resources committee, and the central Committee and administrators. Draft, to be published after Doug's review. Going live: `prds/158-resources-rollout.md` |
 
@@ -47,6 +48,7 @@ Every guide and runbook in this repository and what it covers. The rules about d
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-29-26 13:27 | Claude (Claude Code, helper 164-reminder-guides) | New row for `home-reminders-guide.md` (topic 164). |
 | 0.5 | 12-29-26 13:26 | Claude (Claude Code, helper 164-reminder-guides) | `SYSTEM-SETTINGS-SETUP.md`'s description names its Reminders tab section (#164, task 6). |
 | 0.4 | 12-24-26 01:51 | Claude (Claude Code, helper 158-guide) | New row for `resources-guide.md` (topic 158, task 11). |
 | 0.3 | 12-19-26 02:39 | Claude (Claude Code, helper 145-course-editor) | New row for `course-editor-guide.md` (topic 145, task 8); the `training-courses.md` row points to it for how a course is written. |
