@@ -498,7 +498,7 @@ def _script():
 DESCRIBED = {"contact": "Contact", "user": "User", "auth_token": "AuthToken",
              "email_account": "EmailAccount", "integration": "Integration",
              "password_change_request": "PasswordChangeRequest", "o_auth_client_secret": "OAuthClientSecret",
-             "contact_team": "(joins) contactTeam", "preferences": "Preferences",
+             "contact_team": "(joins) contactTeam", "reminder": "Reminder",
              "c_engagement": "CEngagement"}
 COLUMNS = {"contact": ["id", "first_name", "deleted"], "user": ["id", "user_name", "password", "api_key"],
            "auth_token": ["id", "token"], "email_account": ["id", "password"], "integration": ["id", "data"],
@@ -514,7 +514,7 @@ def test_the_grants_are_table_by_table_and_never_a_table_of_secrets():
     assert plan["partial"] == {"user": {"read": ["id", "user_name"], "left_out": ["password", "api_key"]}}
     assert set(plan["never"]) == {"auth_token", "email_account", "integration",
                                   "password_change_request", "o_auth_client_secret"}
-    assert plan["no_table"] == ["preferences"]
+    assert plan["no_table"] == ["reminder"]
     assert plan["undescribed"] == ["left_behind_by_someone"]      # never granted
     for required in ("auth_token", "password_change_request", "email_account", "inbound_email",
                      "integration", "external_account"):
@@ -529,6 +529,42 @@ def test_the_grants_are_table_by_table_and_never_a_table_of_secrets():
     assert "left_behind_by_someone" not in text
     assert "*.*" not in text and "`espocrm`.*" not in text         # never the whole database
     assert all(s.startswith(("GRANT SELECT", "REVOKE ALL PRIVILEGES")) for s in statements)
+
+
+MACHINERY = ("preferences", "job", "email", "note", "notification", "webhook_queue_item",
+             "webhook_event_queue_item", "workflow", "workflow_log_record", "extension", "c_intake_submission",
+             "c_action_log", "bpmn_flowchart", "app_log_record", "import_error", "lead_capture_log_record")
+
+
+def test_the_crms_machinery_and_message_stores_are_never_read():
+    """Read whole at Cleveland's dry run of 12-29-26; no list needs them."""
+    m = _script()
+    plan = m.make_plan({**DESCRIBED, **{t: t for t in MACHINERY}},
+                       {**COLUMNS, **{t: ["id", "data"] for t in MACHINERY}})
+    assert set(MACHINERY) <= set(plan["never"])
+    assert not set(MACHINERY) & (set(plan["whole"]) | set(plan["partial"]))
+    # what a list does need stays readable
+    needed = ("email_address", "entity_email_address", "phone_number", "entity_phone_number", "user", "team",
+              "c_communication", "c_session", "campaign", "target_list")
+    assert not set(needed) & set(m.NEVER_TABLES)
+
+
+def test_a_table_read_until_now_is_taken_away_and_named(monkeypatch, capsys, tmp_path):
+    """The Association's user, at its next run."""
+    m = _script()
+    ran: list[str] = []
+    monkeypatch.setattr(m, "PASSWORD_FILE", tmp_path / "pw")
+    monkeypatch.setattr(m, "database_name", lambda: "espocrm")
+    monkeypatch.setattr(m, "crm_description", lambda: {**DESCRIBED, "note": "Note"})
+    monkeypatch.setattr(m, "live_columns", lambda db: {**COLUMNS, "note": ["id", "post"]})
+    monkeypatch.setattr(m, "reader_exists", lambda: True)
+    monkeypatch.setattr(m, "current_grants", lambda db: (
+        {"c_engagement", "contact", "contact_team", "note"}, {"user": {"id", "user_name"}}))
+    monkeypatch.setattr(m, "sql", lambda statement, **k: ran.append(statement) or "")
+    assert m.main(["user"]) == 0
+    out = capsys.readouterr().out
+    assert "Read today and taken away by this run (1): note" in out
+    assert "Statements to run: 1" in out and ran == []
 
 
 def test_a_second_run_changes_nothing_and_a_later_run_follows_the_crm():
@@ -658,6 +694,77 @@ def test_the_firewall_script_ends_with_the_route_only_when_asked(tmp_path):
                               route_via="10.108.0.1", route_dev=None, apply=False)
     with pytest.raises(m.Stop):
         m.cmd_firewall(args)
+
+
+ASSOCIATION = [("lo", "127.0.0.1"), ("eth0", "104.131.180.52"), ("eth0", "10.17.0.5"), ("eth1", "10.108.0.2")]
+#: Invented: the shape expected at Cleveland, where the application joins the
+#: CRM server's own network.
+ONE_NETWORK = [("lo", "127.0.0.1"), ("eth0", "147.182.135.50"), ("eth0", "10.10.0.5"), ("eth1", "10.120.0.3")]
+
+
+def _firewall(m, monkeypatch, held, answer, *, admit, via=None, dev=None, chain=0):
+    import argparse
+    monkeypatch.setattr(m, "server_addresses", lambda: held)
+    asked = []
+
+    def run(argv, **_):
+        asked.append(argv)
+        if argv[:4] == ["ip", "-4", "route", "get"]:
+            return 0, answer, ""
+        return chain, "", ""
+
+    monkeypatch.setattr(m, "run", run)
+    m.cmd_firewall(argparse.Namespace(private_address=held[-1][1], admit=admit, route_via=via,
+                                      route_dev=dev, apply=False))
+    return asked
+
+
+def test_a_missing_route_back_stops_the_firewall_part(monkeypatch, capsys):
+    """The fault of 12-19-26: answers left by the public gateway."""
+    m = _script()
+    lost = "10.116.0.1 from 10.108.0.2 via 104.131.176.1 dev eth0 uid 0"
+    with pytest.raises(m.Stop) as caught:
+        _firewall(m, monkeypatch, ASSOCIATION, lost, admit="10.116.0.0/20")
+    assert "--route-via" in str(caught.value) and "eth0" in str(caught.value)
+    # With the route asked for, and again once it is in force, it goes on.
+    _firewall(m, monkeypatch, ASSOCIATION, lost, admit="10.116.0.0/20", via="10.108.0.1", dev="eth1")
+    _firewall(m, monkeypatch, ASSOCIATION, "10.116.0.1 from 10.108.0.2 via 10.108.0.1 dev eth1 uid 0",
+              admit="10.116.0.0/20", via="10.108.0.1", dev="eth1")
+    assert "DRY RUN" in capsys.readouterr().out
+    # A later run without the arguments would forget the route: refused.
+    with pytest.raises(m.Stop) as caught:
+        _firewall(m, monkeypatch, ASSOCIATION, "10.116.0.1 from 10.108.0.2 via 10.108.0.1 dev eth1 uid 0",
+                  admit="10.116.0.0/20")
+    assert "--route-via 10.108.0.1 --route-dev eth1" in str(caught.value)
+
+
+def test_a_route_over_the_servers_own_network_is_refused(monkeypatch, capsys):
+    m = _script()
+    direct = "10.120.0.1 from 10.120.0.3 dev eth1 uid 0"
+    with pytest.raises(m.Stop) as caught:
+        _firewall(m, monkeypatch, ONE_NETWORK, direct, admit="10.120.0.0/20", via="10.120.0.1", dev="eth1")
+    assert "own private network" in str(caught.value)
+    asked = _firewall(m, monkeypatch, ONE_NETWORK, direct, admit="10.120.0.0/20")
+    out = capsys.readouterr().out
+    assert "directly on eth1" in out and "DRY RUN" in out
+    # it only read
+    assert all(a[:4] == ["ip", "-4", "route", "get"] or a[:2] == ["iptables", "-S"] for a in asked)
+
+
+def test_the_dry_run_says_when_dockers_chain_is_missing(monkeypatch, capsys):
+    m = _script()
+    _firewall(m, monkeypatch, ONE_NETWORK, "10.120.0.1 from 10.120.0.3 dev eth1", admit="10.120.0.0/20", chain=1)
+    assert "WARNING: Docker's rule chain" in capsys.readouterr().out
+
+
+def test_the_private_looking_address_of_the_public_card_is_refused(monkeypatch):
+    m = _script()
+    for held, anchor in ((ASSOCIATION, "10.17.0.5"), (ONE_NETWORK, "10.10.0.5")):
+        monkeypatch.setattr(m, "server_addresses", lambda held=held: held)
+        assert m.private_address(held[-1][1]) == held[-1][1]
+        with pytest.raises(m.Stop) as caught:
+            m.private_address(anchor)
+        assert "public network card" in str(caught.value)
 
 
 def test_every_changing_part_needs_apply_and_children_get_no_standard_input():

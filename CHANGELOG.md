@@ -5,6 +5,19 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.525.1] — 2026-12-29
+
+Members see: nothing. Campaign list query is off at Cleveland's production.
+
+- **#141, the tables a marketing list may never read** grow by 29: whole
+  emails, stream notes, members' own settings, stored forms, background work,
+  and the automatic rules that can hold a key for an outside service. A list
+  can no longer use a condition on them. The script that makes the database
+  account and the list builder hold the same names; a test compares them.
+- The access script refuses a route or an address that is wrong for the
+  server it runs on.
+- Checked: the full test suite on the merged tree.
+
 ## [0.525.0] — 2026-12-29
 
 Members see: nothing. The new part is behind Campaign list query, which is

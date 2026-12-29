@@ -45,7 +45,9 @@ WHAT EACH PART DOES
               script ends with ``ip route replace <admit> via <gateway> dev
               <device>``, for a server with no route back to the admitted
               network (#141, go 141.6). Last, so the rules are in place even
-              if the route fails.
+              if the route fails. The part reads the way back first and
+              stops when a route is needed and not given, or given and not
+              needed (the admitted network is the server's own).
 ``port``      Publishes the database's port on the server's PRIVATE address
               only, from the CRM's OWN ``docker-compose.yml``: four lines
               between this script's two marker lines, under the database's
@@ -97,8 +99,9 @@ FIREWALL_UNIT = Path("/etc/systemd/system/cbm-crm-db-firewall.service")
 
 #: Never granted, whatever the CRM describes (plan, "The chosen design" § 2):
 #: sign-in tokens, password change requests, the mail accounts and
-#: integrations that hold passwords, and the other tables that hold a secret
-#: or a sign-in's trace.
+#: integrations that hold passwords, the other tables that hold a secret or a
+#: sign-in's trace, and the CRM's own machinery and message stores.
+#: ``campaigns/list_fields.py`` holds a copy; a test fails when they differ.
 NEVER_TABLES: dict[str, str] = {
     "auth_token": "sign-in tokens",
     "auth_log_record": "the trace of every sign-in",
@@ -116,6 +119,38 @@ NEVER_TABLES: dict[str, str] = {
     "webhook": "webhooks, with their secret keys",
     "unique_id": "one-time link identifiers",
     "portal_user": "kept out with the portal's sign-ins",
+    # Not secrets by name: the CRM's own machinery and message stores, whose
+    # free text can hold one, or private words. No marketing list needs them
+    # (read at Cleveland's production, 12-29-26).
+    "action_history_record": "what each member opened, and from which address",
+    "app_log_record": "the CRM's error log",
+    "bpmn_flow_node": "process steps, with the data they carry",
+    "bpmn_flowchart": "process designs, which can hold a key for an outside service",
+    "bpmn_process": "running processes, with the data they carry",
+    "bpmn_signal_listener": "running processes, with the data they carry",
+    "bpmn_user_task": "process steps, with the data they carry",
+    "c_action_log": "every change made in the application, with old and new values",
+    "c_intake_submission": "each form as it was sent in, whole",
+    "email": "whole email messages",
+    "email_filter": "members' own mail rules",
+    "email_queue_item": "email waiting to be sent",
+    "export": "what was exported, and how",
+    "extension": "the CRM's add-ons and their licence state",
+    "import": "what was imported, and how",
+    "import_error": "imported rows that failed, whole",
+    "job": "the CRM's background work, with the data it carries",
+    "lead_capture_log_record": "captured forms, whole",
+    "mass_action": "changes made to many records, with their data",
+    "note": "the CRM's stream: posts and the values of changes",
+    "notification": "members' notices, with their text",
+    "preferences": "each member's own settings",
+    "scheduled_job_log_record": "the CRM's background work, its log",
+    "sms": "text messages, with their text",
+    "system_data": "the CRM's own state",
+    "webhook_event_queue_item": "records waiting to be sent to an outside service, whole",
+    "webhook_queue_item": "records waiting to be sent to an outside service, whole",
+    "workflow": "automatic rules, which can hold a key for an outside service",
+    "workflow_log_record": "automatic rules, their log",
 }
 
 #: A column whose name matches is left out of every grant.
@@ -371,6 +406,9 @@ def cmd_user(args: argparse.Namespace) -> None:
         say("Read whole:")
         for table in plan["whole"]:
             say(f"      {table}")
+    gone = sorted((have_whole | set(have_partial)) - set(plan["whole"]) - set(plan["partial"]))
+    if gone:
+        say(f"Read today and taken away by this run ({len(gone)}): {', '.join(gone)}")
     say(f"Statements to run: {len(statements)}"
         + ("" if exists else ", after creating the user (it must connect encrypted)."))
 
@@ -468,7 +506,18 @@ def private_address(value: str) -> str:
     if value not in [a for _, a in held]:
         raise Stop(f"REFUSING: this server does not hold the address {value}. "
                    "Run 'status' to see its addresses.")
+    # DigitalOcean gives a server's PUBLIC card a second, private-looking
+    # address (the anchor of a reserved public address). It is not the
+    # private network: what listens there can answer the internet.
+    public_cards = {name for name, a in held if not ipaddress.ip_address(a).is_private}
+    if device_of(value, held) in public_cards:
+        raise Stop(f"REFUSING: {value} is on the server's public network card, so it is not the "
+                   "address on the private network. Run 'status' to see its addresses.")
     return value
+
+
+def device_of(address: str, held: list[tuple[str, str]]) -> str:
+    return next((name for name, a in held if a == address), "")
 
 
 def admitted(value: str) -> str:
@@ -500,6 +549,47 @@ def route_device(value: str) -> str:
     if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,15}", value):
         raise Stop(f"{value} is not a network device name (--route-dev).")
     return value
+
+
+def way_back(address: str, admit: str) -> tuple[str, str] | None:
+    """(gateway or "", device) by which this server's answers from ``address``
+    leave for the admitted network today; None when that cannot be read."""
+    network = ipaddress.ip_network(admit)
+    held = {a for _, a in server_addresses()}
+    target = next((str(h) for h in network.hosts() if str(h) not in held), None)
+    if target is None:
+        return None
+    code, out, _ = run(["ip", "-4", "route", "get", target, "from", address])
+    words = out.split()
+    if code != 0 or "dev" not in words[:-1]:
+        return None
+    via = words[words.index("via") + 1] if "via" in words[:-1] else ""
+    return via, words[words.index("dev") + 1]
+
+
+def route_problem(back: tuple[str, str] | None, own_device: str, admit: str,
+                  via: str | None) -> str | None:
+    """What is wrong with the route asked for, or with asking for none. Pure.
+
+    Two servers, two faults. Where the application's network is linked to the
+    server's (the Association), answers leave by the public gateway unless a
+    route is written. Where it is the server's own network (expected at
+    Cleveland), a route written over it would cut the server off from it."""
+    if back is None:
+        return None
+    gateway, device = back
+    if via and not gateway and device == own_device:
+        return (f"{admit} is this server's own private network, reached directly on {device}. "
+                "A route is not needed, and writing one would replace the server's own. "
+                "Leave out --route-via and --route-dev.")
+    if not via and device != own_device:
+        return (f"answers to {admit} would leave by {device}, not by {own_device or 'the private card'}, "
+                "and be lost: every connection would time out. Give --route-via and --route-dev.")
+    if not via and gateway:
+        return (f"answers to {admit} go through {gateway} on {device}, a route that this run would not "
+                f"write, so it could be lost at the next restart. Give --route-via {gateway} "
+                f"--route-dev {device}.")
+    return None
 
 
 def firewall_script(address: str, admit: str, route_via: str | None = None,
@@ -564,10 +654,21 @@ def cmd_firewall(args: argparse.Namespace) -> None:
     say("Rules in force now:")
     for line in firewall_rules() or ["  (none)"]:
         say(f"  {line.strip()}")
+    back = way_back(address, admit)
+    if back is None:
+        say(f"The way back to {admit} could not be read.")
+    else:
+        say(f"The way back to {admit} today: "
+            + (f"via {back[0]} on {back[1]}." if back[0] else f"directly on {back[1]}."))
+    problem = route_problem(back, device_of(address, server_addresses()), admit, via)
+    if problem:
+        raise Stop("STOP: " + problem + " Nothing was changed.")
+    code, _, err = run(["iptables", "-S", "DOCKER-USER"])
     if not args.apply:
+        if code != 0:
+            say("WARNING: Docker's rule chain (DOCKER-USER) is not there, so --apply would stop.")
         say("DRY RUN: nothing was changed. Run again with --apply.")
         return
-    code, _, err = run(["iptables", "-S", "DOCKER-USER"])
     if code != 0:
         raise Stop("Docker's rule chain (DOCKER-USER) is not there, so no rule was made: "
                    + err.strip()[:200])
@@ -951,6 +1052,11 @@ def cmd_status(_args: argparse.Namespace) -> None:
     for name, address in server_addresses():
         kind = "private" if ipaddress.ip_address(address).is_private else "PUBLIC"
         say(f"   {name}: {address} ({kind})")
+
+    say("== This server's routes (a network with no 'via' is reached directly)")
+    code, out, _ = run(["ip", "-4", "route", "show"])
+    for line in (out.splitlines() if code == 0 else []) or ["(could not be read)"]:
+        say(f"   {line.strip()}")
 
     say("== What this script has made")
     exists = reader_exists()

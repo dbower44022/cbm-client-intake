@@ -116,6 +116,13 @@ NEVER_TABLES = frozenset({
     "email_account", "inbound_email", "integration", "external_account", "o_auth_account",
     "o_auth_provider", "authentication_provider", "app_secret", "webhook", "unique_id",
     "portal_user",
+    # The CRM's own machinery and message stores.
+    "action_history_record", "app_log_record", "bpmn_flow_node", "bpmn_flowchart", "bpmn_process",
+    "bpmn_signal_listener", "bpmn_user_task", "c_action_log", "c_intake_submission", "email",
+    "email_filter", "email_queue_item", "export", "extension", "import", "import_error", "job",
+    "lead_capture_log_record", "mass_action", "note", "notification", "preferences",
+    "scheduled_job_log_record", "sms", "system_data", "webhook_event_queue_item", "webhook_queue_item",
+    "workflow", "workflow_log_record",
 })
 SECRET_COLUMN = re.compile(
     r"(password|passwd|secret|token|api_key|private_key|salt|(^|_)hash($|_))", re.IGNORECASE)
