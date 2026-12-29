@@ -1,6 +1,6 @@
 # 152 — The prepared records of three training courses
 
-Last Updated: 12-22-26 13:26 · Revision 0.1 — change log at the end.
+Last Updated: 12-29-26 15:22 · Revision 0.2 — change log at the end.
 
 Topic 152-training-records, with `OPEN-ITEMS.md` #150 point (8). Doug's request of 12-22-26 12:56 is in `coordination/kickoff/152-training-records.md`. Nothing here has been applied. Every "read" below is a read of the Association's training CRM on 12-22-26.
 
@@ -11,6 +11,8 @@ Words used here. "The Association" is the Business Mentors Association, whose sy
 - **Course 3**, *Client Management — working with your clients* (https://claude.ai/artifact/WNzX5WnBFXQE9X9C8La386).
 
 ## Decisions for Doug
+
+**Settled 12-29-26.** 152.2, "accept all three": decision 1 is (a), a limit of 7; decision 2 is (a), no password; decision 3 is (a), the two steps reworded, in section 9. 153.1, "yes, add them with the night of topic 152": the grant record types are in the night.
 
 1. **How many clients does Joe Mentor say he can take?** He holds five today and his limit is 5. Maria Lopez and Ben Carter make seven.
    - (a) **7.** He still reads full, so every guide line that says "capacity 0" or "Available reads 0" stays right. Only "the five clients he said he can take" changes, to seven.
@@ -134,6 +136,8 @@ The nightly reset moves every date by the whole weeks since the capture. A date 
 
 ## 5. The night
 
+**Replaced on 12-29-26 by `prds/152-clean-night-run-sheet.md`**, which corrects this section: about 45 minutes of work, not 2 hours 40; dates moved by one week before the scripts run; the finished clients' two sessions; about 53 contact detail entries, not 64; the access script, `scripts/migrate_grant_roles.py`, now written; and the co-mentors' fifteen missing sessions (#176), stamped by the showcase script. The rest of this section is kept as the record of 12-22-26.
+
 This joins 152, #150 (8), the event and, if Doug says yes to 153.1, the grant record types. The base is `prds/142-association-baseline/second-clean-night-run-sheet.md`; a run sheet of its own is written from this order once the decisions are in. That sheet's lines name the copy of 12-18-26 and must be fitted to `2026-12-22_044404`. "New" marks what this plan adds. Every command runs from `~/Dropbox/Projects/cbm-client-intake` with `PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env <script> --env-file ~/.config/cbm-bma/bma.env`, dry run first.
 
 1. **Before.** The branch is merged and released; no push to `main` until the capture; nobody is on the system; no hold is set.
@@ -174,6 +178,8 @@ Read on 12-22-26 by running each one, except where marked.
 **It is not a clean-night step.** The reset keeps email templates (`SANDBOX-RESET.md`), so one made on any day stays. Two ways: a person makes it on the application's email templates page, named exactly `InfoRequestReply`; or a small script in the pattern of `seed_event_templates.py`, which would serve every chapter. Its wording is Doug's either way. It belongs to topic 157 and is not built here.
 
 ## 7. What changes elsewhere
+
+**Done on the branch 12-29-26**, for the trainer's guide (revision 0.9), `training/demo-records.md` (2.1) and the script list of `SANDBOX-RESET.md`. Left for the morning after: the capture's stamp, and the chapter's figures, which are read from the screen. The line numbers below are of 12-22-26.
 
 To edit on the day of the new copy, not before. Line numbers are of 12-22-26.
 
@@ -218,8 +224,36 @@ Lines 410, 463 and 947 ("capacity 0", "Available reads 0") stay right with decis
 - Whether the CRM stores each field as sent. The dry run after the apply is the check: it must read `0 change(s).`
 - Nothing was looked at on screen.
 
+## 9. Course 2, the two reworded steps (decision 3)
+
+The draft is Doug's Claude doc, *Mentor Administration — looking after active mentors* (https://claude.ai/artifact/Ku7KUMtzxBHn3XgscKyvX6, read 12-29-26 at its revision 0.1). It was not changed; this is the text to put in it. The tab's and the table's names are read from the code (`mentoradmin/frontend/app.js`, `analytics/records.py`), not seen on screen as Mentor Admin. The proof of the clean night looks.
+
+**1.4 Read the client preferences and the last contact**
+
+- **Where:** Tara Bell's record.
+- **Action:** find the **Client preferences** text under **Mentoring now** on the summary card. Then click the **Analytics** tab and find the **Clients** table.
+- **You should see:** a short note of the clients she prefers. In the table, six clients; the first is *Cobblestone Cookies — Mentoring*, with a **Last contact** date within the last two weeks.
+- **If not:** tell the trainer what the card or the tab shows and carry on.
+- **What it does:** shows the two things that tell you a mentor is active and engaged. The table lists the client contacted most recently first, so its first date is what you check when you suspect a mentor has gone quiet (section 3). Client preferences are written by the mentor in My Profile and cannot be changed here.
+
+**3.1 Recognise it on Victor Lane's record**
+
+- **Where:** the private window, Mentor Administration, the roster.
+- **Action:** press **Filter**, then **Clear**, and clear the search box. Paste the name below into the search box, then click **Victor Lane**. Read the summary card. Then click the **Analytics** tab and read the **Clients** table.
+
+```
+Victor Lane
+```
+
+- **You should see:** Status **Active** and Active clients **2**. In the table, two clients, the most recent **Last contact** about five months ago.
+- **If not:** tell the trainer what the card or the tab shows.
+- **What it does:** shows the pattern to look for: clients assigned, but no contact for months.
+
+**Three other lines of the draft say the same and change with them.** The process of section 1: "The summary card at the top of the mentor's record, and the Analytics tab, show how that is going". *What you will learn* in section 1: "the five client counts, the client preferences, and the last contact with each client". The open question "Where the summary card shows the last session date" is answered: it does not.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-29-26 15:22 | Claude (Claude Code, helper 152-clean-night) | The answers 152.2 and 153.1; section 5 replaced by the run sheet; section 7 done on the branch; new section 9, the two reworded steps of course 2. |
 | 0.1 | 12-22-26 13:26 | Claude (Claude Code, helper 152-training-records) | First version: decisions, records, dates, the night's order, what changes elsewhere; the event date and the InfoRequestReply template added at the coordinator's word the same day. |

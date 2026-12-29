@@ -1,6 +1,6 @@
 # The training sandbox — nightly reset runbook
 
-Last Updated: 12-22-26 10:30 · Revision 2.1 — change log at the end.
+Last Updated: 12-29-26 15:22 · Revision 2.2 — change log at the end.
 
 crm-test does three jobs now: it is the **pre-production review gate**, the
 **training sandbox**, and the **release-test environment**. This document is
@@ -352,13 +352,14 @@ ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_san
 
 ```bash
 E=~/.config/cbm-bma/bma.env
-uv run python scripts/sandbox/training_logins.py --env-file $E          # the 12 sign-ins (--apply; --set-passwords)
-uv run python scripts/sandbox/seed_training_data.py --env-file $E --apply
+uv run python scripts/sandbox/training_logins.py --env-file $E          # the 17 sign-ins (--apply; --set-passwords); the five of topic 152 get no password
+uv run python scripts/sandbox/seed_training_data.py --env-file $E --apply      # --remove-finished-sessions deletes a finished client's session ahead
 uv run python scripts/sandbox/enrich_training_data.py --env-file $E --apply
 uv run python scripts/sandbox/deepen_showcase_records.py --env-file $E --apply
 uv run python scripts/sandbox/seed_outreach_data.py --env-file $E --apply
 uv run python scripts/sandbox/home_needs_examples.py --env-file $E --apply
 uv run python scripts/sandbox/seed_mentor_directory.py --env-file $E --apply   # the website's 12 mentor profiles
+uv run python scripts/sandbox/seed_course_records.py --env-file $E --apply     # the courses' prepared records (topic 152), after all of the above
 uv run python scripts/sandbox/move_sandbox_domain.py --env-file $E --apply
 uv run python scripts/sandbox/audit_showcase_records.py --env-file $E
 uv run python scripts/sandbox/check_containment.py --env-file $E
@@ -463,6 +464,7 @@ than by default.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.2 | 12-29-26 15:22 | Claude (Claude Code, helper 152-clean-night) | Topic 152: the five sign-ins and `seed_course_records.py` in the capture's list of scripts, and the option that removes a finished client's session ahead. The capture stamp changes after the night of `prds/152-clean-night-run-sheet.md`. |
 | 2.1 | 12-22-26 10:30 | Claude (Claude Code, helper 150-sitting-faults) | Where *Sandbox address domain* is on System Settings: Platform, Training sandbox (#150). |
 | 2.0 | 12-22-26 05:20 | Claude (Claude Code, helper 142-proof) | Topic 142, after the second clean night: the clean copy is `2026-12-22_044404` (captured 12-21-26 evening, Doug's go 142.12); the copy of 12-18-26 kept at `golden-12-18-26` for an undo and the copy of 12-08-26 at `golden-12-08-26`; the paragraph on the client sessions dated 11-21-26 replaced by the Scheduled session nine days ahead of the capture evening, kept ahead by the date shift. |
 | 1.9 | 12-20-26 01:50 | Claude (Claude Code, helper 130 task 2) | A restore that removes `crm.config`: remake it with `scripts/accounts/make_config_admin.py`, never by hand; the installer's administrator keys it needs (#130). |

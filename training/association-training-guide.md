@@ -1,8 +1,10 @@
 # Training sessions and demonstrations on the Association's system
 
-Last Updated: 12-31-26 14:23 · Revision 0.12 — change log at the end.
+Last Updated: 12-31-26 15:53 · Revision 0.13 — change log at the end.
 
 **Approved by Doug, 12-15-26 and 12-19-26; not yet published.** The screens were read on the training system on 12-22-26, signed in as each training person, and most of them again on 12-23-26 and 12-31-26; the lines that did not match are corrected. A line marked *To be confirmed at the live check* or *To be confirmed at the rehearsal* is still open. A line marked *To change when decision 150.3 is settled* says what the screen shows today.
+
+**The counts here hold from the clean copy that `prds/152-clean-night-run-sheet.md` makes, and that night has not been run:** until it is, the training system shows the counts of revision 0.12. The new counts are worked out from the training scripts, not read on screen.
 
 ## 1. About this guide
 
@@ -85,7 +87,7 @@ joe.mentor@bma.test
 
 - **Where:** the private window, the home page, the row of applications at the top.
 - **Action:** click **Client Management**.
-- **You should see:** Client Management opens in a new tab of the private window and lists eight clients, with `8 engagements` above the list: `Ashgrove Cabinetry`, `Brightline Bakehouse`, `Copperkettle Brewing`, `Fernwood Landscaping`, `Halstead Print Works`, `Marlow Pet Supply`, `Nightjar Studios` and `Verdigris Ceramics`. `Ashgrove Cabinetry` is Jim Beem's client; it is in Joe Mentor's list because Joe Mentor is its co-mentor, a second mentor who helps the assigned one.
+- **You should see:** Client Management opens in a new tab of the private window and lists ten clients, with `10 engagements` above the list: `Ashgrove Cabinetry`, `Brightline Bakehouse`, `Carter's Coffee Cart`, `Copperkettle Brewing`, `Fernwood Landscaping`, `Halstead Print Works`, `Lopez Landscaping`, `Marlow Pet Supply`, `Nightjar Studios` and `Verdigris Ceramics`. `Ashgrove Cabinetry` is Jim Beem's client; it is in Joe Mentor's list because Joe Mentor is its co-mentor, a second mentor who helps the assigned one.
 - **If not:** if the list is empty, short or longer, stop. Do not work around it; ask for a restore (section 8).
 - **What it does:** proves the training data is in its baseline state.
 
@@ -195,7 +197,7 @@ Every walkthrough has the same shape. It opens with its duration and its startin
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** the home page, the **My clients** panel.
 - **Action:** point to each row of the panel; click nothing.
-- **The room should see:** `6 clients` beside the panel's title, and six rows, each with its status: `Ashgrove Cabinetry` (marked *co-mentor*), `Brightline Bakehouse`, `Copperkettle Brewing`, `Fernwood Landscaping` and `Halstead Print Works`, all Active, and `Nightjar Studios`, On-Hold. The two Completed clients are not shown here, which is why Client Management lists eight.
+- **The room should see:** `8 clients` beside the panel's title, and eight rows, each with its status: `Ashgrove Cabinetry` (marked *co-mentor*), `Brightline Bakehouse`, `Carter's Coffee Cart`, `Copperkettle Brewing`, `Fernwood Landscaping` and `Halstead Print Works`, all Active; `Lopez Landscaping`, Pending Acceptance; and `Nightjar Studios`, On-Hold. The two Completed clients are not shown here, which is why Client Management lists ten.
 - **If not:** stop; section 2.6 is the check.
 - **What it does:** shows the mentor's own clients without opening Client Management.
 - **Say:** "A mentor sees only their own clients here."
@@ -235,7 +237,7 @@ Every walkthrough has the same shape. It opens with its duration and its startin
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** the home page, the open **Directories ▾** menu.
 - **Action:** click **Mentors**.
-- **The room should see:** a grid of the chapter's 27 mentors and members.
+- **The room should see:** a grid of the chapter's 33 mentors and members.
 - **If not:** stop and note what opens.
 - **What it does:** opens the list of fellow members.
 - **Say:** "Every member can find every other member here."
@@ -284,7 +286,7 @@ Joe Mentor
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** Client Management, the list of clients.
 - **Action:** click **Filter** in the toolbar above the list.
-- **The room should see:** the filters open under the toolbar, with a Status filter; the list shows eight clients: five Active (`Ashgrove Cabinetry`, where Joe Mentor is co-mentor, `Brightline Bakehouse`, `Copperkettle Brewing`, `Fernwood Landscaping`, `Halstead Print Works`), one On-Hold (`Nightjar Studios`) and two Completed (`Marlow Pet Supply`, `Verdigris Ceramics`).
+- **The room should see:** the filters open under the toolbar, with a Status filter; the list shows ten clients: six Active (`Ashgrove Cabinetry`, where Joe Mentor is co-mentor, `Brightline Bakehouse`, `Carter's Coffee Cart`, `Copperkettle Brewing`, `Fernwood Landscaping`, `Halstead Print Works`), one Pending Acceptance (`Lopez Landscaping`), one On-Hold (`Nightjar Studios`) and two Completed (`Marlow Pet Supply`, `Verdigris Ceramics`).
 - **If not:** stop and note what the toolbar shows.
 - **What it does:** shows the shape of a mentor's own list.
 - **Say:** "This is your list. Each client is one engagement, from request to completion."
@@ -366,7 +368,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** Client Management, the list of clients.
 - **Action:** click the row `Marlow Pet Supply — Mentoring`.
-- **The room should see:** a Completed engagement. Its Overview still shows a **Next session** callout, because the training data gives this client one session ahead.
+- **The room should see:** a Completed engagement. Its Overview shows no **Next session** callout, because a finished client has no session ahead.
 - **If not:** stop and note what opens.
 - **What it does:** opens a finished relationship.
 - **Say:** "This client has finished."
@@ -376,7 +378,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** `Marlow Pet Supply — Mentoring`, the tab bar.
 - **Action:** click **Sessions**.
-- **The room should see:** twelve sessions: eleven Completed, and one Scheduled a few days ahead.
+- **The room should see:** eleven sessions, all Completed.
 - **If not:** stop and count what shows.
 - **What it does:** shows what a finished relationship looks like.
 - **Say:** "This is what a finished client looks like."
@@ -400,7 +402,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Kitty Cat, in the private window.
 - **Where:** Client Administration, the row for `Ember Lane Florists`, the **Assign to mentor** column.
 - **Action:** click the drop-down **Select a mentor…**.
-- **The room should see:** ten mentors, those who are Active, accepting new clients and have a sign-in: Beatrice Nolan, Joe Mentor, Kitty Cat, Matt Mentor, Partner Manager, Sally Sponsor, Tom Gold, Tommy Tranell, Tony Tiger and Wally Walrus. Joe Mentor reads `Joe Mentor (capacity 0)`: he already has the five clients he said he can take, and he can still be chosen.
+- **The room should see:** thirteen mentors, those who are Active, accepting new clients and have a sign-in: Beatrice Nolan, Joe Mentor, Kitty Cat, Matt Mentor, Partner Manager, Sally Sponsor, Tara Bell, Tom Gold, Tommy Tranell, Tony Tiger, Victor Lane, Wally Walrus and Wendy Cho. Joe Mentor reads `Joe Mentor (capacity 0)`: he already has the seven clients he said he can take, and he can still be chosen.
 - **If not:** stop and note what shows.
 - **What it does:** opens the choice of mentor.
 - **Say:** "A mentor is offered only if they are Active, accepting new clients and have a sign-in."
@@ -452,8 +454,8 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Kitty Cat, in the private window.
 - **Where:** Client Administration, the toolbar.
 - **Action:** click **Review Mentors**.
-- **The room should see:** a window titled **Available Mentors**: the 19 Active mentors of 27, with their client counts.
-- **If not:** if the line above the list is not `Filtered by: Status · 19 of 27 mentors`, click **Clear** in the window's toolbar; if it still differs, stop and note what opens.
+- **The room should see:** a window titled **Available Mentors**: the 22 Active mentors of 33, with their client counts.
+- **If not:** if the line above the list is not `Filtered by: Status · 22 of 33 mentors`, click **Clear** in the window's toolbar; if it still differs, stop and note what opens.
 - **What it does:** opens the list the mentor choice draws from.
 - **Say:** "This is the list behind the choice of mentor."
 
@@ -476,7 +478,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Mentor Admin, in the private window.
 - **Where:** the home page, the row of applications.
 - **Action:** click **Mentor Administration**.
-- **The room should see:** 27 profiles: 19 Active, 3 Approved, 1 Provisional, 2 Candidate, 1 Paused and 1 Inactive. One, Angela Fournier, is typed Member, which means a member who does not mentor. One of the three Approved is Tess Tester, the account the testers sign in with; leave it alone.
+- **The room should see:** 33 profiles: 22 Active, 3 Approved, 1 Provisional, 3 Candidate, 2 Paused, 1 Inactive and 1 Resigned. One, Angela Fournier, is typed Member, which means a member who does not mentor. One of the three Approved is Tess Tester, the account the testers sign in with; leave it alone.
 - **If not:** stop and count what shows.
 - **What it does:** opens every member's record.
 - **Say:** "Every member of the chapter has a profile here, mentor or not."
@@ -508,7 +510,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Mentor Admin, in the private window.
 - **Where:** Mentor Administration, the roster's toolbar.
 - **Action:** click **Update Mentor Status**.
-- **The room should see:** a window titled **Mentor status check**, with one row for each of the 27 profiles: Status, Record (Complete or Incomplete), Login user, Mailbox and Members group. The training people read *training mentor, no email account* under Mailbox, which is correct here.
+- **The room should see:** a window titled **Mentor status check**, with one row for each of the 33 profiles: Status, Record (Complete or Incomplete), Login user, Mailbox and Members group. The training people read *training mentor, no email account* under Mailbox, which is correct here.
 - **If not:** stop and note what shows.
 - **What it does:** finds every profile that is missing something.
 - **Say:** "Run this weekly; it lists who needs attention."
@@ -997,7 +999,7 @@ Training walk-through; not submitted.
 - **Sign-in:** Kitty Cat, in the private window.
 - **Where:** Client Administration, the row for `Ember Lane Florists`, the **Assign to mentor** column.
 - **Action:** click the drop-down **Select a mentor…**.
-- **The room should see:** ten mentors who may be offered, Joe Mentor among them. Joe Mentor reads `Joe Mentor (capacity 0)`: he already has the five clients he said he can take, and he can still be chosen.
+- **The room should see:** thirteen mentors who may be offered, Joe Mentor among them. Joe Mentor reads `Joe Mentor (capacity 0)`: he already has the seven clients he said he can take, and he can still be chosen.
 - **If not:** stop and note what shows.
 - **What it does:** opens the choice of mentor.
 - **Say:** "Only mentors who are active and taking clients are offered."
@@ -1049,7 +1051,7 @@ Training walk-through; not submitted.
 - **Sign-in:** Joe Mentor, in a new private window.
 - **Where:** the home page, the row of applications.
 - **Action:** click **Client Management**.
-- **The room should see:** Joe Mentor's list, now with nine clients; `Ember Lane Florists` is in it at **Pending Acceptance**, with the buttons **Accept** and **Decline**. Press neither.
+- **The room should see:** Joe Mentor's list, now with eleven clients; `Ember Lane Florists` is in it at **Pending Acceptance**, as `Lopez Landscaping` is too, with the buttons **Accept** and **Decline**. Press neither.
 - **If not:** stop and note what shows.
 - **What it does:** shows the new client reaching the mentor.
 - **Say:** "The new client is already in the mentor's list."
@@ -1123,7 +1125,7 @@ Training walk-through; not submitted.
 - **Sign-in:** Joe Mentor, in a new private window.
 - **Where:** Client Management, the list of clients.
 - **Action:** click `Marlow Pet Supply — Mentoring`.
-- **The room should see:** a Completed engagement. Its Overview still shows a **Next session** callout, because the training data gives this client one session ahead.
+- **The room should see:** a Completed engagement. Its Overview shows no **Next session** callout, because a finished client has no session ahead.
 - **If not:** stop and note what opens.
 - **What it does:** shows the end of a client's journey.
 - **Say:** "This client has finished."
@@ -1133,7 +1135,7 @@ Training walk-through; not submitted.
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** `Marlow Pet Supply — Mentoring`, the tab bar.
 - **Action:** click **Sessions**.
-- **The room should see:** twelve sessions: eleven Completed, and one Scheduled a few days ahead.
+- **The room should see:** eleven sessions, all Completed.
 - **If not:** stop and count what shows.
 - **What it does:** shows the whole relationship.
 - **Say:** "Eleven meetings held, and the client is on their own feet."
@@ -1221,7 +1223,7 @@ Marketing Management's finished postcard campaign may be shown here too: section
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** the private window, the tab that holds the home page, the **Chapter Analytics** panel.
 - **Action:** scroll down the home page to the **Chapter Analytics** panel.
-- **The room should see:** the chapter's figures. On 12-22-26, before any assignment, they read: 12 clients served, 47 sessions held and 47 hours mentored this year; 18 active mentors; 11 active client engagements. They can differ a little on another day, because the training data's dates move.
+- **The room should see:** the chapter's figures. On 12-22-26, before any assignment, they read: 12 clients served, 47 sessions held and 47 hours mentored this year; 18 active mentors; 11 active client engagements. *To be read again on the new baseline, which has more clients, sessions and mentors.* They can differ a little on another day, because the training data's dates move.
 - **If not:** stop and note what shows.
 - **What it does:** shows the whole chapter's work in one place.
 - **Say:** "And this is the whole chapter, the same figures the board reads."
@@ -1233,7 +1235,7 @@ If someone asks about an application off the journey's path, open it with the si
 - **The home page, My Profile, My Settings and the Directories.** Sign in as Joe Mentor; section 5.1 covers them.
 - **Mentor Administration.** Sign in as Mentor Admin; open `Joe Mentor` for a complete profile and `Claudia Reinhart` for an incomplete one (section 5.4).
 - **Submission Admin.** Sign in as Mark Marketing; show the queue and send nothing (section 5.7).
-- **My Email.** One inbox across every record a member handles. Sign in as Joe Mentor; click **My Email**. It shows one conversation, "Cash-flow forecast for the new oven", with `Brightline Bakehouse`.
+- **My Email.** One inbox across every record a member handles. Sign in as Joe Mentor; click **My Email**. It shows two conversations: "Cash-flow forecast for the new oven", with `Brightline Bakehouse`, and "Prices for the larger drinks", with `Carter's Coffee Cart`.
 - **The Directories' other grids.** Sign in as Joe Mentor; **Directories ▾**, then Companies, Contacts or Partners.
 - **Analytics, the application.** Sign in as Mark Marketing; click **Analytics** (under **Marketing ▾**). The Analytics courses are the guided version.
 - **The Ambassador Program.** Members log how they spread the word. Sign in as Joe Mentor, whose four reports are in the training data; the course is the guided version.
@@ -1259,7 +1261,7 @@ If someone asks about an application off the journey's path, open it with the si
 ## 9. If something looks wrong
 
 - Check the address bar begins `https://apps.businessmentorsassociation.org/` (section 2.5).
-- Check that Joe Mentor's Client Management still lists eight clients (section 2.6). After `Ember Lane Florists` has been assigned that day, it lists nine.
+- Check that Joe Mentor's Client Management still lists ten clients (section 2.6). After `Ember Lane Florists` has been assigned that day, it lists eleven.
 - If either is off, stop and ask for a restore rather than working around it.
 - If a sign-in is refused, ask the administrator who runs the training system; do not use your own sign-in instead.
 - If a page stops with a message that the sign-in changed, another window of the same browser has signed in as someone else. Close every private window and sign in again in a new one.
@@ -1268,6 +1270,7 @@ If someone asks about an application off the journey's path, open it with the si
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.13 | 12-31-26 15:53 | Claude (Claude Code, helper release-0.527.1) | Topic 152 (Doug's answer 152.2) and `OPEN-ITEMS.md` #150 (8), written 12-29-26 as another 0.9 and joined here to the corrections of 0.9 to 0.12. Joe Mentor gains `Lopez Landscaping` and `Carter's Coffee Cart`, so his lists read ten, My clients eight, and his limit is seven (he still reads capacity 0). Six more mentors: the rosters read 33, 22 of them Active (also in 5.3.4's `Filtered by:` line), and thirteen may be offered a client. The finished client `Marlow Pet Supply` has no session ahead: no callout, eleven sessions (5.2.9, 5.2.9a, Stop 5). My Email shows two conversations. The line under the approval says from which copy the counts hold. |
 | 0.12 | 12-31-26 14:23 | Claude (Claude Code, tester sitting-12-31) | Topics 138 and 150: the four referred clients (5.5.4; 6.6 step 3) read on the training system at release 0.526.0, as Partner Manager. The words were right; only the *To be confirmed* marks are removed. |
 | 0.11 | 12-31-26 14:17 | Claude (Claude Code, tester sitting-12-31) | Topic 138, corrected from the readings of 12-23-26 and 12-31-26 (`coordination/sittings/2026-12-23-report.md`, `coordination/sittings/2026-12-31-report.md`). The refusal message begins "Not sent: " (section 3). Section 4 gives the addresses three more training people show. What to do when a remembered filter changes a list's count (section 2; 5.3.4, 5.8.1, 5.9.1, 6.9 step 1). Review & Submit's three boxes (6.2 step 8). Lines now confirmed lose their *To be confirmed* mark: the refusal (section 3), *My partners* (5.5.7), *My funders* (5.6.5) and the Mentor Administration course (5.10). |
 | 0.10 | 12-31-26 13:46 | Claude (Claude Code, helper 150-sitting-faults) | Topic 150: Partner Manager's Referred Clients shows all four clients Cuyahoga sent (5.5.4; 6.6 step 3). True on the training system once the release that carries it is live; read from the training data, not from the screen, and marked for the live check. |
