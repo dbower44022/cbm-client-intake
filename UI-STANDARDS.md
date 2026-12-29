@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-25-26 14:03 · Revision 0.58 — see the change log at the end.
+Last Updated: 12-29-26 15:20 · Revision 0.59 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -790,7 +790,7 @@ Build: all of it is part of the shared grid (UI-5); a page never writes its own.
 **What the member sees.**
 - **A row is at most two lines tall** (Doug, 12-12-26, option A). Longer text ends in "…". The full text is in the preview pane, and in the grid's own tooltip when the pointer rests on the cell for half a second: 16-pixel text, dark on white with a navy border, about 60 characters wide (Doug, 12-12-26: the browser's own tooltip was small and in the desktop's colours). A double-click copies the full text (UI-21). the limit applies to every column, so a name may take two lines, never three.
 - **Every column keeps a minimum width.** in characters at the current text size, 6 for a short code or number, 12 for a name or a date, 25 for long text; the buttons column keeps its natural width.
-- **When the columns do not fit, the grid scrolls sideways** inside its own box, with the first column (the record's name) and the buttons column pinned while the others scroll (Doug, 12-12-26, option A). No column is ever hidden, on any kind of screen (Doug, 12-12-26; UI-35).
+- **When the columns do not fit, the grid scrolls sideways** inside its own box, with the first column (the record's name) and the buttons column pinned while the others scroll (Doug, 12-12-26, option A). No column is ever hidden, on any kind of screen (Doug, 12-12-26; UI-35). A marketing list's own column set, chosen by the list's editor and the same for every viewer, is the list's definition and not a hidden column.
 - **The preview pane has an on and off toggle** the member controls (Doug, 12-12-26). While it is on, it stays beside the grid as the window narrows, and the grid's sideways scrolling absorbs the loss. Only when the grid is down to its first column alone does the pane close, and its toggle then reads off; it never reopens by itself (Doug, 12-12-26, option A). the toggle is a button in the toolbar, **Hide preview** or **Show preview**, beside the other page actions on the right (UI-9).
 - **On opening, each column fits its content** between its kind's minimum and maximum, and long-text columns take the room that is left, never less than their minimum (Doug, 12-12-26, option A). A page may set a fixed starting width for a particular column of a particular grid, which replaces the fit for that column.
 - **A grid always fills its box** (Doug, 12-12-26, at stop A1: empty space at full width "is inefficient"). Room left over goes to the long-text columns, whether the member resized them or not; with none, it is spread over every column but the buttons, in proportion to its width. A column may grow past the width the member set, never below it.
@@ -852,6 +852,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.59 | 12-29-26 15:20 | Claude (Claude Code, helper 141-list-contact-fields) | UI-37 gains one sentence, approved by Doug 12-29-26 (141.12): a marketing list's own column set, chosen by the list's editor and the same for every viewer, is the list's definition and not a hidden column (ruling LF10, `prds/141-list-contact-fields-plan.md`, task 5). UI-35 points to UI-37 and is unchanged. Written on its branch as 0.53 and renumbered at the merge. |
 | 0.58 | 12-25-26 14:03 | Claude (Claude Code, coordinator) | UI-25: the mentor profile shows its active clients and their maximum as two numbers, with no bar (Doug, 12-25-26, #173). |
 | 0.57 | 12-24-26 00:43 | Claude (Claude Code, coordinator) | UI-30: **Resources** is locked at the end of the home page's row, before Public pages (Doug, 12-24-26, #158). |
 | 0.56 | 12-23-26 23:18 | Claude (Claude Code, helper 169-central-modes) | Doug's rulings CM5 and CM7 of 12-23-26 (#169, `prds/169-central-modes-plan.md`, task 2). UI-6 and UI-20: two exceptions for one use, the band that says a report goes to Production (red) or to Testing (amber and black stripes). UI-30: two Central services entries under System Admin where there are two central systems. Built behind `CENTRAL_MODES`; no chapter has either. No rule number changed. |

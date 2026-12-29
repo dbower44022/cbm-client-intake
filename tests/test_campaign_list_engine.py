@@ -101,15 +101,32 @@ JOINS = {
 
 _JSON_TABLE = re.compile(
     r"JSON_TABLE\(IF\(JSON_VALID\((?P<c>[^()]+)\), (?P=c), '\[\]'\), '\$\[\*\]' "
-    r"COLUMNS \(`v` TEXT PATH '\$'\)\) (?P<j>j\d+) WHERE (?P=j)\.`v` =")
+    r"COLUMNS \(`v` TEXT PATH '\$'\)\) (?P<j>j\d+) WHERE (?P=j)\.`v` (?P<op>=|LIKE)")
 
 
 def _to_sqlite(sql: str) -> str:
     """MariaDB's JSON_TABLE as SQLite's json_each; nothing else changes."""
     out = _JSON_TABLE.sub(lambda m: (f"json_each(CASE WHEN json_valid({m['c']}) THEN {m['c']} ELSE '[]' END) "
-                                     f"{m['j']} WHERE {m['j']}.value ="), sql)
+                                     f"{m['j']} WHERE {m['j']}.value {m['op']}"), sql)
     assert "JSON_TABLE" not in out, sql
     return out
+
+
+def _stamp(value: str) -> datetime:
+    return datetime.fromisoformat(value)
+
+
+def _date_format(value: Optional[str], pattern: str) -> Optional[str]:
+    assert pattern == "%b %e, %Y", pattern
+    return None if value is None else f"{_stamp(value):%b} {_stamp(value).day}, {_stamp(value).year}"
+
+
+def _add_time(value: Optional[str], off: str) -> Optional[str]:
+    if value is None:
+        return None
+    hours, minutes, _seconds = (int(x) for x in off.lstrip("-").split(":"))
+    step = timedelta(hours=hours, minutes=minutes) * (-1 if off.startswith("-") else 1)
+    return (_stamp(value) + step).strftime("%Y-%m-%d %H:%M:%S")
 
 
 class Db:
@@ -118,6 +135,9 @@ class Db:
     def __init__(self, defs: dict[str, Any]):
         self.defs = defs
         self.sql = sqlite3.connect(":memory:", check_same_thread=False)
+        # Two of MariaDB's functions, as a list's columns use them (task 5).
+        self.sql.create_function("DATE_FORMAT", 2, _date_format)
+        self.sql.create_function("ADDTIME", 2, _add_time)
         self.queries: list[str] = []
         self.fail: Optional[Exception] = None
         for entity, d in defs.items():

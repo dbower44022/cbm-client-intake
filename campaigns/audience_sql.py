@@ -47,15 +47,19 @@ differences, both where today's answer is wrong:
 
 from __future__ import annotations
 
+import asyncio
+import json
+import math
 import re
+import unicodedata
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from typing import Any, Iterable, Iterator, Optional
+from datetime import date, datetime, timedelta, timezone
+from typing import Any, Callable, Iterable, Iterator, Optional
 
 from . import audience, list_fields
 from .audience import NO_TYPE, OPERATORS, STEP_CAP, TYPES, AudienceError, _as_list, _date, _number
-from .list_fields import (ADDRESS_TABLES, STORE_ADDRESS, STORE_COLUMN, STORE_FLAG, STORE_JSON, STORE_LINK,
-                          Catalogue, Field, Hop, Resolved)
+from .list_fields import (ADDRESS_TABLES, BROUGHT_IN, NAME_COLUMN, REACH_COLUMNS, STORE_ADDRESS, STORE_COLUMN,
+                          STORE_FLAG, STORE_JSON, STORE_LINK, Catalogue, Column, Field, Hop, Part, Resolved)
 
 ALL, ANY = "all", "any"
 #: How deep a tree may nest. "Any depth" for a person; a bound for a program.
@@ -431,3 +435,499 @@ async def group_ids(cat: Catalogue, group: dict[str, Any], *, settings: Any = No
     if len(rows) > cap:
         raise AudienceError(f"This group matches more than {cap:,} records — narrow it.")
     return [str(r["id"]) for r in rows]
+
+
+# --- a list's columns (task 5; the plan, sections 6 and 7) -----------------------
+#
+# WHO is on a list is in the application's own database; WHAT a member's
+# columns hold is in the CRM's. So every query below is asked about a known
+# set of record ids, a batch at a time. The filters and the search are tested
+# there. The values a sort needs are read from there and put in order here,
+# one way for every kind of member, because one list may mix five kinds and the
+# columns the application itself holds.
+
+#: Members asked about in one query, and how many such queries run at once.
+MEMBER_BATCH = 2000
+QUERIES_AT_ONCE = 3
+#: Different linked records a filter offers as tick boxes; above this it is a typed box.
+LINKED_CHOICES = 200
+#: The one value of "Not set" (frontend/shared/gridbar.js, NOT_SET).
+NOT_SET = "__cbm_not_set__"
+NOT_IN_CRM = "(no longer in the CRM)"
+_REACH_FAMILY = "reach"
+
+
+def _like(text: str) -> str:
+    """``text`` as part of a LIKE pattern with "!" as the escape, so that a
+    typed % or _ is only itself."""
+    return re.sub(r"([!%_])", r"!\1", text)
+
+
+@dataclass(frozen=True)
+class ColumnFilter:
+    """One filter on a column, checked. ``test`` is one of: values (choices,
+    linked records' ids, yes/no), text, days (from, to), numbers (from, below)."""
+    column: Column
+    test: str
+    values: tuple[Any, ...]
+    not_set: bool = False
+
+
+def column_filter(column: Column, values: Iterable[str]) -> ColumnFilter:
+    """What a page sent for one column, or ``AudienceError`` in words. The
+    column decides what is accepted."""
+    sent = [str(v) for v in values if str(v).strip()]
+    not_set = NOT_SET in sent
+    given = [v for v in sent if v != NOT_SET]
+    refused = AudienceError(f"{column.label} cannot be filtered by that value.")
+    if column.family in ("choice", "multi"):
+        return ColumnFilter(column, "values", tuple(given), not_set)
+    if column.family == "link":
+        # An id, or typed text where the list holds too many different records.
+        if len(given) == 1 and given[0].startswith("~"):
+            return ColumnFilter(column, "text", (given[0][1:].strip(),))
+        return ColumnFilter(column, "values", tuple(given), not_set)
+    if len(given) + not_set != 1:
+        raise refused
+    if not_set:
+        return ColumnFilter(column, "values", (), True)
+    if column.family == "text":
+        return ColumnFilter(column, "text", (given[0].strip()[:200],))
+    if column.family == "bool":
+        if given[0] not in ("yes", "no"):
+            raise refused
+        return ColumnFilter(column, "values", (given[0],))
+    low, sep, high = given[0].partition("~")
+    if column.family == "date":
+        try:
+            days = (date.fromisoformat(low), date.fromisoformat(high))
+        except ValueError:
+            raise refused from None
+        return ColumnFilter(column, "days", days)
+    if column.family == "number" and sep:
+        bounds = (_number(low), _number(high))
+        if None not in bounds and all(math.isfinite(b) for b in bounds):
+            return ColumnFilter(column, "numbers", bounds)
+    raise refused
+
+
+class _Columns(_Builder):
+    """Column values, filters and the search, as SQL."""
+
+    def __init__(self, tz_minutes: int = 0):
+        super().__init__(None)
+        #: Minutes the member's clock is behind UTC (JavaScript's own sign):
+        #: the CRM keeps a date and time in UTC, the page shows the local day.
+        self.tz = tz_minutes
+
+    def hop(self, h: Hop, near: str, t: str) -> str:
+        """The test that joins the one record at the end of a link."""
+        if h.kind == "belongsTo":
+            return f"{t}.`id` = {near}.{_q(h.key)} AND {t}.`deleted` = 0"
+        if h.kind == "hasOne":
+            return f"{t}.{_q(h.key)} = {near}.`id` AND {t}.`deleted` = 0"
+        raise AudienceError("A column cannot be read through a link to many records.")
+
+    def through(self, hops: tuple[Hop, ...], leaf: Callable[[str], str]) -> str:
+        """A value at the end of a run of links, as one value."""
+        if not hops:
+            return leaf("t0")
+        near, tables, first = "t0", "", ""
+        for h in hops:
+            t = self.alias("t")
+            on = self.hop(h, near, t)
+            if tables:
+                tables += f" JOIN {_q(h.target_table)} {t} ON {on}"
+            else:
+                tables, first = f"{_q(h.target_table)} {t}", on
+            near = t
+        # Two records may claim one hasOne link; the same one is always read.
+        order = f" ORDER BY {near}.`id`" if any(h.kind == "hasOne" for h in hops) else ""
+        return f"(SELECT {leaf(near)} FROM {tables} WHERE {first}{order} LIMIT 1)"
+
+    def shown(self, part: Part, at: str) -> str:
+        """The value of a part on the record that holds it."""
+        if part.names:
+            forms = []
+            for cols in part.names:
+                cells = [f"{at}.{_q(c)}" for c in cols]
+                forms.append(cells[0] if len(cells) == 1 else
+                             "TRIM(CONCAT(" + ", ' ', ".join(f"COALESCE({c}, '')" for c in cells) + "))")
+            return forms[0] if len(forms) == 1 else \
+                "COALESCE(" + ", ".join(f"NULLIF({f}, '')" for f in forms) + ")"
+        f = part.field
+        if f.store == STORE_ADDRESS:
+            e, a, rows = self._address_rows(f, at)
+            return f"(SELECT {a}.`name`{rows.removeprefix('SELECT 1')} AND {e}.`primary` = 1 LIMIT 1)"
+        if f.store == STORE_FLAG:
+            return f"CASE WHEN {self._flag(f, 'isTrue', at)} THEN 1 ELSE 0 END"
+        return f"{at}.{_q(f.column)}"
+
+    @staticmethod
+    def road(part: Part) -> tuple[Hop, ...]:
+        return part.hops + ((part.target,) if part.target else ())
+
+    def value(self, part: Part) -> str:
+        return self.through(self.road(part), lambda at: self.shown(part, at))
+
+    def linked_id(self, part: Part) -> str:
+        return self.through(self.road(part), lambda at: f"{at}.`id`")
+
+    def met(self, part: Part, leaf: Callable[[str], str]) -> str:
+        """``leaf`` of the record that holds the value; not met when a link
+        on the way is empty."""
+        return self._through(self.road(part), "t0", leaf)
+
+    # -- tests -------------------------------------------------------------
+
+    def filled(self, column: Column, part: Part) -> str:
+        def leaf(at: str) -> str:
+            x = self.shown(part, at)
+            if part.field is not None and part.field.store == STORE_JSON:
+                return self._json(part.field, x, "isNotEmpty", None)
+            if column.family in ("text", "choice", "link"):
+                return f"({x} IS NOT NULL AND {x} <> '')"
+            return f"{x} IS NOT NULL"
+        return self.met(part, leaf)
+
+    def contains(self, column: Column, part: Part, text: str) -> str:
+        def leaf(at: str) -> str:
+            x = self.shown(part, at)
+            if part.field is not None and part.field.address == "phone":
+                # A phone number is kept as +12165550123 and typed in many ways.
+                digits = re.sub(r"\D", "", text)
+                if digits and not re.search(r"[A-Za-z]", text):
+                    return f"{x} LIKE {self.bind('%' + digits + '%')}"
+            return f"{x} LIKE {self.bind('%' + _like(text) + '%')} ESCAPE '!'"
+        return self.met(part, leaf)
+
+    def filter(self, f: ColumnFilter, kind: str) -> Optional[str]:
+        """The filter for one kind of member; None when no member of that
+        kind can pass. A kind without the column is blank there."""
+        part = f.column.parts.get(kind)
+        if part is None:
+            return "1 = 1" if f.not_set else None
+        ways: list[str] = []
+        if f.not_set:
+            ways.append(f"NOT {self.filled(f.column, part)}")
+        if f.test == "text":
+            ways.append(self.contains(f.column, part, f.values[0]))
+        elif f.test == "days":
+            start, end = f.values
+            stamp = f.column.format == "datetime"
+
+            def days(at: str) -> str:
+                x = self.shown(part, at)
+                if not stamp:
+                    return f"({x} >= {self.bind(start.isoformat())} AND {x} <= {self.bind(end.isoformat())})"
+                edge = lambda d: (datetime(d.year, d.month, d.day) + timedelta(minutes=self.tz)).strftime("%Y-%m-%d %H:%M:%S")  # noqa: E731
+                return f"({x} >= {self.bind(edge(start))} AND {x} < {self.bind(edge(end + timedelta(days=1)))})"
+            ways.append(self.met(part, days))
+        elif f.test == "numbers":
+            low, below = f.values
+            ways.append(self.met(part, lambda at: f"({self.shown(part, at)} >= {self.bind(low)} "
+                                                  f"AND {self.shown(part, at)} < {self.bind(below)})"))
+        elif f.values:
+            values = list(f.values)
+            if part.target:
+                ways.append(self.met(part, lambda at: f"{at}.`id` IN {self.binds(values)}"))
+            elif part.field is not None and part.field.store == STORE_JSON:
+                ways.append(self.met(part, lambda at: self._json(part.field, self.shown(part, at), "anyOf", values)))
+            elif f.column.family == "bool":
+                ways.append(self.met(part, lambda at: f"{self.shown(part, at)} = {1 if values == ['yes'] else 0}"))
+            else:
+                ways.append(self.met(part, lambda at: f"{self.shown(part, at)} IN {self.binds(values)}"))
+        return "(" + " OR ".join(ways) + ")" if ways else None
+
+    def word(self, column: Column, part: Part, word: str) -> Optional[str]:
+        """Does what the grid shows in this column hold the word? None when
+        it never can."""
+        if column.family in ("text", "choice", "link"):
+            return self.contains(column, part, word)
+        if column.family == "multi":
+            def held(at: str) -> str:
+                x, j = self.shown(part, at), self.alias("j")
+                return (f"EXISTS (SELECT 1 FROM JSON_TABLE(IF(JSON_VALID({x}), {x}, '[]'), '$[*]' "
+                        f"COLUMNS (`v` TEXT PATH '$')) {j} WHERE {j}.`v` LIKE {self.bind('%' + _like(word) + '%')} ESCAPE '!')")
+            return self.met(part, held)
+        if column.family == "bool":
+            # Two letters inside another word would find every "No".
+            if word not in ("yes", "no"):
+                return None
+            return self.met(part, lambda at: f"{self.shown(part, at)} = {1 if word == 'yes' else 0}")
+        if column.family == "number":
+            digits = word.lstrip("$").replace(",", "")
+            if not re.fullmatch(r"-?\d*\.?\d+|-?\d+\.", digits):
+                return None
+            return self.met(part, lambda at: f"CAST({self.shown(part, at)} AS CHAR) LIKE {self.bind('%' + digits + '%')}")
+        if column.family == "date":
+            def day(at: str) -> str:
+                x = self.shown(part, at)
+                if column.format == "datetime" and self.tz:
+                    sign, off = ("-", self.tz) if self.tz > 0 else ("", -self.tz)
+                    x = f"ADDTIME({x}, {self.bind(f'{sign}{off // 60:02d}:{off % 60:02d}:00')})"
+                return f"DATE_FORMAT({x}, '%b %e, %Y') LIKE {self.bind('%' + _like(word) + '%')} ESCAPE '!'"
+            return self.met(part, day)
+        return None
+
+
+def _members_from(kind: str) -> str:
+    table = list_fields.table_of(TYPES[kind]["entity"])
+    if not list_fields.readable_table(table):
+        raise AudienceError("This kind of record cannot be read from the CRM's database.")
+    return _q(table)
+
+
+def member_query(kind: str, ids: Iterable[str], *, read: Iterable[Column] = (), filters: Iterable[ColumnFilter] = (),
+                 words: Iterable[str] = (), searched: Iterable[Column] = (), tz_minutes: int = 0) -> Optional[Query]:
+    """The members of one kind that pass the filters: ``id``, the values of
+    ``read`` as ``v0``, ``v1``, …, and for each word whether a searched column
+    holds it as ``w0``, …. None when no member of this kind can pass."""
+    b = _Columns(tz_minutes)
+    cells = ["t0.`id` AS id"]
+    for i, column in enumerate(read):
+        part = column.parts.get(kind)
+        if part:
+            cells.append(f"{b.value(part)} AS v{i}")
+    searched = list(searched)
+    for i, word in enumerate(words):
+        tests = [t for c in searched if c.parts.get(kind) for t in [b.word(c, c.parts[kind], word)] if t]
+        cells.append(f"CASE WHEN {' OR '.join(tests) or '1 = 0'} THEN 1 ELSE 0 END AS w{i}")
+    where = []
+    for f in filters:
+        test = b.filter(f, kind)
+        if test is None:
+            return None
+        where.append(test)
+    where.append(f"t0.`id` IN {b.binds(ids)}")
+    return Query(f"SELECT {', '.join(cells)} FROM {_members_from(kind)} t0 WHERE t0.`deleted` = 0 AND "
+                 + " AND ".join(where), b.params)
+
+
+async def _ask(queries: Iterable[Optional[Query]], settings: Any) -> list[list[dict[str, Any]]]:
+    """Run queries, a few at once. When the database does not answer, the
+    list says so (``ListUnavailable``); nothing falls back to the CRM's API."""
+    from core import crm_db
+
+    gate = asyncio.Semaphore(QUERIES_AT_ONCE)
+
+    async def one(q: Optional[Query]) -> list[dict[str, Any]]:
+        if q is None:
+            return []
+        async with gate:
+            return await crm_db.query(q.sql, q.params, settings=settings)
+    try:
+        return list(await asyncio.gather(*(one(q) for q in queries)))
+    except crm_db.CrmDbError as exc:
+        raise audience.ListUnavailable(
+            audience.MEMBERS_UNAVAILABLE.format(reason=str(exc).rstrip(".") + ".")) from None
+
+
+def _by_kind(keys: Iterable[str]) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for key in keys:
+        kind, rid = audience.split_key(key)
+        if kind in TYPES and rid:
+            out.setdefault(kind, []).append(rid)
+    return out
+
+
+def _batches(keys: Iterable[str]) -> list[tuple[str, list[str]]]:
+    return [(kind, ids[i:i + MEMBER_BATCH]) for kind, ids in _by_kind(keys).items()
+            for i in range(0, len(ids), MEMBER_BATCH)]
+
+
+def _cell(column: Column, value: Any) -> Any:
+    """A database value as the page and the export take it: text, a number,
+    True or False, a list, or None for a blank."""
+    if value is None or value == "":
+        return None
+    if column.family == "multi":
+        try:
+            items = json.loads(value) if isinstance(value, str) else value
+        except ValueError:
+            return None
+        return [str(v) for v in items if v not in (None, "")] or None if isinstance(items, list) else None
+    if column.format == "bool":
+        return bool(int(value))
+    if column.family == "number":
+        number = float(value)
+        return int(number) if number.is_integer() else number
+    if isinstance(value, datetime):
+        return value.strftime("%Y-%m-%d %H:%M:%S")
+    if isinstance(value, date):
+        return value.isoformat()
+    text = str(value)
+    if column.format == "html":
+        from html import unescape
+
+        text = unescape(re.sub(r"<[^>]*>", " ", re.sub(r"(?is)<(style|script)\b.*?</\1>", " ", text)))
+        text = " ".join(text.split())
+    return text or None
+
+
+async def member_cells(keys: Iterable[str], columns: list[Column], *, settings: Any = None) -> dict[str, dict[str, Any]]:
+    """key -> {column id: value} for the columns the CRM holds. A member the
+    CRM no longer holds is not in the answer."""
+    read = [c for c in columns if not c.app]
+    batches = _batches(keys)
+    answers = await _ask([member_query(kind, ids, read=read) for kind, ids in batches], settings)
+    return {f"{kind}:{row['id']}": {c.id: _cell(c, row.get(f"v{i}")) for i, c in enumerate(read)}
+            for (kind, _ids), rows in zip(batches, answers) for row in rows}
+
+
+def _folded(text: Any) -> str:
+    out = unicodedata.normalize("NFD", str(text))
+    return "".join(ch for ch in out if not unicodedata.combining(ch)).casefold()
+
+
+def _order_value(value: Any) -> Any:
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, list):
+        return _folded(", ".join(value))
+    return value if isinstance(value, (int, float)) else _folded(value)
+
+
+@dataclass(frozen=True)
+class Members:
+    """Who is on a list, as the application's own database holds it."""
+    keyed: dict[str, Optional[int]]           # key -> the Include group that brought it in
+    reach: dict[str, Optional[str]]
+    sentences: dict[int, str]                 # the Include groups, in words
+
+    def app_value(self, column: Column, key: str) -> Any:
+        """The value of a column the application holds itself."""
+        if column.key == BROUGHT_IN:
+            return self.sentences.get(self.keyed.get(key) or 0)
+        if column.key in REACH_COLUMNS:
+            letters = self.reach.get(key)
+            return None if letters is None else REACH_COLUMNS[column.key] in letters
+        return TYPES.get(audience.split_key(key)[0], {}).get("one")
+
+
+async def members_in_order(who: Members, columns: list[Column], *, sort: Iterable[tuple[str, str]] = (),
+                           search: str = "", filters: Iterable[ColumnFilter] = (), tz_minutes: int = 0,
+                           settings: Any = None) -> list[str]:
+    """The keys the filters and the search leave, in the order asked for:
+    by the sort, blanks last either way, then by key as the page always was.
+    The database is asked only for what the filters, the search and the sort
+    need, and not at all without them."""
+    by_id = {c.id: c for c in columns}
+    order = [(by_id[c], d) for c, d in sort]
+    words = [w for w in _folded(search).split() if w][:10]
+    filters = list(filters)
+    kinds = [f for f in filters if f.column.key == "type"]
+    asked = [f for f in filters if not f.column.app]
+    keys = [k for k in sorted(who.keyed) if all(audience.split_key(k)[0] in f.values for f in kinds)]
+    read = [c for c, _d in order if not c.app]
+    values: dict[str, dict[str, Any]] = {}
+    if words or asked or read:
+        # A word may also be in a column the application holds.
+        app_columns = [c for c in columns if c.key in ("type", BROUGHT_IN)]
+        batches = _batches(keys)
+        searched = [c for c in columns if not c.app]
+        answers = await _ask([member_query(kind, ids, read=read, filters=asked, words=words, searched=searched,
+                                           tz_minutes=tz_minutes) for kind, ids in batches], settings)
+        said: dict[tuple[str, Any], str] = {}
+        for (kind, _ids), rows in zip(batches, answers):
+            for row in rows:
+                key = f"{kind}:{row['id']}"
+                if words and not all(row[f"w{i}"] for i in range(len(words))):
+                    at = (kind, who.keyed.get(key))
+                    if at not in said:
+                        said[at] = _folded(" ".join(str(who.app_value(c, key) or "") for c in app_columns))
+                    if not all(row[f"w{i}"] or word in said[at] for i, word in enumerate(words)):
+                        continue
+                values[key] = {c.id: _cell(c, row.get(f"v{i}")) for i, c in enumerate(read)}
+        if words or asked:
+            keys = [k for k in keys if k in values]
+    for column, direction in reversed(order):       # stable, the least significant first
+        held = {k: who.app_value(column, k) if column.app else values.get(k, {}).get(column.id) for k in keys}
+        blank = [k for k in keys if held[k] is None]
+        filled = [k for k in keys if held[k] is not None]
+        if column.family == _REACH_FAMILY:
+            filled.sort(key=lambda k: not held[k], reverse=direction == "desc")      # reachable first going up
+        else:
+            filled.sort(key=lambda k: _order_value(held[k]), reverse=direction == "desc")
+        keys = filled + blank
+    return keys
+
+
+# --- what the filters offer ---------------------------------------------------------
+
+def number_steps(low: float, high: float, *, money: bool = False, commas: bool = True) -> list[dict[str, str]]:
+    """A few round ranges over the numbers a list holds. A value is
+    "<from>~<below>"."""
+    whole = float(low).is_integer() and float(high).is_integer() and not money
+    size = max((high - low) / 5, 1 if whole else 1e-9)
+    if high == low:
+        step = 1.0
+    else:
+        ten = 10 ** math.floor(math.log10(size))
+        step = next(m * ten for m in (1, 2, 5, 10) if m * ten >= size - 1e-12)
+    say = lambda n: ("-" if n < 0 else "") + ("$" if money else "") + format(abs(n), ",.10g" if commas else ".10g")  # noqa: E731
+    out, i = [], math.floor(low / step)
+    while round(i * step, 9) <= high:
+        a, b = round(i * step, 9), round((i + 1) * step, 9)
+        words = f"{say(a)} to under {say(b)}" if not whole else say(a) if step == 1 else f"{say(a)} to {say(b - 1)}"
+        out.append({"value": f"{a:.10g}~{b:.10g}", "label": words})
+        i += 1
+    return out
+
+
+async def filter_choices(who: Members, columns: list[Column], *, settings: Any = None) -> dict[str, dict[str, Any]]:
+    """What the panel cannot know from the columns alone, per column id:
+    ``blank`` (some member has no value, so "Not set" is offered), ``options``
+    (the ranges of a number, the records of a link) and ``many`` (too many
+    different linked records for tick boxes). Type offers the kinds on the list."""
+    asked = [c for c in columns if not c.app and c.family in ("choice", "multi", "number", "link")]
+    batches = _batches(who.keyed)
+    out: dict[str, dict[str, Any]] = {c.id: {"blank": any(kind not in c.parts for kind, _ids in batches)} for c in asked}
+    here = _by_kind(who.keyed)
+    out["type"] = {"options": [{"value": t, "label": TYPES[t]["one"]} for t in TYPES if t in here]}
+    if not asked or not batches:
+        return out
+    queries: list[Query] = []
+    links: list[Column] = []
+    for kind, ids in batches:
+        b = _Columns()
+        cells = []
+        for i, c in enumerate(asked):
+            part = c.parts.get(kind)
+            if part:
+                cells.append(f"MAX(CASE WHEN {b.filled(c, part)} THEN 0 ELSE 1 END) AS b{i}")
+                if c.family == "number":
+                    cells += [f"MIN({b.value(part)}) AS n{i}", f"MAX({b.value(part)}) AS x{i}"]
+        if cells:
+            queries.append(Query(f"SELECT {', '.join(cells)} FROM {_members_from(kind)} t0 WHERE t0.`deleted` = 0 "
+                                 f"AND t0.`id` IN {b.binds(ids)}", b.params))
+    figures = len(queries)
+    for kind, ids in batches:
+        for c in asked:
+            part = c.parts.get(kind)
+            if part and part.target:
+                b = _Columns()
+                queries.append(Query(f"SELECT DISTINCT {b.linked_id(part)} AS id, {b.value(part)} AS name "
+                                     f"FROM {_members_from(kind)} t0 WHERE t0.`deleted` = 0 AND "
+                                     f"t0.`id` IN {b.binds(ids)} LIMIT {LINKED_CHOICES + 2}", b.params))
+                links.append(c)
+    answers = await _ask(queries, settings)
+    for i, c in enumerate(asked):
+        got = [row for rows in answers[:figures] for row in rows]
+        out[c.id]["blank"] = out[c.id]["blank"] or any(row.get(f"b{i}") for row in got)
+        if c.family == "number":
+            low = [float(row[f"n{i}"]) for row in got if row.get(f"n{i}") is not None]
+            high = [float(row[f"x{i}"]) for row in got if row.get(f"x{i}") is not None]
+            out[c.id]["options"] = number_steps(min(low), max(high), money=c.format == "money",
+                                                   commas=c.format != "plain") if low else []
+    named: dict[str, dict[str, str]] = {}
+    for c, rows in zip(links, answers[figures:]):
+        named.setdefault(c.id, {}).update({row["id"]: row["name"] for row in rows if row["id"] and row["name"]})
+    for c in asked:
+        if c.family == "link":
+            found = named.get(c.id, {})
+            out[c.id]["many"] = len(found) > LINKED_CHOICES
+            out[c.id]["options"] = [] if out[c.id]["many"] else [
+                {"value": v, "label": n} for v, n in sorted(found.items(), key=lambda x: _folded(x[1]))]
+    return out

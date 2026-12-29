@@ -163,6 +163,10 @@ class FakeListStore:
         await self.hand_add_many(row["id"], keys, actor)
         return row
 
+    async def set_list_columns(self, list_id, columns, actor):
+        self.lists[list_id].update(columns=columns, updated_by=actor)
+        return dict(self.lists[list_id])
+
     async def set_list_status(self, list_id, status, actor):
         self.lists[list_id]["status"] = status
         return dict(self.lists[list_id])

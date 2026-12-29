@@ -6,7 +6,9 @@
    own field rules decide what shows). Its toolbar and filter panel are the
    shared ones (UI-31): Reachable by, and on a dynamic list Brought in by,
    the Include group that brought each person in. The grid loads further
-   members as the page is scrolled (UI-22), and every column is always shown. *Leave
+   members as the page is scrolled (UI-22), and every column is always shown.
+   With Campaign list query on (#141) the columns are the list's own, chosen
+   in Edit list, and each of them sorts, filters and is searched. *Leave
    out…* puts a person on a static exclusion list the dynamic list leaves out
    — the list itself stays a search. Buttons are never disabled. */
 (function () {
@@ -33,7 +35,7 @@
   ];
   var NOSORT = "Can't be sorted: this column is read a batch at a time.";
   var headSig = "";
-  var st = { list: null, detail: null, limit: 100, total: 0, all: 0, rows: [], seq: 0, lists: [] };
+  var st = { list: null, detail: null, limit: 100, total: 0, all: 0, rows: [], seq: 0, lists: [], choices: {} };
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, content) { var e = document.createElement(tag); if (cls) e.className = cls; if (content != null) e.textContent = content; return e; }
@@ -90,7 +92,7 @@
     $("lm_editLink").href = "/campaigns/#lists?list=" + encodeURIComponent(LIST_ID) + "&edit=1";
     renderSummary();
     // Brought in by is offered once the list's groups are known.
-    grid.bar.refresh();
+    if (grid) grid.bar.refresh();
   }
 
   function renderSummary() {
@@ -129,21 +131,75 @@
     search: { placeholder: "Search by name" }, empty: EMPTY_WORDS.none,
     onChange: function () { loadMembers(); },
   };
+
+  // The list's own columns (#141, task 5): only while Campaign list query is
+  // on does the server name them, and then it sorts, filters and searches
+  // every one. A filter's kind follows from what its column holds; its
+  // parameter is the column's, and the server refuses any other.
+  function own() { return (st.detail && st.detail.columns) || null; }
+  function choicesFor(id) { return st.choices[id] || {}; }
+  function columnFilters(c) {
+    var name = "f." + c.id, f = { key: c.id, label: c.label, param: name };
+    function more(x) { Object.keys(x).forEach(function (k) { f[k] = x[k]; }); return [f]; }
+    function sent(value) { var out = {}; out[name] = value; return out; }
+    if (c.key === "type") return more({ kind: "several", when: function () { return (choicesFor("type").options || []).length > 1; }, options: function () { return choicesFor("type").options || []; } });
+    if (c.family === "choice" || c.family === "multi") return more({ kind: "several", options: c.options });
+    if (c.family === "bool") return more({ kind: "one", why: "yes-no", options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] });
+    if (c.family === "date") return more({ kind: "steps", why: "steps", dates: true, param: function (_, days) { return days ? sent(days.from + "~" + days.to) : {}; } });
+    if (c.family === "number") return more({ kind: "steps", why: "steps", options: function () { return choicesFor(c.id).options || []; },
+      notSet: function () { return !!choicesFor(c.id).blank; }, keep: function (v) { return v.replace("~", " to under "); } });
+    if (c.family === "link") {
+      // The linked records as tick boxes; a typed box where the list holds too many.
+      return more({ kind: "several", when: function () { return !choicesFor(c.id).many; }, options: function () { return choicesFor(c.id).options || []; } })
+        .concat([{ key: c.id + "-t", label: c.label, kind: "typed", when: function () { return !!choicesFor(c.id).many; }, param: function (v) { return sent("~" + v); } }]);
+    }
+    return c.family === "text" ? more({ kind: "typed" }) : [];
+  }
+  // What the panel cannot know from the columns: the ranges of a number, the
+  // records of a link, and which columns have a blank. Read after the rows.
+  async function loadChoices() {
+    if (!own()) return;
+    try { st.choices = (await api(listPath("/members/choices"))).choices || {}; } catch (_) { return; }
+    own().shown.forEach(function (c) { grid.bar.setNotSet(c.id, c.family !== "number" && !!choicesFor(c.id).blank); });
+    grid.bar.refresh();
+  }
+
   // The shared grid (frontend/shared/grid.js): widths, the stripe, and a
-  // multi-column sort the server does.
-  var grid = CBMGrid.enhance($("lm_grid"), { key: "lists.members", onSort: function () { loadMembers(); }, toolbar: barSpec });
-  var scroll = CBMGridBar.scrollLoad($("lm_grid"), loadMoreMembers);
-  // Reachable by is the member's own choice on any list, so it is
-  // remembered. Brought in by names a group of this one list, so every visit
-  // starts without it unless the address names it. The filter's value is one
-  // text or a list (#139), and an empty list is not "no value" to a truth
-  // test, so it is read through listOf.
-  var ready = grid.bar.ready.then(function () {
-    if (CBMGridBar.listOf(grid.bar.get("group")).length && !CBMGridBar.addressValues(location.search).group) grid.bar.set("group", "", true);
-  });
+  // multi-column sort the server does. Made once the list is read, because
+  // its columns are the list's. A list with columns of its own remembers its
+  // widths, sort and filters by itself, and fits the window (UI-37).
+  var grid = null, scroll = null, ready = null, fitting = false;
+  function makeGrid() {
+    var mine = own(), key = "lists.members", spec = { onSort: function () { loadMembers(); }, toolbar: barSpec };
+    if (mine) {
+      barSpec.search = true;
+      barSpec.filters = MEMBER_FILTERS.concat(mine.shown.reduce(function (all, c) { return all.concat(columnFilters(c)); }, []));
+      // Never the key used while the switch is off: a remembered sort by any
+      // column would be refused there.
+      key += "." + (mine.own ? LIST_ID : "standard");
+      if (mine.own) spec.fit = true;
+    }
+    spec.key = key;
+    grid = CBMGrid.enhance($("lm_grid"), spec);
+    fitting = $("lm_grid").classList.contains("cbm-grid--fit");
+    scroll = CBMGridBar.scrollLoad($("lm_grid"), loadMoreMembers);
+    // Reachable by is the member's own choice on any list, so it is
+    // remembered. Brought in by names a group of this one list, so every visit
+    // starts without it unless the address names it. The filter's value is one
+    // text or a list (#139), and an empty list is not "no value" to a truth
+    // test, so it is read through listOf.
+    ready = grid.bar.ready.then(function () {
+      if (CBMGridBar.listOf(grid.bar.get("group")).length && !CBMGridBar.addressValues(location.search).group) grid.bar.set("group", "", true);
+      // A remembered sort on a column the list no longer has is dropped.
+      var kept = grid.keys().filter(function (k) { return visibleColumns().some(function (c) { return c.key === k.col; }); });
+      if (mine && kept.length !== grid.keys().length) grid.setSort(kept, true);
+    });
+  }
   // The columns: every one, always (UI-37 withdrew hiding columns).
   try { localStorage.removeItem("cbm.listMembers.columns"); } catch (_) {}
   function visibleColumns() {
+    // A column's name in the grid and in a request is its id.
+    if (own()) return own().shown.map(function (c) { return { key: c.id, label: c.label, sort: true, own: c.standard ? null : c }; });
     return COLUMNS.filter(function (c) { return !c.dynamicOnly || isDynamic(); });
   }
 
@@ -154,7 +210,13 @@
     // values ticked repeats its name once for each.
     return listPath("/members") + "?" + CBMGridBar.query(
       { detail: "true", offset: offset, limit: st.limit, q: grid.bar.view().search, sort: grid.sortParam() },
-      grid.bar.params()).toString();
+      grid.bar.params(), own() ? { tz: new Date().getTimezoneOffset() } : {}).toString();
+  }
+  // Edit list changed the columns while this page was open.
+  function columnsChanged(res) {
+    if (!own() || res.columns.join() === own().shown.map(function (c) { return c.id; }).join()) return false;
+    notice("The columns of this list have changed. Reload the page to see them.", "warn");
+    return true;
   }
   // The server reads a batch at a time; a name search or a sort by name reads
   // every member's name first.
@@ -164,6 +226,7 @@
     try {
       var res = await (window.CBMBusy && CBMBusy.loading ? CBMBusy.loading($("lm_gridbox"), api(path)) : api(path));
       if (seq !== st.seq) return;   // a later read has replaced this one
+      if (columnsChanged(res)) return;
       st.total = res.total; st.all = res.all == null ? res.total : res.all; st.rows = res.members || [];
       barSpec.empty = res.neverRun ? EMPTY_WORDS.never : EMPTY_WORDS.none;
       renderMembers(res);
@@ -198,11 +261,25 @@
     return reach.indexOf(letter) >= 0 ? el("td", "lm__yes", "✓") : el("td", "lm__no", "—");
   }
 
+  // A value of an added column, in words (UI-32).
+  function shownAs(c, v) {
+    if (v == null || v === "") return "—";
+    if (Array.isArray(v)) return v.join(", ");
+    if (typeof v === "boolean") return v ? "Yes" : "No";
+    if (c.format === "date") { var p = String(v).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString([], { dateStyle: "medium" }); }
+    if (c.format === "datetime") return fmtDay(String(v));
+    if (c.format === "number") return num(v);
+    if (c.format === "money") return (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString([], v % 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {});
+    return String(v);
+  }
+  function isFigure(c) { return c.format === "number" || c.format === "money" || c.format === "plain"; }
+
   function memberRow(m) {
     var cols = visibleColumns(), dynamic = isDynamic(), system = st.list && st.list.system;
-    var d = m.details || {}, tr = el("tr");
+    var d = m.details || m.cells || {}, tr = el("tr");
     cols.forEach(function (c) {
-      if (c.key === "name") {
+      if (c.own) tr.appendChild(el("td", isFigure(c.own) ? "lm__num" : fitting ? null : "lm__cut", shownAs(c.own, d[c.key])));
+      else if (c.key === "name") {
         var td = el("td", m.missing ? "lm__missing" : null), link = recordLink(m);
         if (link) { var a = el("a", null, m.name); a.href = link.href; a.target = link.target; a.rel = "noopener"; td.appendChild(a); }
         else td.textContent = m.name;
@@ -237,11 +314,17 @@
       cols.forEach(function (c) {
         var th = el("th", null, c.label);
         th.setAttribute("data-col", c.key);
+        if (c.own && isFigure(c.own)) th.className = "lm__num";
+        // A heading wider than its figures is still read in full.
+        if (c.own) th.setAttribute("data-kind", c.own.format === "long" || c.own.format === "html" ? "long" : (isFigure(c.own) || c.own.family === "bool") && c.label.length < 12 ? "code" : "name");
+        else if (fitting && c.key.indexOf("reach") === 0) th.setAttribute("data-kind", "code");
+        if (c.own) th.title = c.label;
         if (!c.sort) { th.setAttribute("data-sortable", "false"); th.title = NOSORT; }
         head.appendChild(th);
       });
       if (dynamic && !system) {
         var th = el("th"); th.setAttribute("data-col", "actions"); th.setAttribute("data-sortable", "false");
+        if (fitting) th.setAttribute("data-kind", "actions");
         th.appendChild(el("span", "lm__sr", "Actions")); head.appendChild(th);
       }
     }
@@ -266,12 +349,13 @@
       notice("Counted: " + plural(c.people, "person", "people") + " — email " + num(c.email) + ", text " + num(c.text) + ", postcard " + num(c.postcard) + ".", "ok");
       await loadList();
       await loadMembers();
+      loadChoices();
     } catch (e) { notice(e.message, "error"); }
   }
 
   function exportCsv() {
     if (!st.all) { notice("Nobody is on this list to export.", "warn"); return; }
-    var a = document.createElement("a"); a.href = API + listPath("/export"); a.rel = "noopener";
+    var a = document.createElement("a"); a.href = API + listPath("/export") + (own() ? "?tz=" + new Date().getTimezoneOffset() : ""); a.rel = "noopener";
     document.body.appendChild(a); a.click(); a.remove();
     notice("Exporting every member as a CSV file — your browser saves it. The filters on this page do not apply to the file.", "ok");
   }
@@ -334,6 +418,8 @@
   (async function init() {
     if (!LIST_ID) { notice("This address names no list.", "error"); return; }
     try { await loadList(); } catch (e) { $("lm_title").textContent = "This list could not be opened"; notice(e.message, "error"); return; }
+    makeGrid();
     await loadMembers();
+    loadChoices();
   })();
 })();
