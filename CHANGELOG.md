@@ -5,6 +5,25 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.525.0] — 2026-12-29
+
+Members see: nothing. The new part is behind Campaign list query, which is
+off everywhere but the Association's test system.
+
+- **#141, a marketing list's own columns** (Doug, 141.11 and 141.12). With
+  Campaign list query on, Edit list has a **Columns** button: whoever edits a
+  list chooses its columns from any field of its people or of a record linked
+  to them, and their order. Everyone sees the same columns; each one sorts,
+  filters and is searched, and the exported file carries exactly those shown.
+  Name is always first. A list nobody has changed keeps the standard columns.
+  UI-37 says that a list's own columns are its definition, not hidden ones.
+- The migration `0079_list_columns` adds one column to the application's own
+  table of lists. No CRM change and no new setting.
+- Two out-of-date lines in the root `CLAUDE.md` corrected.
+- Checked: the full test suite on the merged tree (10,356 passed); the
+  migration run forward, back and forward again; the columns looked at by
+  Doug on a local copy. Owed: the columns on the Association's real CRM.
+
 ## [0.524.1] — 2026-12-27
 
 Members see: a client accepted or declined in another tab shows correctly
