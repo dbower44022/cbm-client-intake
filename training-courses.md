@@ -1,6 +1,6 @@
 # Training courses — user guide
 
-Last Updated: 12-19-26 02:38 · Revision 4.0 — see change log at the end.
+Last Updated: 12-29-26 13:30 · Revision 4.1 — see change log at the end.
 
 > Published to the docs site as *Training Courses → Training courses — user guide*. Keep the two in sync: `uv run python scripts/publish_docs.py`.
 
@@ -31,7 +31,7 @@ Training courses teach members to use the applications, step by step, inside the
 
 Every application a course teaches has a **Training** button. In an application with the standard header, it is **Training for this application** in the menu under your name at the top right; otherwise it is a **Training** button in the application's header. It opens your courses in their own tab.
 
-- **Where the Training center is switched on**, the Training button opens the Training center (below) showing that application's courses. You can also open it from the home page, showing every course: click your name at the top right and choose **Training center**, or click the **Training center** link in the heading of the home page's Reminders panel.
+- **Where the Training center is switched on**, the Training button opens the Training center (below) showing that application's courses. You can also open it from the home page, showing every course: click your name at the top right and choose **Training center**, or open the **Options** menu of the home page's Reminders panel and choose **Training center**.
 - **Where it is off**, the Training button opens the older course list: this application's courses first, under *This application's training courses*, then *Your other courses*. Each course shows its length and your status.
 
 You see the courses of every application you can open. Nobody assigns them: if you can open Client Administration, you can take its courses.
@@ -214,6 +214,7 @@ Three of a course's details are shown on the Training center, and the editor ref
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 4.1 | 12-29-26 13:30 | Claude (Claude Code, helper 164-reminder-guides) | *Finding your courses*: the Training center link is in the Reminders panel's Options menu, no longer in its heading (#164). To be published. |
 | 4.0 | 12-19-26 02:38 | Claude (Claude Code, helper 145-course-editor) | Courses from the central system (topic 145, task 8). New term Central system. Part 2: a step that gathers questions goes to a trainer, who publishes the fix on the central system; when it reaches each chapter; ticks and questions follow a moved step. Part 3 rewritten: where the courses come from (*Training courses — from the central system*, the chapter's connection, the copy the release carries), a retired course, a new training sign-in role, the test courses. Part 4 rewritten for the course editor, pointing to `course-editor-guide.md`. Draft for Doug's review; the published copy differs until it is republished. |
 | 3.2 | 12-14-26 21:39 | Claude (Claude Code) | The grid standard (v0.474.0). Part 1: the Training center's toolbar (Filter and its panel, Clear, the count, Options ▾; Show all my training removed) and where it opens. Part 2: the counts line became the Status filter; the download follows the Status filter, not the search. The published copy differs until it is republished. |
 | 3.1 | 12-12-26 17:44 | Claude (Claude Code) | Approved by Doug at stop 4 of the Training center as one grid (12-12-26) and published to the documentation site with 2.2's course-page changes. |

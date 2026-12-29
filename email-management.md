@@ -1,6 +1,6 @@
 # Email Management — how CBM's email works, end to end
 
-Last Updated: 12-29-26 13:24 · Revision 1.5 — change log at the end.
+Last Updated: 12-29-26 13:30 · Revision 1.6 — change log at the end.
 
 A plain-language functional reference for **everything email** in the CBM
 apps, in the style of `mentor-administration.md`. This is the umbrella
@@ -66,8 +66,8 @@ the history.
 
 | Identity | Used by | Signature | Purpose |
 |---|---|---|---|
-| **Your own mailbox** (`firstname.lastname@cbmentors.org`) | My Email, the record Communications tabs, every quick-compose in the staff tools | Your personal signature, seeded automatically | Relationship mail — you, personally, working with your clients, partners, and funders |
-| **The shared mailbox** (`info@cbmentors.org`, displayed as **"Cleveland Business Mentors"**) | Submission Admin (`/ops`) only | None (deliberately generic) | Process mail — answering form submitters and information requests on behalf of the organization |
+| **Your own mailbox** (`firstname.lastname@cbmentors.org`) | The record Communications tabs, where a reply that starts in My Email is also written, and the quick-email window of the record lists (Client, Partner and Funder Management) and the Workspace Directories | Your personal signature, seeded automatically | Relationship mail — you, personally, working with your clients, partners, and funders |
+| **The shared mailbox** (`info@cbmentors.org`, displayed as **"Cleveland Business Mentors"**) | Submission Admin (`/ops`), and the quick-email window of Client Administration and Mentor Administration. Where the chapter has no shared mailbox set up, these send from your own | None (deliberately generic) | Process mail — answering form submitters and information requests, and staff writing on behalf of the organization |
 
 The split is intentional: a mentoring relationship speaks with a person's
 voice; the intake process speaks with the organization's. Submission Admin
@@ -483,6 +483,7 @@ that submission.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.6 | 12-29-26 13:30 | Claude (Claude Code, helper 164-reminder-guides) | § 2: the quick email of Client Administration and Mentor Administration goes from the shared mailbox; the member's own mailbox is for the records, their lists and the directories (#164). |
 | 1.5 | 12-29-26 13:24 | Claude (Claude Code, helper 164-reminder-guides) | My Email: the home page's Reminders no longer list emails waiting for a reply (#164, ruling DR3). |
 | 1.4 | 12-14-26 21:39 | Claude (Claude Code) | Unread mail on the management grids: the Unread only tick box is now the Mail filter in the grid's Filter panel (the grid standard, v0.474.0). |
 | 1.3 | 12-14-26 02:20 | Claude (Claude Code) | My Email's inbox and the template editor's list follow the grid standard (`UI-STANDARDS.md` UI-31): one Filter panel in place of the filter tabs and the Category list. |
