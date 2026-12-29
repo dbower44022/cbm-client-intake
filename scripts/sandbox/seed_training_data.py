@@ -55,6 +55,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 
@@ -627,8 +628,11 @@ async def clear_finished_sessions(s: Seeder, *, remove: bool) -> None:
                    {"type": "equals", "attribute": "status", "value": "Scheduled"}],
         )).get("list", [])
         for row in rows:
+            # Any date in the name: the weekly shift moves ``dateStart`` and
+            # never a name, so after a restore the two differ by whole weeks.
             made_here = (row.get("sessionType") == "Client Session"
-                         and row.get("name") == f"{(row.get('dateStart') or '')[:10]} - {company}")
+                         and re.fullmatch(rf"\d{{4}}-\d{{2}}-\d{{2}} - {re.escape(company)}",
+                                          row.get("name") or "") is not None)
             if not made_here:
                 print(f"  ! {company} has ended and has a Scheduled session this script did not "
                       f"make: {row.get('name')} — left")

@@ -450,14 +450,16 @@ async def test_a_finished_client_is_seeded_with_its_history_only(finished, ahead
         assert (statuses.count("Completed"), statuses.count("Scheduled")) == (11, ahead)
 
 
-async def test_the_two_sessions_are_named_then_deleted_only_when_asked(capsys):
+@pytest.mark.parametrize("ahead", ["2026-12-31 15:00:00", "2027-01-07 15:00:00"],
+                         ids=["as captured", "after a one-week shift"])
+async def test_the_two_sessions_are_named_then_deleted_only_when_asked(ahead, capsys):
     seed = _load("seed_training_data")
     crm = SessionCrm()
     ids = {}
     for company in ("Marlow Pet Supply", "Verdigris Ceramics", "Brightline Bakehouse"):
         eng = crm.add("CEngagement", name=f"{company} — Mentoring")
         ids[company] = crm.add("CSession", name=f"2026-12-31 - {company}", engagementId=eng["id"],
-                               dateStart="2026-12-31 15:00:00", status="Scheduled",
+                               dateStart=ahead, status="Scheduled",
                                sessionType="Client Session")["id"]
         if company == "Marlow Pet Supply":
             crm.add("CSession", name="Made by a trainee", engagementId=eng["id"],
