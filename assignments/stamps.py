@@ -21,6 +21,10 @@ The contract (Doug's ruling 2026-07-20): the CRM's own links
 reconciliation is **merge-only** — it adds missing users, never removes
 anyone (so it cannot revoke access; deliberate hand-REMOVALS get re-added
 nightly, which is the accepted cost of self-healing).
+
+The engagement's SESSIONS are covered too (#176, Doug's ruling 12-29-26: "yes,
+repair it every night"), so a co-mentor sees the whole session history. See
+:func:`sessions_by_engagement` for who gains what.
 """
 
 from __future__ import annotations
@@ -32,7 +36,7 @@ from core import action_log, login_guard
 from core.config import Settings
 from core.espo import EspoClient, EspoError
 
-from .service import assigned_user_id, is_assigned_to
+from .service import SESSION, assigned_user_id, is_assigned_to
 
 log = logging.getLogger("cbm_intake.assignments.stamps")
 
@@ -76,8 +80,19 @@ async def all_engagements(client: Any) -> list[dict[str, Any]]:
 
 async def entitled_user_ids(client: Any, eng: dict[str, Any]) -> dict[str, str]:
     """{user_id: label} for the assigned mentor + co-mentors (profiles with no
-    linked login User contribute nothing — there is no user to stamp)."""
+    linked login User contribute nothing — there is no user to stamp). The same
+    people ``sessions.service._engagement_mentor_user_ids`` puts on a new
+    session; a test holds the two together."""
+    return (await mentor_and_entitled(client, eng))[1]
+
+
+async def mentor_and_entitled(
+    client: Any, eng: dict[str, Any]
+) -> tuple[Optional[str], dict[str, str]]:
+    """(the assigned mentor's login or None, :func:`entitled_user_ids`): the
+    audit tells a missing co-mentor from a missing assigned mentor."""
     entitled: dict[str, str] = {}
+    mentor_uid: Optional[str] = None
     if eng.get("mentorProfileId"):
         prof = await client.get(
             MENTOR_PROFILE, eng["mentorProfileId"],
@@ -85,6 +100,7 @@ async def entitled_user_ids(client: Any, eng: dict[str, Any]) -> dict[str, str]:
         )
         uid = assigned_user_id(prof)
         if uid:
+            mentor_uid = uid
             entitled[uid] = prof.get("name") or "assigned mentor"
     co = await client.list_related(
         ENGAGEMENT, eng["id"], "additionalMentors",
@@ -94,7 +110,101 @@ async def entitled_user_ids(client: Any, eng: dict[str, Any]) -> dict[str, str]:
         uid = assigned_user_id(row)
         if uid:
             entitled.setdefault(uid, row.get("name") or "co-mentor")
-    return entitled
+    return mentor_uid, entitled
+
+
+# --- the engagement's sessions (#176) ------------------------------------------
+# Who belongs on a session is the rule ``sessions.service.create_session``
+# applies to a new one: the engagement's assigned mentor and every co-mentor,
+# whatever the session's type. An Ambassador Contact session (core/session_kinds)
+# is therefore included: it is not mentoring and no count includes it, but it is
+# shown on the client's Sessions tab to that client's mentors, and
+# ``ambassador/delivery.py`` already creates it with the engagement's assigned
+# users. The ambassador who made the report gains nothing here.
+#
+# Nobody else can gain a session. A partner's or funder's session has no
+# engagement, so it is never read. A session belongs to one engagement (a single
+# ``engagementId``), so two engagements cannot share one. A mentor replaced by
+# Reassign, or a co-mentor removed, is no longer in the CRM's links and is not
+# added back.
+
+#: The other parents a session can have. The application writes exactly one
+#: parent; a session given a second by hand is left alone, because its notes may
+#: be about the partner or funder.
+SESSION_OTHER_PARENTS = ("partnerSessionId", "sponsorProfileId")
+
+_SESSION_SELECT = ("id,name,engagementId,assignedUserId,assignedUsersIds,"
+                   + ",".join(SESSION_OTHER_PARENTS))
+
+
+async def sessions_by_engagement(client: Any) -> dict[str, list[dict[str, Any]]]:
+    """Every session that belongs to an engagement, keyed by engagement id.
+
+    One sweep for the whole pass (one request per 200 sessions) rather than one
+    request per engagement."""
+    found: dict[str, dict[str, dict[str, Any]]] = {}
+    offset = 0
+    while True:
+        data = await client.list(
+            SESSION, select=_SESSION_SELECT,
+            where=[{"type": "isNotNull", "attribute": "engagementId"}],
+            order_by="createdAt", order="asc", max_size=_PAGE, offset=offset,
+        )
+        page = data.get("list", [])
+        for row in page:
+            if row.get("engagementId"):
+                found.setdefault(row["engagementId"], {})[row["id"]] = row
+        if len(page) < _PAGE:
+            return {eng_id: list(rows.values()) for eng_id, rows in found.items()}
+        offset += _PAGE
+
+
+def has_other_parent(session: dict[str, Any]) -> bool:
+    """True for a session that also belongs to a partner or a funder."""
+    return any(session.get(fk) for fk in SESSION_OTHER_PARENTS)
+
+
+async def missing_on_session(
+    client: Any, row: dict[str, Any], entitled: dict[str, str]
+) -> tuple[Optional[list[str]], list[str]]:
+    """:func:`missing_on` for a swept session. The sweep's row settles a complete
+    session with no further request; one that looks incomplete is read again, so
+    the merge starts from the record's own list and never from a partial row."""
+    if all(is_assigned_to(row, uid) for uid in entitled):
+        return row.get("assignedUsersIds"), []
+    return await missing_on(client, SESSION, row["id"], entitled)
+
+
+async def _heal_sessions(
+    client: Any, eng: dict[str, Any], rows: list[dict[str, Any]],
+    entitled: dict[str, str], summary: dict[str, int],
+) -> bool:
+    """Merge the engagement's mentors onto its sessions, adding to ``summary``.
+    Per session: one the CRM refuses is counted and the rest go on. Returns
+    True when a session was changed."""
+    healed = False
+    for row in rows:
+        if has_other_parent(row):
+            summary["sessionsSkipped"] += 1
+            log.info("stamp reconciliation: session %s of %r also belongs to a "
+                     "partner or funder; left as it is", row["id"], eng.get("name"))
+            continue
+        summary["sessionsAudited"] += 1
+        try:
+            current, missing = await missing_on_session(client, row, entitled)
+            if not missing:
+                continue
+            await merge_missing(client, SESSION, row["id"], current, missing)
+        except EspoError as exc:
+            summary["errors"] += 1
+            log.warning("stamp reconciliation: session %s of %r failed: %s",
+                        row["id"], eng.get("name"), exc)
+            continue
+        summary["sessionsHealed"] += 1
+        healed = True
+        log.info("stamp reconciliation: merged %s onto session %s (engagement %r)",
+                 ", ".join(entitled[u] for u in missing), row["id"], eng.get("name"))
+    return healed
 
 
 async def evaluations_linked(client: Any) -> bool:
@@ -445,7 +555,8 @@ async def run_stamp_reconciliation(
 
     For every assigned, non-terminal engagement: derive the entitled users
     from the CRM's own links and MERGE any that are missing onto the
-    engagement / contacts / client profile / company. Then (phase C) every
+    engagement / contacts / client profile / company, and onto the
+    engagement's sessions (#176). Then (phase C) every
     partner / funder record, its company and its contacts carry the domain
     team. Corrections and
     problems are logged (no alert — merges are the routine self-heal; the
@@ -459,6 +570,7 @@ async def run_stamp_reconciliation(
         "profilesWithoutUser": 0, "errors": 0,
         "mentorProfiles": 0, "mentorContactsHealed": 0,
         "teamRecords": 0, "teamHealed": 0, "loginConflicts": 0,
+        "sessionsAudited": 0, "sessionsHealed": 0, "sessionsSkipped": 0,
     }
 
     # Phase A — mentor personnel: every profile's linked Contact must carry the
@@ -515,6 +627,13 @@ async def run_stamp_reconciliation(
     with_evaluations = await evaluations_linked(client)
     with_action_items = await action_items_linked(client)
     with_survey_responses = await survey_responses_linked(client)
+    sessions: dict[str, list[dict[str, Any]]] = {}
+    try:
+        sessions = await sessions_by_engagement(client)
+    except EspoError as exc:
+        summary["errors"] += 1
+        log.warning("stamp reconciliation: session listing failed, no session "
+                    "is repaired in this pass: %s", exc)
     for eng in await all_engagements(client):
         if not eng.get("mentorProfileId"):
             continue
@@ -531,7 +650,10 @@ async def run_stamp_reconciliation(
                     eng.get("name"), eng["id"], eng.get("mentorProfileName"),
                 )
                 continue
-            healed_here = False
+            # Sessions first: a client record the CRM refuses ends this
+            # engagement's turn, and must not cost a co-mentor the sessions.
+            healed_here = await _heal_sessions(
+                client, eng, sessions.get(eng["id"], []), entitled, summary)
             for entity, record_id, label in await related_records(
                     client, eng, with_evaluations=with_evaluations,
                     with_action_items=with_action_items,
