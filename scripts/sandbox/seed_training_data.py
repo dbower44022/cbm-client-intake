@@ -60,6 +60,7 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
+from assignments import stamps  # noqa: E402
 from core.espo import EspoClient, EspoError  # noqa: E402
 from core.config import get_settings  # noqa: E402
 from core.engagement_close import CLOSED_STATUSES  # noqa: E402
@@ -436,6 +437,17 @@ async def seed_sessions(
             s._tally("CSession", new=False)
         return
 
+    # Every session carries the engagement's whole mentor team, as the
+    # application's own create does: the mentor, then any co-mentor
+    # ``deepen_showcase_records.py`` has linked (none on a first load; that
+    # script then stamps the sessions made here).
+    owner: dict = {}
+    if login and users.get(login):
+        team = [users[login]]
+        team += [u for u in await stamps.entitled_user_ids(s.client, {"id": engagement_id})
+                 if u not in team]
+        owner = {"assignedUserId": users[login], "assignedUsersIds": team}
+
     for n in range(count):
         # Business hours in Eastern, not whatever time the seed happened to run:
         # 13/15/17/19 UTC is 9am/11am/1pm/3pm EDT. A demo where every meeting
@@ -455,10 +467,8 @@ async def seed_sessions(
                 "Sandbox training content — not a real meeting."
             ),
             "nextSteps": "Draft a 90-day cash-flow forecast before the next session.",
+            **owner,
         }
-        if login and users.get(login):
-            payload["assignedUserId"] = users[login]
-            payload["assignedUsersIds"] = [users[login]]
         await s.upsert("CSession", name, payload)
 
     if finished:
@@ -472,10 +482,8 @@ async def seed_sessions(
         "status": "Scheduled",
         "sessionType": "Client Session",
         "engagementId": engagement_id,
+        **owner,
     }
-    if login and users.get(login):
-        payload["assignedUserId"] = users[login]
-        payload["assignedUsersIds"] = [users[login]]
     await s.upsert("CSession", f"{upcoming:%Y-%m-%d} - {company}", payload)
 
 

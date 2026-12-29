@@ -536,3 +536,44 @@ def test_the_next_session_stays_ahead_under_the_nightly_date_shift(capture_hour)
         assert shifted > hour, f"the next session fell behind at {hour}"
         nearest = min(nearest, shifted - hour)
     assert nearest >= timedelta(hours=24), "always at least a day ahead"
+
+
+# --- co-mentors on the seeded sessions (#176) --------------------------------
+
+
+@pytest.mark.asyncio
+async def test_seeded_sessions_carry_the_mentor_and_every_comentor():
+    seed = _load("seed_training_data")
+
+    class Crm(FakeCrm):
+        async def list_related(self, entity, record_id, link, select="id", max_size=200, **_):
+            assert link == "additionalMentors"
+            return {"list": [{"id": "p2", "name": "Joe Mentor", "assignedUsersIds": ["u-joe"]}]}
+
+    crm = Crm()
+    crm.rows["CSession"] = {}
+    s = seed.Seeder(crm, domain="bma.test", apply=True)
+    from datetime import datetime, timezone
+
+    await seed.seed_sessions(s, "E1", "Ashgrove Cabinetry", 2, datetime(2026, 12, 29, tzinfo=timezone.utc),
+                             {"matt.mentor": "u-matt"}, "matt.mentor")
+    rows = list(crm.rows["CSession"].values())
+    assert len(rows) == 3
+    assert all(r["assignedUserId"] == "u-matt" and r["assignedUsersIds"] == ["u-matt", "u-joe"] for r in rows)
+
+
+@pytest.mark.asyncio
+async def test_the_showcase_script_gives_a_comentor_the_sessions_merge_only():
+    deepen = _load("deepen_showcase_records")
+    crm = FakeCrm()
+    crm.rows.update({"CEngagement": {}, "CSession": {}})
+    eng = crm.add("CEngagement", name="Ashgrove Cabinetry — Mentoring", assignedUsersIds=["u-matt"])
+    crm.add("CMentorProfile", name="Joe Mentor", assignedUsersIds=["u-joe"])
+    mine = crm.add("CSession", name="s1", engagementId=eng["id"], assignedUsersIds=["u-matt"])
+    other = crm.add("CSession", name="s2", engagementId="another", assignedUsersIds=["u-matt"])
+
+    await deepen.stamp_comentor(deepen.Deepener(crm, apply=False), eng["name"], "Joe Mentor")
+    assert crm.writes == []
+    await deepen.stamp_comentor(deepen.Deepener(crm, apply=True), eng["name"], "Joe Mentor")
+    assert eng["assignedUsersIds"] == mine["assignedUsersIds"] == ["u-matt", "u-joe"]
+    assert other["assignedUsersIds"] == ["u-matt"]

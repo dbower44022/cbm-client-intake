@@ -224,6 +224,12 @@ async def test_an_apply_issues_the_writes_it_issued_before_the_repair(name):
     before = json.loads((FIXTURES / f"{name}_apply_before_142.json").read_text())
     assert len(before["incomplete"]) > 25, "the 'before' is a real run, not an empty one"
     now = await both_applies(name)
+    if name == "deepen_showcase_records":
+        # #176 added one thing: the co-mentors' access, merged on the first
+        # apply and never written again. Everything else is as it was.
+        given = [w for w in now["incomplete"] if w[0] == "update" and set(w[3]) == {"assignedUsersIds"}]
+        assert [w[1] for w in given] == ["CEngagement"] + ["CSession"] * 3 + ["CEngagement"]
+        now["incomplete"] = [w for w in now["incomplete"] if w not in given]
     # Repair R7 changed one thing in the enrichment's recording of an apply on
     # an incomplete system: the biographies tick is now its own update, by the
     # administrator, after the topics update. That comparison is made, write
@@ -304,7 +310,9 @@ async def test_deepen_dry_run_reports_everything_on_an_incomplete_system(capsys)
     assert crm.writes == [], "a dry run writes nothing"
     assert out.count("would fill ") == 14
     assert out.count("would relate ") == 16
-    assert d.changes == 14 + 16 + 1 + 3      # and the photo and three registrations
+    # Matt on Brightline and its three sessions, Joe on Ashgrove (#176).
+    assert out.count("would give ") == 5
+    assert d.changes == 14 + 16 + 5 + 1 + 3  # and the photo and three registrations
     # A dry run names the fields that differ.
     assert "would fill Account/Brightline Bakehouse (" in out and "fields differ: " in out
 

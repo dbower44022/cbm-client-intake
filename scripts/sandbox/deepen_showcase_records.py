@@ -28,6 +28,8 @@ write, and prints a line only where they differ, naming the fields. On a
 complete system it reads ``0 change(s).`` A record that cannot be read is
 reported as work, never passed over. An apply writes exactly what it wrote
 before: it does not compare, and writes every field and relationship again.
+The one exception is a co-mentor's access (:func:`stamp_comentor`), which is
+merged onto the engagement and its sessions only where it is missing.
 Dates this script sets relative to the day it runs differ on a later day, and
 the dry run then names them; that is true, not noise. A field the CRM refuses
 or does not store is named by every dry run until it is taken off this script.
@@ -46,6 +48,7 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
+from assignments import stamps  # noqa: E402
 from core.espo import EspoClient, EspoError  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -354,6 +357,36 @@ async def fill_client_profile(d: Deepener) -> None:
     })
 
 
+async def stamp_comentor(d: Deepener, engagement: str, mentor: str) -> None:
+    """Put a co-mentor's login on the engagement and on every session it has.
+
+    The relationship alone shows the co-mentor on the record; the assigned
+    users are what let the co-mentor's own-scope role read the engagement and
+    its sessions. Without them the Sessions tab said "No sessions recorded yet"
+    to Joe Mentor on Ashgrove Cabinetry (#176). Merge-only."""
+    record = await d.find("CEngagement", engagement)
+    profile = await d.find("CMentorProfile", mentor)
+    if not (record and profile):
+        return  # relate has already said which one is missing
+    login = stamps.assigned_user_id(await d.client.get(
+        "CMentorProfile", profile["id"], select="assignedUserId,assignedUsersIds"))
+    if not login:
+        print(f"  ! {mentor} has no login — no access given on {engagement}")
+        return
+    sessions = await d.client.list(
+        "CSession", select="id,name", max_size=200,
+        where=[{"type": "equals", "attribute": "engagementId", "value": record["id"]}])
+    for entity, row in [("CEngagement", record),
+                        *(("CSession", s) for s in sessions.get("list", []))]:
+        _, missing = await stamps.missing_on(d.client, entity, row["id"], {login: mentor})
+        if not missing:
+            continue
+        d.changes += 1
+        print(f"  {'' if d.apply else 'would '}give {mentor} access to {entity}/{row.get('name')}")
+        if d.apply:
+            await stamps.ensure_user_on_record(d.client, entity, row["id"], login)
+
+
 async def fill_engagement(d: Deepener, now: datetime) -> None:
     await d.update("CEngagement", ENGAGEMENT, {
         "meetingCadence": d.pick("CEngagement", "meetingCadence", "Monthly"),
@@ -371,6 +404,7 @@ async def fill_engagement(d: Deepener, now: datetime) -> None:
     # actually read it.
     await d.relate("CEngagement", ENGAGEMENT, "additionalMentors",
                    "CMentorProfile", CO_MENTOR)
+    await stamp_comentor(d, ENGAGEMENT, CO_MENTOR)
     partner = await d.find("CPartnerProfile", PARTNER)
     mentor = await d.find("CMentorProfile", MENTOR)
     await d.update("CEngagement", ENGAGEMENT, {
@@ -425,6 +459,7 @@ async def fill_mentor(d: Deepener, now: datetime) -> None:
     # Co-mentored engagement, so the `engagements` reverse link is not empty.
     await d.relate("CEngagement", "Ashgrove Cabinetry — Mentoring",
                    "additionalMentors", "CMentorProfile", MENTOR)
+    await stamp_comentor(d, "Ashgrove Cabinetry — Mentoring", MENTOR)
 
 
 async def fill_partner_and_funder(d: Deepener, now: datetime) -> None:
