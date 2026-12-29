@@ -1,6 +1,6 @@
 # Email Management — how CBM's email works, end to end
 
-Last Updated: 12-14-26 21:39 · Revision 1.4 — change log at the end.
+Last Updated: 12-29-26 13:24 · Revision 1.5 — change log at the end.
 
 A plain-language functional reference for **everything email** in the CBM
 apps, in the style of `mentor-administration.md`. This is the umbrella
@@ -127,8 +127,8 @@ on the thread, the subject, and when the last message arrived.
 - **"Open … — reply there" opens the conversation on the record**: the
   record's Communications tab with the same conversation's window open, so
   **↩ Reply** is the next click. A record page opened with
-  `?tab=communications&conversation=<id>` does this; the new home page's
-  *Reminders* Email rows use the same link.
+  `?tab=communications&conversation=<id>` does this.
+- **The home page's Reminders do not list emails waiting for a reply.** To find them, use **Filter**, then **Show** → *Awaiting your reply*, here in My Email. If your home page's Reminders still show rows marked **Email**, your chapter's applications have not had this change yet; such a row opens the conversation on its record, and goes when you reply.
 
 ### Unread mail follows you to where you work
 
@@ -483,6 +483,7 @@ that submission.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.5 | 12-29-26 13:24 | Claude (Claude Code, helper 164-reminder-guides) | My Email: the home page's Reminders no longer list emails waiting for a reply (#164, ruling DR3). |
 | 1.4 | 12-14-26 21:39 | Claude (Claude Code) | Unread mail on the management grids: the Unread only tick box is now the Mail filter in the grid's Filter panel (the grid standard, v0.474.0). |
 | 1.3 | 12-14-26 02:20 | Claude (Claude Code) | My Email's inbox and the template editor's list follow the grid standard (`UI-STANDARDS.md` UI-31): one Filter panel in place of the filter tabs and the Category list. |
 | 1.2 | 12-13-26 22:53 | Claude (Claude Code) | Every member edits their signature in My Profile, once named My Mentor Profile (Doug, 12-13-26; `prds/my-profile-plan.md`, MP1). |

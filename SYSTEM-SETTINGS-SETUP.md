@@ -1,6 +1,6 @@
 # System Settings (`/setup`) — activation and use
 
-Last Updated: 12-19-26 10:48 · Revision 1.14 — see change log at the end.
+Last Updated: 12-29-26 13:24 · Revision 1.15 — see change log at the end.
 
 The admin-only page that changes this deployment's runtime settings from the
 browser instead of editing a deployment overlay and running `doctl`. Plan and
@@ -245,6 +245,140 @@ control that would do nothing.
 A scoped override deliberately does **not** change the process-wide
 configuration; it applies only to matching users.
 
+### Reminders tab
+
+This tab decides which reminders show in the **Reminders** panel of members' home pages, for how many days, and how long a client, partner or funder may go without contact before its mentor or manager is reminded. Plan and rulings: `prds/164-dismiss-reminders-plan.md`.
+
+**If System Settings has no Reminders tab,** the system has not had this update yet. There, two settings on the Settings tab govern reminders: *No-contact threshold* and *Overdue sessions reminder*. Emails waiting for a reply and meeting summaries to review are still listed on the home page, and only a reminder about a report can be dismissed.
+
+#### What it needs
+
+- **New home page** (`HOME_V2`) on. The earlier home page has no Reminders panel.
+- **Reminders by rules** (`HOME_REMINDER_RULES`, off by default, no restart) on. While it is off, members see the earlier reminders, the tab says the rules are not in use, and nothing can be saved there. While it is on, *No-contact threshold* and *Overdue sessions reminder* are not read.
+- **Contact date rules** (`CONTACT_DATE_RULES`, off by default, no restart) on, so that the date of last contact is right. While it is on, contact is an email the mentor or manager sent, from the application or from Gmail; a session created, on the day it was created; or a session completed, on the day it was held. A cancelled or missed session does not count. While it is off, email sent from Gmail does not count.
+- **The cadence choices in the CRM** (`crm-plans/reminder-cadence.json`, `reminder-cadence-crm-handoff.md`). Without them the rules still work, by days alone for a record with no cadence.
+- **For Partner contact and Funder contact, the status Active in the CRM** (`crm-plans/active-status.json`). Only a partner or funder whose status is Active is reminded about.
+
+#### What members see
+
+- **Every reminder can be dismissed**, with the small **×** at the right end of its row. The row goes at once, on every computer, for that member only. A colleague's row stays.
+- **A dismissal cannot be undone.** The one exception is a training course: its reminder can be turned back on in My Settings or in the Training center.
+- **Emails waiting for a reply and meeting summaries are no longer listed.** My Email still marks a conversation *Awaiting your reply*, and a summary stays on its session.
+
+A dismissal covers one thing, so a later reminder on the same subject can still appear:
+
+| Reminder | When it shows | What brings back a dismissed one |
+|---|---|---|
+| Client contact | A client who is Active, Assigned or Pending Acceptance has gone too long without contact. Never a client On-Hold | The next contact rule is reached, or the client is contacted and then goes too long again |
+| Partner contact, Funder contact | The same, for an Active partner or funder, shown to its manager and additional managers. Off to begin with | The same |
+| Overdue | A session's time has passed and it is still marked Scheduled. No limit on its age | The session is moved to a new time, and that time passes |
+| Notes | A completed session has no notes, no next steps and no meeting summary. 30 days to begin with | Nothing |
+| New | A client was assigned to the mentor in the last 7 days (to begin with), or is waiting for the mentor to accept | A new assignment |
+| Feedback | A client's feedback has not been opened. 30 days to begin with | Nothing. Each new answer has its own reminder |
+| Question, Report | A report the member sent or follows needs an answer, or has news | A newer change to that report |
+| Calls | A call campaign that names the member's team has calls to make | Nothing. Each campaign has its own reminder |
+| Declined | A mentor declined a client, for the Client Administration team | A second decline |
+| Staff | Items wait in a staff team's queue | Something new joins the queue |
+| Course | A training course is due | A new major version of the course |
+
+#### How the contact rules work
+
+Each rule has two figures. The **percentage** is for a record with an agreed cadence: at 200%, a client with a Monthly cadence is listed after 60 days. The **number of days** is for a record with no cadence. A chapter starts with two rules for each kind of record: 200% or 31 days, and 300% or 60 days.
+
+- **The days are counted from the last contact.** A client never contacted is counted from the assignment. A partner or funder never contacted is counted from the start of the partnership, or from the day the record was made where no start is given.
+- **A record has one row**, for the highest rule it has reached. Dismissing the first rule's row leaves the second rule's to come. After the last rule's row is dismissed, nothing more shows until the record is contacted again.
+- **The cadence** is *Meeting cadence* on a client's Details tab in Client Management, and *Contact cadence* on a partner's or funder's. It counts as: Weekly 7 days, Every 2 weeks 14, Monthly 30, Every 2 months 61, Every 3 months 91, Every 6 months 182, Yearly 365. *As needed* and an empty cadence set no interval, so the rule's number of days is used.
+
+#### Before you start
+
+Sign in to the applications as a CRM administrator, and open **System Settings**. Each change below opens a pop-up. It is saved and in force at once, and members see it the next time their home page loads. The History tab records who made it and what changed. If a step does not show what it says, stop and write down exactly what you see.
+
+#### Switch Reminders by rules on
+
+This changes the Reminders panel for every member. To undo it, set the same setting back to **Off**; what members dismissed is kept.
+
+1. In System Settings, click the **Settings** tab. You should see the list of settings with a search box above it.
+2. Click in the search box and type the line below. You should see the setting **Reminders by rules**.
+
+   ```
+   home_reminder_rules
+   ```
+
+3. Click the name **Reminders by rules**. You should see a pop-up with that title.
+4. In **Value**, choose **On**.
+5. In **Reason**, type the line below.
+
+   ```
+   Reminders by rules switched on
+   ```
+
+6. Click **Save**. The pop-up closes, and the setting's row should show **On**.
+7. Click the **Reminders** tab. You should see the table *Which reminders show*, with no message that the rules are not in use.
+
+#### Switch a reminder on or off, or change its days
+
+1. In System Settings, click the **Reminders** tab. You should see the table *Which reminders show*.
+2. In the reminder's row, click **Change**. You should see a pop-up named after the reminder.
+3. In **Show this reminder**, choose **On** or **Off**.
+4. For Notes, New or Feedback, type the days in **Number of days**: a whole number from 1 to 3,650. The other reminders have no such box.
+5. Click **Save**. The button should read *Saved ✓*, the pop-up closes, and the row shows the new choice. If the pop-up stays open, it says in words what to correct.
+
+#### Add a contact rule
+
+The example adds a third rule for clients, at 400% of the cadence or 90 days.
+
+1. In System Settings, click the **Reminders** tab. You should see the heading *Client contact rules* below the first table.
+2. Beside *Client contact rules*, click **Add a rule**. You should see the pop-up *Add a rule: Client contact*.
+3. In **Percentage of the agreed cadence**, type the line below.
+
+   ```
+   400
+   ```
+
+4. In **Number of days for a client with no cadence**, type the line below.
+
+   ```
+   90
+   ```
+
+5. Click **Add rule**. The button should read *Added ✓*, the pop-up closes, and the new rule is in the list. Two rules with the same two figures are refused.
+
+#### Change a contact rule
+
+1. In System Settings, click the **Reminders** tab.
+2. In the rule's row, click **Change**. You should see a pop-up whose title starts *Change a rule*.
+3. Type the new percentage in **Percentage of the agreed cadence**.
+4. Type the new number in the **Number of days** box.
+5. Click **Save**. The button should read *Saved ✓*, and the row shows the new figures. What members dismissed under this rule stays dismissed.
+
+#### Remove a contact rule
+
+The rule's reminders leave every member's home page. A rule added again later counts as a new rule, so what members dismissed under the removed rule does not carry over.
+
+1. In System Settings, click the **Reminders** tab.
+2. In the rule's row, click **Remove**. You should see a pop-up that names the rule's figures.
+3. Click **Remove rule**. The button should read *Removed ✓*, and the row is gone. The last rule of a kind cannot be removed: switch that reminder off instead.
+
+#### Switch Partner contact or Funder contact on
+
+Both are off to begin with, because a chapter with many quiet partners could give its managers a long list on the first day. Count first.
+
+1. In System Settings, click the **Operations** tab.
+2. Under **Count partner and funder contact reminders**, click **Run**. You should see how many reminders each manager would get, in numbers only. It changes nothing.
+3. Read the counts. If they are too high, change the partner or funder contact rules before going on. If they show no Active partners or funders, nobody will be reminded until records are given the status Active.
+4. Click the **Reminders** tab.
+5. In the row **Partner contact** or **Funder contact**, click **Change**.
+6. In **Show this reminder**, choose **On**.
+7. Click **Save**. The button should read *Saved ✓*, and the row shows **On**.
+
+#### Return to the starting rules
+
+This puts every reminder and every contact rule back to what a chapter starts with. The changes made on the tab are lost; the History tab keeps a record of them.
+
+1. In System Settings, click the **Reminders** tab.
+2. At the bottom of the tab, click **Return to the starting rules**. You should see a pop-up with that title.
+3. Click **Return to the starting rules** in the pop-up. The button should read *Returned ✓*, and the tables show the starting figures.
+
 ### Feature readiness tab
 
 Per feature: the flag, the settings that must be non-empty, the CRM fields that
@@ -297,6 +431,10 @@ the file goes to that record folder's `_Archived` subfolder and leaves the
 default list. Nothing is deleted, anything can be restored, and a file a person
 uploaded by hand is never touched — the sweep only considers documents whose
 type is *Email attachment*.
+
+**Bring last contact dates up to date** is for email stored before *Contact date rules* was switched on. The dry run lists each client, partner and funder whose last contact date would move to a later day, and how many reminders that would clear. Applying moves exactly those dates, forward only. The report keeps every old and new date, so a move can be undone.
+
+**Count partner and funder contact reminders** is read-only and runs in one step. It says how many reminders each manager would get if *Partner contact* and *Funder contact* were on (*Reminders tab*, above).
 
 ### History tab
 
@@ -675,6 +813,7 @@ snapshot; Server Administration, `server-administration.md`):
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.15 | 12-29-26 13:24 | Claude (Claude Code, helper 164-reminder-guides) | § 4: new section *Reminders tab*, with written steps, and two jobs under *Operations tab* (`HOME_REMINDER_RULES`, `CONTACT_DATE_RULES`; #164, task 6). |
 | 1.14 | 12-19-26 10:48 | Claude (Claude Code, helper 124-hosted-engine) | § 4: Figures in team applications (`HOSTED_FIGURES`; topic 124). |
 | 1.13 | 12-17-26 17:48 | Claude (Claude Code) | § 4: Session invitations, its message and the calendar retry (`SESSION_INVITATIONS`, `SESSION_INVITATION_MESSAGE`, `GCAL_RETRY_ATTEMPTS`; #140). |
 | 1.12 | 12-14-26 02:25 | Claude (Claude Code) | § 4: the Settings tab's one toolbar, its five filters and the All areas sub-tab; the History tab's filters and count (the grid standard, 12-14-26). |

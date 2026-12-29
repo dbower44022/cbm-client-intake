@@ -1,6 +1,6 @@
 # Business Evaluation — user guide
 
-Last Updated: 12-23-26 01:38 · Revision 0.5 — see change log at the end.
+Last Updated: 12-29-26 13:24 · Revision 0.6 — see change log at the end.
 
 This guide is for staff of the organization. It covers the whole evaluation journey, from a new client's first intake to the feedback afterwards, including the parts mentors and clients do. The step-by-step demo that trains new staff on this journey is `training/evaluation-staff-course/evaluation-demo.md`.
 
@@ -80,7 +80,7 @@ A mentor asks from the engagement's **Feedback** tab in Client Management. Staff
 
 A mentor and a co-mentor can send, remind and cancel on the engagements they can open, including a survey the application sent.
 
-**The mentor is told when a client answers.** The home page's **Reminders** shows *New feedback from …* for each answer the mentor has not opened. It opens the answer. It never shows the score or what the client wrote. It goes once the answer is opened, or when the mentor clicks the small **×** (*Dismiss*) at the right end of its row.
+**The mentor is told when a client answers.** The home page's **Reminders** shows *New feedback from …* for each answer the mentor has not opened. It opens the answer. It never shows the score or what the client wrote. It goes once the answer is opened, when the mentor clicks the small **×** (*Dismiss*) at the right end of its row, or 30 days after the answer arrived. A dismissed reminder does not come back, and a co-mentor's own reminder is not touched. The answer stays on the Feedback tab. Where the chapter uses reminder rules, an administrator can change the 30 days, or switch this reminder off, on the **Reminders** tab of System Settings.
 
 ## Rules worth knowing
 
@@ -118,3 +118,4 @@ The AI service needs the Anthropic integration set up on the **Integrations** ta
 | 0.3 | 12-14-26 02:45 | Claude (Claude Code) | New section *Asking a client for feedback by hand*, for mentors and staff, and three rules reworded (figures, the quiet period, an automatic survey waiting its turn), from Doug's rulings FS1 to FS8 of 12-14-26 (`prds/feedback-send-plan.md`). |
 | 0.4 | 12-14-26 02:55 | Claude (Claude Code) | The closing survey replaces an open survey (Doug's ruling FS9 of 12-14-26). |
 | 0.5 | 12-23-26 01:38 | Claude (Claude Code, helper 166-reminders-look) | On the home page, Dismiss is now a small × at the right end of the row (#166). |
+| 0.6 | 12-29-26 13:24 | Claude (Claude Code, helper 164-reminder-guides) | The home page's feedback Reminder also goes after 30 days, a dismissal is final and personal, and an administrator can change the days or switch it off (#164). |

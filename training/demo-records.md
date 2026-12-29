@@ -1,6 +1,6 @@
 # Demo records — what to open, for each kind of user
 
-Last Updated: 12-22-26 05:20 · Revision 2.0 — change log at the end.
+Last Updated: 12-29-26 13:24 · Revision 2.1 — change log at the end.
 
 The training sandbox is **crm-test**: the app at
 `https://cbm-client-intake-svxs3.ondigitalocean.app` over the CRM at
@@ -55,7 +55,7 @@ Every invented address there ends `@bma.test`, a name reserved for testing.
 Read from the Association's CRM, read only under the applications' own key, on the morning after its first nightly reset; its baseline (`2026-12-22_044404`) was captured 12-21-26 in the evening, 04:44 UTC on 12-22-26 (`SANDBOX-RESET.md`, *The baseline, and when a new one is captured*), and proved on the morning of 12-22-26 (`prds/142-association-baseline/second-clean-night-proof-2026-12-22.md`). Everything not named here is as the rest of this page says. The trainer's guide for that system, `training/association-training-guide.md`, carries the same counts.
 
 - **Each client's Scheduled session is a few days ahead** from the second clean capture (`prds/142-association-baseline/second-clean-night-run-sheet.md`): `scripts/sandbox/seed_training_data.py` moves it nine days ahead of the capture evening (12-31-26 at 15:00 UTC, read as `Thu, December 31 — 10:00 AM` Eastern on 12-22-26), and the nightly date shift keeps it ahead. The baseline of 12-18-26 held every one four weeks in the past, with no Next-session callout.
-- **Brightline's thread has six messages**: the five below, then the client's reply that makes the home page's email Reminder (`scripts/sandbox/home_needs_examples.py`, which also adds a summary-only session to Fernwood Landscaping).
+- **Brightline's thread has six messages**: the five below, then the client's reply, so the thread waits for Joe Mentor's answer (`scripts/sandbox/home_needs_examples.py`, which also adds a session with a meeting summary and no notes to Fernwood Landscaping). Neither shows in the home page's Reminders: with *Reminders by rules* on, as it is there, emails and meeting summaries are not listed.
 - **Halstead Print Works — Mentoring is Active** from the second clean capture, as the Client Administration section below says: Joe's seven read four Active, one On-Hold, two Completed. **Joe Mentor's Client Management lists eight engagements**: his seven plus `Ashgrove Cabinetry — Mentoring` (Active, assigned mentor Jim Beem), where he is co-mentor; its Next Session reads `—`. The baseline of 12-18-26 held it at Assigned.
 - **Mentor Administration lists 27 profiles**: 19 Active, 3 Approved, 1 Provisional, 2 Candidate, 1 Paused, 1 Inactive. Angela Fournier is typed Member. Tess Tester (Approved, `tess.tester@mentorsassociation.org`) is the testers' own account.
 - **Ten mentors qualify for Assign**: Beatrice Nolan, Joe Mentor, Kitty Cat, Matt Mentor, Partner Manager, Sally Sponsor, Tom Gold, Tommy Tranell, Tony Tiger and Wally Walrus.
@@ -339,6 +339,7 @@ can be seeded before the next baseline is captured.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.1 | 12-29-26 13:24 | Claude (Claude Code, helper 164-reminder-guides) | Brightline's thread and Fernwood's summary-only session no longer make a Reminder on the home page (#164, rulings DR3 and DR4). |
 | 2.0 | 12-22-26 05:20 | Claude (Claude Code, helper 142-proof) | Topic 142, after the second clean night: the capture stamp (`2026-12-22_044404`, 12-21-26 evening) and the proof's wording: Joe Mentor's Client Management lists eight engagements, his seven plus Ashgrove Cabinetry as co-mentor; the Scheduled session reads 12-31-26, nine days ahead. |
 | 1.9 | 12-20-26 22:50 | Claude (Claude Code, helper 142-baseline-gaps) | Topic 142, the baseline's two gaps fixed in the seeder (Doug's go 142.12): each client's Scheduled session is ahead, and Halstead Print Works is Active, so Joe's seven read four Active, one On-Hold, two Completed (also in the Joe Mentor section, which still said one Assigned). True from the second clean capture; the capture date in the paragraph above is updated after it. |
 | 1.8 | 12-19-26 11:30 | Claude (Claude Code, helper 142-baseline-docs) | Topic 142, task 7: what differs on the Association's system, read from its baseline of 12-18-26 the morning after the first nightly reset (no session ahead, the six-message thread, Halstead Print Works at Assigned, the roster with the testers' account and one Member, ten mentors offered, four referred clients, five partner sessions, ten events, eighteen leads, four Ambassador reports, the directory totals), and the showcase audit's reading there. |
