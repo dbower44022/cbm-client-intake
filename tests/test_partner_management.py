@@ -353,6 +353,12 @@ class _ReferredClient:
         self._engagements = engagements
         self.calls: list[tuple] = []
 
+    async def get(self, entity, record_id, select=None):
+        return {"id": record_id}  # the partner is one the person may read
+
+    async def list(self, entity, **kw):
+        return {"list": []}
+
     async def list_related(self, entity, record_id, link, **kw):
         self.calls.append((entity, record_id, link))
         return {"list": list(self._engagements)}
@@ -363,12 +369,12 @@ _ENG_ROWS = [
      "engagementStartDate": "2026-01-05", "lastContactDate": "2026-07-01 09:00:00",
      "mentorProfileName": "Milt Sierra", "mentorProfileId": "M9",
      "primaryEngagementContactName": "Ann Client", "primaryEngagementContactId": "C1",
-     "totalSessions": 4, "createdAt": "2026-01-05 10:00:00"},
+     "createdAt": "2026-01-05 10:00:00"},
     {"id": "E2", "name": "Beta Foods", "engagementStatus": "Submitted",
      "engagementStartDate": None, "lastContactDate": None,
      "mentorProfileName": None, "mentorProfileId": None,
      "primaryEngagementContactName": None, "primaryEngagementContactId": None,
-     "totalSessions": 0, "createdAt": "2026-02-10 10:00:00"},
+     "createdAt": "2026-02-10 10:00:00"},
 ]
 
 
@@ -389,7 +395,6 @@ async def test_list_referred_clients_reads_the_reverse_link():
     assert e1["lastContact"] == "2026-07-01 09:00:00"  # the dedicated lastContactDate field
     assert e1["mentorName"] == "Milt Sierra" and e1["mentorId"] == "M9"
     assert e1["contactName"] == "Ann Client" and e1["contactId"] == "C1"
-    assert e1["totalSessions"] == 4
 
 
 class _ReferredClientTwoLinks(_ReferredClient):
@@ -404,7 +409,7 @@ class _ReferredClientTwoLinks(_ReferredClient):
         self.calls.append((entity, record_id, link))
         if link == "referredEngagements":
             if self._many_fails:
-                raise EspoError("list_related failed: 404 Not Found")
+                raise EspoError("list_related failed: HTTP 404 Not Found")
             return {"list": list(self._many)}
         return {"list": list(self._engagements)}
 

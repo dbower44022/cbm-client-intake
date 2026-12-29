@@ -5946,6 +5946,22 @@
     return cell;
   }
 
+  function rclCannotOpen() {
+    var text = "You do not have access to this client's record. This list shows everything that is shared here. " +
+      "If you need to see more, ask staff.";
+    if (uiOn()) window.CBMDialog.message({ title: "You cannot open this client", text: text });
+    else notice("rclNotice", text, "warn");
+  }
+
+  // Every cell after the client's name.
+  function rclRest(tr, r) {
+    tr.appendChild(td(fmtDate(r.startDate)));
+    tr.appendChild(td(fmtDate(r.lastContact)));
+    tr.appendChild(rclPeekCell(r.mentorName, "CMentorProfile", r.mentorId));
+    tr.appendChild(rclPeekCell(r.contactName, "Contact", r.contactId));
+    tr.appendChild(td(r.totalSessions == null ? "—" : String(r.totalSessions)));
+  }
+
   function paintRcl() {
     var list = rcl.rows.filter(function (r) { return gridTest("rclTable", r); });
     list = gridOrder("rclTable", list, rclSortVal);
@@ -5953,6 +5969,16 @@
     list.forEach(function (r) {
       var tr = document.createElement("tr");
       var nameCell = document.createElement("td");
+      // A client whose record this person may not open: the press says so
+      // here, and never leads to a page that refuses them (UI-8).
+      if (r.canOpen === false) {
+        var no = document.createElement("button"); no.type = "button"; no.className = "sx__link";
+        no.textContent = r.name || "(unnamed)";
+        no.addEventListener("click", rclCannotOpen);
+        nameCell.appendChild(no); tr.appendChild(nameCell);
+        rclRest(tr, r); tb.appendChild(tr);
+        return;
+      }
       var link = document.createElement("a"); link.className = "sx__link";
       var href = "/mentorsessions/record/" + encodeURIComponent(r.id);
       link.href = href; link.textContent = r.name || "(unnamed)";
@@ -5964,12 +5990,7 @@
         });
       })(r.id, href);
       nameCell.appendChild(link); tr.appendChild(nameCell);
-      tr.appendChild(td(fmtDate(r.startDate)));
-      tr.appendChild(td(fmtDate(r.lastContact)));
-      tr.appendChild(rclPeekCell(r.mentorName, "CMentorProfile", r.mentorId));
-      tr.appendChild(rclPeekCell(r.contactName, "Contact", r.contactId));
-      tr.appendChild(td(r.totalSessions == null ? "—" : String(r.totalSessions)));
-      tb.appendChild(tr);
+      rclRest(tr, r); tb.appendChild(tr);
     });
     gridDrawn("rclTable", rcl.rows.length);
   }
@@ -6078,6 +6099,7 @@
       rcl.rows = res.records || [];
       paintRcl();
     } catch (e) {
+      rcl.forId = null;   // the next visit asks again, never "No referred clients."
       if (e.status === 401) { showLogin(); return; }
       notice("rclNotice", e.message, "error");
     } finally { hide($("rclLoading")); }

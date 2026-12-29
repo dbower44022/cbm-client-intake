@@ -137,7 +137,7 @@ def referred() -> dict[str, Any]:
     return {"records": [
         {"id": f"RC{i}", "name": n, "status": MENTOR_STATUSES[i % len(MENTOR_STATUSES)], "startDate": _day(days=300 - i * 20),
          "lastContact": _day(days=i * 4 + 2), "mentorName": ["Joe Mentor", "Ann Advisor", "Ravi Patel"][i % 3],
-         "mentorId": "mp-joe", "contactName": PEOPLE[i % len(PEOPLE)], "contactId": f"C{i}", "totalSessions": (i * 3) % 11}
+         "mentorId": "mp-joe", "contactName": PEOPLE[i % len(PEOPLE)], "contactId": f"C{i}", "totalSessions": (i * 3) % 11, "canOpen": i % 3 == 0}   # two in three are other mentors' clients
         for i, n in enumerate(NAMES[:14])]}
 
 

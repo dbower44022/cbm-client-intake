@@ -55,6 +55,10 @@ def _system_client(settings):
     would 403 or show "—" everywhere. The directory's availability aggregate
     and the analytics system metrics take the same route. The user's OWN
     read of the parent record still gates the tab.
+
+    The partner's Referred Clients tab reads its rows with it too, after the
+    same gate (Doug's ruling 150.2, 12-29-26): the clients' names, statuses,
+    mentors, main contacts and numbers of sessions, never their records.
     """
     from core.espo import EspoClient
 
@@ -1494,16 +1498,26 @@ def make_router(cfg: DomainConfig) -> APIRouter:
         # The Referred Clients tab (partner domain) — registered ONLY on a
         # domain with a referred-clients link (the contributions-endpoint
         # precedent), so the mentor/sponsor routers never have it. Read-only:
-        # the client engagements that name this partner as referringPartner.
+        # every client engagement that names this partner as a referring
+        # partner, read under the org-wide key once the person's own read of
+        # the partner has passed (ruling 150.2; the gate is in the service).
+        # The link on a row opens Client Management, so its team gate counts.
+        from .config import MENTOR
 
         @router.get("/records/{parent_id}/referredclients")
         async def referred_clients(parent_id: str, request: Request) -> dict:
             user = _require_user(request)
-            client = client_for(get_settings(), user)
+            settings = get_settings()
+            client = client_for(settings, user)
             try:
-                return await service.list_referred_clients(cfg, client, parent_id)
+                result = await service.list_referred_clients(
+                    cfg, client, parent_id, system=_system_client(settings),
+                    opens_clients=is_member(user, getattr(settings, MENTOR.allowed_teams_attr)))
             except EspoError as exc:
                 raise _crm_failure(request, exc, "Could not load referred clients")
+            if result is None:
+                raise HTTPException(status_code=404, detail="Record not found.")
+            return result
 
     if cfg.feedback_tab:
         # Feedback surveys (phases 8 and 9, decision 3; feedback/views.py and

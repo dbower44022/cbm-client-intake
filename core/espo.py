@@ -701,9 +701,12 @@ class EspoClient:
         *,
         select: Optional[str] = None,
         max_size: int = 200,
+        offset: int = 0,
     ) -> dict[str, Any]:
         """List the records on a hasMany/manyMany link of ``entity/record_id``."""
         params: list[tuple[str, str]] = [("maxSize", str(max_size))]
+        if offset:
+            params.append(("offset", str(offset)))
         if select:
             params.append(("select", select))
         resp = await self._request(
