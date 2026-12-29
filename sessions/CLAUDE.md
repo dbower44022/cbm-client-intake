@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-31-26 13:44 · Revision 1.47
+Last Updated: 01-01-27 11:57 · Revision 1.48
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -557,6 +557,10 @@ one shared frontend that derives its domain from the first segment of its URL.
   with `assignedUser` disabled means `assignedUsers` membership). `add_comentor`
   also stamps the client records and backfills existing sessions;
   `remove_comentor` un-stamps symmetrically unless the user is shared.
+  A session the acting mentor may not edit cannot be stamped by the add: the
+  answer's `warning` says how many were missed, the history note gives the
+  same count, and the nightly repair shares them (`assignments/CLAUDE.md`,
+  #176).
 - **New sessions are owner-stamped** so a read-own role can see its own create —
   without this the create itself 403s, because EspoCRM ACL-checks the read-back.
 
@@ -737,6 +741,7 @@ The invitation rules under `SESSION_INVITATIONS` are above; these two bullets ar
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.48 | 01-01-27 11:57 | Claude (Claude Code, helper 176-first-week-findings) | Adding a co-mentor says which sessions could not be shared; the nightly repair shares them (#176). Written 12-29-26, numbered here at release 0.528.1. |
 | 1.47 | 12-31-26 13:44 | Claude (Claude Code, helper 150-sitting-faults) | `referred_engagements`: one way of finding a partner's clients, shared with the two Analytics figures (#150, ruling 150.4). |
 | 1.46 | 12-29-26 15:16 | Claude (Claude Code, helper 150-sitting-faults) | Referred Clients shows every client the partner referred, gated by the person's own read of the partner (#150, ruling 150.2). |
 | 1.45 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | The Resources tab (#158, task 8). |

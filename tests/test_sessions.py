@@ -2231,7 +2231,51 @@ async def test_add_comentor_session_stamp_failure_skips_and_continues():
     )
     res = await service.add_comentor(fake, "E1", "m2")
     assert ("CSession", "s2", {"assignedUsersIds": ["u9"]}) in fake.updates
-    assert "warning" not in res
+    # The member is told, and the history note gives the true number (#176).
+    # No mentor on this engagement, so the nightly repair is not promised.
+    assert "1 of the 2 sessions" in res["warning"] and "leaves this engagement out" in res["warning"]
+    (note,) = [p["post"] for e, p in fake.created if e == "Note"]
+    assert "1/2 of its session(s)" in note
+
+
+@pytest.mark.parametrize("status,promised", [("Active", True), ("Completed", False)])
+@pytest.mark.asyncio
+async def test_add_comentor_promises_the_nightly_repair_only_where_it_runs(status, promised):
+    class NoSessionEdit(Fake):
+        async def update(self, entity, record_id, payload):
+            if entity == "CSession":
+                raise EspoError("HTTP 403: forbidden")
+            return await super().update(entity, record_id, payload)
+
+    fake = NoSessionEdit(
+        records={("CMentorProfile", "m2"): {"assignedUserId": "u9", "name": "Robert Cohen"},
+                 ("CEngagement", "E1"): {"assignedUsersIds": ["u1"], "mentorProfileId": "m1",
+                                         "engagementStatus": status}},
+        related={"engagementSessions": [{"id": "s1", "assignedUsersIds": ["u1"]}]},
+    )
+    res = await service.add_comentor(fake, "E1", "m2")
+    assert res["status"] == "ok" and res["warning"].startswith("Robert Cohen was added, but 1 of the 1")
+    assert ("The nightly repair shares them" in res["warning"]) is promised
+
+
+@pytest.mark.asyncio
+async def test_add_comentor_with_unreadable_sessions_still_shares_the_client_records():
+    class NoSessionRead(Fake):
+        async def list_related(self, entity, record_id, link, **kw):
+            if link == "engagementSessions":
+                raise EspoError("HTTP 403: forbidden")
+            return await super().list_related(entity, record_id, link, **kw)
+
+    fake = NoSessionRead(
+        records={("CMentorProfile", "m2"): {"assignedUserId": "u9"},
+                 ("CEngagement", "E1"): {"assignedUsersIds": ["u1"], "primaryEngagementContactId": "c1"}},
+    )
+    res = await service.add_comentor(fake, "E1", "m2")
+    assert ("CEngagement", "E1", {"assignedUsersIds": ["u1", "u9"]}) in fake.updates
+    assert ("Contact", "c1", {"assignedUsersIds": ["u9"]}) in fake.updates
+    assert "the sessions already on this engagement could not be shared" in res["warning"]
+    (note,) = [p["post"] for e, p in fake.created if e == "Note"]
+    assert "none of its sessions" in note and "access to the engagement failed" not in note
 
 
 @pytest.mark.asyncio
