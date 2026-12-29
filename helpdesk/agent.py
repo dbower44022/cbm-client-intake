@@ -47,7 +47,29 @@ GUIDES: dict[str, str] = {
     "ambassador-program.md": "The Ambassador Program",
     "address-paste.md": "Pasting a whole address",
     "chapter-news.md": "Chapter News",
+    "resources-guide.md": "Resources: finding, opening and suggesting guides, templates and videos",
 }
+
+
+async def _has_resources(settings: Any) -> bool:
+    from resources.service import offered  # the home page entry's own check
+
+    return await offered(settings)
+
+
+#: The guides only some chapters may read, each with the check that says
+#: whether this chapter has the application. Off, the agent never hears of the
+#: guide, so it cannot describe screens the member does not have.
+NEEDS: dict[str, Callable[[Any], Awaitable[bool]]] = {
+    "resources-guide.md": _has_resources,
+}
+#: What the agent may read when nobody has asked :func:`guides_here`.
+EVERYWHERE = frozenset(GUIDES) - frozenset(NEEDS)
+
+
+async def guides_here(settings: Any) -> frozenset[str]:
+    """The guides the agent may read on this chapter's system."""
+    return EVERYWHERE | {name for name, has in NEEDS.items() if await has(settings)}
 
 #: Which guides go with which application (the first part of the address).
 APP_GUIDES: dict[str, tuple[str, ...]] = {
@@ -66,6 +88,7 @@ APP_GUIDES: dict[str, tuple[str, ...]] = {
     "servers": ("server-administration.md",),
     "ambassador": ("ambassador-program.md",),
     "myemail": ("email-management.md",),
+    "resources": ("resources-guide.md",),
 }
 
 SYSTEM = (
@@ -82,14 +105,14 @@ SYSTEM = (
 )
 
 
-def guides_for(path: str) -> tuple[str, ...]:
+def guides_for(path: str, here: frozenset[str] = EVERYWHERE) -> tuple[str, ...]:
     app = (path or "/").strip("/").split("/")[0]
     names = APP_GUIDES.get(app, APP_GUIDES[""])
-    return tuple(n for n in names if (ROOT / n).is_file())
+    return tuple(n for n in names if n in here and (ROOT / n).is_file())
 
 
-def read_guide(name: str) -> str:
-    if name not in GUIDES:
+def read_guide(name: str, here: frozenset[str] = EVERYWHERE) -> str:
+    if name not in here:
         return "That guide is not in the list."
     path = ROOT / name
     if not path.is_file():
@@ -97,12 +120,13 @@ def read_guide(name: str) -> str:
     return path.read_text(encoding="utf-8")[:GUIDE_MAX]
 
 
-TOOLS = [{
-    "name": "read_guide",
-    "description": "Read one of the members' user guides, by its file name from the list.",
-    "input_schema": {"type": "object", "properties": {"name": {"type": "string", "enum": sorted(GUIDES)}},
-                     "required": ["name"]},
-}]
+def tools(here: frozenset[str] = EVERYWHERE) -> list[dict[str, Any]]:
+    return [{
+        "name": "read_guide",
+        "description": "Read one of the members' user guides, by its file name from the list.",
+        "input_schema": {"type": "object", "properties": {"name": {"type": "string", "enum": sorted(here)}},
+                         "required": ["name"]},
+    }]
 
 
 @dataclass
@@ -112,10 +136,10 @@ class Outcome:
     cost: float = 0.0
 
 
-def opening(path: str, app_name: str, question: str) -> str:
-    first = guides_for(path)
-    shown = "\n\n".join(f'<guide name="{n}">\n{read_guide(n)}\n</guide>' for n in first)
-    others = "\n".join(f"- {n}: {d}" for n, d in GUIDES.items() if n not in first)
+def opening(path: str, app_name: str, question: str, here: frozenset[str] = EVERYWHERE) -> str:
+    first = guides_for(path, here)
+    shown = "\n\n".join(f'<guide name="{n}">\n{read_guide(n, here)}\n</guide>' for n in first)
+    others = "\n".join(f"- {n}: {d}" for n, d in GUIDES.items() if n in here and n not in first)
     return (f"The member is on {app_name or 'a page'} ({path}).\n\n"
             f"The guides for this application:\n{shown or '(none)'}\n\n"
             f"Other guides you may read with read_guide:\n{others}\n\n"
@@ -130,13 +154,14 @@ async def _send(client: Any, kwargs: dict[str, Any]) -> Any:
 
 
 async def answer(client: Any, path: str, app_name: str, question: str, *, model: str,
-                 send: Optional[Send] = None) -> Outcome:
-    """Answer one question. Never raises for an API problem."""
+                 send: Optional[Send] = None, here: frozenset[str] = EVERYWHERE) -> Outcome:
+    """Answer one question from the guides in ``here`` (:func:`guides_here`).
+    Never raises for an API problem."""
     from enrichment.research import usage_cost
     from integrations.diagnosis import _block_dict
 
     send = send or _send
-    messages: list[dict[str, Any]] = [{"role": "user", "content": opening(path, app_name, question)}]
+    messages: list[dict[str, Any]] = [{"role": "user", "content": opening(path, app_name, question, here)}]
     total, calls, started = 0.0, 0, time.monotonic()
     for _ in range(MAX_TURNS):
         left = TIME_LIMIT_S - (time.monotonic() - started)
@@ -144,7 +169,7 @@ async def answer(client: Any, path: str, app_name: str, question: str, *, model:
             return Outcome("", "Help took too long to answer.", total)
         kwargs = dict(model=model, max_tokens=2000,
                       system=[{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}],
-                      tools=TOOLS, messages=list(messages))
+                      tools=tools(here), messages=list(messages))
         try:
             resp = await asyncio.wait_for(send(client, kwargs), timeout=left)
         except asyncio.TimeoutError:
@@ -162,7 +187,7 @@ async def answer(client: Any, path: str, app_name: str, question: str, *, model:
             calls += 1
             args = block.input if isinstance(block.input, dict) else json.loads(block.input or "{}")
             text = ("The tool-call limit is reached. Answer now." if calls > MAX_TOOL_CALLS
-                    else read_guide(str(args.get("name") or "")))
+                    else read_guide(str(args.get("name") or ""), here))
             results.append({"type": "tool_result", "tool_use_id": block.id, "content": text})
         if total > COST_CEILING:
             return Outcome("", "Help stopped: the answer was costing too much.", total)

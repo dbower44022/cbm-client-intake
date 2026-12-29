@@ -107,7 +107,8 @@ async def ask(body: AskIn, request: Request) -> dict:
         return {"answered": False, "words": state["words"]}
     s = get_settings()
     out = await agent.answer(_client(request), body.page, body.appName, question,
-                             model=s.training_help_model or "claude-opus-5-5")
+                             model=s.training_help_model or "claude-opus-5-5",
+                             here=await agent.guides_here(s))
     await _add_spend(request, out.cost)
     log.info("help agent: %s, %s, $%.4f", body.page, "answered" if out.answer else "failed", out.cost)
     if out.answer:
