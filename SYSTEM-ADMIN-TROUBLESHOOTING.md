@@ -1,6 +1,6 @@
 # System Admin Troubleshooting & Verification Guide
 
-Last Updated: 12-14-26 02:25 · Revision 1.5 — change log at the end.
+Last Updated: 12-29-26 13:48 · Revision 1.6 — change log at the end.
 
 **For:** a CBM System Administrator with **EspoCRM Admin rights** and a
 **DigitalOcean console login**, who needs to confirm the CRM and the custom apps
@@ -524,7 +524,7 @@ By far the most common report. Work down in order:
 |---|---|---|---|
 | **D1** | A mentor's session tool grid is **empty** | Their `CMentorProfile` isn't linked to their login user — or, very commonly, there are **two profiles for them** and the records hang off the wrong (unlinked) one | CRM → find their CMentorProfile → confirm **Assigned User** is their login. Search for duplicate profiles under name variants ("Doug Bower" vs "Douglas Bower"). |
 | **D2** | A mentor gets "permission denied" saving a contact or session | The record is missing their assignment stamp | Client Administration → right-click the engagement row → **Repair assignment…** (§5.3). This is exactly what that button is for. |
-| **D3** | A **co-mentor** can't see an engagement | Co-mentor visibility needs the stamp too | Same fix: **Repair assignment…** on that engagement. |
+| **D3** | A **co-mentor** can't see an engagement, or opens it and reads **No sessions recorded yet** although the mentor has sessions there | The co-mentor's login is missing from the engagement, or from its sessions | The engagement, its contacts or its company: **Repair assignment…** on that engagement (§5.3). **The sessions:** Repair assignment does not reach them. The nightly repair adds the co-mentor to every session of an open engagement, so look again the next day. To do it at once, sign in as a CRM administrator and go to System Settings → **Operations** → **Assignment-stamp audit and heal**: **Dry run** first (the line beginning *Sessions:* gives the count), then apply. It covers every open engagement, not only this one. Both leave out an engagement that is Completed, Abandoned, Inactive, Declined or Assignment Declined: for one of those, add the co-mentor to **Assigned Users** on each session in the CRM. |
 | **D4** | Widespread, several mentors at once | Stamp drift across many records | The nightly repair job fixes this automatically. If it's urgent, Repair assignment on the specific engagements people are blocked on, and report the pattern (§8). |
 | **D5** | A field shows but won't save | Either it's a **read-only mirror** of a linked record's field (edit it on the source record instead), or the Role has a field-level restriction | Check the Role's field permissions in the CRM as Admin. |
 | **D6** | A record page shows a card reading **Your CRM role can't view this (no read access to … records)**, or a pop-up saying **This browser is now signed in as …** or **This browser was signed out** | Either the person's role really lacks read access to that record type, or the browser's one sign-in was changed in another tab (someone signed in as a different login). A CRM administrator never sees the card: administrators are never refused. With **One sign-in per page** on (System Settings, on in production since 12-07-26), the tab shows the pop-up instead of the card | The pop-up: click **Reload as …** to carry on as the person now signed in, or **Sign in again as …** to go back. Advise anyone who needs two sign-ins at once to use a private window for the second. The card with no pop-up: check the role's read permission for the record type named, and the record's assignment (§5.3). |
@@ -614,7 +614,8 @@ reversible — a discarded row can be re-driven.
 assignment…**
 
 **What it does:** re-applies the mentor's access stamps across the engagement,
-its contacts, the client profile and the company.
+its contacts, the client profile and the company. It does not reach the
+engagement's sessions; the nightly repair does (§4-D3).
 
 **When:** a mentor or co-mentor gets permission errors on a specific client
 (§4-D2, D3).
@@ -947,6 +948,7 @@ receipt — it will tell you the status.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.6 | 12-29-26 13:48 | Claude (Claude Code, helper 176-first-week-findings) | Symptom D3 and § 5.3: what brings a co-mentor's sessions back (#176). |
 | 1.5 | 12-14-26 02:25 | Claude (Claude Code) | The weekly sweep's Submission Admin step: the queue's Filter panel in place of the count chips (the grid standard, 12-14-26). |
 | 1.4 | 12-13-26 22:53 | Claude (Claude Code) | My Mentor Profile is My Profile, opened by every signed-in member from the menu under their name; it has no team (Doug, 12-13-26; `prds/my-profile-plan.md`, MP1 and MP7). |
 | 1.3 | 12-07-26 23:05 | Claude (Claude Code) | Symptom D6: the "can't view this" card and the One sign-in per page pop-up (v0.403.0). |
