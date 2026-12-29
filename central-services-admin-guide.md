@@ -1,6 +1,6 @@
 # Central services: guide for administrators, the support team and the committee
 
-Last Updated: 12-14-26 21:39 · Revision 0.2 — draft for Doug's review; see change log at the end.
+Last Updated: 12-24-26 00:55 · Revision 0.3 — draft for Doug's review; see change log at the end.
 
 ## What this guide covers
 
@@ -13,11 +13,11 @@ This guide is for three groups: the central services administrators, who manage 
 Every officer of central services is a member of a chapter, and signs in through that chapter's application. There is no separate sign-in.
 
 1. Sign in to your own chapter's application.
-2. On the home page, click the **Central services** tile.
+2. On the home page, click **Central services**. It is a tile, or a link in the row of applications at the top. If you see several administration applications, it is under **System Admin ▾**.
 
 Central services opens in its own browser tab. The line under the header says which chapter you came from and which role you hold, such as "Your central services role: Support team."
 
-The tile appears only when your chapter is enrolled with central services (see "How a chapter enrolls"). Your visit lasts two hours. After that, click the tile again. If your chapter sign-in has ended, or your chapter account was deleted, the tile opens nothing, and your central role goes with it until an administrator grants it again.
+The tile appears only when your chapter is enrolled with central services (see "How a chapter enrolls"). Your visit lasts two hours. After that, click it again. If your chapter sign-in has ended, or your chapter account was deleted, the tile opens nothing, and your central role goes with it until an administrator grants it again.
 
 ## The roles
 
@@ -60,7 +60,7 @@ A chapter's application proves which chapter it is with a code you issue once.
 2. Click **Other Actions ▾** and choose **Issue an enrollment code**.
 3. Click **Issue code**.
 
-The pop-up **Enrollment code for** the chapter shows the code once. Click **Copy** beside it, and give it to the chapter's administrator. The same pop-up shows the central system's web address and the three System Settings rows the chapter sets, with a **Copy** button for the address.
+The pop-up **Enrollment code for** the chapter shows the code once. Click **Copy** beside it, and give it to the chapter's administrator. The same pop-up shows the central system's web address and the three System Settings rows the chapter sets, with a **Copy** button for the address. For the Association's second connection the setting names are different: see "The Association: Production and Testing".
 
 The code works once, for 3 days. Issuing a new code stops an earlier unused one. A code can be issued only to a chapter that is not enrolled, not suspended and not marked as left. To give an enrolled chapter a new code, revoke its token first.
 
@@ -93,7 +93,7 @@ Every request from a chapter is refused or served according to its status at tha
 The chapter's own CRM administrator does this, in the chapter's application.
 
 1. Open **System Settings** and stay on the **Settings** tab.
-2. Type central into the **Filter settings…** box. Five **Central services** rows remain. Leave **Central services** and **Central services — the central system alone** off: they are for the central system, never for a chapter.
+2. Type central into the search box, **Search settings** (**Filter settings…** in version 0.461.0). You need only the three rows named in steps 3 to 5. Leave every other **Central services** row as it is. **Central services** and **Central services — the central system alone** are for the central system, never for a chapter. The rows with the word **production** or **Production** are for the Association only.
 3. Click **Central services — central system's web address**. In the pop-up, enter https://central.businessmentorsassociation.org in **Value**, give a reason in **Reason**, and click **Save**.
 4. Click **Central services — enrollment code**, enter the code the central administrator issued in **Value**, give a reason, and click **Save**.
 5. Click **Central services — this chapter's connection**, choose **On** in **Value**, give a reason, and click **Save**.
@@ -105,6 +105,50 @@ The chapter's application sends the code within a minute, or at once with **Chec
 From then on, the chapter's members see the **Central services** tile and the **My reports** tile on their home page, and Help's **Report a defect** and **Request an enhancement** send reports to central services. The card also says how many reports are waiting to be sent. **Check now** sends them all at once.
 
 A token is only ever sent to the address it came from. If the chapter changes the central system's web address, it needs a new enrollment code.
+
+## The Association: Production and Testing
+
+This part is about one application only, the Association's test system. No other chapter ever shows any of it.
+
+There are two central systems. **Production** is the one this guide describes, with the real reports of every chapter. **Testing** is a practice copy inside the Association's own application.
+
+**Today, with version 0.521.0,** the Association sends every report to Testing. Its members see one **Central services** and no question on the report form. Production does not list the Association.
+
+**Once the Association is connected to production,** the following is true. The connection is made in the steps of `prds/169-central-modes-plan.md`, "Task 3: the live steps".
+
+- Production's **Chapters** tab lists **Business Mentors Association**, abbreviation **BMA**. Its **Version** is usually newer than the others', and **Release** reads "Not a release". Both are normal.
+- Every report made on the Association's system asks "Where should this report go?". A report sent to **Production** arrives on production's **Reports** tab with **Business Mentors Association** under **Chapter**. Treat it like any other report. A report sent to **Testing** never reaches production.
+- If a practice report was sent to production by mistake, the support team closes it. A report cannot be moved from one system to the other.
+- On the Association's home page, **System Admin ▾** holds **Central services (Production)** and **Central services (Testing)**. The Testing page always carries a striped band: "TESTING: this is practice. No one will act on it."
+
+### Roles are separate
+
+Each central system has its own **People** tab and its own roles. A role at Testing gives nothing at Production.
+
+A person's Association account and their Cleveland account are two different people at production, each with its own roles. To give an Association sign-in a role at production:
+
+1. That person signs in to the Association's system and clicks **System Admin ▾**, then **Central services (Production)**. They now appear on production's **People** tab, as a member of **Business Mentors Association**.
+2. An administrator of production opens Central services from their own chapter, and grants the role as in "Grant a role".
+
+One browser holds one visit to production at a time. Opening it from the Association replaces the visit you opened from Cleveland, and the other way round. The line under the header always says which chapter you came from.
+
+Give a role only to an account that is in the Association's saved starting data. The Association's system resets every night, so a newer account is gone the next morning, and its role is lost with it.
+
+### Connect or reconnect the Association to production
+
+The Association keeps its present connection, to Testing. The connection to production is a second one, with its own settings, all in the Association's **System Settings**:
+
+- **Central services — production central system's web address**: https://central.businessmentorsassociation.org
+- **Central services — production enrollment code**: the code issued on production's **Chapters** tab for **Business Mentors Association**
+- **Central services — reports to Production or Testing**: **On**
+
+Do not follow the three rows that the pop-up with the code lists. They are the ordinary chapter's settings, and here they belong to the connection to Testing. If the code was put there by mistake, Testing refuses it and its own connection goes on working; enter the code again in the **production** row.
+
+The code is sent only while **Central services — reports to Production or Testing** is on, within about two minutes. If it is entered first, it waits, and its 3 days go on running. If the two web addresses are the same, nothing is sent, and the card says so.
+
+On the **Feature readiness** tab, the card **Central services — this chapter's connection** then has two parts, **Testing: this chapter's own connection** and **Production: the second connection**. The second reads "Enrolled as Business Mentors Association." **Check now** checks both. While the switch is off, the card shows only the first connection, and nothing about production unless a report is waiting for it.
+
+Switched off again, the form asks nothing and every new report goes to Testing. A report already waiting for production keeps waiting, and goes when the switch is on again.
 
 ## The People tab
 
@@ -347,5 +391,6 @@ The same steps are the way back in. If the only administrator's chapter account 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-24-26 00:55 | Claude (Claude Code, helper 169-central-modes) | New part, *The Association: Production and Testing* (#169): what is true today and once the Association is connected to production. How a chapter enrolls: the search box's two names, and which rows to leave alone. Open Central services: the link's place on the newer home page. |
 | 0.2 | 12-14-26 21:39 | Claude (Claude Code) | The Reports tab on the grid standard (v0.474.0): Filter and its panel, the label and count, Clear, Options ▾. |
 | 0.1 | 12-13-26 16:19 | Claude (Claude Code) | First draft, central services phase 6. |

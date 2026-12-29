@@ -143,7 +143,7 @@ def test_the_review_list_has_the_toolbar_with_refresh_among_its_actions():
     for text in ('key: "ambassador.review", sort: [{ col: "received", dir: "asc" }]',
                  'toolbar: { host: $("reviewBar"), noun: "item to review|items to review", address: false',
                  'actions: $("reviewActions")',
-                 'empty: "Nothing to review. Every follow-up is done and every contact is placed."',
+                 'empty: "Nothing to review. Every follow-up is done, every success story is seen and every contact is placed."',
                  "var kept = S.grid.bar.prune(body);",
                  "S.grid.bar.drawn({ shown: kept, total: S.rows.length, tbody: body });"):
         assert text in part, text

@@ -5,8 +5,10 @@ chapter's own time zone (``events.config.PUBLIC_TIMEZONE``; decision 10 of
 the phases 5 to 7 prompt, default Monday 08:00), the worker emails each
 member with unread news one list, from the shared mailbox (``OPS_MAILBOX``):
 
-- **What**: the member's unread live items, exactly the home page's News
-  section (``news/rules.unread``, the one rule), items to acknowledge first.
+- **What**: the member's unread live items, exactly the ones the number on
+  the home page counts (``news/rules.unread``, the one rule), items to
+  acknowledge first. An item the member opened is read, so it is not in the
+  digest, though it stays on the home page until dismissed (#172).
   An item to acknowledge is always in it while it waits; an expired one has
   stopped prompting and is not.
 - **Who**: every news member (``news.service.members``) with at least one

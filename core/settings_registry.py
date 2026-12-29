@@ -202,6 +202,7 @@ SECRET_KEYS: frozenset[str] = frozenset({
     "do_app_api_token",
     "do_snapshot_token",
     "central_enrollment_code",
+    "central_production_enrollment_code",
     "postal_webhook_secret",
     "sms_auth_token",
     # Shown on course pages to members by ruling TR7, and never on this page.
@@ -209,6 +210,11 @@ SECRET_KEYS: frozenset[str] = frozenset({
     "training_system_api_key",
     # The CRM's own database, read directly (#141, core/crm_db.py).
     "crm_db_password",
+    # Resources (#158): both halves of each storage key.
+    "resources_storage_key_id",
+    "resources_storage_secret",
+    "resources_backup_key_id",
+    "resources_backup_secret",
 })
 
 
@@ -766,6 +772,27 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="The one-time code the central system's administrator issued for this chapter, "
             "such as K7QM-2XPA-9RTE. The worker sends it within a minute and clears it here "
             "once it has been used. It works once and expires."),
+    _s("central_modes", GROUP_FEATURES, "Central services — reports to Production or Testing",
+       kind="bool", component="both",
+       help="For an application that is itself a central system, such as the Association's test "
+            "copy: a second connection, to the production central system, beside this chapter's "
+            "own. The worker enrolls it with the production web address and the production "
+            "enrollment code, and Feature readiness shows both. Release notes and shared courses "
+            "stay on the chapter's own connection. It does nothing unless Central services and this chapter's connection are on too. Off, "
+            "nothing is sent by the second connection, and a report already waiting for "
+            "production keeps waiting."),
+    _s("central_production_url", GROUP_FEATURES, "Central services — production central system's web address",
+       component="both",
+       help="The web address of the production central system's application, for the second "
+            "connection. It must differ from the address of this chapter's own connection. A "
+            "token is only ever sent to the address it was received from, so changing this needs "
+            "a new production enrollment code."),
+    _s("central_production_enrollment_code", GROUP_FEATURES, "Central services — production enrollment code",
+       component="both",
+       help="The one-time code the production central system's administrator issued for this "
+            "application, such as K7QM-2XPA-9RTE. It is sent only to the production web "
+            "address, within a minute of the second connection being switched on, and is cleared "
+            "here once it has been used. It works once and expires."),
     _s("central_only", GROUP_FEATURES, "Central services — the central system alone",
        kind="bool", component="both",
        help="This application is only the central system and has no CRM: the portal sign-in, "
@@ -803,6 +830,99 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "note, and the System Management team and CRM administrators also read the "
             "technical note. The notes come from the network's central system. Off, the "
             "section is not shown."),
+    _s("central_resources", GROUP_FEATURES, "Central resources", kind="bool", component="both",
+       help="This central system holds the network's resources: their files, versions, lists and "
+            "reviews. Off, chapters are answered Not found and there is no Resources tab. Needs "
+            "Central services on and the file storage settings."),
+    _s("resources_storage_region", GROUP_FEATURES, "Resources file storage — region",
+       component="both",
+       help="The region of the DigitalOcean Spaces bucket, such as nyc3."),
+    _s("resources_storage_bucket", GROUP_FEATURES, "Resources file storage — bucket",
+       component="both",
+       help="The bucket that holds the files of Resources. It must be private: a bucket anyone "
+            "can read or list is refused, and no file opens until it is private again."),
+    _s("resources_storage_key_id", GROUP_FEATURES, "Resources file storage — access key",
+       component="both",
+       help="The access key's ID, limited to this one bucket with the permission "
+            "Read/Write/Delete."),
+    _s("resources_storage_secret", GROUP_FEATURES, "Resources file storage — secret key",
+       component="both",
+       help="The access key's secret, shown once by DigitalOcean when the key is made. After a "
+            "change, links already given stop working."),
+    _s("resources_file_link_minutes", GROUP_FEATURES, "Central resources — file link lifetime",
+       kind="int", unit="minutes",
+       help="How long the link to a file works. Until it ends, anyone who has the link can open "
+            "the file. Never more than 12 hours."),
+    _s("resources_video_link_hours", GROUP_FEATURES, "Central resources — video link lifetime",
+       kind="int", unit="hours",
+       help="How long the link to a video works, so it must outlast watching it. Until it ends, "
+            "anyone who has the link can play the video. Never more than 12 hours."),
+    _s("resources_upload_link_minutes", GROUP_FEATURES, "Central resources — upload link lifetime",
+       kind="int", unit="minutes",
+       help="How long a person has to start sending a file after choosing it. Never more than "
+            "12 hours."),
+    _s("resources_file_max_mb", GROUP_FEATURES, "Central resources — largest file", kind="int",
+       component="both", unit="MB",
+       help="The largest document or picture that may be uploaded."),
+    _s("resources_video_max_mb", GROUP_FEATURES, "Central resources — largest video", kind="int",
+       component="both", unit="MB",
+       help="The largest video that may be uploaded. The storage takes no single upload above "
+            "5 GB."),
+    _s("resources_unpacked_max_mb", GROUP_FEATURES, "Central resources — largest unpacked file",
+       kind="int", component="worker", unit="MB",
+       help="A Word, PowerPoint or Excel file that unpacks to more than this is refused."),
+    _s("resources_upload_check_seconds", GROUP_FEATURES, "Central resources — upload check interval",
+       kind="int", component="worker", unit="s",
+       help="Seconds between the worker's passes that check new uploads. 0 stops the pass, and "
+            "uploads wait."),
+    _s("resources_assistant_default_budget", GROUP_FEATURES,
+       "Central resources — assistant monthly limit per chapter", kind="float", unit="$",
+       help="What the Resources assistant may spend for one chapter in a calendar month, on this "
+            "system's Anthropic key, unless the central administrator set that chapter's own "
+            "limit. 0 turns the assistant off for every chapter without its own limit."),
+    _s("resources_assistant_model", GROUP_FEATURES, "Central resources — assistant model",
+       help="The Claude model that answers a request in Resources."),
+    _s("resources_summary_model", GROUP_FEATURES, "Central resources — summary model",
+       component="both",
+       help="The Claude model that drafts a resource's summary. The reviewer corrects the draft "
+            "before approving."),
+    _s("resources_backup_endpoint", GROUP_FEATURES, "Resources backup copy — address",
+       component="worker",
+       help="The address of the second provider's storage, starting https://. The nightly copy "
+            "runs only when the address, the bucket and both parts of the key are set."),
+    _s("resources_backup_bucket", GROUP_FEATURES, "Resources backup copy — bucket",
+       component="worker",
+       help="The private bucket at the second provider that holds the copy."),
+    _s("resources_backup_key_id", GROUP_FEATURES, "Resources backup copy — access key",
+       component="worker",
+       help="The ID of a key that can add files to that bucket and not delete them."),
+    _s("resources_backup_secret", GROUP_FEATURES, "Resources backup copy — secret key",
+       component="worker",
+       help="The secret of that key. Clearing it stops the nightly copy."),
+    _s("resources_backup_hour_utc", GROUP_FEATURES, "Resources backup copy — hour", kind="int",
+       component="worker", unit="UTC hour",
+       help="The hour of the nightly copy, 0 to 23, in UTC."),
+    _s("resources", GROUP_FEATURES, "Resources", kind="bool",
+       help="The Resources application for every member: search, open and rate the network's "
+            "guides, templates and videos. Needs the connection to the central system. Off, "
+            "it is not in the menu."),
+    _s("resources_public_page", GROUP_FEATURES, "Resources — public page", kind="bool",
+       help="The public page of the resources this chapter chose to list. Off, the page answers "
+            "Not found."),
+    _s("resources_client_links", GROUP_FEATURES, "Resources — client links", kind="bool",
+       help="Mentors can send a client a link to the resources, from Client Management. Off, the "
+            "buttons are not shown and links already sent stop opening."),
+    _s("resources_client_grace_days", GROUP_FEATURES, "Resources — client link grace period",
+       kind="int", unit="days",
+       help="Days a client's link keeps working after the engagement closes."),
+    _s("resources_client_questions", GROUP_FEATURES, "Resources — questions per client",
+       kind="int", unit="a month",
+       help="How many requests one client may make to the Resources assistant in a calendar "
+            "month. After that the page points the client to their mentor."),
+    _s("resources_public_cache_seconds", GROUP_FEATURES, "Resources — public page refresh",
+       kind="int", unit="s",
+       help="How long the public page may reuse its list before asking the central system again. "
+            "Opening a file always asks."),
     _s("report_detail", GROUP_FEATURES, "Central services — more detail in a report",
        kind="bool",
        help="A report made from Help also carries what the member did in the tab, the form that "
@@ -929,6 +1049,14 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "(an hour after its start when it has none) is listed under Reminders, "
             "for the client, partner and funder records the member manages. "
             "Older sessions are never dropped."),
+    _s("home_reminder_rules", GROUP_FEATURES, "Reminders by rules", kind="bool",
+       help="On the new home page, every reminder can be dismissed for good, a client "
+            "is listed by their agreed meeting cadence, and the Email and Summary "
+            "reminders are gone. On, it takes the place of the No-contact threshold "
+            "and the Overdue sessions reminder."),
+    _s("home_reminder_settings", GROUP_FEATURES, "Reminder rules",
+       help="Which reminders show on the new home page, for how many days, and the "
+            "contact rules. Change them on the Reminders tab."),
     _s("signin_guard", GROUP_FEATURES, "One sign-in per page", kind="bool",
        help="When someone signs in or out in one tab, every other open tab of that "
             "browser stops and offers to reload, instead of quietly acting as the new "
@@ -1275,6 +1403,16 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "Contact Detail record type in the CRM; without it, and while "
             "this is off, nothing is checked and the application works from "
             "the CRM's own fields alone."),
+    _s("contact_date_rules", GROUP_EMAIL, "Contact date rules", kind="bool",
+       component="both",
+       help="What moves the last contact date of a client, partner or funder. On, "
+            "an email their mentor or manager sent from Gmail moves it as one sent "
+            "from the application does; creating a session moves it to today, and "
+            "completing one to the day it was held; a cancelled or missed session "
+            "does not move it. Off, email sent from Gmail does not count, and any "
+            "past session does. The date only ever moves forward. For email stored "
+            "before this was on, run Bring last contact dates up to date under "
+            "Operations."),
     _s("gmail_backfill", GROUP_EMAIL, "Initial sync window", component="worker"),
     _s("gmail_dead_letter_passes", GROUP_EMAIL, "Dead-letter after", kind="int",
        unit="passes", component="worker"),
@@ -1424,6 +1562,9 @@ SETTINGS: tuple[SettingSpec, ...] = (
     # mentor_profile_allowed_teams was retired with ruling MP7 of
     # prds/my-profile-plan.md (12-13-26): every signed-in member opens My
     # Profile, so the setting had nothing left to decide.
+    _s("resources_committee_teams", GROUP_GATES, "Resources — chapter committee", kind="csv",
+       help="Teams that add this chapter's resources, choose what its lists show and submit to "
+            "the central Committee."),
     _s("ops_allowed_teams", GROUP_GATES, "Submission Admin", kind="csv"),
     _s("session_mentor_allowed_teams", GROUP_GATES, "Client Management", kind="csv"),
     _s("session_partner_allowed_teams", GROUP_GATES, "Partner Management", kind="csv"),

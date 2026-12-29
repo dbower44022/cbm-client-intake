@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-22-26 09:38 · Revision 1.20
+Last Updated: 12-25-26 14:03 · Revision 1.23
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -175,11 +175,13 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
   (the last two read from the linked Contact); personal interests (the
   profile's `description`). Groups, in reading order, drawn denser than the
   Contact and Company screens (`compact`):
-  - **Mentoring now:** Status, Type, Accepting new clients, Clients (count
-    and bar, the application's own count) — *Always shown*; the pause as one
-    line, Last client assigned, Sessions as one line, Business stages they
-    prefer, Client preferences, Meeting provider, Zoom personal room, Status
-    notes — *Shown when filled*. **Client preferences**
+  - **Mentor Status** (Doug, 12-25-26, #173: these and no others): Status,
+    Type, Accepting new clients, Active clients and Max active clients (two
+    plain numbers, no bar; the application's own count), Last client assigned,
+    Pause date (one line), Status notes — *Always shown*.
+  - **Client Preferences** (#173): Preferred stages and Client preference
+    notes — *Always shown*, so an empty one reads "Not set"; left out for a
+    member who does not mentor. **Client preference notes**
     (`CMentorProfile.clientPreferences`, Doug's ruling 12-13-26) is what the
     mentor wrote in My Profile for the Client Administration team: plain
     text, its line breaks kept, read-only here (the pattern of the other
@@ -194,12 +196,14 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
     filled*; Felony conviction only when yes.
   - **Application outcome**, **Departure** (one line), **About them** (full
     width), **Files** (the résumé) — *Shown when filled*.
-  - **Record:** the Contact, the Login, then the bookkeeping, muted.
+  - **Mentor Settings** (#173), directly above Record: Meeting provider, Zoom
+    personal room — *Shown when filled*.
+  - **Record:** Sessions as one line, the Contact, the Login, then the bookkeeping, muted.
   Left out on purpose, with the reason in `views.py`: the name and photo
   (the header), the Contact mirror fields, the CRM's computed capacity, teams,
   assigned users and the engagements link. **Edit** opens a pop-up of the
-  form's own fields in the same order (Name; Contact and personal; Mentoring
-  now; Expertise; Joining and compliance; Departure; About them; Permission
+  form's own fields in the same order (Name; Contact and personal; Mentor
+  Status; Expertise; Joining and compliance; Departure; About them; Permission
   teams), saved by the same Save — the fields stay inside `#editForm`, which
   Save reads. Birthday and spouse are not in it: they are edited on the
   Contact or in My Mentor Profile.
@@ -250,9 +254,13 @@ The Analytics Feedback page drawn inside Mentor Administration (Doug's rulings A
 
 ## Training mentors (#146, task 1)
 
-Behind `TRAINING_MENTORS` (System Settings → Email, off by default), acting only while `SANDBOX_ADDRESS_DOMAIN` is also set (`prds/146-training-mentors-plan.md`, rulings TM1 to TM4). A mentor whose linked Contact's email is on the sandbox domain is a **training mentor**; `core.sandbox_addresses.is_training_mentor` is the one rule, never re-decided here. For a training mentor provisioning makes no Google lookup, create or group step: at Accepted-Provisional the address is reserved as firstname.lastname@ the sandbox domain (unique, through `_reserve_cbm_email(domain=…)`; one already set is kept), stored at once, and the status still moves to Provisional; at Approved or Active the login is created with `sendAccessInfo` false and no password set or shown. The window, Update Mentor Status (`trainingMentor`, mailbox and group status `training`, left out of the banner), the History summaries and User Administration's account view use the TM3 wording word for word; the tests in `tests/test_mentoradmin.py` under *training mentors* pin it. Off, or with the domain empty, every path is as before.
+Behind `TRAINING_MENTORS` (System Settings → Platform → Training sandbox, off by default), acting only while `SANDBOX_ADDRESS_DOMAIN` is also set (`prds/146-training-mentors-plan.md`, rulings TM1 to TM4). A mentor whose linked Contact's email is on the sandbox domain is a **training mentor**; `core.sandbox_addresses.is_training_mentor` is the one rule, never re-decided here. For a training mentor provisioning makes no Google lookup, create or group step: at Accepted-Provisional the address is reserved as firstname.lastname@ the sandbox domain (unique, through `_reserve_cbm_email(domain=…)`; one already set is kept), stored at once, and the status still moves to Provisional; at Approved or Active the login is created with `sendAccessInfo` false and no password set or shown. The window, Update Mentor Status (`trainingMentor`, mailbox and group status `training`, left out of the banner), the History summaries and User Administration's account view use the TM3 wording word for word; the tests in `tests/test_mentoradmin.py` under *training mentors* pin it. Off, or with the domain empty, every path is as before.
 
 `get_mentor` carries `trainingMentor` (from `core.sandbox_addresses.is_training_mentor`), which the set-up window's title, its banner and its still-working line read (#146).
+
+## The Resources tab (#158, task 8)
+
+What this member opened in Resources, read only (ruling RS21): `GET /mentors/{mentor_id}/resources`, 404 unless `resources.client.offered`. The central system keeps the record by the member's user id, so the route reads the login of the profile as the staff member; a member with no sign-in has opened nothing, and the tab says so. Drawn by `/resources/links.js` (`CBMResourceLinks.opened`), a grid on the shared toolbar with no filter. Detail: `resources/CLAUDE.md`.
 
 ## Teams chosen before approval (#130, task 2)
 
@@ -269,6 +277,9 @@ Behind `MEMBER_REGISTRATION`, read per request (`prds/130-member-registration-pl
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.23 | 12-25-26 14:03 | Claude (Claude Code, coordinator) | The mentor's screen: Mentor Status, Client Preferences and Mentor Settings (Doug, 12-25-26, #173). |
+| 1.22 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | The Resources tab (#158, task 8). |
+| 1.21 | 12-22-26 10:30 | Claude (Claude Code, helper 150-sitting-faults) | Where `TRAINING_MENTORS` is on System Settings; no page here names Cleveland's email domain (#150). |
 | 1.20 | 12-22-26 09:38 | Claude (Claude Code, helper 130-registration-teams) | Teams chosen before approval, a Member's completeness and record (#130, task 2). |
 | 1.19 | 12-21-26 11:30 | Claude (Claude Code, helper 149-lock) | The CBM email lock is permanent; `CBM_EMAIL_LOCK` removed (#149, task 2, ruling TP3). |
 | 1.18 | 12-21-26 01:27 | Claude (Claude Code, helper 000-release-0.508.2) | Training mentors: `get_mentor` carries `trainingMentor`, read by the set-up window's title, banner and still-working line (#146). |

@@ -272,7 +272,7 @@ def _node(script: str):
     node = shutil.which("node")
     if not node:
         pytest.skip("no node runtime available")
-    prog = f"require({json.dumps(str(SHARED / 'history.js'))});\nconst H = globalThis.CBMHistory;\n{script}"
+    prog = f"require({json.dumps(str(SHARED / 'csvsafe.js'))});\nrequire({json.dumps(str(SHARED / 'history.js'))});\nconst H = globalThis.CBMHistory;\n{script}"
     out = subprocess.run([node, "-e", prog], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)

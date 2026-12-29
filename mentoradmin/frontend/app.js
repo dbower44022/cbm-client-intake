@@ -19,6 +19,7 @@
   var feedbackOpen = null;     // ?response=<id>: open that response at once (an alert's link)
   var feedbackPanel = null;
   var ambassadorEnabled = false; // AMBASSADOR_PROGRAM: the read-only Ambassador tab
+  var resourcesEnabled = false;  // RESOURCES_CLIENT_LINKS: what the member opened (#158)
   var tempPasswordEmail = false; // TEMP_PASSWORD_EMAIL: Other Actions ▾ with Send a new temporary password (topic 149)
   var memberRegistration = false; // MEMBER_REGISTRATION: teams chosen before approval; a Member's own checks (#130)
   var historyPanel = null;    // the CBMHistory panel for the open mentor
@@ -87,6 +88,7 @@
     historyEnabled = !!user.historyEnabled && !!window.CBMHistory;
     feedbackEnabled = !!user.feedbackEnabled && !!window.CBMFeedback;
     ambassadorEnabled = !!user.ambassadorEnabled;
+    resourcesEnabled = !!user.resourcesEnabled && !!window.CBMResourceLinks;
     $("setupBtn").hidden = !isAdmin;
     integrityFaults = !!user.integrityFaults;
     $("faultsBtn").hidden = !integrityFaults;
@@ -389,7 +391,7 @@
     ["Name", ["name", "firstName", "lastName"]],
     ["Contact and personal", ["cbmEmail", "emailAddress", "phoneNumber", "cLinkedInProfile", "addressStreet",
       "addressCity", "addressState", "addressPostalCode", "description"]],
-    ["Mentoring now", ["mentorStatus", "mentorType", "acceptingNewClients", "maximumClientCapacity",
+    ["Mentor Status", ["mentorStatus", "mentorType", "acceptingNewClients", "maximumClientCapacity",
       "mentorPauseStartDate", "mentorPauseEndDate", "mentorStatusNotes"]],
     ["Expertise", ["areaOfExpertise", "industryExperience", "yearsOfExperience", "fluentLanguages", "boardPosition"]],
     ["Joining and compliance", ["mentorStartDate", "ethicsAgreementAccepted", "termsAccepted", "trainingCompleted",
@@ -792,7 +794,7 @@
     var rows = res.mentors || [];
     var intro = document.createElement("p");
     intro.textContent = "Checked " + rows.length + " mentor(s): does the login user exist, " +
-      "does the @cbmentors.org mailbox exist, and is it in the members group. " +
+      "does the mentor's mailbox exist, and is it in the members group. " +
       "Record statuses were refreshed. Nothing was created — open a mentor to set " +
       "up a missing account.";
     card.appendChild(intro);
@@ -1070,6 +1072,18 @@
       apanel.id = "maAmbassador";
       form.appendChild(apanel);
     }
+    // Resources (#158, RS21): what this member opened, read-only.
+    if (resourcesEnabled) {
+      var rbtn = document.createElement("button");
+      rbtn.type = "button"; rbtn.className = "ma__tab"; rbtn.textContent = "Resources";
+      rbtn.dataset.tab = "__resources"; rbtn.setAttribute("role", "tab");
+      rbtn.addEventListener("click", function () { activateTab("__resources"); loadMentorResources(); });
+      tabs.appendChild(rbtn);
+      var rpanel = document.createElement("div");
+      rpanel.className = "tab-panel"; rpanel.dataset.panel = "__resources";
+      rpanel.id = "maResources";
+      form.appendChild(rpanel);
+    }
     // Paste a whole address into Street and it splits across City/State/ZIP.
     // These are the linked Contact's fields; `addressStreet` is a textarea, so
     // a unit ("Suite 200") becomes its second line the way the CRM stores it.
@@ -1119,7 +1133,9 @@
             var tr = document.createElement("tr");
             var fu = r.followUpRequested ? (r.followUpDone ? "Done" : "Requested") : "";
             [r.activityDate, r.activityType, r.contactName || r.name, r.organization, fu,
-             r.activityType === "Referred someone" ? (r.referralOutcome || "Not yet") : "", r.note]
+             r.activityType === "Referred someone" ? (r.referralOutcome || "Not yet") : "",
+             // An event's and a story's own answers, in words, before the note.
+             (r.answers || []).concat(r.note || []).join("\n")]
               .forEach(function (v) { var td = document.createElement("td"); td.textContent = v || "\u2014"; tr.appendChild(td); });
             tbody.appendChild(tr);
           });
@@ -1130,6 +1146,26 @@
       })
       .catch(function (e) { box.textContent = "The ambassador activity could not be read: " + e.message; });
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(box, p);
+  }
+
+  // The Resources tab: the list the shared /resources/links.js draws.
+  function loadMentorResources() {
+    var box = $("maResources");
+    if (!current || !box) return;
+    var id = current.id;
+    CBMResourceLinks.opened(box, {
+      key: "mentoradmin.resources",
+      load: function () {
+        return api("/mentors/" + encodeURIComponent(id) + "/resources").then(function (d) {
+          return current && current.id === id ? d : null;
+        });
+      },
+      empty: function (d) {
+        return d.signIn ? "This member has not opened a resource yet."
+          : "This member has no sign-in yet, so they cannot have opened a resource.";
+      },
+      onError: function (e) { if (e && e.status === 401) { showLogin(); return true; } },
+    });
   }
 
   // The Feedback tab: every response about the mentor's engagements, with

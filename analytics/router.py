@@ -745,16 +745,20 @@ def _humanize(name: str) -> str:
 
 async def _log_authoring(user: dict, action: str, key: str, summary: str,
                          details: Optional[dict] = None) -> None:
+    """One action-history row. A page, a metric and an agent's draft are the
+    application's own, not CRM records, so the row names no record and carries
+    the key in its details: the CRM refuses a whole row whose record is not
+    one of its record types (HTTP 400, ``record``, "valid"; #168)."""
     try:
         await action_log.log_action(
             app=action_log.APP_ANALYTICS,
             category=action_log.CAT_CONFIG,
             action=action,
-            parent_type="Analytics",
-            parent_id=key,
+            parent_type="",
+            parent_id="",
             summary=summary,
             actor_name=user.get("name") or user["userName"],
-            details=details,
+            details={"key": key, **(details or {})},
         )
     except Exception as exc:  # noqa: BLE001 — reporting side channel
         log.warning("analytics action-log failed (%s %s): %s", action, key, exc)

@@ -14,7 +14,10 @@ Start it (from the repository root)::
 It prints its links. The page link takes one choice, which says which of the
 new fields the pretend CRM holds (Doug's rulings AP1 to AP8, 12-13-26):
 
-- ``?fields=both``       the social media platforms and the ZIP code (default)
+- ``?fields=all``        every field: an event and a success story have a form
+  of their own (topic 172 item 3), with the platforms and the ZIP code (default)
+- ``?fields=both``       the platforms and the ZIP code only: a CRM without the
+  five event and story fields
 - ``?fields=none``       neither: the page as it was before the fields
 - ``?fields=platforms``  the platforms only
 - ``?fields=zip``        the ZIP code only
@@ -45,7 +48,7 @@ from ambassador import config as cfg  # noqa: E402
 from ambassador import service  # noqa: E402
 from core.branding import render_page  # noqa: E402
 from core.config import Settings  # noqa: E402
-from tests.ambassador_fakes import FakeCrm, MemoryReportStore  # noqa: E402
+from tests.ambassador_fakes import FORM_DEFS, FakeCrm, MemoryReportStore  # noqa: E402
 
 PORT = 8951
 SIX = ["Facebook", "LinkedIn", "Instagram", "TikTok", "YouTube", "Other"]
@@ -68,7 +71,8 @@ class PreviewCrm(FakeCrm):
 
     def _seen(self, row: dict) -> dict:
         gone = (() if self.platforms is not None else ("socialPlatforms", "socialPlatformOther")) \
-            + (() if self.zip_field else ("zipCode",))
+            + (() if self.zip_field else ("zipCode",)) \
+            + (() if self.form_fields else tuple(FORM_DEFS))
         return {k: v for k, v in row.items() if k not in gone}
 
     async def list(self, entity, **kw):
@@ -80,7 +84,7 @@ class PreviewCrm(FakeCrm):
 
 
 def _crm() -> FakeCrm:
-    crm = PreviewCrm(platforms=list(SIX), zip_field=True)
+    crm = PreviewCrm(platforms=list(SIX), zip_field=True, form_fields=dict(FORM_DEFS))
     crm.add(cfg.MENTOR, id="mp-joe", name="Joe Mentor", assignedUserId="u-joe")
     crm.add(cfg.ACCOUNT, id="co-1", name="Lakeshore Credit Union", cCompanyType=["Partner"])
     crm.add(cfg.CONTACT, id="c-1", name="Trish Callahan", firstName="Trish", lastName="Callahan",
@@ -94,6 +98,7 @@ def _crm() -> FakeCrm:
             matchStatus=cfg.M_NO_CONTACT)
     crm.add(cfg.ACTIVITY, **mine, activityDate=_day(2), activityType=cfg.REPRESENTED,
             zipCode="44113", receivedAt=_stamp(2), submissionReference="AMB-EVNT0002",
+            eventName="Spring Small Business Fair", eventHost="Lakeshore Chamber", peopleReached=40,
             followUpRequested=True, followUpDone=False, note="The chamber wants a speaker.",
             matchStatus=cfg.M_NO_CONTACT)
     crm.add(cfg.ACTIVITY, **mine, activityDate=_day(3), activityType=cfg.REFERRED,
@@ -101,6 +106,16 @@ def _crm() -> FakeCrm:
             enteredOrganization="Harbor Bakery", personKind=cfg.POTENTIAL_CLIENT,
             zipCode="44107-2210", referralOutcome=cfg.O_NOT_YET, receivedAt=_stamp(3),
             submissionReference="AMB-REFR0003", matchStatus=cfg.M_CREATED)
+    for n, (consent, who, org, text) in enumerate((
+            ("Yes", "", "Harbor Bakery", "The bakery opened its second shop in June and hired four people."),
+            ("No", "Dana Reed", "Reed Framing", "A framing shop doubled its orders after a new website."),
+            ("Not asked", "", "Corner Print Studio", "The studio won its first contract with the city."),
+            (None, "Ana Ruiz", "", ""))):
+        crm.add(cfg.ACTIVITY, **mine, activityDate=_day(4 + n), activityType=cfg.SUCCESS_STORY,
+                enteredName=who, enteredOrganization=org, storyText=text, storyConsent=consent,
+                receivedAt=_stamp(4 + n), submissionReference=f"AMB-STRY000{n}",
+                note="" if text else "A caterer I met has just taken on her first employee.",
+                matchStatus=cfg.M_NOT_MATCHED if who else cfg.M_NO_CONTACT)
     crm.add(cfg.ACTIVITY, **mine, activityDate=_day(40), activityType=cfg.LIKED,
             receivedAt=_stamp(40), submissionReference="AMB-OLDP0004",
             matchStatus=cfg.M_NO_CONTACT)
@@ -137,9 +152,10 @@ def build() -> FastAPI:
 
     def page(path: Path, request: Request) -> HTMLResponse:
         choice = request.query_params.get("fields")
-        if choice in ("both", "none", "platforms", "zip"):
-            crm.platforms = list(SIX) if choice in ("both", "platforms") else None
-            crm.zip_field = choice in ("both", "zip")
+        if choice in ("all", "both", "none", "platforms", "zip"):
+            crm.platforms = list(SIX) if choice in ("all", "both", "platforms") else None
+            crm.zip_field = choice in ("all", "both", "zip")
+            crm.form_fields = dict(FORM_DEFS) if choice == "all" else None
         return HTMLResponse(render_page(path.read_text(encoding="utf-8"), settings),
                             headers={"Cache-Control": "no-store"})
 
@@ -180,15 +196,17 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=PORT)
     args = parser.parse_args()
     base = f"http://localhost:{args.port}"
-    print("The Ambassador activity page, with the platforms and the ZIP code:")
+    print("The Ambassador activity page, on a CRM with every field:")
+    print(f"  {base}/ambassador/?fields=all")
+    print("On a CRM without the five event and story fields:")
     print(f"  {base}/ambassador/?fields=both")
-    print("The same page on a CRM without the new fields (as it was):")
+    print("On a CRM without any of the later fields:")
     print(f"  {base}/ambassador/?fields=none")
     print("One field only:")
     print(f"  {base}/ambassador/?fields=platforms")
     print(f"  {base}/ambassador/?fields=zip")
     print("The review page:")
-    print(f"  {base}/ambassador/review/?fields=both")
+    print(f"  {base}/ambassador/review/?fields=all")
     print("Stop with Ctrl+C.", flush=True)
     uvicorn.run(build(), host="127.0.0.1", port=args.port, log_level="warning")
 

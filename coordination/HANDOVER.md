@@ -1,18 +1,28 @@
 # Coordinator handover
 
-Last Updated: 12-22-26 05:20 · Revision 10.0 — change log at the end.
+Last Updated: 12-22-26 13:39 · Revision 10.3 — change log at the end.
 
 What is in flight, for a new coordinator. State only: the queue and Doug's answers are `coordination/QUEUE.md`; the rules are `coordination/coordinator.md`. To start a new coordinator, open a terminal on Doug's desktop computer (host name doug-System-Product-Name), type `cd ~/Dropbox/Projects/cbm-client-intake`, then `claude`, and paste: `Role: coordinator. Read coordination/coordinator.md and carry on.`
 
-## State at 12-22-26 05:20
+## State at 12-22-26 13:39
 
-**Live:** 0.509.2 on the Association's system and on Cleveland's production (read 12-21-26 23:49). Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.509.3 (repair) / 0.510.0 (feature). Next open-item number: 150. Every entry under "Live changes" is safe to leave.
+**In flight (12-24-26 12:29):** no helper is running. 0.523.0 is live with 172.1 and 172.2. The Association's CRM has both changes since 12-24-26 12:28 (172.7; `--production` is needed there too), roles right; checked on screen as Joe Mentor and as Admin; Cleveland's production has both since 12-24-26 13:21 (172.9); all four replies are sent and #172 is done (172.10); #173 is live in 0.524.0 and seen on Cleveland's production; the reply is sent and the report fixed (173.4); the two fields of `crm-plans/field-additions.json` are in Cleveland's CRM since 12-26-26 22:59 (173.5); a Chapter News item telling Cleveland's mentors goes live by itself 01-04-27 8:00 AM (173.6); #173 is done; 0.522.1 is live with everything built for #158 (all switched off) and #169, and repairs of #168, #171 and #172. **Asked of Doug now, one at a time (`prds/172-cleveland-reports/README.md`):** 172.7 (above); help is on Sonnet 5.6 on both systems since 12-26-26 23:33 and the Analytics agent on Opus 5.5 (158.15c); the Association's switches for Resources, in the order of *Going live* in `prds/158-resources-rollout.md`, with the decisions named there (backup account, model and limit, first categories, server size, alerts of `bma-central`, first chapter, who approves what Cleveland submits, days old versions are kept, the second chapter release 01-25-27); two out-of-date lines in the root `CLAUDE.md` (609 and 1257); 156.6, how trainees reach the Google mailbox; 153.2, the Sponsor Manager Role's two rights; #168 (11), the action log's record type for Submission Admin; and the older ones: 141.10, 141.11, 152.2, 153.1, 155.1, 124.5, 130.10 to 130.12, 149.8, 150.2, 150.3. **Owed without him:** topic 170 is in design in its own session.
 
-**Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 7.87. Open question: 149.8 (a personal address for 149's live check; Doug's +demo address, which worked for 134, is the coordinator's suggestion, not yet his answer). Every answer is under "Answers" in `QUEUE.md`.
+**Live:** 0.524.0 on the Association's system and on Cleveland's production, read 12-26-26 22:40; pushed 12-26-26 22:38; 0.523.0 on both systems before it. Chapters on `release`: v0.461.0; the first chapter release is Monday 01-04-27 (Doug's 000.5), its batch question on Your list 12-31-26. Next version: 0.524.1 (repair) / 0.525.0 (feature). Next open-item number: 176. Every entry under "Live changes" is safe to leave.
+
+**The hold on pushes ended 12-22-26 14:37:** the session "Cleveland feature flags" reports its seven changes to Cleveland's production CRM finished and read back; roles changed there: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role (new record types only). Its entry is under Live changes; its branch `feat/89-chapter-news-cleveland` (`a9c22459`) goes into the next release.
+
+**A date to work towards (12-22-26 22:56):** Doug's session for Cleveland is Wednesday 01-20-27, a demonstration and discussion for mentors and some partner and funder managers, shown mostly on the Association's system; no course is taken in the room (told by the session "Cleveland feature flags", which is drafting the script). It uses `training/association-training-guide.md` 0.8 and sections 1 to 3 and 7 of the Business Evaluation course, so 124's corrected course text must be live before it. **Keep 01-19-27 and 01-20-27 free of any release and any clean night at the Association.** Planned, not approved: the nightly reset held through 2027-01-20, with a sample client, a survey answer and a news item made on 01-19-27. The second chapter release falls on Monday 01-18-27: decide then whether it moves.
+
+**After 0.512.4 (12-22-26 22:56):** on Cleveland's production no conversation was marked by a failed summary (834 summarised, 77 a real Uncertain, 0 failures), so nothing is put back. Owed: in tomorrow's sitting, a mentor's first and last name searched in the Mentors grid. No hold on pushes; Doug has not run the training sign-ins command, and the session "Cleveland feature flags" messages before he does.
+
+**In flight (12-22-26 13:39):** no helper is running. **Release 0.512.0** (154's filter, 153's repairs) is assembled and tested in `~/work/release-0.512.0` (`ede98098`), pushed 12-22-26 14:37 on Doug's 154.1. **Built, waiting on Doug:** 141's columns (`feat/141-list-contact-fields-columns`, 141.11; migration 0075; this session runs the local copy on port 9054), 152's seeder (`feat/152-training-records`, 152.2; not to be merged before it), 130's guide (`docs/130-member-registration-guide`, 130.11), 124's course texts (`docs/124-analytics-access-courses-and-guides`; released only once `HOSTED_FIGURES` is on at the Association), 155's plan (155.1), 156's plan (156.1, and 156.2: whose Constant Contact account the Association is connected to; on "real or not sure", switch *Mailing list sync* and *Campaign list copies* off there). **The sitting of 12-23-26** is planned in `coordination/kickoff/tester-sitting-12-23-26.md` (30 checks, from 10:15 UTC, no push while it runs; its password email check needs 000.15). This session has it scheduled for 5:19 AM; a new coordinator must start it itself. Add to it 154's two lists and 153's repairs once 0.512.0 is live.
+
+**Doug's Your list page:** https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`), revision 7.97 or later. Open questions: 000.15, 124.5, 130.10, 130.11, 130.12, 141.10, 141.11, 149.8, 150.2, 150.3, 152.2, 153.1, 153.2, 154.1, 155.1, 156.1, 156.2, 158.1 (a personal address for 149's live check; Doug's +demo address, which worked for 134, is the coordinator's suggestion, not yet his answer). Every answer is under "Answers" in `QUEUE.md`.
 
 **Dropbox checkout:** `main` ahead of `origin/main` by documents only (142's updates for the new copy, the 12-22 sitting report, coordination notes); pushed at hand-over. Untracked: `scripts/export_client_contacts.py` (on purpose).
 
-**Branches and worktrees:** none waiting.
+**Branches and worktrees:** as under In flight.
 
 **Closed 12-20 to 12-22:** 121, 122, 123, 125, 129, 131, 133, 134, 135, 136, 137, 139, 146. Leftovers in open items 147 (ten points, several for Doug) and 148 (the Association's blank settings).
 
@@ -57,6 +67,31 @@ What is in flight, for a new coordinator. State only: the queue and Doug's answe
 ## Live changes
 
 One entry per change to a live system that is not finished or not safe to leave. A new coordinator's first reply lists every entry marked "no" before anything else (`coordinator.md`, "Starting as a new coordinator").
+
+**172 · The Association's and Cleveland's production CRMs: five event and story fields, and the choice Opened**
+- **System:** crm.businessmentorsassociation.org, and crm.clevelandbusinessmentors.org, each from its web console.
+- **What changed:** `eventName`, `eventHost`, `peopleReached`, `storyText` and `storyConsent` on `CAmbassadorActivity` (`crm-plans/ambassador-forms.json`, `93d6777e54c1`); the choice Opened on `CChapterNewsReceipt.action` (`crm-plans/chapter-news-opened.json`, `403dd07f02d0`). Both ended "Applied and verified".
+- **When:** the Association 12-24-26 12:28, Doug's go "a" (172.7); Cleveland 12-24-26 13:21, Doug's go "a" (172.9), the roles trial run finding nothing to change.
+- **Undo:** `scripts/remove_ambassador_form_fields.py` (trial run first; it refuses while reports hold answers); remove Opened from the Action choices in Entity Manager.
+- **What could silently undo it:** a restore of the CRM's files from before 12-24-26. After the nightly reset of 12-25-26, read that both are still there.
+- **Checked on screen 12-24-26 12:36, signed in as Joe Mentor:** an event and a story saved, the sharing question refused empty, a correction kept, all read back in the CRM's own fields. **As Admin 13:17:** the story stood on the review list with "Agreed to share" and left it on Mark as seen; a test news item, opened, took the unread number away, stayed after a reload, and was dismissed; the CRM holds one receipt, Opened turned to Dismissed. The test records go with the night's reset.
+- **After the reset of 12-25-26** both changes were still in the Association's CRM (read 12:36).
+- **Next:** Boston and Lakeside after their first release, each on its own go.
+- **Safe to leave as it is: yes.**
+
+**173 · Cleveland's production CRM: Client Preferences and Go To Market Date**
+- **What changed:** `CMentorProfile.clientPreferences` and `CClientProfile.goToMarketDate` (`crm-plans/field-additions.json`, `4bf690a851d3`), "Applied and verified".
+- **When:** 12-26-26 22:59. **Doug's go:** "a" (173.5).
+- **Undo:** remove each field in Entity Manager; what was typed in it goes with it.
+- **What could silently undo it:** a restore of the CRM's files from before that time.
+- **Safe to leave as it is: yes.**
+
+**158 · The Association: Resources is on**
+- **What changed:** System Settings *Central resources* and *Resources* on; six test categories in Central services (Testing). The assistant on with a limit of $5 a month since 12-27-26 01:49 (158.16; undo: the limit to 0). The client links and the public page stay off.
+- **When:** 12-26-26 23:38. **Doug's go:** "a" (158.17).
+- **Undo:** *Resources* off, then *Central resources* off. A category or a resource is retired, never deleted.
+- **A4 passed 12-27-26** as Mark Marketing and as Joe Mentor; three made-up resources published, titles beginning "Test:". A7 passed 12-27-26: Joe's test problem answered, his test suggestion declined 14:56. Owed: a video of 1 to 2 GB. **Next:** A5, the backup copy (158.9, go 12-27-26; Doug is at the runbook `prds/158-backup-account-runbook.html`; his computer keeps the `b2` tool signed in with the master key until the alert test, then `uvx b2 account clear`), then A8, the client's link (158.8). Nothing changes there on 01-19-27 and 01-20-27.
+- **Safe to leave as it is: yes.**
 
 **115 · Cleveland's production: the Sponsor Manager Role gained session access**
 - **System:** Cleveland's production CRM (crm.clevelandbusinessmentors.org), role table.
@@ -184,12 +219,154 @@ One entry per change to a live system that is not finished or not safe to leave.
 - **Next:** the morning's proof after 10:05 UTC 12-22-26.
 - **Safe to leave as it is: yes.**
 
+**Cleveland's production CRM: seven changes, 12-22-26** (made by the session "Cleveland feature flags"; its report, not checked by the coordinator)
+- **System:** crm.clevelandbusinessmentors.org, from the production web console, `scripts/apply_crm_plan.py --apply --production --expect <fingerprint>`; every plan ended "Applied and verified".
+- **What changed:** (1) Business Evaluation: CBusinessEvaluation (`89d89d28b53b`), CActionItem (`1dd0c354c974`), two CClientProfile fields; (2) feedback surveys: CSurveyResponse (`b3aff8f4964e`); (3) Ambassador Program: CAmbassadorActivity, four referredBy links, two options (`cd9452b2eb67`); (4) contact details: CContactDetail (`9b8a3e37d7f5`); (5) event hosting: CEvent.hostedBy (`6eb4fc2d5940`) and its options (`dc0909bb8b7a`), which has no switch, so by the code Event Administration there offers the hosting method from now on (not looked at on screen); (6) newsletter: CProspect.buttonPlacement and two options (`6d5b54718c79`); (7) member form: two options (`ef0b5fceb5ea`). Roles, new record types only: CustomAppAPIRole, Mentor Role, Mentor Administration Role, Marketing Admin Role. No switch changed.
+- **When:** 12-22-26 14:28 to 14:36.
+- **Doug's go:** given in that session: asked to approve checking for a recent backup and applying changes 1 to 7 with their permissions today, and preparing the Chapter News release that allows Cleveland, he answered "yes".
+- **Saved copies and undo:** `~/.config/cbm-cleveland/undo-group3/` (all 12 roles before the run, and the outputs); server backup 04:04 UTC and database dump 02:00 UTC that day, both from before. No undo script: remove by hand in Entity Manager; put a role back from the saved copy.
+- **What could silently undo it:** a restore from before 12-22-26 14:28; a role import from an older copy.
+- **Proved 12-22-26 14:41 on 0.512.0:** a dry run after the apply of every plan and of the role grants reads nothing to do (outputs beside the saved copies). **Next:** that session has asked Doug whether to switch on Business Evaluation, Feedback surveys, Ambassador Program, Contact details and the Email template editor at Cleveland; it messages the coordinator before starting. Held there, not applied: Grants, and managers reaching their own partners and funders.
+- **Safe to leave as it is: yes.**
+
+**Cleveland's production: four features switched on, 12-22-26** (by the session "Cleveland feature flags"; its report)
+- **System:** Cleveland's production application, System Settings overrides `business_evaluation`, `feedback_surveys`, `ambassador_program`, `email_template_editor`.
+- **What changed:** each from Off (default) to On (override), 14:44 to 14:47, signed in as Admin; overrides 34 to 38. Each page opens. Still Off: `intake_survey`, `evaluation_analyze_unassigned`, the four `feedback_on_` moments, `contact_details`; `evaluation_analysis_seconds` is 0.
+- **Doug's go:** "approved", in that session, to switching on Business Evaluation, Feedback surveys, Ambassador Program and the Email template editor at Cleveland.
+- **Undo:** the same page, Off or *Reset to deployment value*, one at a time.
+- **What could silently undo it:** a reset of a setting.
+- **Next:** a check as an ordinary member of each team (the tester works only on the Association, so Doug names who); Contact details waits on its conversion's dry run and `OPEN-ITEMS.md` 147 (9); 147 (10), whether mentors see each response's own score, now matters at Cleveland.
+- **Safe to leave as it is: yes.**
+
+**89 · Cleveland's production CRM: Chapter News added, 12-22-26** (by the session "Cleveland feature flags"; its report)
+- **System:** crm.clevelandbusinessmentors.org, from the production web console on 0.512.1.
+- **What changed:** CChapterNews and CChapterNewsReceipt, 11 fields, 2 links (fingerprint `1713fd55b492`); create, read all, edit all on both for CustomAppAPIRole. The dry run after reads everything already correct.
+- **When:** 12-22-26 14:56 to 14:59. **Doug's go:** "Yes make the changes now."
+- **Saved copies and undo:** `~/.config/cbm-cleveland/undo-group3/` (`chapter-news-dry-run.txt`, `chapter-news-apply.txt`, `roles-before-2026-12-22.json`); by hand in Entity Manager, and the role from the saved copy.
+- **What could silently undo it:** a restore from before 14:56; a role import from an older copy.
+- **Next:** the switch, its own question to Doug; `CHAPTER_NEWS`, `NEWS_DIGEST` and `HOME_V2` are off there.
+- **Safe to leave as it is: yes.**
+
+**Cleveland's production: the new interface switched on, 12-22-26** (by the session "Cleveland feature flags"; its report)
+- **System:** Cleveland's production application, System Settings overrides `ui_look`, `ui_popups`, `ui_header`, `ui_grids`, `ui_pilot`, `ui_sessions`, `ui_courses`, `ui_help`, `home_v2`, `member_settings`.
+- **What changed:** each from Off (default) to On (override), 15:27 to 15:30, as Admin; overrides 38 to 48. The main pages open; no error or warning in the log.
+- **Doug's go:** "Signed in as Admin. Switch on all ten now", in that session.
+- **Undo:** Off or *Reset to deployment value*, `home_v2` first, `ui_header` after it.
+- **What could silently undo it:** a reset of a setting.
+- **Next:** the home page seen as an ordinary member; two old Analytics pages flagged for the home page (`OPEN-ITEMS.md` 123); Help's assistant has no key there.
+- **Safe to leave as it is: yes.**
+
+**89 · Cleveland's production: Chapter News switched on, 12-22-26 about 16:05** (by the session "Cleveland feature flags"; its report)
+- **What changed:** System Settings override `chapter_news`, Off (default) to On, as Admin; overrides 48 to 49. `news_digest` stays Off. Publishers: Marketing Admin Team (default).
+- **Doug's go:** "lets turn on chapter announcements". **Undo:** Off or *Reset to deployment value*.
+- **What could silently undo it:** a reset of the setting. **Next:** the home page seen as an ordinary member.
+- **Safe to leave as it is: yes.**
+
+**Cleveland's production: nine more settings on, 12-22-26 16:10 to 16:12** (by the session "Cleveland feature flags"; its report)
+- **What changed:** System Settings overrides to On, as Admin: `home_overdue_sessions`, `record_history_tab`, `activity_page`, `report_detail`, `contact_all_addresses`, `login_repair_guards`, `analytics_upgrade`, `settings_areas` (each Off by default before) and `portal_calendar` (an override of Off since 10-22-26). Overrides 49 to 57.
+- **Doug's go:** "c", to that session's option "Switch on the rest"; it lifts his hold of 12-13-26 on `analytics_upgrade`.
+- **Undo:** each to Off (`portal_calendar` was Off by override) or *Reset to deployment value*.
+- **What could silently undo it:** a reset of a setting.
+- **Next:** all of it seen as an ordinary member. Held for Doug: `training_courses`, `training_center` (no training system address or sign-ins there). `analytics_agent` off (no key).
+- **Safe to leave as it is: yes.**
+
+**Cleveland's production: two training values, 12-22-26 16:15** (by the session "Cleveland feature flags"; its report)
+- **What changed:** System Settings overrides `training_hidden_courses` (reminder-test,onboarding-test) and `training_system_url` (https://apps.businessmentorsassociation.org), both empty before, as Admin; overrides 57 to 59.
+- **Doug's go:** "a", to setting the courses up properly and then switching on. **Undo:** *Reset to deployment value* on each.
+- **What could silently undo it:** a reset of a setting. **Next:** Doug types the training sign-ins (six roles; System Management has no sign-in); then `training_courses` and `training_center`.
+- **Safe to leave as it is: yes.** The courses are off.
+
+**Cleveland's production: the Training center on, 12-22-26 about 16:30** (by the session "Cleveland feature flags"; its report)
+- **What changed:** System Settings overrides `training_courses`, `training_center`, `events_other_platform`, each Off (default) to On, as Admin; overrides 59 to 62. The Training center lists 10 courses; three show Due (Client Administration, Mentor Administration, Writing email templates). No reminder goes out by email (read in the code by that session).
+- **Doug's go:** "can you turn on all key functions - trainin center is missing". **Undo:** Off or *Reset to deployment value*, `training_center` first.
+- **What could silently undo it:** a reset of a setting. **Next:** the training sign-ins, typed by Doug.
+- **Safe to leave as it is: yes.**
+
+**Cleveland's production: settings changed outside any session, 12-22-26** (read 18:13 by the session "Cleveland feature flags"; 12-22-26 18:13)
+- **What changed:** under the administrator sign-in, 18:07 to 18:11: `anthropic_api_key` set, and `enrichment_ai`, `comms_ai_summary`, `courses_from_central`, `training_help`, `central_courses` On, `analytics_agent_model` "opus" (not a full model id). By another member, 16:50: `mailing_client_id` and `mailing_client_secret`. Overrides 62 to 71.
+- **Doug's go:** not established; that session is asking him.
+- **Corrected 12-22-26 about 21:41 by that session, on Doug's "yes.":** `comms_ai_summary`, `central_courses` and `courses_from_central` Off (kept as overrides), `analytics_agent_model` emptied; overrides 71 to 70. About 830 conversations were summarised before it stopped; 4,387 of 5,221 wait. No failed summary seen in the last 9,000 worker log lines; earlier lines not read.
+- **Read 12-22-26 18:14 by that session:** the Training center there still lists its 10 courses; 5,199 conversations wait for a summary, one pass of 20 seen; its estimate for the whole backlog is $50 to $190. Doug has been asked for the corrections and has not answered.
+- **Undo:** *Reset to deployment value* on each.
+- **Next:** `courses_from_central` and `central_courses` should go back to Off (the production central system holds no courses); summaries are working through 5,204 old conversations at a cost, with fault 163; whether Constant Contact is meant to be connected at Cleveland, where the contacts are real.
+- **Safe to leave as it is: yes** since 21:41. Open: whether Doug knew of the Constant Contact entry (`mailing_sync` is off); `anthropic_api_key`, `enrichment_ai` and `training_help` stay as set.
+
+**Cleveland's production: three AI features on, 12-22-26 about 21:58** (by the session "Cleveland feature flags"; its report)
+- **What changed:** System Settings overrides, as Admin: `mentor_match` and `analytics_agent` Off to On, `evaluation_analysis_seconds` 0 to 300; overrides 70 to 73. `evaluation_analyze_unassigned` and `comms_ai_summary` stay off.
+- **Doug's go:** "yes, switch on the AI features". **Undo:** Off, Off, and 0.
+- **What could silently undo it:** a reset of a setting. **Next:** the first evaluation report written there (that path is unproved); mentor match run once.
+- **Safe to leave as it is: yes.** Each spends on the chapter's Anthropic key when used.
+
+**164 · The Association's CRM: cadence choices, 12-23-26 00:10**
+- **What changed:** `crm-plans/reminder-cadence.json` applied by `scripts/apply_plan.sh bma` (fingerprint `7d90965d21f3`), read back: choices added to `CEngagement.meetingCadence` and `CPartnerProfile.partnerContactCadence`; new enum `CSponsorProfile.funderContactCadence`. No record changed.
+- **Doug's go:** "yes" (164.2), for the Association now and Cleveland once its trial run shows exactly the same.
+- **Undo:** by hand in Entity Manager: remove the new choices and the new field.
+- **What could silently undo it:** a restore of the CRM's files from before 12-23-26; the nightly reset keeps fields and choices.
+- **Safe to leave as it is: yes.**
+
+**164 · Cleveland's production CRM: the same cadence choices, 12-23-26 00:18**
+- **What changed:** the same plan, from the web console, after a trial run that printed the same fingerprint `7d90965d21f3`; applied and verified. No record changed. **Doug's go:** "yes" (164.2).
+- **Saved copies:** `~/.config/cbm-cleveland/undo-164/` (`cadence-dry-run.txt` lists the choices before; `cadence-apply.txt`). **Undo:** by hand in Entity Manager.
+- **What could silently undo it:** a restore of the CRM from before 12-23-26 00:18. **Safe to leave as it is: yes.**
+
+**164 · Cleveland's production CRM: last contact dates corrected, 12-23-26 00:24 to 00:25**
+- **What changed:** *Bring last contact dates up to date*, run in the web console through the application's own job, so it stands under System Settings, Operations, Recent runs: 94 records moved forward (67 clients, 25 partners, 2 funders), 0 left, 0 not written, each read back.
+- **Doug's go:** "yes" (164.3), to correcting the last contact date on these 94 records.
+- **Saved copies and undo:** every old and new value in `~/.config/cbm-cleveland/undo-164/contact-dates-apply.txt` (and `contact-dates-dry-run.txt`); putting them back is a script, not written.
+- **What could silently undo it:** a restore of the CRM from before 00:24.
+- **Next:** `CONTACT_DATE_RULES` on there, so the dates stay right. **Safe to leave as it is: yes.**
+
+**164 · Cleveland's production: the new reminders switched on, 12-23-26 by 01:09** (by the session "Cleveland feature flags"; its report)
+- **What changed:** System Settings overrides `contact_date_rules`, then `home_reminder_rules`, false (default) to true, as Admin, on 0.514.0; overrides 73 to 75. The same two are on at the Association since 00:24.
+- **Doug's go:** "This must deploy tonight or else." (12-22-26 23:59), and "yes" in that session to these two settings.
+- **Undo:** Off, `home_reminder_rules` first.
+- **What could silently undo it:** a reset of a setting. **Next:** a mentor's own home page seen there; an email from Gmail seen to move a date.
+- **Safe to leave as it is: yes.**
+
+**169 · The Association reports to production, 12-24-26 01:10** (by the coordinator, in Doug's Chrome, signed in as Admin; the chapter and its code by Doug, 01:01 to 01:08)
+- **What changed:** Business Mentors Association (BMA) is a chapter of the production central system, enrolled 01:11 and listed Active. System Settings, `central_modes` On; overrides 153 before the used code cleared itself. The first connection reads as before (heard from 01:11).
+- **Seen after it:** two entries under System Admin; *Sent to* on My reports, five old reports marked Testing; the release notes still in Help, newest week Dec 14 to 20.
+- **Doug's go:** "a" (169.6), after "runbook is done" (169.5). **Undo:** `central_modes` Off (the enrollment stays); at production, *Mark as left*.
+- **Check reports (12-24-26 01:17):** 7CB9E2EA at Production, 15EB4306 at Testing, each only in its own list. Both are closed as designed (read again on Admin's home page 12-27-26); Admin holds Support team on the test copy since 12-26-26 22:45 (169.11; undo: Central services (Testing), People). At production nobody at the Association needs the role until someone there is to answer real reports (told to Doug 12-26-26; 169.9 waits for a name, if ever). **Safe to leave as it is: yes.**
+
+**169 · The Association: production central's address entered, 12-24-26 01:00** (by the coordinator, in Doug's Chrome, signed in as Admin)
+- **What changed:** System Settings, `central_production_url` = `https://central.businessmentorsassociation.org`; overrides 150 to 151. Nothing is sent while `central_modes` is Off. Read before: `central_services` and `central_reporting` On, `central_services_url` the Association's own address, `courses_from_central` Off.
+- **Doug's go:** "yes" (169.4). **Undo:** Reset to deployment value on that row.
+- **Next:** Doug's runbook (the chapter and its code), then the switch within 72 hours of the code. Feature readiness was not read yet; read it before the switch. **Safe to leave as it is: yes.**
+
+**158 · The Association's DigitalOcean account: file storage and a test bucket, 12-23-26 15:51** (by the coordinator, in Doug's Chrome)
+- **What changed:** the Spaces subscription started at $5.00 a month; the bucket `bma-resources-test` in nyc3, Standard Storage, no CDN, listing restricted, in first-project; one CORS rule: `https://apps.businessmentorsassociation.org`, PUT, headers `content-type` and `x-amz-acl`, max age 5. No key exists.
+- **Doug's go:** "a" (158.2). **Undo:** the bucket's Settings, Delete; the charge ends with the last bucket.
+- **Next:** the settings, the key and the trial. **Safe to leave as it is: yes** (it costs $5 a month).
+
+**164 · Cleveland's production: Partner contact and Funder contact reminders on, 12-23-26, recorded 12-23-26 01:37** (by the coordinator, in Doug's Chrome signed in as Admin)
+- **What changed:** System Settings, Reminders tab: the two types from Off to On. Read back after a reload; the read-only count shows 0 Active partners, 0 Active funders and 0 reminders, so nobody sees a new row yet.
+- **Doug's go:** "a" (164.5). **Undo:** the same tab, Change, Off.
+- **What could silently undo it:** a reset of the reminder rules. **Next:** managers mark their partners and funders Active.
+- **Safe to leave as it is: yes.**
+
+**164 · The Active status for partners, 12-23-26 01:34 and 01:35**
+- **What changed:** one choice, Active, added to `CPartnerProfile.partnershipStatus` on the Association's CRM and on Cleveland's production CRM (`crm-plans/active-status.json`, fingerprint `0793a1f9921d` on both); applied, verified, and a dry run after it reads nothing to do. `CSponsorProfile.funderStatus` already offered Active. No record changed.
+- **Doug's go:** "Lets add an active status to partners and funders." (164.4). **Saved copies:** `~/.config/cbm-cleveland/undo-164/active-status-*.txt`. **Undo:** remove the choice by hand in Entity Manager while no record holds it.
+- **What could silently undo it:** a restore of either CRM from before it. **Next:** managers mark their partners and funders Active; the two reminder types on. Boston and Lakeside with the chapter release.
+- **Safe to leave as it is: yes.**
+
+**145 · The Association: courses read from the release again**
+- **System:** the Association's application, System Settings override `courses_from_central` (*Training courses — from the central system*).
+- **What changed:** On to Off by Tester Admin, 12-22-26 12:33 (17:33 UTC), under the standing approval (rule 7). While it was On (since 12-20-26) the Mentor Administration course did not show; after it, 5 courses show for Mentor Admin and Joe Mentor's ticks are unchanged. *Central services — courses* stays On.
+- **Undo:** set it back to On; not before the central store holds the current course texts (`QUEUE.md`, 145).
+- **What could silently undo it:** nothing known; the nightly reset keeps the settings.
+- **Safe to leave as it is: yes.**
+
 The handover holds state only; every rule is in `coordination/coordinator.md`.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 10.3 | 12-22-26 13:39 | Claude (Claude Code, coordinator) | State and In flight rewritten after 0.511.1 and topics 152 to 158. |
+| 10.2 | 12-22-26 12:28 | Claude (Claude Code, coordinator) | After releases 0.510.1 and 0.511.0. |
+| 10.1 | 12-22-26 10:24 | Claude (Claude Code, coordinator) | After release 0.510.0: the State section and what is in flight. |
 | 10.0 | 12-22-26 05:20 | Claude (Claude Code, coordinator) | Rewritten for a fresh coordinator after releases 0.506.0 to 0.509.2, Doug's walk-through of 12-20-26 (13 topics closed), topics 146 and 149, and the second clean night. Topic-by-topic lines below the open list are older; QUEUE.md is current. |
 | 9.2 | 12-20-26 02:05 | Claude (Claude Code, coordinator) | State rewritten after release 0.506.0: open questions, branches, the sitting of 12-20-26, 130's trial run. Topic-by-topic lines below the state are as of 12-19-26 except 130 and 141 (in QUEUE.md). |
 | 9.1 | 12-19-26 11:20 | Claude (Claude Code, coordinator) | Live changes, 141: the route (141.6) added, with copies and undo. |

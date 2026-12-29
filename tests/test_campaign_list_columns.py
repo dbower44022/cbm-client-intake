@@ -314,11 +314,11 @@ def test_the_new_routes_keep_the_team_gate(monkeypatch):
 
 
 def test_the_migration_adds_one_nullable_column():
-    path = ROOT / "alembic/versions/0075_list_columns.py"
-    spec = importlib.util.spec_from_file_location("m0075", path)
+    path = ROOT / "alembic/versions/0079_list_columns.py"
+    spec = importlib.util.spec_from_file_location("m0079", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    assert mod.down_revision == "0074_member_registration" and len(mod.revision) <= 32
+    assert mod.down_revision == "0078_central_modes" and len(mod.revision) <= 32
     from campaigns.audience_store import audience_list
     assert audience_list.c.columns.nullable
 

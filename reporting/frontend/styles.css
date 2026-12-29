@@ -6,7 +6,7 @@
 .rr__tabs { display: flex; gap: .2rem; border-bottom: 1px solid #E3E8EF; margin-top: .6rem; }
 .rr__tab { font: inherit; font-weight: 600; background: none; border: 0; border-bottom: 3px solid transparent; padding: .5rem .9rem; color: var(--cbm-slate-700, #4B5563); cursor: pointer; }
 .rr__tab[aria-selected="true"] { color: var(--cbm-navy, #173B60); border-bottom-color: var(--cbm-navy, #173B60); }
-.rr__unavailable { margin: .8rem 0 0; padding: .5rem .8rem; background: #FFF4E0; border-radius: 6px; color: var(--cbm-c-amber-750-7a4a00, #7a4a00); }
+.rr__unavailable { margin: .8rem 0 0; padding: .5rem .8rem; background: #FFF4E0; border-radius: 6px; color: var(--cbm-c-amber-750-7a4a00, #7a4a00); white-space: pre-line; }
 /* A grid's toolbar is the shared one (UI-31, /shared/gridbar.css); these hold
    its place above the grid and its own button. */
 .rr .cbm-bar { margin-top: 1rem; }
@@ -15,6 +15,9 @@
 .rr__gridwrap { overflow-x: auto; background: #fff; border: 1px solid var(--cbm-border, #d7dce2); border-radius: 8px; }
 .rr__grid { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .rr__grid th, .rr__grid td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid #E3E8EF; vertical-align: top; }
+/* A column is never narrower than its longest word, at any width: the box
+   scrolls sideways instead (#171). */
+.rr__gridwrap .rr__grid td { overflow-wrap: break-word; }
 .rr__grid tbody tr { cursor: pointer; }
 .rr__grid tbody tr:hover { background: #F1F6FC; }
 .rr__grid tbody tr.is-selected, .rr__grid tbody tr.is-selected > td { background-color: #DCE8F5; }

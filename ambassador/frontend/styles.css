@@ -49,6 +49,15 @@
 #editZipField[hidden] { display: none; }
 .am__platformline { display: block; font-size: var(--cbm-text-sm); color: var(--cbm-text-muted, #555); }
 
+/* An event's and a story's own questions. */
+.am__own { border: 0; padding: 0; min-width: 0; }
+.am__own legend { padding: 0; }
+.am__own[hidden], .am__opt[hidden] { display: none; }
+.am__req { font-size: var(--cbm-text-sm); font-weight: 400; color: var(--cbm-text-muted, #555); }
+.am__grid--end { align-items: end; }
+.am__own .am__number, .am__own .am__zipfield input { max-width: 10rem; }
+.am__wide { min-height: 44px; width: 100%; box-sizing: border-box; font: inherit; padding: 0 0.6rem; }
+
 .am__contact { border-top: 1px solid var(--cbm-border); padding-top: 1rem; }
 .am__contact legend { padding: 0; }
 .am__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0 1rem;
@@ -84,7 +93,7 @@
 .am__suggestbtn span { font-size: var(--cbm-text-sm); color: #555; }
 .am__companies { margin: -0.4rem 0 1rem; }
 
-textarea#note, .am__dialogbox textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 0.5rem; }
+textarea#note, textarea#storyText, .am__dialogbox textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 0.5rem; }
 .am__error { color: var(--cbm-danger); font-weight: 600; }
 .am__save { min-height: 48px; padding-left: 2rem; padding-right: 2rem; }
 .am__done p { font-size: 1.05rem; }
@@ -109,6 +118,12 @@ textarea#note, .am__dialogbox textarea { width: 100%; box-sizing: border-box; fo
 .amr__chip { display: inline-block; font-size: var(--cbm-text-sm); padding: 0.1rem 0.5rem;
   border-radius: 999px; background: #eef6ff; color: var(--cbm-blue-dark); margin-right: 0.3rem; }
 .amr__chip--fu { background: #fff6e5; color: #8a5a00; }
+.amr__chip--story { color: var(--cbm-marker-navy); }
+/* Whether a story may be shared, in words; the colour only repeats them. */
+.amr__share { display: block; font-size: var(--cbm-text-sm); font-weight: 600; color: var(--cbm-marker-amber); }
+.amr__share--yes { color: var(--cbm-marker-green); }
+p.amr__share { font-size: 1.05rem; }
+p.amr__share[hidden] { display: none; }
 .amr__detail dt { font-size: var(--cbm-text-sm); color: #666; margin-top: 0.6rem; }
 .amr__detail dd { margin: 0.15rem 0 0; background: #f3f7fb; padding: 0.35rem 0.6rem;
   border-radius: var(--cbm-radius); white-space: pre-wrap; }

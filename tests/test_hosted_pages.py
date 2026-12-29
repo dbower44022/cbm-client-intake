@@ -51,7 +51,7 @@ ANALYTICS = _user(ANALYTICS_TEAM)
 FEEDBACK_PANELS = {"responses", "nps", "mentoring_month", "event_month", "evaluation_month",
                    "by_mentor", "by_event", "open"}
 AMBASSADOR_PANELS = {"active", "activities", "open", "review", "active_month", "by_type",
-                     "referrals", "contacts"}
+                     "referrals", "contacts", "events", "people", "stories"}
 
 
 def _fake(spec):

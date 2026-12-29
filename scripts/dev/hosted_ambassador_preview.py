@@ -3,12 +3,12 @@
 Runs the real application (``create_app``) in dry run with ``HOSTED_FIGURES``,
 the Ambassador Program and the analytics upgrade on, signed in as a member of
 the program's review team (``AMBASSADOR_REVIEW_TEAMS``) who is not in the
-Analytics team and not an administrator. The Ambassador Program page's eight
+Analytics team and not an administrator. The Ambassador Program page's eleven
 figures are replaced by canned results, and the review list's two calls
 (``/ambassador/api/session``, ``/ambassador/api/review``) answer with canned
 rows. No CRM, no database: nothing here touches a live system.
 
-A drill-down here answers as a live system does for these eight figures:
+A drill-down here answers as a live system does for these eleven figures:
 each is calculated in code (no builder definition), so the pop-up says it
 cannot list the records behind it (``analytics/drill.py``, ``CANNOT_NAME``).
 In plain dry run it would instead say there is no CRM connection.
@@ -53,6 +53,12 @@ def _canned(key):
         return scalar(23, unit="ambassadors")
     if key == "ambassador_activities":
         return scalar(187, unit="activities")
+    if key == "ambassador_events":
+        return scalar(14, unit="reports")
+    if key == "ambassador_people_reached":
+        return scalar(420, unit="people")
+    if key == "ambassador_stories":
+        return scalar(9, unit="stories")
     if key == "ambassador_open_follow_ups":
         return scalar(6, unit="open")
     if key == "ambassador_to_review":

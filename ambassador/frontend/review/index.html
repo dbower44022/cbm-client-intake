@@ -19,7 +19,7 @@
     <header class="am__header">
       <div>
         <h1>Ambassador Review</h1>
-        <p class="am__sub">Follow-up requests from the ambassadors of {{org}}, contacts the system could not place, and corrections ambassadors made to our records.</p>
+        <p class="am__sub">Follow-up requests from the ambassadors of {{org}}, success stories to read, contacts the system could not place, and corrections ambassadors made to our records.</p>
       </div>
       <div class="am__user" id="userBar" hidden>
         <span>Signed in as <strong id="whoName"></strong></span>
@@ -65,6 +65,8 @@
 
     <section id="detailView" class="am__panel" hidden>
       <h2 id="detailTitle"></h2>
+      <!-- A success story says first whether it may be shared. -->
+      <p class="amr__share" id="storyShare" hidden></p>
       <dl class="amr__detail" id="detailList"></dl>
 
       <div class="amr__section" id="fuSection" hidden>
@@ -74,6 +76,14 @@
           <textarea id="fuNote" rows="3"></textarea>
         </div>
         <button type="button" class="cbm-button" id="fuDone">Mark follow-up done</button>
+      </div>
+
+      <!-- A success story waits here until it is marked as seen (topic 172
+           item 3). -->
+      <div class="amr__section" id="storySection" hidden>
+        <h3>Success story</h3>
+        <p class="cbm-help" id="storyPlace" hidden>We could not find this person in our records. You can place them below first. Marking the story as seen takes the whole report off the list.</p>
+        <button type="button" class="cbm-action--second" id="storySeenBtn">Mark as seen</button>
       </div>
 
       <div class="amr__section" id="contactSection" hidden>

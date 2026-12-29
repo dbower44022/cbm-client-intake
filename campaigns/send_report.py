@@ -37,7 +37,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from core.config import Settings
-from core import contact_details
+from core import contact_details, long_lists
 from core.espo import EspoApi, EspoError
 
 from . import config as cfg
@@ -57,7 +57,6 @@ REPORT_SELECT_BASE = ("id,name,channel,touchStatus,outcome,sentAt,returnedAt,ven
 #: A web request's *Read the report now* writes at most this many touches;
 #: the nightly pass finishes the rest.
 WEB_WRITE_CAP = 300
-_ID_BATCH = 100
 
 
 @dataclass
@@ -199,8 +198,7 @@ async def contacts_for(crm: EspoApi, addresses: list[str], *, from_list: Optiona
         if address in left:
             out.setdefault(address, contact["id"])
     left = [a for a in addresses if a not in out]
-    for i in range(0, len(left), _ID_BATCH):
-        chunk = left[i:i + _ID_BATCH]
+    for chunk in long_lists.batches(left):
         try:
             page = await crm.list(cfg.CONTACT, select="id,emailAddress", max_size=200,
                                   where=[{"type": "in", "attribute": "emailAddress", "value": chunk}])
@@ -210,8 +208,7 @@ async def contacts_for(crm: EspoApi, addresses: list[str], *, from_list: Optiona
         for c in page.get("list", []):
             out.setdefault(str(c.get("emailAddress") or "").lower(), c["id"])
     left = [a for a in addresses if a not in out]
-    for i in range(0, len(left), _ID_BATCH):
-        chunk = left[i:i + _ID_BATCH]
+    for chunk in long_lists.batches(left):
         try:
             page = await crm.list("CMentorProfile", select="id,cbmEmail,contactRecordId", max_size=200,
                                   where=[{"type": "in", "attribute": "cbmEmail", "value": chunk}])

@@ -168,7 +168,7 @@
   // highlighted, nothing found in the grid's place.
   function dirDrawn() {
     grid.bar.drawn({ shown: state.total, total: typeof state.allTotal === "number" ? Math.max(state.allTotal, state.total) : null,
-                     tbody: $("gridBody") });
+                     tbody: $("gridBody"), none: state.message });
   }
 
   // The heading row follows the CRM's list layout; it is rebuilt only when
@@ -287,6 +287,7 @@
       if (seq !== loadSeq) return;         // the list was asked for again meanwhile
       state.columns = data.columns; state.rows = data.rows;
       state.total = data.total; state.allTotal = data.allTotal; state.pages = 1;
+      state.message = data.message || "";
       $("grid").parentElement.scrollTop = 0;
       renderGrid();
       scroller.reset();

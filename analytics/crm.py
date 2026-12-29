@@ -12,6 +12,8 @@ import calendar
 from datetime import datetime, timezone
 from typing import Any, Optional
 
+from core import long_lists
+
 SWEEP_PAGE = 200
 SWEEP_MAX_PAGES = 50  # 10k-row safety cap; a system entity this large ⇒ revisit
 
@@ -32,7 +34,17 @@ async def sweep(
     order: Optional[str] = None,
     max_pages: int = SWEEP_MAX_PAGES,
 ) -> list[dict[str, Any]]:
-    """Page through an entity, aggregating in Python. Bounded by ``max_pages``."""
+    """Page through an entity, aggregating in Python. Bounded by ``max_pages``.
+    A list of ids too long for one web address is read in parts (#162), which
+    then come one after another, not in one order."""
+    parts = long_lists.split_where(where)
+    if len(parts) > 1:
+        found: dict[Any, dict[str, Any]] = {}
+        for rows in await long_lists.over_parts(where, lambda part: sweep(
+                espo, entity, select, where=part, order_by=order_by, order=order, max_pages=max_pages)):
+            for r in rows:
+                found.setdefault(r.get("id") or id(r), r)
+        return list(found.values())
     out: list[dict[str, Any]] = []
     offset = 0
     for _ in range(max_pages):

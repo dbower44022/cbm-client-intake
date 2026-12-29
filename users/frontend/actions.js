@@ -304,6 +304,7 @@
           li.appendChild(b); ul.appendChild(li);
         });
         ul.hidden = false; btn.setAttribute("aria-expanded", "true");
+        if (window.CBMDropMenu) CBMDropMenu.fit(ul, btn);   // opened late, after the click (#153)
         var first = ul.querySelector("button"); if (first) first.focus();
       }).catch(function (err) {
         if (err.status === 401) { location.href = "/?next=" + encodeURIComponent(location.pathname + location.search); return; }

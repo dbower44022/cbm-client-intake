@@ -176,6 +176,12 @@ class DomainConfig:
     # link -> the mentor-profile pop-up, whose CBM/personal email rows are
     # compose links (the quick-email path).
     list_manager_id_attr: Optional[str] = None
+    # The list's Manager filter (#154, Doug 12-22-26): the words of its one
+    # choice, "My partners" / "My funders", which keeps the records whose
+    # manager or additional manager is the signed-in person
+    # (``service.managed_by_me``). None => no such filter and nothing read for
+    # it: Client Management already lists only the mentor's own clients.
+    list_mine_label: Optional[str] = None
     # Optional one-click status transition on the grid's status cell:
     # (from, to) — a row whose status equals ``from`` renders as a two-step
     # accept button that moves it to ``to`` (the mentor accepting an assigned
@@ -356,8 +362,15 @@ class DomainConfig:
     detail_optional_select: tuple[str, ...] = ()
     #: Attributes the list reads and passes through on each row as they are,
     #: under their own names, with no grid column: the home page's Needs you
-    #: list reads ``engagementAssignedDate`` (HOME_V2, phase 3).
+    #: list reads ``engagementAssignedDate`` (HOME_V2, phase 3) and
+    #: ``meetingCadence`` (HOME_REMINDER_RULES).
     list_passthrough: tuple[str, ...] = ()
+    #: The home page's Partner contact and Funder contact Reminders
+    #: (``portal/managed_contacts.py``, #164): the agreed cadence, and the date
+    #: the relationship began, where the record type has them. Both are asked
+    #: of the CRM only when its live metadata has them.
+    contact_cadence_attr: Optional[str] = None
+    contact_start_attr: Optional[str] = None
 
     # --- Last contact date (Doug's request 2026-07-25). The record field that is
     # advanced to the contact date whenever an outbound email is sent from the
@@ -395,6 +408,11 @@ class DomainConfig:
     # prds/feedback-send-plan.md). Client Management only; FEEDBACK_SURVEYS decides
     # per request, and every route answers 404 while it is off.
     feedback_tab: bool = False
+    # The Resources tab (#158, task 8): the client's own link to the resources
+    # and what they opened. Client Management only; offered while RESOURCES
+    # and RESOURCES_CLIENT_LINKS are on and the central system offers
+    # Resources (``resources.client.offered``), else every route answers 404.
+    resources_tab: bool = False
 
     # --- Quick add (Doug's request 2026-08-12). See :class:`CreateSpec`. The
     # mentor domain deliberately has none: a client engagement arrives through
@@ -686,6 +704,7 @@ MENTOR = DomainConfig(
     # Business Evaluation phase 2: the Evaluations tab and Send Evaluation.
     evaluations_tab=True,
     feedback_tab=True,
+    resources_tab=True,
     primary_contact_id_attr="primaryEngagementContactId",
     default_session_type="Client Session",
     list_select=(
@@ -695,7 +714,7 @@ MENTOR = DomainConfig(
         "nextSessionDateTime,engagementStartDate,lastContactDate,"
         "mentorProfileName,mentorProfileId,createdAt"
     ),
-    list_passthrough=("engagementAssignedDate",),
+    list_passthrough=("engagementAssignedDate", "meetingCadence"),
     # Order: Engagement, Status, Primary contact, Next session, Start date,
     # Company, Client, Assigned Mentor (far right — so a co-mentor can see
     # who the primary mentor is, 2026-07-16). Both date columns are laid out
@@ -848,6 +867,7 @@ PARTNER = DomainConfig(
     list_contact_id_attr="primaryPartnercontactId",
     list_status_key="status",
     list_manager_id_attr="partnerManagerId",
+    list_mine_label="My partners",
     list_company_key="company",
     list_company_aggregate=(("Account", "partnerCompanyId"),
                             ("CPartnerProfile", "id")),
@@ -926,6 +946,8 @@ PARTNER = DomainConfig(
     # Reuse the existing date field — advanced on outbound email / recorded session.
     last_contact_attr="lastContacted",
     last_contact_type="date",
+    contact_cadence_attr="partnerContactCadence",
+    contact_start_attr="partnershipStartDate",
     discussion_enabled=True,
     create_spec=CreateSpec(
         button_label="+ Add partner",
@@ -1005,6 +1027,7 @@ SPONSOR = DomainConfig(
     # "Not set" choice for funders with no status, is never offered.
     list_status_key="status",
     list_manager_id_attr="cBMSponsorManagerId",
+    list_mine_label="My funders",
     list_company_key="company",
     list_company_aggregate=(("Account", "sponsorCompanyId"),
                             ("CSponsorProfile", "id")),
@@ -1025,7 +1048,7 @@ SPONSOR = DomainConfig(
     # engagement's and the partner's; read and shown only once the CRM has it.
     status_edit_attr="funderStatus",
     history_tab=True,
-    detail_optional_select=("funderStatus",),
+    detail_optional_select=("funderStatus", "funderContactCadence"),
     overview_items=(
         OverviewItem("Funder status", "funderStatus", "badge", section="key", always=True),
         # single "Company" link — the funder profile + the company Account are
@@ -1038,6 +1061,8 @@ SPONSOR = DomainConfig(
                      link_entity="Contact", id_attr="sponsorContactId", always=True),
         OverviewItem("Funder Manager", "cBMSponsorManagerName", "text", section="key",
                      link_entity="CMentorProfile", id_attr="cBMSponsorManagerId", always=True),
+        # The partner rail's Contact cadence, its twin; left out until the CRM has it.
+        OverviewItem("Contact cadence", "funderContactCadence", section="activity", always=True),
         OverviewItem("Total contribution", "totalContribution", "currency", section="activity", always=True),
         OverviewItem("Last contribution", "lastContribution", "date", section="activity", always=True),
         OverviewItem("Last contacted", "lastContacted", "date", section="activity", always=True),
@@ -1075,6 +1100,7 @@ SPONSOR = DomainConfig(
     # Reuse the existing date field — advanced on outbound email / recorded session.
     last_contact_attr="lastContacted",
     last_contact_type="date",
+    contact_cadence_attr="funderContactCadence",
     discussion_enabled=True,
     create_spec=CreateSpec(
         # "Funder" is this app's word; the CRM records stay CSponsorProfile and

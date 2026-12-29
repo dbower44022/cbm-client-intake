@@ -708,6 +708,9 @@
       var cols = el("div", "nw__peoplecols");
       if (r.mustAcknowledge) cols.appendChild(people("Acknowledged", r.acknowledged, true));
       cols.appendChild(people(r.mustAcknowledge ? "Not acknowledged yet" : "Not read yet", r.notRead, false));
+      // Left out where the CRM cannot record an opening yet: "No one" would
+      // say that nobody opened the item (#172).
+      if (r.opened.length || (r.recordsOpening && !r.mustAcknowledge)) cols.appendChild(people("Opened, not dismissed", r.opened, true));
       if (r.dismissed.length || !r.mustAcknowledge) cols.appendChild(people("Dismissed", r.dismissed, true));
       body.appendChild(cols);
     }).catch(function (e) {

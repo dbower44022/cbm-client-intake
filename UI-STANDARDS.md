@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-22-26 12:39 · Revision 0.53 — see the change log at the end.
+Last Updated: 12-29-26 15:20 · Revision 0.59 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -107,6 +107,8 @@ A screen reworked after the new home page takes its look from `frontend/shared/p
   - navy: information, such as an email, a summary, new or pinned
   - green: healthy, such as Active
   - purple: the staff work queue
+- **Exception: the × that dismisses a row on the home page is soft red** (Doug, 12-23-26, #166; UI-19), though nothing is overdue or at risk. His reason: the word "Dismiss" repeated down the panel blended with the other text and did not look like a button.
+- **Exception: the band that says a report goes to Production is red, though nothing is wrong** (Doug, 12-23-26, #169, ruling CM5), so that practice is never sent there by mistake. The band for Testing is amber and black stripes. It is for this one use: the report form, and the test copy's own Central services page, on a system with two central systems (UI-20). The words and the stripes differ as well as the colour; with a computer's high-contrast colours the outline is solid for Production and dashed for Testing.
 - **A status or a marker is a coloured word, never a filled box** (Doug, 12-12-26; UI-20): *Completed* in green, *Overdue* in red, *Draft* in grey italic. Only a button has a filled shape.
 - Colour never carries meaning alone: every marker is a word that says its meaning. All text reaches a contrast of 4.5 to 1 with its background.
 - A panel with nothing to show says so in one plain line.
@@ -301,7 +303,20 @@ Build: the training reminder (`frontend/shared/training.js` and `training.css`) 
 - **It comes back only for a new reason,** which it names. For example, a course that has changed since it was dismissed returns as "This course has changed. Please take it again", with what changed.
 - **Several reminders** show as one compact line each, under one another.
 
-Test: none yet.
+**The home page's Reminders panel** (Doug, 12-22-26, rulings DR6, DR14, DR15 and DR20, `prds/164-dismiss-reminders-plan.md`; behind `HOME_REMINDER_RULES`). Its rows are reminders in a panel, not a bar, and follow the panel's look (UI-6, UI-20's quiet row action).
+- **One column, always, and one line for each reminder** (Doug, 12-23-26, #166, drawing `prds/166-reminders-look/drawing-0.4.html`): the coloured word, the name, then the reason beside the name, wrapping when there is no room. Rows are about 42 pixels high, their contents centred. This withdraws his ruling of 12-02-26 that the staff and course rows sit two to a line.
+- **Dismiss is a small ×, not a button with the word** (Doug, 12-23-26, #166; an exception to this rule's **Dismiss** button, to UI-6's meaning of red and to UI-20's button size and quiet row action). His reason: the word "Dismiss" repeated down the panel blended with the other text and did not look like a button. The × is 8 pixels in a white square of 20, soft red `#c8605a` with a border of `#ecc9c7`, darker red under the pointer or with the focus. It is a real button: about 40 pixels square answer the press, the tooltip says "Dismiss", the spoken name is "Dismiss: " and the row's name, and the focus ring shows (UI-34). The area that answers never covers the row's own link or the next row's ×.
+- **The whole row shades** while the pointer or the focus is in it.
+- **"Show 2 more overdue sessions" is one button as wide as the panel,** pale navy, darker under the pointer, with a down arrow in line with the ×s that turns up while the rows are open, when it reads "Show fewer overdue sessions". One hidden row is said in the singular: "Show 1 more client to contact".
+- **A session is named by its date alone:** "Session of Oct 23: still marked Scheduled", "Session of Dec 18: no notes yet", with the year when it is not this year or, on an Overdue row, once the session is more than 90 days old (#167).
+- **Chapter News on the home page** uses the same line and the same × for an item that can be dismissed. **I have read this** keeps its filled button. The bar at the top of a page, and the preview on the publishers' Chapter News page, keep the word **Dismiss**.
+- **Every row has its ×,** rightmost. It acts at once, in every open tab and on every computer, for the member who pressed it alone: a colleague's row stays.
+- **A dismissal is final.** There is no list of dismissed reminders and no undo. A later reminder on the same subject, such as the next contact rule for the same client, is a new reminder.
+- **A staff queue returns only when something new joins it.** If the queue grew after the page was opened, nothing is dismissed: the row shows its new count and a pop-up says why.
+- **The next row moves up** as one leaves, and the second click of a double click dismisses nothing more.
+- **When the dismissed reminders cannot be read,** every reminder shows and the panel says that some may show again.
+
+Test: `tests/test_home_reminder_rules.py` and `tests/test_home_needs.py`, for the home page's rows.
 
 ### UI-20 · Buttons: one size, three colours, and nothing else looks like one
 
@@ -324,9 +339,13 @@ Build: one shared button style, its colours from the tokens (UI-6). A guard test
 
 Built 12-12-26 (v0.450.0 and v0.451.0, rounds B1b and B2), behind `UI_LOOK`: the `--cbm-button-*` tokens; one size for every button; a gold button in a grid row, a panel, a preview pane or the facts takes the pale navy; no red button (Doug, 12-12-26: every delete asks first, UI-10); markers as coloured words; a clicked chip as a pale navy button, the one that is on with a navy border and bold text; an attachment's × as a **Remove** button. Client Administration shows no gold (Doug, 12-12-26).
 
-**Exception: a row's own action inside a home page panel is quiet** (Doug, 12-13-26: the row buttons were "too big and intrusive" and competed with the row's information). *Dismiss*, *Open*, *Join*, *Register*, *Cancel*, *Try again* and a list's *Show more* have no fill and no border, in 13-pixel semibold navy text, 28 pixels high, and 40 pixels high in a window narrower than 720 pixels, for a finger. Each is still a real button or link, always shown, never only on hover (UI-8), and takes the focus ring (UI-34). An action the member must take keeps its filled button: *I have read this*, on a news item that waits.
+**Exception: a row's own action inside a home page panel is quiet** (Doug, 12-13-26: the row buttons were "too big and intrusive" and competed with the row's information). *Open*, *Join*, *Register*, *Cancel* and *Try again* have no fill and no border, in 13-pixel semibold navy text, 28 pixels high, and 40 pixels high in a window narrower than 720 pixels, for a finger. Each is still a real button or link, always shown, never only on hover (UI-8), and takes the focus ring (UI-34). An action the member must take keeps its filled button: *I have read this*, on a news item that waits.
 
-Test: `tests/test_ui_look.py::test_every_button_is_one_size`, `::test_gold_is_only_the_shared_main_action`, `::test_every_filled_marker_is_a_coloured_word`; `tests/test_home_header_options.py::test_a_rows_own_action_is_quiet`.
+**Exception: two controls of the home page's Reminders and Chapter News have a look and a size of their own** (Doug, 12-23-26, #166): *Dismiss*, a small × in a square of 20 pixels, and *Show N more*, a button as wide as the panel and 42 pixels high. His reason: the word "Dismiss" repeated down the panel blended with the other text and did not look like a button. UI-19 describes both.
+
+**Exception: one filled shape that is not a button** (Doug, 12-23-26, #169, ruling CM5): the band under the title of the report form, with a border of the same colours around the pop-up, that says whether the report goes to Production or to Testing. It shows once the member has chosen, and the send button then names the system: **Send to PRODUCTION** or **Send to the test system**. Before a choice there is no band and the button reads **Send report**. The test copy's own Central services page carries the striped band all the time. No other page or message uses the band (`.cbm-band`, `frontend/shared/tokens.css`).
+
+Test: `tests/test_central_modes_browser.py`; `tests/test_ui_look.py::test_every_button_is_one_size`, `::test_gold_is_only_the_shared_main_action`, `::test_every_filled_marker_is_a_coloured_word`; `tests/test_home_header_options.py::test_a_rows_own_action_is_quiet`.
 
 ### UI-21 · A double-click copies the data
 
@@ -436,7 +455,7 @@ Build: each record type's View screen is designed on purpose, never generated fr
   - a person's name parts as one name
   - phone and email together as one block for reaching them, as compose links (UI-14)
   - a date with its meaning, such as "Joined March 2023, 2 years ago"
-  - a count against its limit, such as "2 of 3 clients", with a small bar
+  - a count against its limit, such as "2 of 3 clients", with a small bar; the mentor profile shows two plain numbers instead (Doug, 12-25-26)
   - a yes-or-no field as words, such as "Training completed ✓", never "true"
 - **Groups in the order a reader needs them:** how to reach them; the current state and anything needing attention; the details; the history. The record's own bookkeeping (created, modified, by whom) comes last and muted.
 - **Empty fields:** an *Always shown* field with no value reads "Not set" (UI-24), in amber where it matters, such as "Missing: phone number"; a *Shown when filled* field with no value does not appear.
@@ -560,10 +579,10 @@ Build: the header, its menu, the Help pop-up and the designated-tab list are sha
 - **One row, never two.** The applications that fit show as links; the rest go under **More ▾**, from the right, and come back as the window widens.
 - **Drop-downs are text with a small arrow,** never a filled button. A group of applications is one drop-down only when the member has two or more of its applications; with one, that application stays a plain link. A drop-down lists its applications by title.
   - **Marketing ▾**: Ambassador Review, Analytics, Chapter News, Event Administration, Marketing Management and Submission Admin. It stands where the first of them stood.
-  - **System Admin ▾**: Central services, Server Administration, System Settings and User Administration. It comes after every other application. My reports is not part of it.
+  - **System Admin ▾**: Central services, Server Administration, System Settings and User Administration. On a system with two central systems, **Central services (Production)** and **Central services (Testing)** take the place of the one entry, each opening in its own tab (Doug, 12-23-26, #169, ruling CM7). It comes after every other application. My reports is not part of it.
   - Marketing and System Admin move under **More ▾** whole, each under its name.
-- **Locked at the end of the row, after More ▾, and never under it:** **Public pages ▾** (the chapter's public forms and its workshops and webinars page, each opening in a new tab), then **Directories ▾**, always last.
-- **No Applications button at any width.** In a window narrower than 720 pixels, one drop-down, **Applications ▾**, takes the place of the row and holds everything in it: each application, and each group under its name, Public pages and Directories included.
+- **Locked at the end of the row, after More ▾, and never under it:** **Resources**, where the chapter has it (a plain link; every member looks things up there, and those with the most applications would otherwise find it under More ▾; Doug, 12-24-26, #158), then **Public pages ▾** (the chapter's public forms and its workshops and webinars page, each opening in a new tab), then **Directories ▾**, always last.
+- **No Applications button at any width.** In a window narrower than 720 pixels, one drop-down, **Applications ▾**, takes the place of the row and holds everything in it: each application, and each group under its name, Resources, Public pages and Directories included.
 - **One way to the Ambassador activity page:** **Log an activity**, in the member's menu. It is never a link in the row, in Marketing or in Applications, and it does not count toward Marketing's two.
 - Why: the row had grown past one line, a button named Applications sat beside the applications themselves, and two controls opened the same page.
 
@@ -833,7 +852,13 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 0.53 | 12-22-26 12:39 | Claude (Claude Code, helper 141-columns) | UI-37 gains one sentence: a marketing list's own column set, chosen by the list's editor and the same for every viewer, is the list's definition and not a hidden column (ruling LF10, `prds/141-list-contact-fields-plan.md`, task 5). UI-35 points to UI-37 and is unchanged. Draft for Doug's approval before it is merged. |
+| 0.59 | 12-29-26 15:20 | Claude (Claude Code, helper 141-list-contact-fields) | UI-37 gains one sentence, approved by Doug 12-29-26 (141.12): a marketing list's own column set, chosen by the list's editor and the same for every viewer, is the list's definition and not a hidden column (ruling LF10, `prds/141-list-contact-fields-plan.md`, task 5). UI-35 points to UI-37 and is unchanged. Written on its branch as 0.53 and renumbered at the merge. |
+| 0.58 | 12-25-26 14:03 | Claude (Claude Code, coordinator) | UI-25: the mentor profile shows its active clients and their maximum as two numbers, with no bar (Doug, 12-25-26, #173). |
+| 0.57 | 12-24-26 00:43 | Claude (Claude Code, coordinator) | UI-30: **Resources** is locked at the end of the home page's row, before Public pages (Doug, 12-24-26, #158). |
+| 0.56 | 12-23-26 23:18 | Claude (Claude Code, helper 169-central-modes) | Doug's rulings CM5 and CM7 of 12-23-26 (#169, `prds/169-central-modes-plan.md`, task 2). UI-6 and UI-20: two exceptions for one use, the band that says a report goes to Production (red) or to Testing (amber and black stripes). UI-30: two Central services entries under System Admin where there are two central systems. Built behind `CENTRAL_MODES`; no chapter has either. No rule number changed. |
+| 0.55 | 12-23-26 01:59 | Claude (Claude Code, coordinator) | UI-19: an Overdue row names the year of a session more than 90 days old, also in the current year (#167). |
+| 0.54 | 12-23-26 01:38 | Claude (Claude Code, helper 166-reminders-look) | Doug's approval of 12-23-26 of the look of the home page's Reminders (#166, `prds/166-reminders-look/`). Three exceptions, each with his reason: UI-6 (the × is soft red), UI-19 (an × in place of the **Dismiss** button on the home page's rows) and UI-20 (the × and *Show N more* have their own size and look). UI-19 also gains one column and one line for each reminder, which withdraws his ruling of 12-02-26 (staff and course rows two to a line), the row's shading, the full-width *Show N more* and a session named by its date alone. No rule number changed. |
+| 0.53 | 12-23-26 00:12 | Claude (Claude Code, helper 164-home) | UI-19: the home page's Reminders rows can each be dismissed, for good and for that member alone (Doug's rulings DR6, DR14, DR15 and DR20 of 12-22-26, #164). Built behind `HOME_REMINDER_RULES`. |
 | 0.52 | 12-20-26 23:34 | Claude (Claude Code, helper 132-release-notes) | UI-30's Help gains **Release notes**, below What's new, which is unchanged (Doug's rulings RN1 to RN7, `prds/132-release-notes-plan.md`, task 3): executive notes for every member, technical notes for the System Management Team and CRM administrators, a note in place of Help with Back to Help and Close, and the sentences when the notes cannot be read. Built behind `RELEASE_NOTES`. Draft for the coordinator to merge. |
 | 0.51 | 12-19-26 10:56 | Claude (Claude Code, coordinator) | UI-18 "Outside this rule": the defect report form keeps its Send success with the reference until Close (Doug, 12-19-26, answer 122.6; topic 122). |
 | 0.50 | 12-19-26 02:26 | Claude (Claude Code) | UI-31's list of built grids gains the central system's Courses grid (topic 145, v0.504.0), on the toolbar with one filter, Status. No rule changed. |

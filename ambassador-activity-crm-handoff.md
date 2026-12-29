@@ -1,6 +1,6 @@
 # Ambassador Activity — CRM handoff
 
-Last Updated: 12-13-26 23:05 · Revision 0.2
+Last Updated: 12-24-26 11:07 · Revision 0.3
 
 What the Ambassador Program needs in each CRM
 (`prds/Ambassador Program/ambassador-program-prd.md` § 7). Everything is
@@ -201,9 +201,95 @@ A restore of a training system puts back data captured before these
 columns existed; reports made after the capture are lost as usual, and the
 fields themselves remain (Entity Manager's work is kept in files).
 
+## 6. Added 12-24-26 — an event and a success story
+
+Topic 172 item 3; Doug chose option B on 12-24-26. Five fields are added to
+**Ambassador Activity** (`CAmbassadorActivity`). Nothing else changes: no
+link, no layout, no role, no option of another field. On a CRM without a
+field its question is not asked, and the note asks for the event or the
+story; each question appears by itself, within about a minute, once the CRM
+has its field. **Authored, not applied on any CRM yet.**
+
+### What is added, in Entity Manager's words
+
+Entity Manager → **Ambassador Activity** → Fields. The entity is custom, so
+each Name is stored exactly as typed. For every one: **Read-only** unticked,
+**Required** unticked. A Read-only field drops every API write with an HTTP
+200 (ruling 40), and the application writes all five.
+
+1. **Name** `eventName` · **Type** Varchar · **Label** Event name · **Max
+   Length** 255.
+2. **Name** `eventHost` · **Type** Varchar · **Label** Event held by · **Max
+   Length** 255.
+3. **Name** `peopleReached` · **Type** Integer · **Label** People spoken to ·
+   **Min** 0 · **Max** 100000.
+4. **Name** `storyText` · **Type** Text · **Label** Success story · **Max
+   Length** 4000.
+5. **Name** `storyConsent` · **Type** Enum · **Label** Agreed to share ·
+   **Options**, in this order: (empty), Yes, No, Not asked · **Default**
+   empty. Keep the spelling **Yes**: only that value is read as an agreement.
+
+### The role grants
+
+No role needs a new grant. The **Mentor Role** and **CustomAppAPIRole** must
+carry no field-level rule on the five fields, for the reason section 5 gives.
+`scripts/migrate_ambassador_roles.py` names them in `MENTOR_EDITABLE`; run it
+as a dry run after the apply, and a `FAILED` line naming one of them means a
+field rule must be lifted by hand in the role.
+
+### Applying it
+
+The plan needs section 1's record type. On a CRM without the fields the dry
+run lists exactly five `create field` lines; after an apply a second run lists
+none.
+
+The Business Mentors Association's CRM, from the repository's folder:
+
+```
+scripts/apply_plan.sh bma crm-plans/ambassador-forms.json
+```
+
+```
+scripts/apply_plan.sh bma crm-plans/ambassador-forms.json <fingerprint>
+```
+
+```
+PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/migrate_ambassador_roles.py
+```
+
+Boston and Lakeside use `scripts/apply_plan.sh boston …` and
+`scripts/apply_plan.sh lakeside …` in the same two steps. Production keeps its
+administrator sign-in only inside its web container: run
+`scripts/apply_crm_plan.py crm-plans/ambassador-forms.json` there, as the top
+of that script describes, after the plan is deployed.
+
+### Undoing it
+
+`scripts/remove_ambassador_form_fields.py` removes exactly these five fields.
+It is a dry run unless `--apply`, and it refuses while any report holds an
+answer in one of them (`--with-answers` removes them anyway). The application
+needs no change: it goes back to asking in the note.
+
+```
+PYTHONPATH=. uv run python scripts/run_with_admin.py --env ~/.config/cbm-bma/bma.env scripts/remove_ambassador_form_fields.py
+```
+
+### Check
+
+1. `GET /Metadata?key=entityDefs.CAmbassadorActivity.fields` lists the five
+   with the types above and no `"readOnly": true`.
+2. As a real non-admin mentor on `/ambassador/`: *I represented … at an event*
+   asks for the event, and for a person only after **Yes**; *I identified a
+   success story* asks what happened and whether they agreed. Save one of
+   each, **Correct** each in *My activity*, reload, and the changes are there.
+3. As a Marketing Admin Team member on `/ambassador/review/`: the story is
+   there as *Success story* and says whether it may be shared; **Mark as
+   seen** takes it off the list.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-24-26 11:07 | Claude (Claude Code, helper 172-ambassador-forms) | New section 6: five fields for an event report and a success story (topic 172 item 3, Doug's option B, 12-24-26), with an undo. Authored, not applied. |
 | 0.2 | 12-13-26 23:05 | Claude (Claude Code) | New section 5: three fields on Ambassador Activity for the social media platforms of a post report and the ZIP code of every other report (Doug's rulings AP1 to AP8, 12-13-26). Authored, not applied. |
 | 0.1 | 11-21-26 03:01 | Claude (Claude Code) | Created with the Ambassador Program build (v0.360.0). |

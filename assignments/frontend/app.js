@@ -1572,6 +1572,9 @@
   // The review list is the full roster (any status), distinct from the eligible
   // `mentors` used by the assign dropdown.
   var reviewMentors = [];
+  // An assignment changes the counts and Last Assigned of the mentors it
+  // touches, so the list is read again the next time it is opened (#150).
+  function forgetReviewMentors() { reviewMentors = []; }
   // False when the server couldn't read CEngagement (metric columns come back
   // blank) — surfaced on the count line so blanks aren't mistaken for zeros.
   var reviewMetricsAvailable = true;
@@ -1896,7 +1899,7 @@
         (v.facts || []).forEach(function (f) { if (f.name === "clients") f.value = line; });
         if (!(v.facts || []).some(function (f) { return f.name === "clients"; })) v.facts.splice(1, 0, { name: "clients", value: line });
         (v.groups || []).forEach(function (g) { g.items.forEach(function (it) {
-          if (it.name === "maximumClientCapacity") it.value = { n: m.activeClients, of: cap, noun: "client|clients" };
+          if (it.name === "activeClients") it.value = String(m.activeClients);
         }); });
       }
       var open = document.createElement("a");
@@ -1988,6 +1991,7 @@
         method: "POST",
         body: JSON.stringify({ mentorProfileId: mentorProfileId }),
       });
+      forgetReviewMentors();
       // Re-fetch so the grid reflects the current filter (the engagement is now
       // Pending Acceptance — it stays if that status is selected, else drops off).
       await reloadEngagements();
@@ -2178,6 +2182,7 @@
         method: "POST",
         body: JSON.stringify({ mentorProfileId: mentorProfileId }),
       });
+      forgetReviewMentors();
       await reloadEngagements();
       var summary =
         "Reassigned “" + (eng.name || "engagement") + "” from " +

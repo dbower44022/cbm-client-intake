@@ -220,6 +220,28 @@ a:hover { text-decoration: underline; }
   --cbm-marker-grey: #4b5563;
 }
 
+/* The band that says which central system a page speaks to (#169, ruling
+   CM5): red for Production though nothing is wrong, amber and black stripes
+   for Testing. The words, the stripes and, in high contrast, the outline
+   differ as well as the colour. Fixed: a chapter's colour file does not
+   change what they mean. */
+:root {
+  --cbm-band-production: #b3261e;
+  --cbm-band-production-text: #ffffff;
+  --cbm-band-testing: #ffc233;
+  --cbm-band-testing-text: #111111;
+  --cbm-band-stripes: repeating-linear-gradient(135deg, var(--cbm-band-testing) 0 14px, var(--cbm-band-testing-text) 14px 28px);
+}
+.cbm-band { flex: none; padding: 7px 20px; font-size: 16px; font-weight: 700; line-height: 1.35; text-align: center; }
+.cbm-band__words { display: inline-block; max-width: 84%; padding: 3px 14px; box-sizing: border-box; text-wrap: balance; }
+.cbm-band--production { background: var(--cbm-band-production); color: var(--cbm-band-production-text); }
+.cbm-band--testing { background: var(--cbm-band-stripes); color: var(--cbm-band-testing-text); }
+.cbm-band--testing .cbm-band__words { background: var(--cbm-band-testing); }
+@media (forced-colors: active) {
+  .cbm-band--production { border: 4px solid; }
+  .cbm-band--testing { border: 4px dashed; }
+}
+
 /* Every colour the shared styles use (UI-6; round B1a, 12-12-26). Named by
    colour family and depth (50 pale to 1000 dark), then the value where two
    share a name; -aNN is the opacity. The shared stylesheets use only tokens;

@@ -178,6 +178,10 @@ usually prompts questions about attribution.
 The **Discussion** pane on Overview is worth explaining even though it's empty:
 it's internal, append-only, and never visible to the partner.
 
+The list opens with every partner. To show only your own, click **Filter** and
+choose **My partners** under **Manager**: it keeps the partners that name you as
+Partner Manager or as an additional manager. **Clear** brings the whole list back.
+
 ## Walkthrough — Funder Management
 
 Sign in as **Sally Sponsor**, open **`Harrowgate Family Trust`**.
@@ -189,6 +193,10 @@ about is on one screen.
 
 Then Sessions (four) and Communications (a three-message thread about renewing
 the 2027 grant).
+
+The list opens with every funder. To show only your own, click **Filter** and
+choose **My funders** under **Manager**: it keeps the funders that name you as
+Funder Manager or as an additional manager. **Clear** brings the whole list back.
 
 ## Walkthrough — Submission Admin
 

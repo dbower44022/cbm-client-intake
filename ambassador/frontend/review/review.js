@@ -3,7 +3,9 @@
    One list, two kinds of row: a follow-up to mark done (a note required),
    and a contact to place (link it to a partner, funder or client's
    engagement, create it as a new referral, or dismiss it), plus a mention
-   when an ambassador corrected our records. Opening a row shows it in full.
+   when an ambassador corrected our records. A success story is a third kind,
+   until it is marked as seen (topic 172 item 3); the server words whether it
+   may be shared. Opening a row shows it in full.
    ?activity=<id> opens one row directly (the Needs you row links here).
    Buttons are never disabled for validation: a click says what is missing. */
 (function () {
@@ -13,7 +15,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var S = { rows: [], current: null, linkKind: "", grid: null, otherPlatform: "Other", zipLabels: {} };
   var KIND_WORDS = { "follow-up": "Follow-up", "contact": "Contact to place",
-                     "correction": "Correction" };
+                     "correction": "Correction", "story": "Success story" };
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -106,7 +108,7 @@
       key: "ambassador.review", sort: [{ col: "received", dir: "asc" }],
       toolbar: { host: $("reviewBar"), noun: "item to review|items to review", address: false,
                  actions: $("reviewActions"),
-                 empty: "Nothing to review. Every follow-up is done and every contact is placed.",
+                 empty: "Nothing to review. Every follow-up is done, every success story is seen and every contact is placed.",
                  onChange: draw },
     });
   }
@@ -122,7 +124,7 @@
       var td = el("td", null, shown(r.receivedAt)); td.setAttribute("data-sort", r.receivedAt); tr.appendChild(td);
       var needs = el("td");
       r.kinds.forEach(function (k) {
-        needs.appendChild(el("span", "amr__chip" + (k === "follow-up" ? " amr__chip--fu" : ""), KIND_WORDS[k] || k));
+        needs.appendChild(el("span", "amr__chip" + (k === "follow-up" ? " amr__chip--fu" : k === "story" ? " amr__chip--story" : ""), KIND_WORDS[k] || k));
       });
       tr.appendChild(needs);
       tr.appendChild(el("td", null, r.ambassador));
@@ -131,7 +133,9 @@
         what.appendChild(el("span", "am__platformline",
                             platformList(r.platforms, r.platformOther, S.otherPlatform).join(", ")));
       }
-      if (r.zipCode) what.appendChild(el("span", "am__platformline", "Zipcode " + r.zipCode));
+      if (r.share) what.appendChild(el("span", "amr__share" + (r.share.allowed ? " amr__share--yes" : ""), r.share.words));
+      var place = [r.eventName, r.zipCode ? "Zipcode " + r.zipCode : ""].filter(Boolean).join(" · ");
+      if (place) what.appendChild(el("span", "am__platformline", place));
       tr.appendChild(what);
       tr.appendChild(el("td", null, r.contactName || r.name || "—"));
       tr.appendChild(el("td", null, r.organization || "—"));
@@ -162,6 +166,11 @@
     // One platform per line (the detail's values keep their line breaks).
     addFact(dl, "Social media platforms",
             platformList(r.platforms, r.platformOther, S.otherPlatform).join("\n"));
+    addFact(dl, "Event name", r.eventName);
+    addFact(dl, "Who held it", r.eventHost);
+    addFact(dl, "People spoken to", r.peopleReached === null ? "" : "About " + r.peopleReached.toLocaleString());
+    addFact(dl, "What happened", r.storyText);
+    addFact(dl, "Have they agreed that we may share it?", r.storyConsent);
     addFact(dl, S.zipLabels[r.activityType] || "Zipcode", r.zipCode);
     addFact(dl, "Reference", r.reference);
     addFact(dl, "This person is", r.personKind);
@@ -176,6 +185,12 @@
     addFact(dl, "Corrections", r.corrections);
     addFact(dl, "Note", r.note);
     $("fuSection").hidden = r.kinds.indexOf("follow-up") === -1;
+    var story = r.kinds.indexOf("story") !== -1;
+    $("storySection").hidden = !story;
+    $("storyShare").textContent = r.share ? r.share.sentence : "";
+    $("storyShare").hidden = !r.share;
+    $("storyShare").className = "amr__share" + (r.share && r.share.allowed ? " amr__share--yes" : "");
+    $("storyPlace").hidden = !story || r.kinds.indexOf("contact") === -1;
     $("contactSection").hidden = r.kinds.indexOf("contact") === -1;
     $("correctionSection").hidden = r.kinds.indexOf("correction") === -1;
     $("fuNote").value = ""; $("dismissNote").value = ""; $("linkSearch").value = "";
@@ -255,6 +270,7 @@
     act($("dismissBtn"), "/dismiss", { note: $("dismissNote").value.trim() }, "Dismissed.");
   });
   $("seenBtn").addEventListener("click", function () { act($("seenBtn"), "/seen", {}, "Marked as read."); });
+  $("storySeenBtn").addEventListener("click", function () { act($("storySeenBtn"), "/seen", {}, "Marked as seen."); });
   $("backBtn").addEventListener("click", function () { draw(); });
   $("refreshBtn").addEventListener("click", load);
   $("figuresBtn").addEventListener("click", function () { openFigures(); });

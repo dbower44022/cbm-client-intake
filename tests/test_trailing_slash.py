@@ -39,6 +39,12 @@ def full_app(monkeypatch):
         from core.app import create_app
         from forms import ALL_SPECS
 
+        # Resources has no page until the central system offers it (#158), and
+        # this app has no database to read the connection from.
+        async def offered(*_args, **_kw) -> bool:
+            return True
+
+        monkeypatch.setattr("resources.service.offered", offered)
         yield create_app(ALL_SPECS)
     finally:
         get_settings.cache_clear()

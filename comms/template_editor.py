@@ -75,8 +75,10 @@ def named_templates(settings: Optional[Settings] = None) -> dict[str, str]:
     fails if a name the code uses is missing here."""
     settings = settings or get_settings()
     from events.email_templates import NAMES as EVENT_NAMES
+    from resources.client_link import TEMPLATE as RESOURCES_LINK
 
-    out: dict[str, str] = {}
+    out: dict[str, str] = {
+        RESOURCES_LINK: "Client Management's Send resources link finds this template by its name."}
     for name in EVENT_NAMES:
         out[name] = "Event emails find this template by its name."
     out["MentorAssignmentNotice"] = (

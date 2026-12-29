@@ -64,6 +64,36 @@
           </div>
         </fieldset>
 
+        <!-- An event's own questions (topic 172 item 3), each drawn only when
+             the CRM has its field. The Zipcode box moves here from the person
+             block, because it is the ZIP code of the event. -->
+        <fieldset class="am__q am__own" id="eventQ" hidden>
+          <legend class="am__qlabel">The event</legend>
+          <div class="am__grid am__grid--end" id="eventGrid">
+            <div class="cbm-field am__opt" id="eventNameField" hidden>
+              <label for="eventName">Event name <span class="am__req">Required</span></label>
+              <input type="text" id="eventName" autocomplete="off" />
+            </div>
+            <div class="cbm-field am__opt" id="eventHostField" hidden>
+              <label for="eventHost">Who held it</label>
+              <input type="text" id="eventHost" autocomplete="off" />
+            </div>
+            <div class="cbm-field am__opt" id="peopleReachedField" hidden>
+              <label for="peopleReached">About how many people did you speak to?</label>
+              <input type="text" id="peopleReached" class="am__number" inputmode="numeric" autocomplete="off" />
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Opens the person block, on an activity that is not about a person. -->
+        <div class="am__q am__opt" id="metQ" hidden>
+          <p class="am__qlabel" id="metLabel"></p>
+          <div class="am__choices" role="group" aria-labelledby="metLabel">
+            <button type="button" class="am__choice" data-met="yes" aria-pressed="false">Yes</button>
+            <button type="button" class="am__choice" data-met="no" aria-pressed="false">No</button>
+          </div>
+        </div>
+
         <fieldset class="am__q am__contact" id="contactBlock" hidden>
           <legend class="am__qlabel" id="contactLegend">Who did you talk to?</legend>
           <p class="cbm-help">Type their email address and we fill in what we already know. Everything stays editable.</p>
@@ -115,7 +145,7 @@
           </p>
           <p class="am__member" id="memberNote" role="status" hidden>That's a {{abbr}} member. A fellow member is not recorded as a contact: clear the address, or log the activity without a contact.</p>
 
-          <div class="am__q">
+          <div class="am__q am__opt" id="kindQ">
             <p class="am__qlabel" id="kindLabel">This person is…</p>
             <div class="am__choices" id="kindChoices" role="group" aria-labelledby="kindLabel"></div>
           </div>
@@ -127,6 +157,18 @@
             </div>
           </div>
         </fieldset>
+
+        <!-- A success story's own questions (topic 172 item 3). The choices of
+             the second are the CRM's own, drawn by app.js. -->
+        <div class="am__q am__opt" id="storyTextField" hidden>
+          <label class="am__qlabel" for="storyText">What happened? <span class="am__req">Required</span></label>
+          <p class="cbm-help" id="storyCare"></p>
+          <textarea id="storyText" rows="5" aria-describedby="storyCare"></textarea>
+        </div>
+        <div class="am__q am__opt" id="storyConsentField" hidden>
+          <p class="am__qlabel" id="consentLabel">Have they agreed that we may share it? <span class="am__req">Required</span></p>
+          <div class="am__choices" id="consentChoices" role="group" aria-labelledby="consentLabel"></div>
+        </div>
 
         <div class="am__q">
           <p class="am__qlabel" id="fuLabel">Does {{abbr}} need to follow up?</p>
@@ -188,6 +230,7 @@
         <div class="cbm-field">
           <label for="editType">Activity</label>
           <select id="editType"></select>
+          <p class="cbm-help" id="editClears" role="status" hidden></p>
         </div>
         <fieldset class="am__platforms am__platforms--edit" id="editPlatformQ" hidden>
           <legend>Which social media platform?</legend>
@@ -197,9 +240,29 @@
             <input type="text" id="editPlatformOther" autocomplete="off" />
           </div>
         </fieldset>
+        <div class="cbm-field am__opt" id="edit-eventName" hidden>
+          <label for="editEventName">Event name</label>
+          <input type="text" id="editEventName" class="am__wide" autocomplete="off" />
+        </div>
+        <div class="cbm-field am__opt" id="edit-eventHost" hidden>
+          <label for="editEventHost">Who held it</label>
+          <input type="text" id="editEventHost" class="am__wide" autocomplete="off" />
+        </div>
         <div class="cbm-field" id="editZipField" hidden>
           <label for="editZip" id="editZipLabel">Zipcode</label>
           <input type="text" id="editZip" class="am__zip" inputmode="numeric" autocomplete="off" maxlength="10" />
+        </div>
+        <div class="cbm-field am__opt" id="edit-peopleReached" hidden>
+          <label for="editPeople">About how many people did you speak to?</label>
+          <input type="text" id="editPeople" class="am__zip" inputmode="numeric" autocomplete="off" />
+        </div>
+        <div class="cbm-field am__opt" id="edit-storyText" hidden>
+          <label for="editStoryText">What happened?</label>
+          <textarea id="editStoryText" rows="5"></textarea>
+        </div>
+        <div class="cbm-field am__opt" id="edit-storyConsent" hidden>
+          <label for="editConsent">Have they agreed that we may share it?</label>
+          <select id="editConsent"></select>
         </div>
         <div class="cbm-field">
           <label for="editNote">Note</label>

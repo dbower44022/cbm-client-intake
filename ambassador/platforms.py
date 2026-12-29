@@ -33,13 +33,17 @@ class Detected(NamedTuple):
     """What this CRM's Ambassador Activity record type holds."""
     platforms: list[str]   # the CRM's own options; empty when the fields are absent
     zip: bool              # whether the ZIP code field exists
+    #: The event and story answers this CRM can keep, each with its limit
+    #: (0 where it has none), and the story's agreement choices (forms.py).
+    answers: dict[str, int] = {}
+    consent: tuple[str, ...] = ()
 
 
 NOTHING = Detected([], False)
 
 
 async def detect(client: Any, *, strict: bool = False) -> Detected:
-    """One metadata read for both features. ``strict`` lets a failed read
+    """One metadata read for every such field. ``strict`` lets a failed read
     raise, for a save: reading a failure as "no such field" would drop what
     the member entered. A key the CRM lacks answers an empty body, which
     ``EspoClient.metadata`` reads as None: absent, never an error."""
@@ -53,7 +57,10 @@ async def detect(client: Any, *, strict: bool = False) -> Detected:
         return NOTHING
     if not isinstance(fields, dict):
         return NOTHING
-    return Detected(_options(fields), isinstance(fields.get(cfg.ZIP_FIELD), dict))
+    from . import forms
+
+    answers, consent = forms.of_fields(fields)
+    return Detected(_options(fields), isinstance(fields.get(cfg.ZIP_FIELD), dict), answers, consent)
 
 
 async def options(client: Any, *, strict: bool = False) -> list[str]:

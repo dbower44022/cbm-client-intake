@@ -253,7 +253,43 @@ async def _contact_details_apply(settings: Settings) -> str:
     return await job_apply(settings)
 
 
+async def _contact_dates_dry(settings: Settings) -> str:
+    from comms.contact_dates import job_dry_run
+
+    return await job_dry_run(settings)
+
+
+async def _contact_dates_apply(settings: Settings) -> str:
+    from comms.contact_dates import job_apply
+
+    return await job_apply(settings)
+
+
+async def _manager_reminders(settings: Settings) -> str:
+    from comms.contact_dates import _job_client
+    from portal import managed_contacts, reminder_rules
+
+    return await managed_contacts.first_day_count(
+        _job_client(settings), dict(reminder_rules.current(settings).contact))
+
+
 JOBS: tuple[JobSpec, ...] = (
+    JobSpec(
+        key="contact_dates",
+        name="Bring last contact dates up to date",
+        description=(
+            "For email already stored: finds the newest email each client's, "
+            "partner's or funder's own mentor or manager sent to one of its "
+            "contacts, and lists the records whose last contact date is on an "
+            "earlier day, how far each would move, and how many reminders that "
+            "would clear. Applying moves exactly those dates, forward only. It "
+            "can be stopped and run again. The report lists every record's old "
+            "and new date, so a move can be undone."
+        ),
+        mutating=True,
+        dry_run=_contact_dates_dry,
+        apply=_contact_dates_apply,
+    ),
     JobSpec(
         key="contact_details_check",
         name="Check contact details now",
@@ -402,6 +438,18 @@ JOBS: tuple[JobSpec, ...] = (
         mutating=True,
         dry_run=_attachment_cleanup_dry,
         apply=_attachment_cleanup_apply,
+    ),
+    JobSpec(
+        key="manager_reminders",
+        name="Count partner and funder contact reminders",
+        description=(
+            "Counts how many Partner contact and Funder contact reminders each manager "
+            "would have on their home page today, under the rules on the Reminders tab. "
+            "Read it before switching the two types on. It changes nothing, and shows "
+            "numbers only, never a name."
+        ),
+        mutating=False,
+        apply=_manager_reminders,
     ),
     JobSpec(
         key="analytics_refresh",

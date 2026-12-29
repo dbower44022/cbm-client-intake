@@ -1,0 +1,7 @@
+{
+  "name": "chapter-news-opened",
+  "description": "Topic 172, Doug 12-24-26 (option B): opening a Chapter News item counts as reading it. Adds the choice Opened to the news receipt's Action, so a member's opening is recorded as an opening and never as a dismissal. Additive only: no present choice, no default and no record changes. Until a CRM has it, the application records no opening and works as before; it notices the choice within about a minute, with no restart. Only for a CRM that already has Chapter News: a new one gets the choice from crm-plans/chapter-news.json. To undo: remove Opened from the Action choices in Entity Manager. The application then stops recording openings; receipts that already say Opened keep the word and still count as read.",
+  "enumOptions": [
+    {"entity": "CChapterNewsReceipt", "field": "action", "add": ["Opened"]}
+  ]
+}

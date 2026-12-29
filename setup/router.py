@@ -12,9 +12,10 @@ token is configured.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Annotated, Any, Optional
+from typing import Annotated, Any, Callable, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, StringConstraints
@@ -33,6 +34,7 @@ from core.settings_store import (
 )
 from integrations import guard as integration_guard
 from core.config import get_settings as _get_settings
+from portal import reminder_rules
 
 from . import jobs as jobs_mod
 from . import verify
@@ -351,6 +353,77 @@ async def confirm_setting(key: str, request: Request) -> dict:
     return {"ok": True, "page": await page_payload(store, await _test_runs(request), await _page_state(request))}
 
 
+# --- the Reminders tab (HOME_REMINDER_RULES; #164, rulings DR8 and DR21) ----------
+
+REMINDER_KEY = "home_reminder_settings"
+_reminder_lock = asyncio.Lock()
+
+
+class ReminderTypeIn(BaseModel):
+    on: bool
+    #: As typed: the refusal is in words, never a schema error.
+    days: Any = None
+
+
+class ReminderRuleIn(BaseModel):
+    percent: Any = None
+    days: Any = None
+
+
+async def _change_reminders(request: Request, change: Callable[[str], tuple[str, str]]) -> dict:
+    """One change on the Reminders tab, through the page's own checked save,
+    so it is in the settings' history and in force at once. ``change`` turns
+    the stored setting into the new one and says in words what changed; the
+    stored one is read again first, so two administrators' changes both stand."""
+    user = _require_admin(request)
+    if not get_settings().home_reminder_rules:
+        raise HTTPException(status_code=409, detail=(
+            "The reminder rules are not in use on this system, so nothing was saved. Switch on "
+            "Reminders by rules on the Settings tab first."))
+    async with _reminder_lock:
+        store = _store(request)
+        if store is not None and get_settings().settings_overrides:
+            if not await refresh_into_config(store, get_settings()):
+                raise HTTPException(status_code=503, detail=(
+                    "The rules in force could not be read just now, so nothing was saved. Try again in a minute."))
+        before = get_settings().home_reminder_settings or ""
+        try:
+            after, words = change(before)
+        except reminder_rules.RulesError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if words:
+            await _checked_save(request, user, REMINDER_KEY, SettingIn(value=after, reason=words))
+    return {**reminder_rules.screen(get_settings()), "said": words}
+
+
+@router.get("/reminders")
+async def get_reminders(request: Request) -> dict:
+    _require_admin(request)
+    return reminder_rules.screen(get_settings())
+
+
+@router.put("/reminders/types/{key}")
+async def put_reminder_type(key: str, body: ReminderTypeIn, request: Request) -> dict:
+    return await _change_reminders(request, lambda t: reminder_rules.change_type(t, key, body.on, body.days))
+
+
+@router.post("/reminders/contact/{kind}")
+async def add_reminder_rule(kind: str, body: ReminderRuleIn, request: Request) -> dict:
+    return await _change_reminders(
+        request, lambda t: reminder_rules.change_rule(t, kind, None, body.percent, body.days))
+
+
+@router.put("/reminders/contact/{kind}/{rule_id}")
+async def put_reminder_rule(kind: str, rule_id: str, body: ReminderRuleIn, request: Request) -> dict:
+    return await _change_reminders(
+        request, lambda t: reminder_rules.change_rule(t, kind, rule_id, body.percent, body.days))
+
+
+@router.delete("/reminders/contact/{kind}/{rule_id}")
+async def delete_reminder_rule(kind: str, rule_id: str, request: Request) -> dict:
+    return await _change_reminders(request, lambda t: reminder_rules.remove_rule(t, kind, rule_id))
+
+
 @router.delete("/settings/{key}")
 async def delete_setting(key: str, body: ClearIn, request: Request) -> dict:
     user = _require_admin(request)
@@ -612,10 +685,11 @@ async def get_readiness(request: Request) -> dict:
 @router.post("/central/check")
 async def central_check(request: Request) -> dict:
     """Feature readiness' Check now on the central services card: send a
-    waiting enrollment code and check in at once (reporting/service.py)."""
+    waiting enrollment code and check in at once (reporting/service.py), by
+    both connections where the second is on (CENTRAL_MODES)."""
     user = _require_admin(request)
     from reporting import service as reporting
-    from reporting.store import link_store
+    from reporting.store import FIRST, PRODUCTION, link_store
 
     s = get_settings()
     if not s.central_reporting:
@@ -626,17 +700,24 @@ async def central_check(request: Request) -> dict:
     if store is None:
         raise HTTPException(status_code=503, detail=(
             "This application has no database, so it cannot keep a token."))
-    state = await reporting.run_once(s, store, _store(request), force=True)
+    states = await reporting.run_all(s, _store(request), force=True)
     # Phase 3 (CS20): send every report waiting here now, whatever its wait.
     from reporting import delivery
     from reporting.store import queue_store
 
     try:
-        await delivery.deliver_due(s, store, queue_store(s), every=True)
+        await delivery.deliver_all(s, queue_store(s), every=True)
     except Exception as exc:  # noqa: BLE001 — the card shows what is still waiting
         log.warning("central services: Check now could not send the waiting reports: %s", exc)
-    await _log(user, "Central Services Check", state.get("summary") or "",
-               {"result": state.get("result") or "", "enrolled": bool(state.get("enrolled"))})
+    state = states.get(FIRST) or {}
+    detail = {"result": state.get("result") or "", "enrolled": bool(state.get("enrolled"))}
+    summary = state.get("summary") or ""
+    if PRODUCTION in states:
+        second = states[PRODUCTION]
+        summary = f"{summary} Production: {second.get('summary') or ''}".strip()
+        detail["production"] = {"result": second.get("result") or "",
+                                "enrolled": bool(second.get("enrolled"))}
+    await _log(user, "Central Services Check", summary, detail)
     return await readiness_mod.central_block(s, await store.get())
 
 

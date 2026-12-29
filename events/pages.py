@@ -69,8 +69,10 @@ def _template(name: str) -> str:
     return cached
 
 
-def _nav_html(settings: Settings) -> str:
-    """The organisation's own menu, built server-side.
+def _nav_html(settings: Settings, here: tuple[str, ...] = ("webinars",)) -> str:
+    """The organisation's own menu, built server-side. ``here`` holds how
+    the address of this page's own entry may end, and that entry is marked as
+    the open one; the public Resources page (``resources/public.py``) passes its own.
 
     Server-side rather than fetched, for the same reason the organisation's name
     is substituted on serve: a menu that appears a moment after the page does is
@@ -81,7 +83,8 @@ def _nav_html(settings: Settings) -> str:
         return ""
     links = []
     for item in items:
-        current = ' aria-current="page"' if item.get("current") else ""
+        segment = item["url"].rstrip("/").rsplit("/", 1)[-1].lower()
+        current = ' aria-current="page"' if segment in here else ""
         links.append(
             f'<a class="pub__navlink" href="{escape(item["url"], quote=True)}"{current}>'
             f'{escape(item["label"])}</a>'

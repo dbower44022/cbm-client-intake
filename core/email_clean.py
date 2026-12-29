@@ -37,6 +37,23 @@ from dataclasses import dataclass
 
 log = logging.getLogger("cbm_intake.email_clean")
 
+# --- a client's own link to the resources (#158) -----------------------------
+# ``/resources/c/<secret>`` opens the resources for whoever holds it. The
+# client's email has it; every copy this application keeps or shows has
+# ``(hidden)`` in its place. Also as the page rewrites it (``/resources/c/#…``)
+# and inside the redirecting addresses mail systems put around a link: percent
+# encoded, or with ``_`` for ``/`` (urldefense v2). ``hideLinks`` in
+# frontend/shared/busy.js holds the same rule.
+_SLASH = r"(?:/|%(?:25)*2F)"
+_CLIENT_LINK = re.compile(
+    rf"({_SLASH}resources{_SLASH}c{_SLASH}(?:#|%(?:25)*23)?)[A-Za-z0-9_-]+"
+    r"|(_resources_c_)[A-Za-z0-9-]{20,}", re.IGNORECASE)
+
+
+def hide_client_links(text: str | None) -> str:
+    """``text`` with the secret of every client's resources link hidden."""
+    return _CLIENT_LINK.sub(lambda m: (m[1] or m[2]) + "(hidden)", text or "")
+
 # --- plain-text patterns (ported verbatim unless noted) ----------------------
 
 _FORWARDED_HEADER = re.compile(
@@ -553,9 +570,7 @@ def sanitize_original_html(html: str, cid_base: str = "") -> str:
                 cid_base.rstrip("/") + "/" + urllib.parse.quote(cid, safe="")
             )
     body = soup.body
-    if body is not None:
-        return body.decode_contents()
-    return str(soup)
+    return hide_client_links(body.decode_contents() if body is not None else str(soup))
 
 
 def clean_email(
@@ -607,7 +622,8 @@ def clean_email(
         # message visible as an event, with the original a click away in Gmail.
         text = "(no new text — use View original to see the full message)"
 
-    quoted = re.sub(r"\n{3,}", "\n\n", (quoted or "").strip())[:_QUOTED_ZONE_MAX]
+    text = hide_client_links(text)
+    quoted = hide_client_links(re.sub(r"\n{3,}", "\n\n", (quoted or "").strip()))[:_QUOTED_ZONE_MAX]
     html_out = _text_to_html(text)
     snippet = re.sub(r"\s+", " ", text)[:200]
     return CleanedEmail(text=text, quoted=quoted, html=html_out, snippet=snippet)

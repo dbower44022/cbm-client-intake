@@ -1,6 +1,9 @@
 /* The email template editor (prds/email-template-editor-plan.md). Full width
    (the no-page-width-caps ruling); panels from /shared/panel.css. */
 .te { padding: 1.2rem 1.6rem 2rem; max-width: none; }
+/* In a narrow window the page keeps to the window and its grid scrolls inside
+   its own box; without this the page grew to the grid's width (#171). */
+@media (max-width: 700px) { .te { width: 100%; box-sizing: border-box; } }
 .te [hidden] { display: none !important; }
 .te__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .te__header h1 { margin: 0; }

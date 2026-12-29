@@ -105,7 +105,7 @@ AREAS: tuple[Area, ...] = (
     )),
     Area(AREA_STAFF, (
         _h("Staff and mentor tools",
-           "assignments_enabled home_v2 ui_look ui_popups ui_header ui_grids filter_several ui_pilot ui_sessions ui_courses ui_help member_settings home_no_contact_days home_overdue_sessions signin_guard chapter_news news_digest news_digest_weekday news_digest_hour ambassador_program ambassador_free_mail_domains ambassador_edit_days ambassador_delivery_seconds training_courses training_center training_new_days training_system_url training_signins training_hidden_courses courses_from_central training_help training_help_monthly_budget training_help_model training_system_crm_url training_system_api_key record_quick_add record_history_tab activity_page email_template_editor "
+           "assignments_enabled home_v2 ui_look ui_popups ui_header ui_grids filter_several ui_pilot ui_sessions ui_courses ui_help member_settings home_no_contact_days home_overdue_sessions home_reminder_rules home_reminder_settings signin_guard chapter_news news_digest news_digest_weekday news_digest_hour ambassador_program ambassador_free_mail_domains ambassador_edit_days ambassador_delivery_seconds training_courses training_center training_new_days training_system_url training_signins training_hidden_courses courses_from_central training_help training_help_monthly_budget training_help_model training_system_crm_url training_system_api_key record_quick_add record_history_tab activity_page email_template_editor "
            "mentor_preview_shared grants_enabled",
            lead="assignments_enabled"),
         _h("Mentor logins",
@@ -126,7 +126,7 @@ AREAS: tuple[Area, ...] = (
     Area(AREA_EMAIL, (
         _h("Email",
            "gmail_sync gmail_sync_seconds gmail_backfill gmail_dead_letter_passes gmail_resync "
-           "comms_scope_rebuild_seconds contact_all_addresses contact_details comms_internal_domains mentor_email_domain "
+           "comms_scope_rebuild_seconds contact_all_addresses contact_details contact_date_rules comms_internal_domains mentor_email_domain "
            "comms_engagement_statuses comms_partner_excluded_statuses comms_attachment_excluded_types",
            lead="gmail_sync"),
         _h("Shared mailbox",
@@ -147,6 +147,10 @@ AREAS: tuple[Area, ...] = (
         _h("Calendar",
            "gcal_events gcal_retry_attempts session_invitations session_invitation_message",
            lead="gcal_events"),
+        _h("Resources",
+           "resources resources_public_page resources_client_links resources_client_grace_days "
+           "resources_client_questions resources_public_cache_seconds",
+           lead="resources"),
         _h("Transcripts",
            "meet_transcripts fathom_transcripts meet_transcripts_poll_seconds transcript_give_up_days"),
     )),
@@ -170,7 +174,7 @@ AREAS: tuple[Area, ...] = (
     Area(AREA_GATES, (
         _h("Who can open each application",
            "assign_allowed_teams assign_allowed_roles mentor_admin_allowed_teams "
-           "system_management_allowed_teams training_report_allowed_teams news_publish_allowed_teams ambassador_allowed_teams ambassador_review_teams ops_allowed_teams "
+           "resources_committee_teams system_management_allowed_teams training_report_allowed_teams news_publish_allowed_teams ambassador_allowed_teams ambassador_review_teams ops_allowed_teams "
            "session_mentor_allowed_teams session_partner_allowed_teams session_sponsor_allowed_teams "
            "workspace_allowed_teams events_allowed_teams campaigns_allowed_teams "
            "analytics_view_allowed_teams analytics_admin_allowed_teams"),
@@ -238,8 +242,21 @@ AREAS: tuple[Area, ...] = (
            lead="server_admin"),
         _h("Central services",
            "release_notes "
-           "central_services central_only central_courses course_review_monthly_budget course_review_cost_ceiling course_review_model central_release_notes central_reporting central_services_url central_enrollment_code report_detail",
+           "central_services central_only central_courses course_review_monthly_budget course_review_cost_ceiling course_review_model central_release_notes central_reporting central_services_url central_enrollment_code central_modes central_production_url central_production_enrollment_code report_detail",
            lead="central_services"),
+        _h("Central resources",
+           "central_resources resources_file_link_minutes resources_video_link_hours "
+           "resources_upload_link_minutes resources_file_max_mb resources_video_max_mb "
+           "resources_unpacked_max_mb resources_upload_check_seconds "
+           "resources_assistant_default_budget resources_assistant_model resources_summary_model",
+           lead="central_resources"),
+        _h("Resources file storage",
+           "resources_storage_region resources_storage_bucket resources_storage_key_id "
+           "resources_storage_secret"),
+        # A heading of its own: its keys were once entered in the file storage's (#158).
+        _h("Resources backup copy",
+           "resources_backup_endpoint resources_backup_bucket "
+           "resources_backup_key_id resources_backup_secret resources_backup_hour_utc"),
         _h("Training sandbox",
            "sandbox_nightly_reset sandbox_reset_hour sandbox_reset_tz "
            "sandbox_crm_reset_hour_utc sandbox_reset_hold_through "

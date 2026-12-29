@@ -95,6 +95,7 @@ def calls_to_make(touches: Iterable[dict[str, Any]], user_id: str) -> int:
 
 def ask_row(campaign: dict[str, Any], calls: int) -> dict[str, Any]:
     return {
+        "id": campaign.get("id"),
         "name": campaign.get("name") or "A call campaign",
         "reason": f"{calls} call{'' if calls == 1 else 's'} to make",
         "calls": calls,

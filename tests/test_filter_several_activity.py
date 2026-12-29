@@ -21,6 +21,7 @@ from tests.test_home_header_options import DOM
 
 ROOT = Path(__file__).resolve().parent.parent
 HISTORY_JS = ROOT / "frontend" / "shared" / "history.js"
+CSVSAFE_JS = ROOT / "frontend" / "shared" / "csvsafe.js"
 ACTIVITY_JS = ROOT / "activity" / "frontend" / "app.js"
 
 JANE, MARCUS, SYSTEM = "6a2b8368418e43c77", "6a2b8368418e43c78", "__system__"
@@ -103,7 +104,7 @@ def _page(steps: str, on: bool, remembered=None, address: str = ""):
               + "document.body.className = " + json.dumps(SEVERAL if on else "") + ";\n" + SERVER
               + (f"window.location = {{ search: {json.dumps(address)}, pathname: '/activity/' }};\n" if address else "")
               + DROP_JS.read_text() + "\n" + BAR_JS.read_text() + "\n" + GRID_JS.read_text() + "\n"
-              + HISTORY_JS.read_text() + "\n" + THE_PAGE + ACTIVITY_JS.read_text()
+              + CSVSAFE_JS.read_text() + "\n" + HISTORY_JS.read_text() + "\n" + THE_PAGE + ACTIVITY_JS.read_text()
               + "\n(async function () { var out = null; await wait(150);\n" + steps
               + "\nconsole.log(JSON.stringify(out)); process.exit(0); })();")
     res = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, timeout=60,

@@ -15,10 +15,11 @@ import asyncio
 import logging
 from typing import Any, Optional
 
-from core import contact_details
+from core import contact_details, long_lists
 from core.config import Settings, get_settings
 from core.espo import EspoError
 from core.member_kinds import is_member_contact
+from core.email_clean import hide_client_links
 from core.gmail import GmailClient, SandboxAddressRefused, build_mime, parse_message
 
 from . import crm
@@ -242,16 +243,16 @@ async def enrich_conversation_rows(
     ``bounced``.
 
     - ``awaitingReply``: the conversation's LAST message is inbound — the ball
-      is in the manager's court. One batched CCommunication query for the whole
-      page (newest-first, capped), never one query per row.
+      is in the manager's court. CCommunication is read in batches of
+      conversations (newest-first, capped), never one query per row.
     - ``bounced``: that last inbound message is a delivery-status bounce — the
       manager's send did NOT arrive (rendered as "delivery failed", §3.4).
     - ``unread``: the last message is newer than this user's read stamp
       (conversation_seen); a never-opened conversation counts as unread only
       inside the recent window above.
 
-    Pure decoration: any failure leaves the rows unstamped (both keys default
-    False) and never breaks the listing."""
+    Pure decoration: a batch that fails leaves its own rows unstamped (the
+    keys default False), and nothing here ever breaks the listing."""
     if not rows:
         return
     from datetime import datetime, timedelta, timezone
@@ -263,17 +264,19 @@ async def enrich_conversation_rows(
         r.setdefault("awaitingReply", False)
         r.setdefault("bounced", False)
     ids = [r["id"] for r in rows]
-    try:
+
+    async def newest_messages(part: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         # Newest-first, paged at EspoCRM's hard 200-per-page cap (a larger
         # maxSize is a 403 that silently killed this whole enrichment — found
         # live 2026-07-22); stop as soon as every listed conversation has its
         # newest message, bounded so a page of long threads can't spin.
+        wanted = len(part[0]["value"])
         last_message: dict[str, dict[str, Any]] = {}
         offset = 0
         for _ in range(3):
             data = await user_client.list(
                 crm.COMMUNICATION,
-                where=[{"type": "in", "attribute": crm.CONVERSATION_FK, "value": ids}],
+                where=part,
                 select=f"{crm.CONVERSATION_FK},direction,sentAt,fromAddress,name",
                 order_by="sentAt",
                 order="desc",
@@ -285,9 +288,22 @@ async def enrich_conversation_rows(
                 cid = m.get(crm.CONVERSATION_FK)
                 if cid and cid not in last_message:
                     last_message[cid] = m
-            if len(last_message) >= len(ids) or len(batch) < 200:
+            if len(last_message) >= wanted or len(batch) < 200:
                 break
             offset += 200
+        return last_message
+
+    try:
+        # A grid's conversations can number hundreds, too many for one web
+        # address (#162: HTTP 414 took every mark off the grid). The most
+        # recent go together, so a busy thread never crowds out a quiet one.
+        recent = sorted(rows, key=lambda r: r.get("lastMessageAt") or "", reverse=True)
+        last_message: dict[str, dict[str, Any]] = {}
+        for found in await long_lists.over_parts(
+            [{"type": "in", "attribute": crm.CONVERSATION_FK, "value": [r["id"] for r in recent]}],
+            newest_messages, keep_going="awaiting-reply enrichment",
+        ):
+            last_message.update(found)
         for r in rows:
             m = last_message.get(r["id"])
             if not m or (m.get("direction") or "") != "Inbound":
@@ -399,7 +415,7 @@ async def get_conversation(
             "to": m.get("toAddresses"),
             "cc": m.get("ccAddresses"),
             "subject": m.get("name"),
-            "bodyHtml": m.get("bodyCleaned") or "",
+            "bodyHtml": hide_client_links(m.get("bodyCleaned")),
             "gmailMessageId": m.get("gmailMessageId"),
             "sourceMailbox": m.get("sourceMailbox"),
             "rfcMessageId": m.get("rfcMessageId"),
@@ -1074,11 +1090,11 @@ async def write_back_email(
     from datetime import datetime, timezone
 
     payload: dict[str, Any] = {
-        "name": subject or "(no subject)",
+        "name": hide_client_links(subject) or "(no subject)",
         "status": "Sent",
         "from": sender,
         "to": ";".join(to),
-        "body": body_html,
+        "body": hide_client_links(body_html),
         "isHtml": True,
         "dateSent": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
         # sender attribution = createdBy — the record is created as the acting user
@@ -1332,7 +1348,7 @@ async def send_message(
         )
         wb_payload = {
             "subject": subject or "(no subject)",
-            "bodyHtml": body_html,
+            "bodyHtml": hide_client_links(body_html),
             "to": to,
             "cc": cc,
             "bcc": bcc,
@@ -1440,7 +1456,7 @@ async def send_quick_message(
                 break
         wb_payload = {
             "subject": subject or "(no subject)",
-            "bodyHtml": body_html,
+            "bodyHtml": hide_client_links(body_html),
             "to": to,
             "cc": cc,
             "bcc": bcc,

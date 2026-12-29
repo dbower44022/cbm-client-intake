@@ -35,15 +35,23 @@ from typing import Any, Optional
 log = logging.getLogger("cbm_intake.enrichment.research")
 
 #: Dollars per million tokens (input, output, cache read), from Anthropic's
-#: published prices (cached 10-06-26). A model not listed is priced as Opus.
+#: price page, https://platform.claude.com/docs/en/about-claude/pricing, read
+#: 12-24-26. The one table of the application. A model not listed is priced as
+#: Opus. Read it through :func:`prices`: Haiku 5.5 costs more for a long prompt.
 PRICES: dict[str, tuple[float, float, float]] = {
+    "claude-opus-5-6": (4.0, 20.0, 0.20),
     "claude-opus-5-5": (4.0, 20.0, 0.20),
     "claude-opus-5": (5.0, 25.0, 0.50),
     "claude-opus-4-8": (5.0, 25.0, 0.50),
-    "claude-sonnet-5-5": (2.0, 10.0, 0.20),
+    "claude-sonnet-5-6": (2.0, 10.0, 0.10),
+    "claude-sonnet-5-5": (2.0, 10.0, 0.10),
+    "claude-sonnet-5": (2.0, 10.0, 0.20),
     "claude-haiku-5-5": (0.10, 0.50, 0.01),
     "claude-fable-5-1": (10.0, 50.0, 0.25),
 }
+#: For a prompt of more tokens than this, all of its tokens counted.
+LONG_PROMPT = 100_000
+LONG_PRICES: dict[str, tuple[float, float, float]] = {"claude-haiku-5-5": (0.50, 2.50, 0.05)}
 WEB_SEARCH_COST = 0.01
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
@@ -197,12 +205,31 @@ def facts_text(facts: list[str]) -> str:
     return "\n".join(FACT_WORDS.get(f, f) for f in facts)
 
 
+def prices(model: str, prompt_tokens: float) -> tuple[float, float, float]:
+    """What ``model`` costs per million tokens for a prompt of this length."""
+    if prompt_tokens > LONG_PROMPT and model in LONG_PRICES:
+        return LONG_PRICES[model]
+    return PRICES.get(model, PRICES["claude-opus-5-5"])
+
+
+def message_cost(message: Any, model: str) -> float:
+    """Dollars for one answer. When another model took over a refused request,
+    each attempt is billed at its own model's price."""
+    usage = getattr(message, "usage", None)
+    used = getattr(message, "model", None) or model
+    attempts = getattr(usage, "iterations", None) or []
+    if len(attempts) < 2:
+        return usage_cost(usage, used)[0]
+    return sum(usage_cost(a, getattr(a, "model", None) or used)[0] for a in attempts)
+
+
 def usage_cost(usage: Any, model: str) -> tuple[float, int]:
     """Dollars and web searches for one response's usage."""
     if usage is None:
         return 0.0, 0
-    price_in, price_out, price_cache = PRICES.get(model, PRICES["claude-opus-5-5"])
     get = (lambda k: getattr(usage, k, None) or 0) if not isinstance(usage, dict) else (lambda k: usage.get(k) or 0)
+    price_in, price_out, price_cache = prices(model, get("input_tokens") + get("cache_creation_input_tokens")
+                                              + get("cache_read_input_tokens"))
     tokens_in = get("input_tokens") + get("cache_creation_input_tokens") * 1.25
     cost = (tokens_in * price_in + get("output_tokens") * price_out
             + get("cache_read_input_tokens") * price_cache) / 1_000_000

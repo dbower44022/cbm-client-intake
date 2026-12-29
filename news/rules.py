@@ -13,8 +13,13 @@ nothing re-filters news anywhere else.
 - **Live** (``is_live``): seen, and not expired. Only live items are on the
   home page and in the digest; past news shows every item the member may
   see, expired ones included.
-- **Unread**: live, with no receipt from the member. A receipt is a dismiss or
-  an acknowledge (§ 6.3: being shown is not recorded).
+- **Read** (``has_read``): the member opened, dismissed or acknowledged it
+  (§ 6.3; Doug, 12-24-26, #172: opening counts). An item to acknowledge is
+  read only when acknowledged: having opened it never counts, even when it
+  was opened while it was still Normal. Being shown is not recorded.
+- **Unread**: live and not read. The home page's number and the weekly digest.
+- **On the home page** (``on_home``): live and not put away. An item that was
+  only opened stays there until it is dismissed.
 - **Order** (§ 6.1): items to acknowledge first, then pinned, then the rest;
   newest first within each.
 
@@ -40,6 +45,8 @@ IMPORTANCES = (NORMAL, PINNED, ACKNOWLEDGE)
 
 DISMISSED = "Dismissed"
 ACKNOWLEDGED = "Acknowledged"
+#: The member opened the item and has not dismissed it (#172).
+OPENED = "Opened"
 
 _RANK = {ACKNOWLEDGE: 0, PINNED: 1, NORMAL: 2}
 
@@ -105,16 +112,37 @@ def ordered(items: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(out, key=lambda i: _RANK.get(i.get("importance"), 2))
 
 
+def put_away(receipt: Optional[dict[str, Any]]) -> bool:
+    """Dismissed or acknowledged: the item has left the member's home page."""
+    return bool(receipt) and receipt.get("action") != OPENED
+
+
+def has_read(item: dict[str, Any], receipt: Optional[dict[str, Any]]) -> bool:
+    """§ 6.3: opened, dismissed or acknowledged; opening is not enough for an
+    item to acknowledge."""
+    return put_away(receipt) or (bool(receipt) and not must_acknowledge(item))
+
+
+def on_home(items: Iterable[dict[str, Any]], receipts: dict[str, dict[str, Any]],
+            user: dict[str, Any], now: datetime) -> list[dict[str, Any]]:
+    """The News section: the member's live items not yet put away, in order."""
+    return ordered(i for i in items
+                   if is_live(i, user, now) and not put_away(receipts.get(i.get("id") or "")))
+
+
 def unread(items: Iterable[dict[str, Any]], receipts: dict[str, dict[str, Any]],
            user: dict[str, Any], now: datetime) -> list[dict[str, Any]]:
-    """The News section: the member's live items with no receipt, in order."""
-    return ordered(i for i in items if is_live(i, user, now) and i.get("id") not in receipts)
+    """The member's live items not yet read, in order: the section's number
+    and the weekly digest."""
+    return [i for i in on_home(items, receipts, user, now)
+            if not has_read(i, receipts.get(i.get("id") or ""))]
 
 
 def state(item: dict[str, Any], receipt: Optional[dict[str, Any]], now: datetime) -> str:
     """How an item stands for one member, in the words past news shows."""
-    if receipt:
-        return ACKNOWLEDGED if receipt.get("action") == ACKNOWLEDGED else DISMISSED
+    if has_read(item, receipt):
+        action = receipt.get("action")
+        return action if action in (ACKNOWLEDGED, OPENED) else DISMISSED
     if expired(item, now):
         return "Not acknowledged" if must_acknowledge(item) else "Expired"
     return "Unread"

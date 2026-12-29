@@ -100,8 +100,11 @@ def test_notes_lists_a_completed_session_with_neither_notes_nor_next_steps():
         _session("s5", "e1", 45),                               # older than 30 days
         _session("s6", "zz", 2),                                # not the member's
     ], NAMES, NOW, summary_field="sessionAiSummary")
-    assert [r["reason"].split(" (")[0] for r in rows] == ["Session s1", "Session s4"]
+    assert [r["key"] for r in rows] == ["notes:s1", "notes:s4"]
     assert all(r["kind"] == "notes" and r["tone"] == "amber" for r in rows)
+    # The date and what is missing, never the session's title (#166).
+    held = (NOW - timedelta(days=2)).strftime("%b %-d")
+    assert rows[0]["reason"] == f"Session of {held}: no notes yet"
     assert rows[0]["url"] == "/mentorsessions/record/e1?tab=sessions"
 
 
@@ -374,6 +377,18 @@ def test_the_two_reads_share_one_engagement_read(monkeypatch):
     assert client.calls.count("related engagements1") == 1
 
 
+def test_a_member_coming_back_gets_a_fresh_read_and_the_next_one_shares_it(monkeypatch):
+    """Report 17B69304 (#169): a decline made seconds after the page opened."""
+    client = _standard()
+    with TestClient(_app(monkeypatch, HOME_V2="true")) as c:
+        _sign_in(monkeypatch, c, client)
+        assert c.get("/api/portal/home/mentoring").status_code == 200
+        assert c.get("/api/portal/home/mentoring?fresh=1").status_code == 200
+        assert client.calls.count("related engagements1") == 2
+        assert c.get("/api/portal/home/needs").status_code == 200
+    assert client.calls.count("related engagements1") == 2
+
+
 def test_email_rows_and_the_unread_count_come_from_one_inbox_run(monkeypatch):
     runs = []
 
@@ -559,8 +574,7 @@ def test_the_page_is_two_columns_with_today_first_on_a_narrow_screen():
     My Events (was Today) and Chapter Events (was Upcoming events) in a side
     column; on a narrow screen the columns stack with My Events first. The
     public pages left the side column for the header bar (Doug, 12-13-26).
-    Staff and course reminders sit two to a line, and Reminders shows its
-    count."""
+    Reminders shows its count, and is one column (Doug, 12-23-26, #166)."""
     js = (ROOT / "portal/frontend/home.js").read_text()
     css = (ROOT / "portal/frontend/home.css").read_text()
     for key, col in (("news", "main"), ("today", "today"), ("needs", "main"),
@@ -573,7 +587,7 @@ def test_the_page_is_two_columns_with_today_first_on_a_narrow_screen():
     assert "home2__pair" not in js and "home2__pair" not in css
     assert 'grid-template-areas: "main today" "main rail";' in css
     assert 'grid-template-areas: "today" "main" "rail";' in css
-    assert "home2__needs--two" in js and "home2__needscount" in js
+    assert "home2__needs--two" not in js + css and "home2__needscount" in js
 
 
 def test_the_bar_folds_the_marketing_applications_into_one_menu():
@@ -652,18 +666,35 @@ def test_overdue_starts_once_the_end_time_has_passed():
         _sched("s3", "e1", 0.5 * hour),               # no end, 30 minutes in: not yet
         _sched("s4", "e1", 2 * hour),                 # no end, 2 hours ago: listed
     ], RECORDS, NOW)
-    assert [r["reason"].split(" (")[0] for r in rows] == ["Session s1", "Session s4"]
+    assert [r["key"].split(":")[1] for r in rows] == ["s1", "s4"]
     assert all(r["kind"] == "overdue" and r["tone"] == "amber" and r["chip"] == "Overdue"
                for r in rows)
-    assert rows[0]["reason"].endswith("): still marked Scheduled")
+    held = (NOW - timedelta(hours=2)).strftime("%b %-d")
+    assert rows[0]["reason"] == f"Session of {held}: still marked Scheduled"
 
 
 def test_overdue_has_no_look_back_limit_and_names_an_earlier_year():
     rows = needs.overdue_items([_sched("s1", "e1", 400, minutes=60)], RECORDS, NOW)
     assert len(rows) == 1
-    assert "2025" in rows[0]["reason"]
+    held = (NOW - timedelta(days=400)).strftime("%b %-d, 2025")
+    assert rows[0]["reason"] == f"Session of {held}: still marked Scheduled"
     rows = needs.overdue_items([_sched("s2", "e1", 40, minutes=60)], RECORDS, NOW)
     assert "2026" not in rows[0]["reason"]          # this year: month and day only
+
+
+def test_an_overdue_session_more_than_90_days_old_shows_its_year():
+    """#167: also in the current year, so a wrong year is easy to see."""
+    def reason(days):
+        [row] = needs.overdue_items([_sched("s1", "e1", days, minutes=60)], RECORDS, NOW)
+        return row["reason"]
+    day = lambda n, form: (NOW - timedelta(days=n)).strftime(form)  # noqa: E731
+    assert reason(91) == f"Session of {day(91, '%b %-d, 2026')}: still marked Scheduled"
+    assert reason(90) == f"Session of {day(90, '%b %-d')}: still marked Scheduled"
+    assert reason(318) == "Session of Jan 4, 2026: still marked Scheduled"
+    # The other rows that name a session's day keep the year rule of #166.
+    [notes] = needs.session_items([_session("s1", "e1", 120)], NAMES, NOW,
+                                  summary_field=None, notes_days=365)
+    assert "2026" not in notes["reason"]
 
 
 def test_overdue_opens_each_applications_sessions_tab():
@@ -751,8 +782,14 @@ MANAGED = {"managedPartners": [{"id": "p1", "name": "Alliance"}],
 ALL_TEAMS = (MENTOR_TEAM, "Partner Management Team", "Sponsor Management Team")
 
 
+def _said(days):
+    """The reason of a session that started this many days ago (#166)."""
+    return needs.overdue_items([_past(days, "recordId", "r", "s")], {"r": {"name": "R", "slug": "x"}},
+                               datetime.now(timezone.utc))[0]["reason"]
+
+
 def _overdue_rows(data):
-    return [(i["name"], i["reason"].split(" (")[0]) for i in data["items"]
+    return [(i["name"], i["reason"]) for i in data["items"]
             if i["kind"] == "overdue"]
 
 
@@ -767,11 +804,11 @@ def test_on_every_application_the_member_manages_oldest_first(monkeypatch):
     client = OverdueClient(SCHEDULED, managed=MANAGED)
     data = _needs(monkeypatch, client, teams=ALL_TEAMS, HOME_OVERDUE_SESSIONS="true")
     assert _overdue_rows(data) == [
-        ("Foundation", "Meeting s5"),
-        ("Chamber", "Meeting s4"),
-        ("Alliance", "Meeting s3"),
-        ("Company e4", "Meeting s1"),
-        ("Company e5", "Meeting s2"),
+        ("Foundation", _said(6)),
+        ("Chamber", _said(5)),
+        ("Alliance", _said(4)),
+        ("Company e4", _said(3)),
+        ("Company e5", _said(2)),
     ]
     assert data["unavailable"] == []
     # Each read is limited to the member's own records and to Scheduled
@@ -785,7 +822,7 @@ def test_each_application_only_for_its_own_team(monkeypatch):
     client = OverdueClient(SCHEDULED, managed=MANAGED)
     data = _needs(monkeypatch, client, teams=("Partner Management Team",),
                   HOME_OVERDUE_SESSIONS="true")
-    assert _overdue_rows(data) == [("Chamber", "Meeting s4"), ("Alliance", "Meeting s3")]
+    assert _overdue_rows(data) == [("Chamber", _said(5)), ("Alliance", _said(4))]
     assert "related managedSponsors" not in client.calls
     assert "related engagements1" not in client.calls
 
@@ -794,7 +831,7 @@ def test_a_crm_without_the_co_managed_link_still_lists_the_managed(monkeypatch):
     client = OverdueClient(SCHEDULED, managed=MANAGED, no_comanaged=True)
     data = _needs(monkeypatch, client, teams=("Partner Management Team",),
                   HOME_OVERDUE_SESSIONS="true")
-    assert _overdue_rows(data) == [("Alliance", "Meeting s3")]
+    assert _overdue_rows(data) == [("Alliance", _said(4))]
     assert data["unavailable"] == []
 
 
@@ -855,16 +892,16 @@ def _run_fill_needs(items):
 var body = el("div");
 var n = fillNeeds(body, { items: ITEMS });
 function show(ul) { return ul.children.map(function (li) {
-  if (li.className.indexOf("home2__more") >= 0) return "[" + li.children[0].textContent + "]";
+  if (li.className.indexOf("home2__more") >= 0) return "[" + li.children[0].children[0].textContent + "]";
   return (li.hidden ? "-" : "+") + li.children[1].children[0].textContent; }); }
 var out = { count: n, lists: body.children.map(show) };
 var more = body.children[0].children.filter(function (li) {
   return li.className.indexOf("home2__more") >= 0; });
 if (more.length) {
   var b = more[0].children[0];
-  out.button = { tag: b.tag, cls: b.className, type: b.type };
-  b.click(); out.opened = show(body.children[0]); out.openWord = b.textContent;
-  b.click(); out.closed = show(body.children[0]); out.closeWord = b.textContent;
+  out.button = { tag: b.tag, cls: b.className, type: b.type, arrow: b.children[1].className };
+  b.click(); out.opened = show(body.children[0]); out.openWord = b.children[0].textContent;
+  b.click(); out.closed = show(body.children[0]); out.closeWord = b.children[0].textContent;
 }
 console.log(JSON.stringify(out));
 """.replace("ITEMS", json.dumps(items))
@@ -879,7 +916,7 @@ def _it(kind, name):
 
 def test_each_kind_shows_three_rows_then_a_button_for_the_rest():
     """Eight overdue rows become three and "Show 5 more overdue sessions";
-    pressed, all eight show and it reads "Show fewer"; pressed again, back
+    pressed, all eight show and it reads "Show fewer overdue sessions"; pressed again, back
     to three. A kind of three or fewer has no button. The count is full."""
     items = ([_it("nocontact", f"N{i}") for i in range(2)]
              + [_it("overdue", f"O{i}") for i in range(8)]
@@ -888,12 +925,12 @@ def test_each_kind_shows_three_rows_then_a_button_for_the_rest():
     assert out["count"] == 14
     assert out["lists"] == [["+N0", "+N1", "+O0", "+O1", "+O2", "-O3", "-O4", "-O5", "-O6",
                              "-O7", "[Show 5 more overdue sessions]", "+T0", "+T1", "+T2",
-                             "-T3", "[Show 1 more sessions without notes]"]]
-    assert out["button"] == {"tag": "button", "cls": "cbm-action--second home2__rowact home2__morebtn",
-                             "type": "button"}
-    assert out["openWord"] == "Show fewer"
+                             "-T3", "[Show 1 more session without notes]"]]
+    assert out["button"] == {"tag": "button", "cls": "home2__morebtn", "type": "button",
+                             "arrow": "home2__morearrow"}
+    assert out["openWord"] == "Show fewer overdue sessions"
     assert out["opened"][2:11] == ["+O0", "+O1", "+O2", "+O3", "+O4", "+O5", "+O6", "+O7",
-                                   "[Show fewer]"]
+                                   "[Show fewer overdue sessions]"]
     assert out["opened"][-2] == "-T3"                  # only that kind opens
     assert out["closed"] == out["lists"][0]
     assert out["closeWord"] == "Show 5 more overdue sessions"
@@ -910,10 +947,10 @@ def test_the_limit_words_every_limited_kind_and_hidden_rows_really_hide():
     js = (ROOT / "portal/frontend/home.js").read_text()
     css = (ROOT / "portal/frontend/home.css").read_text()
     assert "var NEED_LIMIT = 3;" in js
-    for kind in ("nocontact", "overdue", "notes", "email", "summary", "new", "reportq", "report",
+    for kind in ("nocontact", "contact", "partner", "funder", "overdue", "notes", "email", "summary", "new", "reportq", "report",
                  "declined", "feedback"):
         assert kind in js[js.index("var NEED_MORE_WORDS"):js.index("function needMore")]
-    assert set(needs.RANK) == {"nocontact", "overdue", "notes", "email", "summary", "new",
+    assert set(needs.RANK) == {"nocontact", "contact", "partner", "funder", "overdue", "notes", "email", "summary", "new",
                                "staff", "course", "reportq", "report",  # report kinds: central services phase 5
                                # Call campaigns (ruling R6, 12-13-26): limited like the
                                # others; the page's own words for the kind ("call

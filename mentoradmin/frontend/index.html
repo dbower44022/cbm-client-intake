@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/shared/history.css" />
   <link rel="stylesheet" href="/shared/feedback.css" />
+  <link rel="stylesheet" href="/resources/links.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -128,8 +129,8 @@
       </div>
       <h2 class="ma__detail-name">Email account setup</h2>
       <p class="cbm-help">
-        Configure the Google Workspace connection used to check for and create mentor
-        <code>@cbmentors.org</code> mailboxes during approval. The service account needs
+        Configure the Google Workspace connection used to check for and create mentors'
+        mailboxes during approval. The service account needs
         domain-wide delegation for the Directory <em>read-only</em> and (to create mailboxes)
         <em>read-write</em> scopes. The key is stored encrypted. New here? Follow the
         <strong>step-by-step guide</strong> on the right, then fill in the form.
@@ -143,7 +144,7 @@
           <form id="setupForm" class="ma__form" autocomplete="off">
             <div class="cbm-field">
               <label for="su_admin">Delegated Workspace admin email</label>
-              <input type="email" id="su_admin" placeholder="admin@cbmentors.org" />
+              <input type="email" id="su_admin" placeholder="admin@example.org" />
               <span class="cbm-help">The Workspace admin the service account impersonates (step 7). To <em>create</em> mailboxes this admin needs the User Management privilege.</span>
             </div>
             <div class="cbm-field">
@@ -153,7 +154,7 @@
             </div>
             <div class="cbm-field">
               <label for="su_group">Members group address</label>
-              <input type="email" id="su_group" placeholder="allmembers@cbmentors.org" />
+              <input type="email" id="su_group" placeholder="allmembers@example.org" />
               <span class="cbm-help">The Google Group a mentor's new account joins when it is created, so {{abbr}} can reach them during their provisional period. Leave blank to skip that step. Needs the Directory <em>group</em> scope (step 6) and an admin who can manage groups.</span>
             </div>
             <div class="ma__setup-toggles">
@@ -233,6 +234,7 @@
   <script src="/shared/grid.js"></script>
   <script src="/shared/history.js"></script>
   <script src="/shared/feedback.js"></script>
+  <script src="/resources/links.js"></script>
   <script src="/shared/phone-format.js"></script>
   <script src="/shared/quickmail.js"></script>
   <script src="/shared/vendor/jodit/jodit.min.js"></script>

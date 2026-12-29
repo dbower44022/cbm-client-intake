@@ -578,6 +578,16 @@ class Settings(BaseSettings):
     central_reporting: bool = False
     central_services_url: str = ""
     central_enrollment_code: str = ""
+    # A second connection, to the production central system, beside the one
+    # above (prds/169-central-modes-plan.md, #169): for the Association, whose
+    # own connection goes to its own test copy. It has its own address, code
+    # and token, and carries reports only; release notes and shared courses
+    # stay on the first. In effect only where CENTRAL_SERVICES is on too and
+    # the second connection is enrolled, so never at a chapter. Off by
+    # default; read per request and per worker pass.
+    central_modes: bool = False
+    central_production_url: str = ""
+    central_production_enrollment_code: str = ""
     # The central role alone (phase 6, OPEN-ITEMS #116): a deployment that is
     # ONLY the central system, with no CRM. Honoured only with
     # CENTRAL_SERVICES on and the CRM in dry run (``central_only_active``), so
@@ -610,6 +620,54 @@ class Settings(BaseSettings):
     # central system. Off by default, read per request; off, Help has no
     # Release notes section and its endpoints answer 404.
     release_notes: bool = False
+    # Resources (prds/158-resources-design-plan.md). Every setting of the whole
+    # plan is declared here by its task 2; the task that reads each is built
+    # later. All off, empty or 0 where they would change anything.
+    #
+    # The central role: the records, the files, the review and the chapter
+    # API's endpoints. Read per request; off, they answer 404.
+    central_resources: bool = False
+    # The object storage (RD1), one private bucket per central system. Any of
+    # the four empty: there is no store. central/resources/files.py reads them.
+    resources_storage_region: str = ""      # the provider's region, such as nyc3
+    resources_storage_bucket: str = ""
+    resources_storage_key_id: str = ""      # SECRET (web + worker)
+    resources_storage_secret: str = ""      # SECRET (web + worker)
+    # How long a link lasts (RD2). Never more than 12 hours, whatever is set.
+    resources_file_link_minutes: int = 5
+    resources_video_link_hours: int = 4
+    resources_upload_link_minutes: int = 60
+    # What an upload may be (RD4), and what a file may unpack to.
+    resources_file_max_mb: int = 50
+    resources_video_max_mb: int = 2048
+    resources_unpacked_max_mb: int = 500
+    # The worker's pass that checks new uploads. 0 stops it.
+    resources_upload_check_seconds: int = 30
+    # The assistant (RD6, RD7): a chapter's monthly limit in dollars until the
+    # central administrator sets its own. 0 until go-live, when it is 25.
+    resources_assistant_default_budget: float = 0.0
+    resources_assistant_model: str = "claude-sonnet-5-6"
+    resources_summary_model: str = "claude-sonnet-5-6"
+    # The nightly copy at a second provider (RD3). Runs only when all four are
+    # set; the key can add files and not delete them.
+    resources_backup_endpoint: str = ""
+    resources_backup_bucket: str = ""
+    resources_backup_key_id: str = ""       # SECRET (worker)
+    resources_backup_secret: str = ""       # SECRET (worker)
+    resources_backup_hour_utc: int = 7
+    # The chapter: the Resources application, its public page and the client's
+    # link. Read per request; off, no entry and 404.
+    resources: bool = False
+    resources_public_page: bool = False
+    resources_client_links: bool = False
+    # The chapter committee (RS15).
+    resources_committee_teams: str = "Marketing Admin Team"
+    # Days a client's link works after the engagement closes (RS14), and the
+    # questions one client may ask the assistant in a month (RD6).
+    resources_client_grace_days: int = 90
+    resources_client_questions: int = 10
+    # How long the public page may reuse its list.
+    resources_public_cache_seconds: int = 60
     # More in a defect report (#121; CS10 widened 12-13-26, Doug's option B):
     # the trail of what the member did, which form, the console, and what the
     # last 10 requests sent and got back. Off by default; read per request.
@@ -761,6 +819,13 @@ class Settings(BaseSettings):
     # stay and are harmless. The worker reads it per pass; set it on both
     # components.
     contact_details: bool = False
+    # What counts as contact with a client, partner or funder (#164, ruling
+    # DR18). On: an email the record's mentor or manager sent from Gmail moves
+    # its last contact date, creating a session moves it to today, completing
+    # one moves it to the day held, and any other session save moves nothing.
+    # Off: exactly the behaviour before it. Read per request by the web
+    # process and per pass by the worker; set it on both components.
+    contact_date_rules: bool = False
     # One-shot ops lever: on worker start, clear every mailbox's sync cursor so
     # the next pass re-runs the initial backfill (Message-ID dedup makes that
     # idempotent — already-stored mail is skipped). Set true, deploy, let one
@@ -1247,6 +1312,15 @@ class Settings(BaseSettings):
     # its start when it has none), on the client, partner and funder records
     # the member manages (Doug, 12-07-26). Read per request; off by default.
     home_overdue_sessions: bool = False
+    # Reminders by rules (prds/164-dismiss-reminders-plan.md): every row can
+    # be dismissed, clients are listed by their agreed cadence, and the Email
+    # and Summary rows are gone. On, it takes the place of the two settings
+    # above. Read per request.
+    home_reminder_rules: bool = False
+    # Which reminders show, their days and the contact rules, as JSON: written
+    # by System Settings' Reminders tab, read by portal/reminder_rules.py.
+    # Empty is the starting rules. Read per request.
+    home_reminder_settings: str = ""
     # --- One sign-in per page (core/signin_guard.py; Doug's option A, 12-07-26) ---
     # Every staff answer names who it served; a page sends back the person it
     # was opened for, and a request from a page opened for someone else is
@@ -1597,6 +1671,10 @@ class Settings(BaseSettings):
     @property
     def mentor_admin_allowed_teams_list(self) -> list[str]:
         return [t.strip() for t in self.mentor_admin_allowed_teams.split(",") if t.strip()]
+
+    @property
+    def resources_committee_teams_list(self) -> list[str]:
+        return [t.strip() for t in self.resources_committee_teams.split(",") if t.strip()]
 
     @property
     def ops_allowed_teams_list(self) -> list[str]:

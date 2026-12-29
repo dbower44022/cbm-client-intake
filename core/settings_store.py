@@ -266,6 +266,12 @@ def validate_value(key: str, value: str) -> None:
     problem = website_value_problem(key, value)
     if problem:
         raise SettingsError(plain_sentence(problem))
+    if key == "home_reminder_settings":
+        from portal.reminder_rules import problem as rules_problem
+
+        why_not = rules_problem(value)
+        if why_not:
+            raise SettingsError(why_not)
     try:
         Settings(**{**config_module.env_values(), key: value})
     except Exception as exc:  # noqa: BLE001 — put into plain words below

@@ -5,6 +5,478 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.524.1] — 2026-12-27
+
+Members see: a client accepted or declined in another tab shows correctly
+under My clients as soon as the member comes back to the home page.
+
+- **#169, report 17B69304 from the Association.** The home page read My
+  clients once, when it opened, so a declined client stayed there as waiting
+  until the page was reloaded. The list is now read again on each return to
+  the tab, past the 20-second shared read, and drawn again only when it
+  differs. A read that fails leaves the list as it was.
+- Checked: the full test suite on the merged tree; the return tried in a
+  browser on a local copy.
+
+## [0.524.0] — 2026-12-26
+
+Members see: a mentor's window in Client Administration, and the mentor's
+record in Mentor Administration, show the kinds of client the mentor prefers
+in a section of their own. F1 opens Help in front of any open window.
+
+- **#173, report 89AC4FDB from Cleveland** (Doug, 173.1 and 173.2). *Mentoring
+  now* is **Mentor Status**: Status, Type, Accepting new clients, Active
+  clients, Max active clients, Last client assigned, Pause date and Status
+  notes, with no bar. Below it **Client Preferences**: Preferred stages and,
+  where the CRM has the field, Client preference notes; an empty one reads
+  "Not set". **Mentor Settings**, above Record: Meeting provider and Zoom
+  personal room. The session totals are in Record. The Edit pop-up's section
+  has the new name.
+- **F1 over an application's own window** opened Help behind it, on every
+  page: the shared pop-up took in windows that were open before it. Escape
+  now closes Help alone and leaves the window open.
+- Checked: the full test suite on the merged tree; the window looked at by
+  Doug on a local copy; the F1 fault seen on production and seen gone on a
+  local copy.
+
+## [0.523.0] — 2026-12-24
+
+Members see: in the Ambassador Activity form, **I represented us at an event**
+and **I identified a success story** no longer ask first about a person, and
+every success story reaches the program team. The new questions, and counting
+an opened Chapter News item as read, come on in each chapter once its CRM has
+the fields.
+
+- **#172, the ambassador forms** (DF4D2A91; Doug, 172.2 option b and 172.5
+  option a): an event asks its name, who held it, its Zipcode and about how
+  many people; a story asks whose it is, what happened, and whether they
+  agreed that it may be shared, which is required. Five fields on
+  `CAmbassadorActivity` (`crm-plans/ambassador-forms.json`, undo
+  `scripts/remove_ambassador_form_fields.py`), each question dark until the
+  CRM has its field; until then the note asks.
+- Every success story waits on the review list, and in a staff Reminder, until
+  **Mark as seen**. Past stories never marked seen appear there at this
+  release. Three program figures are added.
+- **#172, Chapter News** (1E89EB6C; Doug, 172.1 option b): opening a Normal or
+  Pinned item counts as reading it; it stays until it is dismissed. An item to
+  confirm still waits for *I have read this*. Dark until the receipt's Action
+  has the choice Opened (`crm-plans/chapter-news-opened.json`).
+- Checked: the full test suite on the merged tree; both changes looked at on
+  local copies, the ambassador forms by Doug. No CRM has been changed.
+
+## [0.522.1] — 2026-12-24
+
+Members see: in Chapter News, an unread item under Past news can be dismissed
+there, and the number goes down at once. **Home** always ends on the home
+page; before, it could close the tab and leave no page.
+
+- **#172, two reports from Cleveland:** 1E89EB6C (Chapter News) and C5A54BCE
+  (Home, `goHome` in `frontend/shared/header.js`).
+- The picture sent with a report is drawn with the page's own letters; before,
+  words in it could wrap or overlap that did not on the page.
+- At the Larger text size, *I have read this* no longer covers a title.
+- Released together with 0.521.1 and 0.522.0.
+- Checked: the full test suite on the merged tree; both faults seen and seen
+  gone on a local copy.
+
+## [0.522.0] — 2026-12-24
+
+Members see: nothing until a switch is on.
+
+- **#158, a client's personal link** (behind `RESOURCES_CLIENT_LINKS`, off):
+  in Client Management a mentor sends it, switches it off and sees what the
+  client opened; the client's own page needs no account; a member's own list
+  stands on their Mentor Administration record. The email template is made by
+  `scripts/seed_resources_link_template.py`.
+- **#158, the public Resources page** at `/resources/public/` (behind
+  `RESOURCES_PUBLIC_PAGE`, off), with the website's own menu.
+- **#158, the assistant**, *Describe what you need*, for members and clients.
+  Each chapter's monthly limit is 0 until it is set, and 0 is off.
+  `scripts/resources_assistant_compare.py` compares three models; it spends
+  nothing without `--apply`.
+- A draft summary waits as long as it needs and reserves its cost first.
+- One price table for the AI models (`enrichment/research.py`), with the 5.6
+  models; lead research on a 5.6 model was priced as Opus before.
+- `resources-guide.md`; *Going live* in `prds/158-resources-rollout.md`.
+- Checked: the full test suite on the merged tree; every page on a local
+  copy. Owed: Doug's look at the client's link, the public page and the
+  assistant; the live checks when each switch goes on.
+
+## [0.521.1] — 2026-12-24
+
+Members see: in Funder Management, *Add contribution* and *Add grant* pressed
+while the tab is still loading wait and then open the full form. After *This
+is my problem too*, a report can still be sent, as the form says. On a phone,
+words in many lists stay whole and the list scrolls sideways. The public
+webinars page no longer slides sideways.
+
+- **#168 (12):** the two windows wait for their fields; a failed read says so.
+- **#171 (1):** Send after *This is my problem too* sends.
+- **#171 (2):** the shared grid no longer lets a column shrink to one letter
+  in a narrow window; the grids of My reports and Central services at every
+  width. Grids with no scrolling box still break words (`OPEN-ITEMS.md` #171).
+- **#171 (3):** `.pub__hero` no longer grows past the window.
+- **#158:** a client's personal resources link is hidden in conversations,
+  *View original*, the CRM's copies and defect reports. The feature is off.
+- Checked: the full test suite on the merged tree; each fault seen and seen
+  gone on a local copy.
+
+## [0.521.0] — 2026-12-24
+
+Members see: nothing until a switch is on.
+
+- **#158, the Resources application** (`resources/`, behind `RESOURCES`, off):
+  search, a resource's page with its video or download, ratings, flags,
+  versions and *Suggest a resource* for every member; the chapter committee's
+  part. Its link is locked at the end of the home page's row, before Public
+  pages (UI-30, Doug 12-24-26).
+- **#158, the central review screen**: the Resources tab of Central services,
+  behind `CENTRAL_RESOURCES`, off.
+- **#158, the backup copy** (`central/resources/backup.py`,
+  `scripts/resources_restore.py`): every night to a second provider, each copy
+  proved. It runs only when its four settings are entered.
+- **#169, a report's destination** behind `CENTRAL_MODES`, off: a system that
+  is itself a central system can hold a second connection, to production, and
+  each report then asks for Production or Testing. A chapter never shows it.
+- `UI-STANDARDS.md` 0.57: the report form's two bands (UI-6, UI-20), two
+  Central services entries and the place of Resources (UI-30).
+- Database: `0078_central_modes`, one column on the waiting reports.
+- Checked: the full test suite on the merged tree; every new page on a local
+  copy, and by Doug. Owed: the live checks when each switch goes on.
+
+## [0.520.0] — 2026-12-23
+
+Members see: nothing.
+
+- **#158 task 4, the checks of an uploaded file** (`central/resources/checks.py`,
+  ruling RD4, behind `CENTRAL_RESOURCES`, off): an upload is moved to a place
+  no upload link can reach, checked there in a process of its own, and only
+  then can be opened. A refused file is deleted and the person is told why.
+  Word, PowerPoint, Excel, PDF, PNG, JPEG, MP4 and transcripts.
+- The worker checks new uploads in a task of its own; delivery never waits
+  for it. Off, it does nothing.
+- A draft summary of a resource (RS11), within the chapter's monthly limit;
+  with no AI key the reviewer writes it by hand.
+- Released together with 0.519.0.
+- Checked: the full test suite on the merged tree. Owed: one large video on
+  the test bucket, before real use.
+
+## [0.519.0] — 2026-12-23
+
+Members see: nothing. Administrators find the backup settings of Resources
+under a heading of their own, *Resources backup copy*.
+
+- **#158 task 3, the records of the Resources feature** (`central/resources/`,
+  behind `CENTRAL_RESOURCES`, off): twelve tables (`0077_central_resources`),
+  the one rule for who sees what, search, versions, lists, ratings, flags,
+  client links and access records, offered to the chapters as chapter API 1.7.
+  No screen yet.
+- The Association's nightly reset keeps the library and empties client links,
+  access records, ratings and flags.
+- `scripts/resources_storage_trial.py`: the check of a replaced file runs the
+  application's own move, because the store ignores the copy's condition.
+- Checked: the full test suite on the merged tree; the records on a real
+  Postgres. Owed: the changed trial on the test bucket.
+
+## [0.518.1] — 2026-12-23
+
+Members see: nothing. Administrators find the file storage settings of
+Resources in System Settings, Platform, under *Resources file storage*.
+
+- **#158, a repair:** those nine settings stood under Connected services,
+  which is hidden while the Integrations tab is on, and no integration there
+  carried them, so nobody could set them. A test now fails when a setting
+  cannot be reached.
+
+## [0.518.0] — 2026-12-23
+
+Members see: nothing. Administrators see a new group of settings for
+Resources in System Settings, all off.
+
+- **#158 task 2, file storage for the Resources feature** (`central/resources/files.py`,
+  rulings RD1 and RD2): signed upload and reading links, and a file moved,
+  read and deleted. Every setting of the whole plan is added here, off:
+  `CENTRAL_RESOURCES`, `RESOURCES`, `RESOURCES_PUBLIC_PAGE`,
+  `RESOURCES_CLIENT_LINKS`.
+- `scripts/resources_storage_trial.py`: the trial RD1 requires. It contacts
+  nothing without `--apply`, and refuses a bucket without "test" in its name.
+- Checked: the full test suite on the merged tree. Owed: the trial, with
+  Doug's go (`prds/158-resources-rollout.md`).
+
+## [0.517.1] — 2026-12-23
+
+Members see: in Funder and Partner Management, a window's message, such as
+"Please complete: Status.", now stands inside the window, above its buttons;
+before, it opened behind the window and Save seemed to do nothing. In
+Marketing Management, no false message after a new dynamic list is created.
+
+- **#168, faults from the tester sitting of 12-23-26:** the window messages
+  (contribution, grant, deliverable, Add a partner, Add a funder); the false
+  "at least one Include group" message; a CRM name shown with its apostrophe
+  as a code; a figures panel's *Other actions* button pushed out of its panel
+  when the stamp is a stored one (`frontend/shared/charts.css`).
+- **Every Analytics row of the action history was refused by the CRM**: it
+  named "Analytics" as a record type. Exports, and metrics and pages saved or
+  deleted, are recorded from this version on.
+- The past-date tests run their local copy as a program of its own.
+- Checked: the full test suite on the merged tree; each fault seen and seen
+  gone on a local copy. Owed: an export seen in the history of a live system.
+
+## [0.517.0] — 2026-12-23
+
+Members see: before a Scheduled session with a past date is saved, the
+question "This date is in the past. Is that right?", with *Save with this
+date* and *Change the date*. An Overdue reminder for a session more than 90
+days old shows its year.
+
+- **#167, a session saved with a past date by mistake**: client, partner and
+  funder sessions alike. Asked when the session is new, or when its start or
+  its status changed in this edit; an old Scheduled session saved for its
+  notes is not asked about. A question, never a refusal.
+- A hidden button in the older full-page session form's confirm boxes is no
+  longer drawn.
+- Checked: the full test suite on the merged tree; both forms on a local copy
+  at two widths. Owed: a look on a live system.
+
+## [0.516.0] — 2026-12-23
+
+Members see: Reminders on the home page as one list, one line each, with a
+small × at the right that dismisses the reminder; the × takes the place of
+the Dismiss button in Chapter News on the home page too.
+
+- **#166, the look of Reminders** (`prds/166-reminders-look/`, the drawing Doug
+  approved, 12-23-26): one column at every width; the whole row shades and
+  opens; "Show 2 more overdue sessions" is one button as wide as the panel. A
+  session's reminder says what is missing and its date: "Session of Dec 18: no
+  notes yet".
+- `UI-STANDARDS.md` 0.54: the exceptions this look needs (UI-6, UI-19, UI-20).
+- Guides and the Chapter News course: the × in place of the word Dismiss.
+- `crm-plans/active-status.json`: Active as a choice for a partner's
+  Partnership status, applied at the Association and Cleveland (#164).
+- Checked: the full test suite on the merged tree; the home page on a local
+  copy at three widths, by mouse and keyboard. Owed: a look on a real phone.
+
+## [0.515.0] — 2026-12-23
+
+Members see: in Funder Management, a funder's Contact cadence beside the funder
+status, where the CRM has the field. Administrators see a Reminders tab in
+System Settings. Partner and funder reminders are off until switched on there.
+
+- **#164 task 4, the Reminders tab** (DR8, DR21): each type of reminder on or
+  off, its days, and the contact rules, added, changed or removed. Saved at
+  once and kept in the history. Rules that cannot be read give the starting
+  rules, never an empty list.
+- **#164 task 5, partners and funders** (DR22): the same two contact reminders
+  for partner and funder managers and additional managers, one code path for
+  both, status Active only, off to begin with.
+- System Settings, Operations, *Count partner and funder contact reminders*:
+  how many rows each manager would get, in numbers only. It changes nothing.
+- Checked: the full test suite on the merged tree; the pages on a local copy.
+  Owed: the live check on the Association; the count at Cleveland before
+  either type goes on there.
+
+## [0.514.0] — 2026-12-23
+
+Members see: in every date box, the calendar's arrows change the month again.
+Nothing else until `HOME_REMINDER_RULES` is switched on. With it on, every
+reminder on the home page can be dismissed for good; the Email and
+Summary reminders are gone; "No contact" follows the client's agreed cadence.
+
+- **#165, a repair:** since v0.436.0 pressing a month arrow closed the calendar,
+  so no date box let a member choose another month
+  (`frontend/shared/datefield.js`).
+- **#164 task 3, dismissing reminders and the contact rules**, behind
+  `HOME_REMINDER_RULES` (off, read per request). A dismissal is final, for
+  that member only, on every computer (DR6, DR20). A staff queue comes back
+  when something new joins it (DR15).
+- A client is reminded about at 200% and at 300% of the meeting cadence, or at
+  31 and 60 days without one (DR7); the two are dismissed separately, and new
+  contact starts both again.
+- Migration `0076_home_reminder_dismissal` adds one table, emptied by the
+  training system's nightly reset.
+- Checked: the full test suite on the merged tree; the panel on a local copy.
+  Owed: the live check on the Association.
+
+## [0.513.0] — 2026-12-23
+
+Members see: nothing, until `CONTACT_DATE_RULES` is switched on.
+
+- **#164 task 1, the last contact date follows what happened** (DR18), behind
+  `CONTACT_DATE_RULES` (off). An email the mentor or manager sent to a contact
+  of the record moves the date; so does creating a session, and completing one
+  moves it to the day it was held. A cancelled or missed session moves nothing.
+  The date only ever moves forward. Clients, partners and funders alike.
+- System Settings, Operations, *Bring last contact dates up to date*: the same
+  rule over email already stored, a dry run first, forward only.
+- **#164 task 2:** `crm-plans/reminder-cadence.json` adds cadence choices for
+  clients and partners and a contact cadence for funders. Applied nowhere yet.
+- Checked: the full test suite on the merged tree. Owed: the plan's dry run
+  and the catch-up's dry run on each system, then Doug's go for each.
+
+## [0.512.4] — 2026-12-22
+
+Members see: nothing new. Where conversation summaries are on, one that could
+not be made is tried again instead of being left as "Uncertain".
+
+- **#163, a repair: a refused summary is no longer marked done.** Any failed
+  request to Anthropic (no credit, a spending limit, a wrong key, a busy
+  moment, an unreadable answer) used to set `summarizedAt`, so the
+  conversation was never tried again. Only a real answer does now. A failure
+  that would hit every conversation stops the pass and waits, longer each
+  time; one conversation's own failure is set aside and tried three times.
+- `scripts/reset_failed_summaries.py` counts the conversations a failure
+  marked; `--apply` puts them back. Run on no system yet.
+- Checked: the full test suite on the merged tree. Owed: the count on
+  Cleveland's production, then Doug's go for `--apply`.
+
+## [0.512.3] — 2026-12-22
+
+Members see: on a Client, Partner or Funder Management list with many email
+conversations, the "awaiting reply" marks show again; a Directories search of
+several words that failed now finds its records, or says it is too long.
+
+- **#162, a repair: requests too long for the CRM's server.** A list of ids
+  put in one web address was refused (HTTP 414) from about 159 conversations.
+  `core/long_lists.py` cuts such a list into parts by address length and reads
+  them four at a time; every place that could grow with a chapter's data uses
+  it (the marks, analytics, campaign lists, held volunteers, the activity
+  page). A failed part loses only its own marks.
+- The Directories' search reads a long search in groups of words, with the
+  same rows, order and total; no column is left out.
+- #161 (1): the browser's harmless ResizeObserver notice is no longer logged
+  as a script failure.
+- Checked: the full test suite on the merged tree. Owed: a mentor's first and
+  last name searched in the Mentors grid on the Association.
+
+## [0.512.2] — 2026-12-22
+
+Members and the public see: the library of recorded webinars lists its
+recordings again. In Event Administration a held event with a recording no
+longer reads "Awaiting join link", and one with neither a link nor a
+recording reads "Awaiting recording".
+
+- **#160, a repair:** since v0.277.0 (10-22-26) the rule that hides a public
+  online event until it has a join link (D3-1) also hid events already held,
+  so every imported recording was missing from `/webinars/` and from the
+  website's Recorded Webinars page. An online event that is over and has a
+  recording now needs no join link; an upcoming one without a link stays
+  hidden. One rule, in `events/visibility.py`.
+- An event shown only for its recording takes no registration.
+- Checked: the full test suite on the merged tree. Owed: the recordings read
+  at Cleveland after the release (12 expected).
+
+## [0.512.1] — 2026-12-22
+
+Members see: nothing. Scripts only.
+
+- **#159: every script that saves a CRM role** goes through one function,
+  `save_role` in `scripts/espo_admin.py`, which sends the role's field rules
+  in the form EspoCRM 10 accepts and reads the role back. Fourteen scripts
+  were refused with "Bad field-level data. Should be object."; a test holds
+  the rule. `remove_google_integration.sh` no longer causes the fault.
+- The scripts' credentials: an address that is not https, or that contains a
+  sign-in, is refused; a credential file with no CRM address is refused, and
+  never completed from the environment.
+- **#89: Chapter News may be built on Cleveland's production CRM**, on Doug's
+  go of 12-22-26. Inside the web container the build script takes its
+  credentials from the environment and must be told the CRM (`--crm`).
+- Checked: the full test suite on the merged tree. Owed: the first real run
+  against an EspoCRM 10; Chapter News' dry run at Cleveland, then Doug's go.
+
+## [0.512.0] — 2026-12-22
+
+Members see: on the Partner Management and Funder Management lists, Filter
+gains a Manager group with the choice My partners or My funders. It keeps the
+records that name the person as manager or as an additional manager. It is off
+until picked, and remembered like the list's other filters until cleared. In
+every application, a menu near an edge of the window opens where all of it can
+be seen; and a funder's History lists contribution, grant and deliverable
+saves from now on.
+
+- **#154, "mine" on the two lists** (Doug, 12-22-26). One change in the shared
+  engine; decided on the server through the existing rule that matches a
+  profile to a sign-in, with one read of the additional-manager link for the
+  whole list. A person who manages none sees a plain message, never an error.
+  Client Management is unchanged.
+- The two training guides describe it (`training/training-guide.md`,
+  `training/association-training-guide.md` 0.8).
+- **#153, faults seen in the test of 12-22-26, repaired:** contribution,
+  grant and deliverable saves are recorded in the action history with old
+  and new values (they never were); every label in the funder forms is tied
+  to its box; menus are placed by one rule in `frontend/shared/dropmenu.js`.
+- For the release notes: the courses "Partner Management — looking after your
+  partners" and "Funder Management — looking after your funders" will gain a
+  step in section 1 for the new choices.
+- Checked: the full test suite on the merged tree; both lists on a local copy.
+- Owed: the live check on the Association; `training/training-guide.md`
+  published to the docs site; UI-31's line on a filter that says why nothing
+  was found.
+
+## [0.511.1] — 2026-12-22
+
+Members see: in an exported spreadsheet file, a text cell that begins with
+=, +, - or @ shows a leading apostrophe; names, dates, amounts and telephone
+numbers read as before. In the activity and training files, telephone and
+negative numbers lose the apostrophe they used to carry.
+
+- **#151, a repair: spreadsheet exports write text as text.** Every CSV
+  export (leads, a campaign's recipients, a list's members, who attended,
+  the activity page, the training records) writes its lines through one
+  shared rule, `core/csv_safe.py`, with its page-side twin
+  `frontend/shared/csvsafe.js`. A test fails on an export that does not.
+- Checked: the full test suite on the merged tree.
+- Owed: one look at an exported file in a spreadsheet program.
+
+## [0.511.0] — 2026-12-22
+
+Members see: with the new list builder switched off, Cleveland's marketing
+staff see two changes, both in a list's sentence on Lists: it reads "within
+the last 90 days" where it read "within the last N days 90" (and "more than 90
+days ago" where it read "more than N days ago 90"), and a missing field reads
+"a field that is no longer offered" instead of its internal name.
+
+- **#141 task 4, the list builder**, behind `CAMPAIGN_LIST_QUERY` (off by
+  default). Edit list builds a group from any field, chosen by its label, with
+  "all of" and "any of" sets, up to three links away and through links to many
+  records.
+- With the switch off today's condition panel is unchanged. A group saved with
+  sets is shown as its sentence there and cannot be changed.
+- The count's speed repair: with the switch on, the CRM's field descriptions
+  are read together and kept ten minutes, once per CRM and never per person. A
+  withheld field still takes effect at once.
+- Checked: the full test suite on the merged tree; the new tests in
+  `tests/test_campaign_list_builder.py`, with others added in
+  `tests/test_campaign_list_fields.py`; Doug reviewed the screen on a local
+  copy (his answer 141.9, 12-22-26).
+- Owed: the live check on the Association and its timings there; Doug's answer
+  141.10.
+
+## [0.510.1] — 2026-12-22
+
+Members see: Cleveland's staff see a mentor over their client limit read
+Available 0, and "(capacity 0)" in the mentor drop-down, instead of Unlimited
+or a negative number, and that mentor no longer passes "Has capacity: Yes";
+Review Mentors is current after an assignment without a reload; the list
+drop-down on a campaign's page is labelled "List"; and a few sentences no
+longer name Cleveland's email domain.
+
+- **#150, a mentor over the limit reads as full.** Available never goes below
+  0, so one client over the limit is no longer taken for "no limit" in Client
+  Administration, in Mentor Administration, in the capacity filter or by the
+  match.
+- Available Mentors is read again after an Assign or Reassign.
+- Update Mentor Status, Email Setup and Event Administration name no
+  Cleveland address or website.
+- The refusal of a training address names where the setting is: System
+  Settings, Platform, Training sandbox.
+- **#138, the trainer's guide for the Association corrected** to the live
+  system and fitted to these repairs, revision 0.7. No effect on Cleveland.
+- Checked: the full test suite on the merged tree; the new tests in
+  `tests/test_sitting_faults_150.py`, with others added for the count, the
+  match and the refusal.
+- Owed: the repairs seen live on the Association; the guide's second reading;
+  Doug's answers 150.2 and 150.3.
+
 ## [0.510.0] — 2026-12-22
 
 Members see: nothing.

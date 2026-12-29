@@ -247,11 +247,7 @@
       // behind it; on a page it sits on the page. Fixed to the window either
       // way, so a scrolling box never cuts it off.
       (b.closest("dialog") || doc.body).appendChild(list);
-      var r = b.getBoundingClientRect();
-      var top = r.bottom + 4;
-      if (top + list.offsetHeight > root.innerHeight - 8) top = Math.max(8, r.top - 4 - list.offsetHeight);
-      list.style.top = Math.round(top) + "px";
-      list.style.left = Math.round(Math.max(8, r.right - list.offsetWidth)) + "px";
+      root.CBMDropMenu.under(b, list);   // where all of it can be seen (#153)
       openMenu = { list: list, btn: b };
       b.setAttribute("aria-expanded", "true");
       var f = list.querySelector("button"); if (f) f.focus();

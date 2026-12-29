@@ -326,3 +326,15 @@ def test_mentor_ids_in_the_text_become_names():
     assert r["mentorKind"] == "A finance mentor like Ann Full."
     assert r["suggestions"][0]["reason"] == "Better than Ann Full."
     assert r["pointsToCheck"] == ["Ask Joe Mentor about time; Ann Full, s050 look alike."]
+
+
+def test_a_mentor_over_their_limit_is_at_capacity_not_without_a_limit():
+    """One client over the limit read as "no limit" in what the match sends (#150)."""
+    from assignments.service import client_counts_for
+
+    def room(active, cap):
+        return match._room(client_counts_for(
+            {"m": {"activeClients": active, "assignedLast30": 0, "lifetimeClients": active}}, "m", cap))
+
+    assert room(6, 5) == {"active_clients": 6, "maximum_clients": 5, "available": 0, "at_capacity": True}
+    assert room(6, -1)["available"] == "no limit" and room(6, -1)["at_capacity"] is False

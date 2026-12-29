@@ -121,12 +121,16 @@
   //: member's own menu, so it is never a link in the bar, in Marketing or in
   //: Applications, and never counts toward Marketing's two (Doug, 12-13-26).
   var MENU_ONLY_URL = "/ambassador/";
+  //: Resources is something every member looks things up in, as Directories
+  //: is: locked at the end of the row, never under More (Doug, 12-24-26).
+  var LOCKED_URL = "/resources/";
   //: The administration applications, one "System Admin" menu (Doug,
   //: 12-13-26). Central services has two addresses and only one ever shows:
   //: a CRM administrator's own way in, and the hand-off every member has
-  //: where the chapter is enrolled, which replaces it. My reports is not one
-  //: of them.
-  var SYSADMIN_URLS = ["/servers/", "/setup/", "/users/", "/central/", "/reporting/open"];
+  //: where the chapter is enrolled, which replaces it. With two central
+  //: systems (#169) both hand-offs show, Production and Testing. My reports
+  //: is not one of them.
+  var SYSADMIN_URLS = ["/servers/", "/setup/", "/users/", "/central/", "/reporting/open", "/reporting/open?system=production"];
   //: A group is a menu only when the member has two or more of its
   //: applications; a single one stays a plain link. Marketing stands where
   //: the first of its applications stood; System Admin comes after every
@@ -140,7 +144,7 @@
   // Client Management comes first, so it is the last to move under More
   // (Doug, 12-03-26); the rest keep the server's order.
   function barItems(list) {
-    var apps = (list || []).filter(function (a) { return a.url !== MENU_ONLY_URL; });
+    var apps = (list || []).filter(function (a) { return a.url !== MENU_ONLY_URL && a.url !== LOCKED_URL; });
     var cmAt = apps.map(function (a) { return a.url; }).indexOf("/mentorsessions/");
     if (cmAt > 0) apps.unshift(apps.splice(cmAt, 1)[0]);
     var out = [], tail = [], made = {};
@@ -282,13 +286,14 @@
     nav.id = "home2Nav";
     nav.setAttribute("aria-label", "Applications");
     var dirs = data.directories || [], pages = data.forms || [];
+    var locked = (data.apps || []).filter(function (a) { return a.url === LOCKED_URL; });
     // What the bar shows, in order, for the More menu and for Applications.
     var items = barItems(data.apps).map(function (it) {
       var node = it.group ? dropMenu(it.group, it.id, it.entries) : appLink(it.entries[0]);
       nav.appendChild(node);
       return { node: node, group: it.group, entries: it.entries };
     });
-    if (!items.length && !dirs.length && !pages.length) {
+    if (!items.length && !locked.length && !dirs.length && !pages.length) {
       nav.appendChild(el("span", "home2__who", "No applications are open to you yet."));
     }
 
@@ -299,6 +304,7 @@
     var all = dropShell("Applications", "home2Apps", function (menu) {
       menu.textContent = "";
       items.forEach(function (i) { listInto(menu, i, all.shut); });
+      if (locked.length) listInto(menu, { group: null, entries: locked }, all.shut);
       if (pages.length) {
         menu.appendChild(el("span", "home2__morehead", "Public pages"));
         pages.forEach(function (p) {
@@ -316,8 +322,10 @@
 
     bar.appendChild(nav);
     state.fitNav = items.length ? priorityNav(nav, items, all.wrap) : function () {};
-    // Public pages and then Directories are locked at the end of the row,
-    // after More, and never move under it (Doug, 12-03-26 and 12-13-26).
+    // Resources, Public pages and then Directories are locked at the end of
+    // the row, after More, and never move under it (Doug, 12-03-26, 12-13-26
+    // and 12-24-26).
+    locked.forEach(function (a) { nav.appendChild(appLink(a)); });
     if (pages.length) nav.appendChild(pagesMenu(pages));
     if (dirs.length) nav.appendChild(directoriesMenu(dirs));
 
@@ -702,26 +710,49 @@
     }
   }
 
-  function loadMentoring(frames, greetLine, now) {
-    if (!frames.clients) return;
-    var body = frames.clients._body;
-    var read = fetch(MENTORING_URL, { credentials: "same-origin" }).then(function (r) {
+  // The panel as it stands: its box, the answer it shows, and the number of
+  // the newest read, so an older answer that arrives late is dropped.
+  var mine = { body: null, shown: "", read: 0 };
+  function readMentoring(url) {
+    var n = ++mine.read;
+    return fetch(url, { credentials: "same-origin" }).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (d) {
         if (!r.ok) throw new Error((d && d.detail) || ("the server answered " + r.status));
-        return d;
+        return n === mine.read ? d : null;
       });
     });
+  }
+  function drawMentoring(data) {
+    mine.shown = JSON.stringify(data);
+    fillClients(mine.body, data, new Date());
+    apply();
+  }
+  function loadMentoring(frames) {
+    mine.body = null; mine.shown = "";
+    if (!frames.clients) return;
+    var body = mine.body = frames.clients._body;
+    var read = readMentoring(MENTORING_URL);
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(body, read);
     read.then(function (data) {
-      fillClients(body, data, now);
-      apply();
+      if (data) drawMentoring(data);
     }).catch(function (e) {
+      if (body !== mine.body || mine.shown) return;
       // A failed read empties only this panel, with a line; the rest of
       // the page stands (§ 4.1).
       clearBody(body);
       note(body, "Your clients could not be read: " + e.message + ". Reload the page to try again.");
       apply();
     });
+  }
+  // Back on this tab: a client may have been accepted, declined or changed in
+  // another one (report 17B69304, #169). The list is read afresh and drawn
+  // again only when it differs, so nothing moves otherwise. A read that fails
+  // leaves the list as it was.
+  function rereadMentoring() {
+    if (!mine.body) return;
+    readMentoring(MENTORING_URL + "?fresh=1").then(function (data) {
+      if (data && mine.body && JSON.stringify(data) !== mine.shown) drawMentoring(data);
+    }).catch(function () { /* the list shown stays */ });
   }
 
   // --- My Events (Doug, 12-13-26; was Today) ------------------------------------
@@ -876,37 +907,109 @@
 
   var DISMISS_URL = "/reporting/api/reminders/dismiss";
   var dismissChannel = window.BroadcastChannel ? new BroadcastChannel("cbm-reminders") : null;
-  function dropNeed(key) {
-    document.querySelectorAll(".home2__need").forEach(function (li) {
-      if (li.dataset.dismiss !== key) return;
-      li.parentNode.removeChild(li);
-      if (typeof state.greet.needs === "number" && state.greet.needs > 0) {
-        state.greet.needs -= 1;
-        greetText();
-        var rc = document.querySelector(".home2__needscount");
-        if (rc) { rc.textContent = state.greet.needs ? String(state.greet.needs) : ""; rc.hidden = !state.greet.needs; }
-      }
+  // The training bar's own channel (frontend/shared/training.js): a course
+  // dismissed there leaves this list, and the other way round.
+  var courseChannel = window.BroadcastChannel ? new BroadcastChannel("cbm-training") : null;
+  // What the panel holds: its box, the server's answer, the rows whose
+  // dismissal is on its way, and when Dismiss was last pressed.
+  var needs = { body: null, data: null, leaving: {}, pressed: 0 };
+  // Every row the member still has, drawn again after each dismissal, so the
+  // next rows of a kind move up and the counts stay true.
+  function drawNeeds() {
+    if (!needs.body || !needs.data) return;
+    var items = needs.data.items.filter(function (it) { return !needs.leaving[it.dismiss]; });
+    items.forEach(function (it, i) { it.urgent = i === 0 && it.tone === "red"; });
+    // Drawn afresh, so the keyboard is put back on the row it was on.
+    var on = document.activeElement, was = on && on.closest && on.closest(".home2__need");
+    var key = was && needs.body.contains(was) ? was.dataset.dismiss : "";
+    var piece = key && on.classList.contains("home2__dismiss") ? ".home2__dismiss" : ".cbm-row__name";
+    state.greet.needs = fillNeeds(needs.body, {
+      items: items, unavailable: needs.data.unavailable, dismissalsUnread: needs.data.dismissalsUnread });
+    apply();
+    greetText();
+    if (key) needs.body.querySelectorAll(".home2__need").forEach(function (li) {
+      if (li.dataset.dismiss === key && !li.hidden) li.querySelector(piece).focus({ preventScroll: true });
     });
   }
-  if (dismissChannel) dismissChannel.onmessage = function (ev) { if (ev.data && ev.data.key) dropNeed(ev.data.key); };
-  function dismissNeed(li, key, url) {
-    li.hidden = true;
-    fetch(url || DISMISS_URL, {
+  function dropNeeds(gone) {
+    if (!needs.data) return;
+    needs.data.items = needs.data.items.filter(function (it) { return !it.dismiss || !gone(it.dismiss); });
+    drawNeeds();
+  }
+  if (dismissChannel) dismissChannel.onmessage = function (ev) {
+    if (ev.data && ev.data.key) dropNeeds(function (k) { return k === ev.data.key; });
+  };
+  if (courseChannel) courseChannel.onmessage = function (ev) {
+    var id = ev.data && ev.data.dismissed;
+    if (id) dropNeeds(function (k) { return k.indexOf("course:" + id + ":") === 0; });
+  };
+  function sayNotDismissed(text) {
+    if (window.CBMDialog && CBMDialog.message) CBMDialog.message({ title: "Not dismissed", text: text });
+    else message(text);
+  }
+  // The keyboard goes to the Dismiss now in the pressed one's place, else to
+  // the panel's Options.
+  function focusAfter(at) {
+    var left = Array.prototype.filter.call(needs.body.querySelectorAll(".home2__dismiss"), function (b) {
+      return !b.closest(".home2__need").hidden;
+    });
+    var next = left[Math.min(at, left.length - 1)];
+    var frame = needs.body.closest(".home2__frame");
+    if (!next && frame) next = frame.querySelector(".home2__options button");
+    if (next) next.focus({ preventScroll: true });
+  }
+  function dismissNeed(it, at) {
+    var key = it.dismiss, body = { key: key };
+    if (typeof it.count === "number") body.count = it.count;
+    needs.leaving[key] = true;
+    drawNeeds();
+    focusAfter(at);
+    fetch(it.dismissUrl || DISMISS_URL, {
       method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key: key }),
+      body: JSON.stringify(body),
     }).then(function (r) {
-      if (r.ok) { dropNeed(key); if (dismissChannel) dismissChannel.postMessage({ key: key }); return; }
       return r.json().catch(function () { return null; }).then(function (d) {
-        throw new Error((d && d.detail) || ("the server answered " + r.status));
+        if (!r.ok) {
+          var e = new Error("refused");
+          e.detail = d && typeof d.detail === "string" ? d.detail : "";
+          throw e;
+        }
+        delete needs.leaving[key];
+        // A staff queue that grew since the page was drawn: nothing was
+        // dismissed, and the row returns with its new count.
+        if (d && d.dismissed === null) {
+          it.count = d.count;
+          it.reason = d.reason;
+          drawNeeds();
+          sayNotDismissed("More items have joined \u201c" + it.name + "\u201d since this page was opened: "
+            + d.reason + " now. Press the \u00d7 again to dismiss them all.");
+          return;
+        }
+        dropNeeds(function (k) { return k === key; });
+        if (dismissChannel) dismissChannel.postMessage({ key: key });
+        if (it.kind === "course" && courseChannel) courseChannel.postMessage({ dismissed: key.split(":")[1] });
       });
     }).catch(function (e) {
-      li.hidden = false;
-      var text = "The reminder was not dismissed: " + (e && e.message ? e.message : "the server did not answer")
-        + ". It stays on the list. Try again in a minute.";
-      if (window.CBMDialog && CBMDialog.message) CBMDialog.message({ title: "Not dismissed", text: text });
-      else message(text);
+      delete needs.leaving[key];
+      drawNeeds();
+      sayNotDismissed("The reminder stays on the list. "
+        + ((e && e.detail) || "The server did not answer. Try again in a minute."));
     });
+  }
+
+  // The one drawing of Dismiss on this page (Doug, 12-23-26, #166): a small
+  // x in a bordered square, a real button whose tooltip and spoken name say
+  // Dismiss. The home page's news rows take it too.
+  var X_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M1.5 1.5l9 9m0-9l-9 9" '
+    + 'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+  function dismissButton(name) {
+    var b = el("button", "home2__dismiss");
+    b.type = "button";
+    b.title = "Dismiss";
+    b.setAttribute("aria-label", "Dismiss: " + name);
+    b.innerHTML = X_SVG;
+    return b;
   }
 
   function needRow(it) {
@@ -917,6 +1020,7 @@
     li.addEventListener("click", function (ev) {
       if (ev.target.closest && ev.target.closest("a")) return;   // the name's own handler
       var now = Date.now();
+      if (now - needs.pressed < DISMISS_PAUSE) return;   // the second click of a double click
       if (now - lastOpen < 800) return;
       lastOpen = now;
       state.hooks.openWindow(it.url, it.target || null);
@@ -935,18 +1039,23 @@
     what.appendChild(a);
     what.appendChild(el("div", "home2__sub", it.reason));
     li.appendChild(what);
-    // A report Reminder (central services, phase 5) and a "New feedback
-    // from …" Reminder (ruling FS7; its own endpoint, it.dismissUrl) are
-    // dismissible (UI-19):
-    // at once, with no pop-up, here and in every other open tab, and stored
-    // on the server so it stays away on every computer until a newer change.
+    // Every row the server gives a key can be dismissed (UI-19): at once,
+    // with no pop-up, here and in every other open tab, and stored on the
+    // server so it stays away on every computer. It cannot be undone.
     if (it.dismiss) {
       li.dataset.dismiss = it.dismiss;
-      var dis = el("button", "cbm-action--second home2__rowact home2__dismiss", "Dismiss");
-      dis.type = "button";
+      var dis = dismissButton(it.name);
       dis.addEventListener("click", function (ev) {
         ev.stopPropagation();
-        dismissNeed(li, it.dismiss, it.dismissUrl);
+        // The next row moves up under the pointer, and a dismissal is
+        // final, so the second click of a double click does nothing.
+        var now = Date.now();
+        if (now - needs.pressed < DISMISS_PAUSE) return;
+        needs.pressed = now;
+        var shown = Array.prototype.filter.call(needs.body.querySelectorAll(".home2__dismiss"), function (b) {
+          return !b.closest(".home2__need").hidden;
+        });
+        dismissNeed(it, shown.indexOf(dis));
       });
       li.appendChild(dis);
     }
@@ -955,35 +1064,55 @@
 
   // How many rows of one kind show before "Show N more" (Doug's option C).
   var NEED_LIMIT = 3;
+  var DISMISS_PAUSE = 500;   // milliseconds
+  // Each kind's words for one row and for several (UI-32).
   var NEED_MORE_WORDS = {
-    nocontact: "clients with no contact",
-    overdue: "overdue sessions",
-    notes: "sessions without notes",
-    email: "emails waiting for a reply",
-    summary: "meeting summaries to review",
-    "new": "newly assigned clients",
-    reportq: "questions about your reports",
-    report: "report updates",
-    calls: "call campaigns",
-    declined: "declined assignments",
-    feedback: "new feedback answers",
+    contact: ["client to contact", "clients to contact"],
+    partner: ["partner to contact", "partners to contact"],
+    funder: ["funder to contact", "funders to contact"],
+    nocontact: ["client with no contact", "clients with no contact"],
+    overdue: ["overdue session", "overdue sessions"],
+    notes: ["session without notes", "sessions without notes"],
+    email: ["email waiting for a reply", "emails waiting for a reply"],
+    summary: ["meeting summary to review", "meeting summaries to review"],
+    "new": ["newly assigned client", "newly assigned clients"],
+    reportq: ["question about your reports", "questions about your reports"],
+    report: ["report update", "report updates"],
+    calls: ["call campaign", "call campaigns"],
+    declined: ["declined assignment", "declined assignments"],
+    feedback: ["new feedback answer", "new feedback answers"],
   };
 
-  // The row under a kind's third row: a real button, never a link, that
-  // opens the kind's other rows in place and closes them again.
-  function needMore(kind, rows) {
+  var DOWN_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 5.5l5 5 5-5" fill="none" '
+    + 'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // The row under a kind's third row: one button as wide as the panel, never
+  // a link, that opens the kind's other rows in place and closes them again.
+  // Its arrow stands under the x's and turns up while the rows are open.
+  function needMore(kind, rows, opened) {
     var extra = rows.slice(NEED_LIMIT);
     var li = el("li", "cbm-row home2__more");
-    var btn = el("button", "cbm-action--second home2__rowact home2__morebtn");
+    var btn = el("button", "home2__morebtn");
     btn.type = "button";
-    var closed = "Show " + extra.length + " more " + (NEED_MORE_WORDS[kind] || "reminders");
-    btn.textContent = closed;
+    var words = NEED_MORE_WORDS[kind] || ["reminder", "reminders"];
+    var closed = "Show " + extra.length + " more " + words[extra.length === 1 ? 0 : 1];
+    var fewer = "Show fewer " + words[1];
+    var label = el("span", null, closed);
+    btn.appendChild(label);
+    var arrow = el("span", "home2__morearrow");
+    arrow.innerHTML = DOWN_SVG;
+    btn.appendChild(arrow);
     btn.setAttribute("aria-expanded", "false");
+    if (opened[kind]) {      // still open after a row was dismissed
+      extra.forEach(function (r) { r.hidden = false; });
+      btn.setAttribute("aria-expanded", "true");
+      label.textContent = fewer;
+    }
     btn.addEventListener("click", function () {
       var open = btn.getAttribute("aria-expanded") !== "true";
+      opened[kind] = open;
       extra.forEach(function (r) { r.hidden = !open; });
       btn.setAttribute("aria-expanded", open ? "true" : "false");
-      btn.textContent = open ? "Show fewer" : closed;
+      label.textContent = open ? fewer : closed;
       // Closing returns the button to just under the kind's third row.
       if (!open && btn.scrollIntoView) btn.scrollIntoView({ block: "nearest" });
     });
@@ -992,20 +1121,19 @@
   }
 
   function fillNeeds(body, data) {
+    var opened = body._opened = body._opened || {};   // the kinds showing all their rows
     clearBody(body);
     var items = data.items || [];
     if (!items.length) nothing(body, "No reminders right now.");
     else {
-      // A member's own rows one to a line; the short staff-queue and course
-      // rows two to a line on a wide panel (Doug, 12-02-26).
+      // One column, always, every kind in it (Doug, 12-23-26, #166).
       var ul = el("ul", "cbm-rows home2__needs");
-      var two = el("ul", "cbm-rows home2__needs home2__needs--two");
       // A member's own kinds show NEED_LIMIT rows each, then a button that
       // opens the rest in place (Doug's option C, 12-07-26). Not
       // remembered: every page load starts closed. The counts stay full.
       var groups = {};
       items.forEach(function (it) {
-        if (it.kind === "staff" || it.kind === "course") { two.appendChild(needRow(it)); return; }
+        if (it.kind === "staff" || it.kind === "course") { ul.appendChild(needRow(it)); return; }
         var g = groups[it.kind];
         if (!g) { g = groups[it.kind] = { rows: [] }; }
         var li = needRow(it);
@@ -1016,10 +1144,9 @@
       });
       Object.keys(groups).forEach(function (kind) {
         var g = groups[kind];
-        if (g.rows.length > NEED_LIMIT) ul.insertBefore(needMore(kind, g.rows), g.last.nextSibling);
+        if (g.rows.length > NEED_LIMIT) ul.insertBefore(needMore(kind, g.rows, opened), g.last.nextSibling);
       });
-      if (ul.children.length) body.appendChild(ul);
-      if (two.children.length) body.appendChild(two);
+      body.appendChild(ul);
     }
     var rc = body.closest && body.closest(".home2__frame");
     rc = rc && rc.querySelector(".home2__needscount");
@@ -1028,6 +1155,10 @@
       var p = el("p", "cbm-panel__note home2__partial",
         "Some items could not be read and are not shown. Reload the page to try again.");
       body.appendChild(p);
+    }
+    if (data.dismissalsUnread) {
+      body.appendChild(el("p", "cbm-panel__note home2__partial",
+        "Your dismissed reminders could not be read, so some may show again. Reload the page to try again."));
     }
     return items.length;
   }
@@ -1043,9 +1174,9 @@
     });
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(body, read);
     read.then(function (data) {
-      state.greet.needs = fillNeeds(body, data);
-      apply();
-      greetText();
+      needs.body = body;
+      needs.data = { items: data.items || [], unavailable: data.unavailable, dismissalsUnread: data.dismissalsUnread };
+      drawNeeds();
       // My Email's unread count came from the same inbox run.
       var n = data.unreadTotal;
       if (n && state.hooks.badge) state.hooks.badge("/myemail/", n, n + " unread conversation" + (n === 1 ? "" : "s"));
@@ -1203,9 +1334,9 @@
   }
 
   // --- Chapter News (phase 5) -------------------------------------------------------
-  // GET /api/portal/home/news: the member's unread items, in order (the
-  // server's news/rules.py decides). Dismiss and I have read this act in
-  // place (ruling 1); Past news opens below the list.
+  // GET /api/portal/home/news: the member's items not yet put away, in order,
+  // each Unread or Opened (the server's news/rules.py decides). Dismiss and I
+  // have read this act in place (ruling 1); Past news opens below the list.
   var NEWS_URL = "/api/portal/home/news";
 
   function readJson(r) {
@@ -1213,6 +1344,44 @@
       if (!r.ok) throw new Error((d && d.detail) || ("the server answered " + r.status));
       return d;
     });
+  }
+
+  // Opening an item counts as reading it (Doug, 12-24-26, #172): the number
+  // goes down at once and the item stays until it is dismissed. An item to
+  // confirm is not read by opening it, and where the CRM cannot record an
+  // opening nothing changes. An opening that could not be recorded is not
+  // reported: the item is marked Unread again and the text stays open.
+  function newsOpened(sec, it) {
+    if (!sec._recordsOpening || it.state !== "Unread" || it.importance === "Must acknowledge") return;
+    // The item's rows as they are now, in the list and in Past news: either
+    // may have been drawn again meanwhile.
+    function mark(from, to) {
+      sec.querySelectorAll(".news-item").forEach(function (li) {
+        if (li._news.id === it.id && li._news.state === from) CBMNews.setState(li, to);
+      });
+      newsCount(sec);
+    }
+    mark("Unread", "Opened");
+    // Sent after busy.js's 150 ms, so the title shows no spinner: the item is
+    // already open and there is nothing to wait for.
+    setTimeout(function () {
+      fetch(NEWS_URL + "/" + encodeURIComponent(it.id) + "/open", {
+        method: "POST", credentials: "same-origin", keepalive: true,
+      }).then(readJson).then(function (d) {
+        if (d.recorded) mark("Unread", "Opened"); else mark("Opened", "Unread");
+      }).catch(function () { mark("Opened", "Unread"); });
+    }, 200);
+  }
+
+  // The number beside the title: the items in the list still Unread.
+  function newsCount(sec) {
+    var count = sec.querySelector(".home2__newscount");
+    if (!count) return;
+    var n = Array.prototype.filter.call(sec._body.querySelectorAll(".news-item"), function (li) {
+      return li._news.state === "Unread" && !li.closest(".home2__past");
+    }).length;
+    count.textContent = n ? n + " unread" : "";
+    count.hidden = !n;
   }
 
   function newsAct(sec, it, action, btn) {
@@ -1224,7 +1393,8 @@
       done();
       var li = btn.closest("li");
       if (li && li.parentNode) li.parentNode.removeChild(li);
-      loadNews(sec, true);
+      // Past news, when it is open, stays open and says how the item now stands.
+      loadNews(sec, true, !!(sec._past && !sec._past.hidden));
     }).catch(function (e) {
       done();
       message("That could not be recorded: " + e.message + ".");
@@ -1244,10 +1414,11 @@
       toggleList("collapsed", sec._def.key, false);
       apply(); save();
     }
-    loadPast(wrap);
+    loadPast(sec);
   }
 
-  function loadPast(wrap) {
+  function loadPast(sec) {
+    var wrap = sec._past;
     clearBody(wrap);
     var read = fetch(NEWS_URL + "/past", { credentials: "same-origin" }).then(readJson);
     if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading(wrap, read);
@@ -1257,7 +1428,14 @@
       var items = d.items || [];
       if (!items.length) { note(wrap, "There is no past news yet."); return; }
       var ul = el("ul", "cbm-rows home2__news");
-      items.forEach(function (it) { ul.appendChild(CBMNews.item(it, { past: true })); });
+      items.forEach(function (it) { 
+        ul.appendChild(CBMNews.item(it, {
+          past: true,
+          onOpen: function (item) { newsOpened(sec, item); },
+          onAct: function (item, action, btn) { newsAct(sec, item, action, btn); },
+          dismissButton: dismissButton,
+        }));
+      });
       wrap.appendChild(ul);
     }).catch(function (e) {
       clearBody(wrap);
@@ -1270,11 +1448,14 @@
     clearBody(body);
     var items = data.items || [];
     state.newsBlocks = !!data.blocksHiding;
+    sec._recordsOpening = !!data.recordsOpening;
     if (items.length) {
       var ul = el("ul", "cbm-rows home2__news");
       items.forEach(function (it) {
         ul.appendChild(CBMNews.item(it, {
+          onOpen: function (item) { newsOpened(sec, item); },
           onAct: function (item, action, btn) { newsAct(sec, item, action, btn); },
+          dismissButton: dismissButton,
         }));
       });
       body.appendChild(ul);
@@ -1285,8 +1466,7 @@
     body.appendChild(past);
     sec._past = past;
     if (state.newsDigest) loadDigest();
-    var count = sec.querySelector(".home2__newscount");
-    if (count) { count.textContent = items.length ? items.length + " unread" : ""; count.hidden = !items.length; }
+    newsCount(sec);
     apply();
   }
 
@@ -1312,7 +1492,7 @@
     });
   }
 
-  function loadNews(sec, quiet) {
+  function loadNews(sec, quiet, pastOpen) {
     if (!sec) return;
     var read = fetch(NEWS_URL, { credentials: "same-origin" }).then(readJson);
     if (!quiet && window.CBMBusy && CBMBusy.loading) CBMBusy.loading(sec._body, read);
@@ -1321,6 +1501,7 @@
       if (!data.available) { sec._absent = true; state.newsBlocks = false; apply(); return; }
       sec._absent = false;
       fillNews(sec, data);
+      if (pastOpen) { sec._past.hidden = false; apply(); loadPast(sec); }
     }).catch(function (e) {
       clearBody(sec._body);
       note(sec._body, "The news could not be read: " + e.message + ". Reload the page to try again.");
@@ -1425,7 +1606,9 @@
   // panels show: read the choice again, so the page follows it and a later
   // save here never puts back what was undone there.
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible" && state.view) loadPrefs();
+    if (document.visibilityState !== "visible" || !state.view) return;
+    loadPrefs();
+    rereadMentoring();
   });
 
   // --- render -------------------------------------------------------------------
@@ -1528,7 +1711,7 @@
       var rc = el("span", "cbm-count home2__newscount home2__needscount"); rc.hidden = true;
       frames.needs.querySelector(".cbm-panel__title").appendChild(rc);
     }
-    loadMentoring(frames, greetLine, now);
+    loadMentoring(frames);
     loadMyEvents(frames, now);
     loadNeeds(frames);
     loadMine(frames);
@@ -1570,6 +1753,7 @@
     if (bar) bar.parentNode.removeChild(bar);
     if (state.barObserver) { state.barObserver.disconnect(); state.barObserver = null; }
     if (state.railObserver) { state.railObserver.disconnect(); state.railObserver = null; }
+    mine.body = null;
     state.fitNav = null;
     document.body.classList.remove("home2-on");
     state.view = null;

@@ -94,17 +94,18 @@ def test_internal_online_event_without_a_link_still_shows_on_the_portal():
 def test_the_public_where_clause_names_the_link_only_when_the_crm_has_it():
     bare = visibility.public_where_clauses([])
     assert all(c.get("attribute") != "format" for c in bare)
-    withit = visibility.public_where_clauses(["virtualMeetingUrl"])
+    withit = visibility.public_where_clauses(["virtualMeetingUrl", "recordingUrl"])
     clause = withit[-1]
     assert clause["type"] == "or"
-    assert {c["attribute"] for c in clause["value"]} == {"format", "virtualMeetingUrl"}
+    assert {c["attribute"] for c in clause["value"]} == {"format", "virtualMeetingUrl", "recordingUrl"}
     # The portal lists both audiences: no such clause there.
-    portal = visibility.public_where_clauses(["virtualMeetingUrl"], surface=visibility.SURFACE_PORTAL)
+    portal = visibility.public_where_clauses(["virtualMeetingUrl", "recordingUrl"], surface=visibility.SURFACE_PORTAL)
     assert all(c.get("type") != "or" or "format" not in str(c) for c in portal)
 
 
 def test_staff_see_why_a_webinar_is_not_shown():
-    event = make_event(format=cfg.FORMAT_VIRTUAL, audience="Public", virtualMeetingUrl="")
+    event = make_event(format=cfg.FORMAT_VIRTUAL, audience="Public", virtualMeetingUrl="",
+                       dateStart="2099-07-28 18:00:00", dateEnd="2099-07-28 19:30:00")
     assert visibility.staff_state(event)["key"] == "awaiting_link"
     assert any("join link" in w for w in visibility.save_warnings(event))
 

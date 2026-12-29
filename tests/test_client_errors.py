@@ -165,3 +165,34 @@ def test_busy_js_reports_failures_and_never_itself():
     assert '["kind", "method", "url", "status", "ms", "message"]' in errors
     reported = js[js.index("  function report(r) {"):js.index("  // Reports a broken connection")]
     assert "sent" not in reported and "received" not in reported
+
+
+def test_the_browsers_size_notice_is_not_a_failure_and_everything_else_still_is():
+    """#161: "ResizeObserver loop …" is the browser saying a size watcher
+    changed a size and the rest waits a frame. Those two wordings are left
+    out; any other script error, one naming ResizeObserver included, is not."""
+    playwright = pytest.importorskip("playwright.sync_api")
+    js = (ROOT / "frontend" / "shared" / "busy.js").read_text(encoding="utf-8")
+    # What the page would send, kept by a stand-in fetch laid under busy.js.
+    stub = ("window.SENT = []; window.fetch = (url, init) => {"
+            " SENT.push([String(url), init.body]); return Promise.resolve(new Response(null, {status: 204})); };")
+    with playwright.sync_playwright() as p:
+        if not Path(p.chromium.executable_path).exists():
+            pytest.skip("Playwright's Chromium is not installed")
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.route("**/*", lambda route: route.fulfill(
+            content_type="text/javascript", body=js) if route.request.url.endswith("/busy.js") else route.fulfill(
+            content_type="text/html", body=f"<!doctype html><script>{stub}</script><script src='/busy.js'></script>"))
+        page.goto("http://app.example/")
+        page.evaluate("""() => ["ResizeObserver loop completed with undelivered notifications.",
+            "ResizeObserver loop limit exceeded",
+            "Uncaught TypeError: ResizeObserver is not a constructor", "Uncaught Error: broken"]
+            .forEach(m => window.dispatchEvent(new ErrorEvent("error", {message: m})))""")
+        sent = page.evaluate("SENT")
+        kept = page.evaluate("sessionStorage.getItem('cbm-recent-failures')")
+        browser.close()
+    assert [url for url, _ in sent] == [client_errors.PATH] * 2
+    for text in ("".join(body for _, body in sent), kept):
+        assert "ResizeObserver loop" not in text
+        assert "ResizeObserver is not a constructor" in text and "Uncaught Error: broken" in text

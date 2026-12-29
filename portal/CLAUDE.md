@@ -1,6 +1,6 @@
 # CLAUDE.md — the portal and the home page (`portal/`)
 
-Last Updated: 12-18-26 18:27 · Revision 0.3 — change log at the end.
+Last Updated: 12-27-26 15:05 · Revision 0.10 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the new home page's detail; sign-in and the team gates stay in the root file.
 
@@ -19,7 +19,9 @@ Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules
   a hidden panel is shown again in My Settings. **My clients reads
   `GET /api/portal/home/mentoring`**, which calls Client Management's own
   `sessions.service.list_records` as the member — never a second way to
-  find a mentor's engagements. **My Events (was Today) reads `GET
+  find a mentor's engagements; it is read again (`?fresh=1`, past the
+  20-second shared read) each time the member comes back to the tab, and
+  drawn again only when it differs (#169). **My Events (was Today) reads `GET
   /api/portal/home/myevents`** (`portal/myevents.py`): seven days of the
   member's sessions, from that same list, and the chapter events they are
   registered for, from the events rail's own read. **Reminders reads `GET
@@ -38,17 +40,46 @@ Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules
   fallback. **The header bar is
   sticky and sits in `<body>` beside the view** (v0.352.0), so the footer
   cannot push it off. **Chapter News** (`CHAPTER_NEWS`, phase 5; package
-  `news/`): who sees an item is `news/rules.py` alone — never re-filter
+  `news/`): opening a Normal or Pinned item counts as reading it and leaves it
+  on the page until dismissed; an item to confirm is read only by *I have
+  read this* (plan § 6.3, #172). An opening is recorded only where the CRM's
+  receipt offers `Opened` (`news.service.records_opening`). An item still on
+  the page has its button in Past news too; who sees an item is `news/rules.py` alone — never re-filter
   news elsewhere; everything runs under the org-wide key (members' receipts
   and publishers' items alike, the publisher gate is
   `NEWS_PUBLISH_ALLOWED_TEAMS`); the member's renderer
-  `frontend/shared/news.js` also draws the publisher's preview. The CRM
-  record types exist on the Association's CRM only.
+  `frontend/shared/news.js` also draws the publisher's preview. The panel is
+  dark until a chapter's CRM has the record types.
+
+## The look of a Reminders row (#166)
+
+Ruled in `UI-STANDARDS.md` UI-19; drawing `prds/166-reminders-look/drawing-0.4.html`. It is the same with `HOME_REMINDER_RULES` on or off; off, most rows have no ×.
+
+- **One list, one column,** every kind in it, in the server's order. Never a second list for a kind.
+- **`home.js` `dismissButton(name)` is the one drawing of the ×.** Chapter News takes it through `CBMNews.item`'s `dismissButton` option; the publishers' preview passes none and keeps the word. Style: `.home2__dismiss` in `home.css`, never `home2__rowact`, whose forced values would undo it.
+- **The area that answers a press is the ×'s `::after`,** 40 pixels in a row of at least 42 with a gap of 12. A lower row or a smaller gap makes it cover a neighbour.
+- **A new limited kind needs its words in `NEED_MORE_WORDS`,** singular and plural.
+- **An Overdue or Notes row names the session by its date** (`needs._held`), never by its title. The year shows when it is not this year; an Overdue row also shows it once the session is more than `OVERDUE_YEAR_DAYS` (90) days old (#167), so a wrong year is easy to see.
+
+## Reminders by rules (`HOME_REMINDER_RULES`, #164)
+
+Plan and rulings: `prds/164-dismiss-reminders-plan.md`. Off, Reminders are as before; on, the No-contact threshold and the Overdue sessions reminder are not read.
+
+- **`portal/reminder_rules.py` is the one place** for which types show, their days, the contact rules and the cadence in days. Read it through `current(settings)`. Administrators change them on System Settings' Reminders tab (`setup/CLAUDE.md`).
+- **A rule in `portal/needs.py` gives its row a `key`** that names exactly what a dismissal covers. Change a key's form and everything dismissed under it returns, so never do. A contact rule's `id` is in the key, never its figures.
+- **`POST /api/portal/home/reminders/dismiss` takes every dismissal** and passes it to the store that owns it: `portal/reminder_store.py`, or the feedback, reporting or courses store. A new kind joins `_OWN_REMINDERS`.
+- **A staff queue** keeps the ids that were waiting. A new queue in `_attention_items` needs its `queue` name and its read in `_queue_ids`, with the same conditions as its count.
+- **Partner contact and Funder contact** are read by `portal/managed_contacts.py`, one path for both, off until an administrator switches them on. Whose a record is comes from `sessions.service.managed_by_me` (the *My partners* rule); the records are read as the member, so a row is only for one they may open. *Count partner and funder contact reminders* (System Settings, Operations) says beforehand how many rows each manager would get.
+- **What cannot be read is shown**, never hidden.
+- Local copy: `scripts/dev/home_page_preview.py`, `&rules=1`.
 
 ## Tabs, links and the older home page (moved from the root `CLAUDE.md`, 12-18-26)
 
 - The home page opens each application in a **stable named browser tab**, so
-  re-clicking reuses the tab. Also there: a Documentation link
+  re-clicking reuses the tab. **Home** (`header.js` `goHome`) closes the
+  application's tab only when another tab is showing the home page; a tab's
+  name alone does not say so, because it stays when the tab moves on (#172).
+  Also there: a Documentation link
   (`DOCS_SITE_URL` → docs.clevelandbusinessmentors.org) and the birthday
   overlay; the older home page (`HOME_V2` off) keeps its tiles, attention
   badges and one analytics panel.
@@ -57,6 +88,13 @@ Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.10 | 12-27-26 15:05 | Claude (Claude Code, coordinator) | My clients is read again when the member comes back to the page (#169, report 17B69304). |
+| 0.9 | 12-24-26 11:11 | Claude (Claude Code, helper 172-news-read) | Opening a Chapter News item counts as reading it (Doug, 12-24-26, #172). |
+| 0.8 | 12-24-26 10:26 | Claude (Claude Code, helper 172-cleveland-reports) | Home never closes a tab with no home page to go to; an unread item is cleared from Past news too (#172). |
+| 0.7 | 12-23-26 01:55 | Claude (Claude Code, helper 167-past-session-dates) | An Overdue row's year after 90 days (#167). |
+| 0.6 | 12-23-26 01:38 | Claude (Claude Code, helper 166-reminders-look) | New section *The look of a Reminders row* (#166). |
+| 0.5 | 12-23-26 00:25 | Claude (Claude Code, helper 164-home) | *Reminders by rules*: partners and funders (#164, task 5). |
+| 0.4 | 12-23-26 00:12 | Claude (Claude Code, helper 164-home) | New section *Reminders by rules* (#164, task 3). |
 | 0.3 | 12-18-26 18:27 | Claude (Claude Code) | Chapter Analytics: no ranking for a member outside the Analytics team (Doug's ruling 12-18-26, #133). |
 | 0.2 | 12-18-26 01:15 | Claude (Claude Code, helper 133) | Section *Tabs, links and the older home page* moved word for word from the root `CLAUDE.md`. Doug's brief for topic 133 (12-18-26): the root file was 81,496 characters, over its 80,000 limit. |
 | 0.1 | 12-15-26 00:37 | Claude (Claude Code) | Moved verbatim from the root `CLAUDE.md` (open item 133, Doug's choice of option A, 12-15-26), which had passed its limit of 80,000 characters. |

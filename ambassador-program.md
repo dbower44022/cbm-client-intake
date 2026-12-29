@@ -1,6 +1,6 @@
 # The Ambassador Program — user guide
 
-Last Updated: 12-13-26 23:50 · Revision 1.3 — see change log at the end.
+Last Updated: 12-24-26 12:14 · Revision 1.5 — see change log at the end.
 
 How members log what they do to spread the word, and how the program team
 answers them. What the program is for and what the application does with
@@ -38,7 +38,9 @@ the form appears on the same page.
      At least one is needed. Ticking **Other** opens **Which one?**: type
      the platform's name. Choosing a different activity hides the tick
      boxes and clears them.
-3. **Who did you talk to?** Shown for every activity except liking or
+   - ***I represented … at an event* and *I identified a success story*
+     have a form of their own**, described below these steps.
+3. **Who did you talk to?** Shown for the other activities except liking or
    sharing a post, and required for a referral.
    - Type the person's **email address** and move to the next box. If we
      already know the person, their name, organization, title and phone
@@ -61,9 +63,8 @@ the form appears on the same page.
    or funder. Answer **Yes** only if they agreed to receive our mail.
    - **Zipcode.** The last box of this block, beside **Phone**, for every
      activity except liking or sharing a post. It is optional: leave it
-     empty if you do not know it. For *I represented … at an event* enter
-     the ZIP code of the place the event was held; for the other four,
-     the ZIP code of the person or business. Type five digits, such as
+     empty if you do not know it. It is the ZIP code of the person or
+     business. Type five digits, such as
      44113, or five digits, a hyphen and four digits, such as 44113-1234.
      Doug's reason for asking: "A lot of our analytics and funding are
      driven by geography."
@@ -74,6 +75,35 @@ the form appears on the same page.
 8. **Save my report.** A button is never greyed out: if something is
    missing, a message under the form names it.
 
+#### I represented … at an event
+
+The form asks about the event, not about a person:
+
+- **Event name.** Required.
+- **Who held it.**
+- **Zipcode**: of the place the event was held.
+- **About how many people did you speak to?** A number, such as 40. Leave it
+  empty if you do not know.
+- **Did you meet someone we should record?** Choose **Yes** only then: the
+  boxes for the person open, as in steps 3 to 5. Otherwise nobody is asked
+  for.
+
+#### I identified a success story
+
+- **Whose story is it?** The person or the business. The lookup works as in
+  step 3, and an organization alone is enough.
+- **What happened?** Required. A few sentences. A story is about a client,
+  so tell only what they would be glad to see shared, and leave out money,
+  personal matters and anything said in confidence in a mentoring session.
+- **Have they agreed that we may share it?** Required. **Yes**, **No** or
+  **Not asked**; choose **Not asked** if you do not know. The program team shares a story only on a Yes.
+
+Every success story goes to the program team, with or without a request for
+follow-up.
+
+If your chapter's CRM does not hold these questions yet, the box *Anything
+we should know?* asks for the event or the story instead.
+
 The thank-you shows a reference such as `AMB-7K2M9QXA`. It is the same for
 every report: it never says where the person was found.
 
@@ -82,14 +112,17 @@ every report: it never says where the person was found.
 Under the form, **My activity** lists your own reports, newest first: the
 date, the activity, the person, the follow-up (*Requested* or *Done*) and,
 for a referral, whether they have applied (*Not yet* or *Applied*). Under
-the activity, a post report shows its platforms and any other report its
-**Zipcode**.
+the activity, a post report shows its platforms, an event its name, a story
+its first words, and any report but a post its **Zipcode**.
 
-- **Correct** changes the date, the activity, the platforms, the **Zipcode**
-  or the note of a report for 14 days after you saved it. After that,
+- **Correct** changes the date, the activity, the platforms, the **Zipcode**,
+  the answers about an event or a story, or the note of a report for 14 days after you saved it. After that,
   **Correct** says so: ask the program team. Changing a post report to
   another activity clears its platforms; changing a report to the post
-  activity clears its ZIP code and asks for a platform. A corrected ZIP
+  activity clears its ZIP code and asks for a platform. Changing an event or
+  a success story to another activity removes its answers; the window says so
+  before you save. A story you correct goes back to the program team. A
+  corrected ZIP
   code stays on your report: it does not change a person's or a company's
   record.
 - A report still being recorded shows *Saving…* for a moment.
@@ -106,12 +139,19 @@ the activity, a post report shows its platforms and any other report its
 ### The review list
 
 Open **Ambassador Review** (a tile among your applications; the home page's
-**Ambassador follow-up** row opens the oldest request). Each row says what
-it needs:
+**Ambassador follow-up** row opens the oldest request, and its **Success
+stories to read** row the oldest story). Each row says what it needs:
 
 - **Follow-up** — a member asked for help. Act on it, write in **What was
   done** what you did, and press **Mark follow-up done**. The member is
   emailed your note.
+- **Success story** — every story a member reports waits here until you
+  press **Mark as seen**. The list and the top of the report say whether it
+  may be shared: *Agreed to share*, or *Do not share* with the reason (they
+  said no, they were not asked, or no agreement is recorded). Only a **Yes**
+  is an agreement. If the person in the story could not be found, the row
+  also reads *Contact to place*; you may place them first, and **Mark as
+  seen** takes the whole report off the list.
 - **Contact to place** — the application could not place the person. Either:
   - choose **A partner**, **A funder** or **A client's engagement**, type
     part of the record's name, and pick it: an Ambassador Contact session is
@@ -138,7 +178,8 @@ nothing is ever reported as done when it was not.
 
 **Analytics → Ambassador Program**: active ambassadors, activities reported
 and by type, open follow-ups, contacts awaiting review, referrals made and
-applied, and contacts recorded on known records. Most figures are kept for
+applied, contacts recorded on known records, events represented at, people
+spoken to at events, and success stories. Most figures are kept for
 an hour; the page's own **Refresh** button works them out again.
 
 Since 12-13-26 only the Analytics team and administrators open Analytics.
@@ -163,14 +204,17 @@ member made, read-only.
   could not be recorded at once.
 - **The CRM build** each chapter needs before switching on:
   `ambassador-activity-crm-handoff.md`. Its section 5 adds the fields for
-  the social media platforms and the ZIP code; until a chapter's CRM has
-  them, the form does not ask for them. The platforms offered are the
+  the social media platforms and the ZIP code, and its section 6 the five for
+  an event and a success story; until a chapter's CRM has them, the form does
+  not ask for them. The platforms offered are the
   CRM's own list, so an option added there appears on the form.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.5 | 12-24-26 12:14 | Claude (Claude Code, coordinator) | A success story asks whether they agreed that it may be shared before it can be saved; **Not asked** is a full answer (Doug, 12-24-26). |
+| 1.4 | 12-24-26 11:07 | Claude (Claude Code, helper 172-ambassador-forms) | An event and a success story have a form of their own, and every success story waits on the review list until it is marked as seen (topic 172 item 3, Doug's option B, 12-24-26). |
 | 1.3 | 12-13-26 23:50 | Claude (Claude Code) | The ZIP code box is named **Zipcode** on screen, sits beside **Phone**, and what the number means is explained here (Doug's rulings of 12-13-26 23:07 and 23:41). |
 | 1.2 | 12-13-26 23:05 | Claude (Claude Code) | Logging an activity: the social media platforms of a post report and the optional ZIP code of every other report, in the form, My activity, Correct and the review list (Doug's rulings AP1 to AP8, 12-13-26). Both appear only once the chapter's CRM has their fields. |
 | 1.1 | 12-13-26 21:14 | Claude (Claude Code) | The figures: only the Analytics team and administrators open Analytics; the program team no longer opens it for the Ambassador Program page (Doug's ruling of 12-13-26 (option C)). |

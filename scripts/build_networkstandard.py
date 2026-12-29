@@ -51,7 +51,8 @@ sys.path.insert(0, str(REPO))
 import httpx  # noqa: E402
 
 from assignments.auth import AuthError, login_token  # noqa: E402
-from core.espo import EspoClient, EspoError  # noqa: E402
+from core.espo import EspoClient, EspoError, EspoTransportError  # noqa: E402
+from scripts.espo_admin import Refused, save_role  # noqa: E402
 
 PLAN_PATH = REPO / "scripts" / "plans" / "cnetworkstandard.json"
 ENTITY = "CNetworkStandard"
@@ -189,9 +190,16 @@ class Builder:
             self.skipped.append(f"role {role_name}: {ENTITY} already read=all, no writes")
             return
         data[ENTITY] = GRANT                      # surgical: only this scope's key
-        await self._write("PUT", f"Role/{roles[0]['id']}", {"data": data},
-                          f"role {role_name}: grant {ENTITY} read=all, no writes "
-                          f"(was {current!r})")
+        what = f"role {role_name}: grant {ENTITY} read=all, no writes (was {current!r})"
+        if self.apply:
+            try:
+                await save_role(self.c, role, {"data": data})
+            except EspoTransportError:
+                raise
+            except (EspoError, Refused) as exc:
+                self.failed.append(f"{what} -> {exc}")
+                return
+        self.actions.append(what)
 
     # --- § 1's tab rule -----------------------------------------------------
     async def tab_list(self) -> None:

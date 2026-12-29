@@ -1,6 +1,6 @@
 # setup/ — System Settings
 
-Last Updated: 12-15-26 01:27 · Revision 1.7
+Last Updated: 12-23-26 00:19 · Revision 1.8
 
 Detail for System Settings (`/setup`): the override model, the verified path, confirm-or-revert, restart-required settings, refresh, scoped rollout and the page's other panels.
 
@@ -257,10 +257,22 @@ Administrator guide: `SYSTEM-SETTINGS-SETUP.md` § 8. Design and rulings:
   Postgres notices. `tests/test_integration_removal.py` checks every
   revision.
 
+## The Reminders tab (#164)
+
+`setup/frontend/reminders.js`, `GET /setup/api/reminders` and the `types/` and `contact/` addresses under it. It changes one setting, `HOME_REMINDER_SETTINGS` (JSON), always through `_checked_save`, so a change is in the history and in force at once.
+
+- **Every rule about what may be stored is in `portal/reminder_rules.py`**: the shape, the refusals in words, and the starting rules used when the stored ones cannot be read. The page checks nothing itself.
+- Each change reads the stored rules again first, and sends one type or one contact rule, never the whole set, so two administrators' changes both stand.
+- A contact rule keeps its `id` when its figures change: members' dismissals name it.
+- On the Settings tab the setting's own button opens this tab.
+- With `HOME_REMINDER_RULES` off the tab reads and saves nothing.
+- A new type or contact kind joins `TYPES` and `CONTACT_TYPES`; the tab draws it with no change of its own.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.8 | 12-23-26 00:19 | Claude (Claude Code, helper 164-home) | New section *The Reminders tab* (#164, task 4). |
 | 1.7 | 12-15-26 01:27 | Claude (Claude Code) | *Check contact details now* (#136, task 3): where its code lives and the rule that its text is its plan. |
 | 1.6 | 12-14-26 02:25 | Claude (Claude Code) | The page's grids on the one toolbar: the Settings tab as one table, its filters, the sub-tabs as navigation with All areas, the server-filtered history; the first load's parse fixed. |
 | 1.5 | 11-18-26 01:39 | Claude (Claude Code) | The Settings tab's sub-tabs: every new setting is placed in `core/settings_areas.py` (v0.345.0). |

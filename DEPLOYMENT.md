@@ -595,9 +595,36 @@ a code is waiting. The first administrator is Cleveland's `admin@cbmentors.org`
 `main`), Boston Business Mentors (BBM) and Finger Lakes Business Mentors (FLBM,
 the Lakeside rehearsal). A chapter enrolls by entering the code at its System
 Settings with the address above and switching *Central services — this
-chapter's connection* on. The Association's own test application keeps
-enrolling against the Association's test central system
-(apps.businessmentorsassociation.org), never the production one.
+chapter's connection* on.
+
+**The Association can hold two connections** (#169, built in v0.521.0). Its
+first, *this chapter's connection*, goes to its own test central system
+(apps.businessmentorsassociation.org) and stays there for good: its release
+notes and shared courses use it, and production does not offer them before API
+1.6 and 1.5 (it serves 1.4 at v0.461.0). Never point it at production. The
+second goes to production and carries only reports, *My reports* and the way in
+to the Central services screens.
+
+- **Until the live steps are done** (in v0.521.0 `CENTRAL_MODES` is off
+  everywhere), the second connection sends nothing and the Association is not
+  enrolled at production.
+- **Once they are done**, `CENTRAL_MODES` is on at the Association only, and
+  the Association is a fourth chapter at production, *Business Mentors
+  Association* (BMA). Each report made there asks for Production or Testing.
+- **Its settings** are at the Association's System Settings, all three named
+  *Central services — …*: *production central system's web address*
+  (`CENTRAL_PRODUCTION_URL`), *production enrollment code*
+  (`CENTRAL_PRODUCTION_ENROLLMENT_CODE`) and *reports to Production or Testing*
+  (`CENTRAL_MODES`). On a chapter's application they do nothing.
+- **To enroll it again**, for example after its token was revoked, issue a new
+  code at production and enter it as the *production* enrollment code. The
+  pop-up that shows the code names the ordinary chapter's settings; those are
+  the first connection's.
+- **To stop it**, switch `CENTRAL_MODES` off. New reports go to the test central
+  system again; one already waiting for production keeps waiting.
+
+The live steps, who does each and their undo: `prds/169-central-modes-plan.md`
+§ *Task 3: the live steps*.
 
 **A chapter needs a valid `APP_ENCRYPTION_KEY`** on web and worker before it can
 store the enrollment code or the token (Finger Lakes had an invalid one; fixed
@@ -632,6 +659,31 @@ web + worker components (the gitignored overlay, applied with
 well: re-delivery is idempotent (per-record `progress`), and replayed rows
 dedupe on `uq_submission_form_token`. Comms sync cursors restore stale =
 the next pass re-reads the gap; Message-ID dedup absorbs the overlap.
+
+### Resources: the backup copy and the restore
+
+Resources (#158) keeps its **records in the central database** and its **files in object storage**. They are backed up apart, and both are needed.
+
+- **The records** are covered by the managed database's own backups: one a day, kept seven days, with a restore to a chosen moment (*Restore runbook* above).
+- **The files** are copied every night to Backblaze B2, another provider (ruling RD3), by the worker of the central system: `central/resources/backup.py`, at `RESOURCES_BACKUP_HOUR_UTC`. It runs only while `CENTRAL_SERVICES` and `CENTRAL_RESOURCES` are on and all four `RESOURCES_BACKUP_…` settings are set. Only files that passed their check are copied, each under the name it has in the main bucket, and each is read back whole and held to the fingerprint on its record. The key can add and not delete. The log line is `resources backup: {…}`.
+
+**An alert comes at most once a night, in one message.** What each means:
+
+- *its copy was gone. A new one was made*: nothing to do, but find out who removed or hid it.
+- *its copy is wrong*: it is left as it is, because nothing in the application replaces a copy, and the alert comes each night until a person acts. The restore script's dry run names its place. Hide it, on a computer signed in to the Backblaze account with its command-line tool: `uvx b2 file hide "b2://<bucket>/<place>"`. The next pass makes a new copy, and the hidden one is kept.
+- *it could not be copied*, *did not run*, *did not finish*: it is tried again the next night. Twice in a row means the key, the bucket, or a file missing from the main storage.
+
+**The restore, in this order. The database comes first**, because the records say which files there are, where each belongs and what its fingerprint is. Skip step 2 if only the files are lost, and steps 3 to 5 if only the database is lost.
+
+1. Switch `CENTRAL_RESOURCES` off, so that nobody opens a file that is not there and no pass runs meanwhile.
+2. Restore the database, to the latest moment before the loss, and point the web and worker components at it (*Restore runbook* above).
+3. Make an empty private bucket, with the upload rule and a key as in `prds/158-resources-rollout.md` steps 1 to 3, and put its region, name and key in the settings.
+4. In the central application's console, component `delivery-worker`, `cd /app`, the dry run, which writes nothing:
+   `.venv/bin/python scripts/resources_restore.py --bucket <the new bucket>`
+5. The same line with `--apply`. It copies each file, reads it back whole, compares every fingerprint, and opens one file of each type by a link. It must end with *The restore is complete.* After an interruption, run it again with `--not-empty "this bucket already holds files"`: a file already there is checked and never replaced. The same words are needed for any bucket that is not empty.
+6. Switch `CENTRAL_RESOURCES` on, and open one resource of each kind as a member.
+
+**What can be missing afterwards.** A file that passed its check after the last night's copy has a record and no copy: the dry run marks it *HAS NO COPY*, and its committee uploads it again as a new version. A file newer than the moment the database went back to has a copy and no record: the script counts it and leaves it alone.
 
 ### Assignment-stamp integrity (v0.117.0–0.121.0)
 

@@ -17,6 +17,13 @@
  *   var g = CBMDropMenu.group(d, "Grid");              // a named group (the name is spoken,
  *   CBMDropMenu.item(d, "Clear sort", run, undefined, g);   // never shown); items go into it
  *   CBMDropMenu.tell("Title", "A sentence.");          // a message pop-up (UI-18)
+ *   CBMDropMenu.under(btn, menu);  // place a page's own menu, fixed to the window, under its button
+ *   CBMDropMenu.fit(menu, btn);    // move an open menu so all of it is inside the window
+ *
+ * Every menu opens where all of it can be seen (#153): under its button, else
+ * above it, and never past a side. A page that draws its own menu gets this
+ * too, with no call: after a click or a key press, every open element with
+ * role="menu", or marked data-cbm-menu, is fitted before the page is painted.
  *
  * Keyboard (UI-34): Enter or Space opens it, the arrow keys move through it,
  * Escape closes it with the keyboard back on the button. A click outside
@@ -40,6 +47,130 @@
     if (cls) e.className = cls;
     if (text !== undefined && text !== null) e.textContent = text;
     return e;
+  }
+
+  // --- where a menu opens (#153) -------------------------------------------
+  var EDGE = 8, GAP = 4;
+  // The page may be zoomed to the member's text size (UI-2): what the window
+  // measures is divided by the zoom to give the page's own pixels.
+  function zoomOf() {
+    try { return parseFloat(root.getComputedStyle(root.document.documentElement).zoom) || 1; } catch (_) { return 1; }
+  }
+  // The first line of the window a menu may use: below the header, which
+  // stays at the top of the page and is drawn over the page's own menus.
+  function topEdge(menu) {
+    var bar = root.document.querySelector(".cbm-hdr");
+    if (!bar || bar.contains(menu)) return EDGE;
+    var r = bar.getBoundingClientRect();
+    return r.top < r.height && r.bottom > EDGE ? r.bottom + GAP : EDGE;
+  }
+  // Where the menu's box goes, in the window's pixels. Pure, so a test can
+  // run it. `m` is where the menu stands, `b` its button (or null), `w` the
+  // part of the window it may use. Below the button when it fits; else above
+  // it; else wherever all of it shows; a menu taller than the window takes
+  // its whole height and scrolls.
+  function spot(m, b, w) {
+    var h = m.bottom - m.top, wide = m.right - m.left, top = m.top, scrolls = false;
+    if (h > w.bottom - w.top) { top = w.top; scrolls = true; }
+    else if (m.bottom > w.bottom) {
+      var above = b ? b.top - GAP - h : -1;
+      top = b && above >= w.top ? above : w.bottom - h;
+    } else if (m.top < w.top) top = w.top;
+    var left = Math.max(w.left, Math.min(m.left, w.right - wide));
+    return { top: top, left: left, height: scrolls ? w.bottom - w.top : null };
+  }
+  function buttonOf(menu) {
+    var doc = root.document, b = null;
+    if (menu.id) {
+      Array.prototype.some.call(doc.querySelectorAll("[aria-controls]"), function (x) {
+        if (x.getAttribute("aria-controls") === menu.id) { b = x; return true; }
+        return false;
+      });
+    }
+    if (!b && menu.parentElement && menu.parentElement !== doc.body) {
+      b = menu.parentElement.querySelector("[aria-haspopup]");
+    }
+    return b && b.getClientRects().length && !menu.contains(b) ? b : null;
+  }
+  // Would a box around the menu cut it off there? A menu drawn inside a
+  // table's scrolling box or a card shows only the part inside that box.
+  function cutOff(menu, to, m) {
+    if (root.getComputedStyle(menu).position !== "absolute") return false;
+    var bottom = to.top + (to.height === null ? m.bottom - m.top : to.height), right = to.left + m.right - m.left;
+    for (var p = menu.parentElement; p && p !== root.document.body; p = p.parentElement) {
+      var cs = root.getComputedStyle(p);
+      if (cs.overflowX !== "visible" || cs.overflowY !== "visible") {
+        var r = p.getBoundingClientRect();
+        if (to.top < r.top - 1 || bottom > r.bottom + 1 || to.left < r.left - 1 || right > r.right + 1) return true;
+      }
+      if (cs.position === "fixed") return false;
+    }
+    return false;
+  }
+  var FITTED = ["transform", "maxHeight", "overflowY"], LIFTED = ["position", "top", "left", "right", "bottom", "width"];
+  function fit(menu, btn) {
+    if (!menu || !menu.getBoundingClientRect || !root.getComputedStyle) return;
+    var was = menu.scrollTop;        // a tall menu keeps its place
+    if (menu._cbmFit) {              // measured afresh each time
+      FITTED.concat(menu._cbmLifted ? LIFTED : []).forEach(function (k) { menu.style[k] = ""; });
+      menu._cbmFit = menu._cbmLifted = false;
+    }
+    if (menu.hidden || !menu.getClientRects().length) return;
+    btn = btn || menu._cbmBtn || buttonOf(menu);
+    var z = zoomOf(), wide = root.innerWidth, bar = wide - root.document.documentElement.clientWidth;
+    if (bar > 0 && bar < 40) wide -= bar;      // the page's scroll bar
+    var m = menu.getBoundingClientRect(), b = btn ? btn.getBoundingClientRect() : null;
+    var to = spot(m, b, { top: topEdge(menu), left: EDGE, right: wide - EDGE,
+                          bottom: root.innerHeight - EDGE });
+    if (cutOff(menu, to, m)) {       // fixed to the window, no box cuts it off
+      menu.style.width = Math.ceil((m.right - m.left) / z) + "px";
+      menu.style.position = "fixed";
+      menu.style.top = menu.style.left = "0px";
+      menu.style.right = menu.style.bottom = "auto";
+      menu._cbmFit = menu._cbmLifted = true;
+      m = menu.getBoundingClientRect();
+    }
+    var dx = to.left - m.left, dy = to.top - m.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && to.height === null) return;
+    menu._cbmFit = true;
+    if (to.height !== null) {
+      menu.style.maxHeight = Math.floor(to.height / z) + "px";
+      menu.style.overflowY = "auto";
+      menu.scrollTop = was;
+    }
+    menu.style.transform = "translate(" + Math.round(dx / z) + "px, " + Math.round(dy / z) + "px)";
+  }
+  // A page's own menu, fixed to the window under its button, the right edges
+  // in line, so a table's scrolling box never cuts it off.
+  function under(btn, menu) {
+    var z = zoomOf(), r = btn.getBoundingClientRect();
+    menu._cbmBtn = btn;
+    menu.style.top = Math.round(r.bottom / z + GAP) + "px";
+    menu.style.left = Math.round(r.right / z - menu.offsetWidth) + "px";
+    fit(menu, btn);
+  }
+  function fitOpen() {
+    Array.prototype.forEach.call(root.document.querySelectorAll('[role="menu"], [data-cbm-menu]'),
+                                 function (m) { fit(m); });
+  }
+  // On the window and before any page's own listener, because a page may stop
+  // the event; the fitting itself waits for the page to have drawn its menu.
+  if (root.addEventListener && root.requestAnimationFrame) {
+    var asked = false;
+    var soon = function () {
+      if (asked) return;
+      asked = true;
+      root.requestAnimationFrame(function () { asked = false; fitOpen(); });
+    };
+    ["click", "keydown", "contextmenu"].forEach(function (t) { root.addEventListener(t, soon, true); });
+    root.addEventListener("resize", soon);
+    // A menu fixed to the window follows its button when the page scrolls.
+    root.addEventListener("scroll", function (ev) {
+      var t = ev.target;
+      if (t && t.closest && t.closest('[role="menu"], [data-cbm-menu]')) return;   // the menu's own scrolling
+      if (Array.prototype.some.call(root.document.querySelectorAll('[role="menu"], [data-cbm-menu]'),
+                                    function (m) { return m._cbmLifted && !m.hidden; })) soon();
+    }, true);
   }
 
   // The button and the empty menu every drop-down shares: text with a small
@@ -70,6 +201,7 @@
       if (d.fill) d.fill(menu);
       menu.hidden = false;
       btn.setAttribute("aria-expanded", "true");
+      fit(menu, btn);      // before the keyboard moves in, so the page never jumps
       var first = stops()[0];
       if (byKeyboard && first) first.focus();
     };
@@ -151,5 +283,5 @@
     if (d.showModal) d.showModal(); else d.setAttribute("open", "");
   }
 
-  root.CBMDropMenu = { shell: shell, item: item, line: line, group: group, tell: tell, DEFAULTS: DEFAULTS };
+  root.CBMDropMenu = { shell: shell, item: item, line: line, group: group, tell: tell, fit: fit, under: under, spot: spot, DEFAULTS: DEFAULTS };
 })(typeof window !== "undefined" ? window : globalThis);

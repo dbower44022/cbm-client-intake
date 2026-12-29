@@ -1,6 +1,6 @@
 # The training sandbox — nightly reset runbook
 
-Last Updated: 12-22-26 05:20 · Revision 2.0 — change log at the end.
+Last Updated: 12-22-26 10:30 · Revision 2.1 — change log at the end.
 
 crm-test does three jobs now: it is the **pre-production review gate**, the
 **training sandbox**, and the **release-test environment**. This document is
@@ -303,7 +303,7 @@ touches the golden baseline or either half of the nightly restore.
 
 Association rulings 15 and 77 make the Business Mentors Association's system (crm.businessmentorsassociation.org) the shared training system for every chapter. It was loaded on 11-12-26 with the same seeders, which accept exactly two CRM systems, crm-test and this one (`scripts/sandbox/targets.py`), and refuse every other. Its invented addresses and its training sign-ins sit on `bma.test` (Association ruling 79, 11-17-26), a name reserved for testing that can never have a mailbox; a trainee signs in as `joe.mentor@bma.test`. They were loaded on `sandbox.mentorsassociation.org` and moved on 11-17-26 by `scripts/sandbox/move_sandbox_domain.py`, which also renamed `tt` to `tommy.tranell` and `mentoradmin` to `mentor.admin`.
 
-**It is contained differently.** It is a real chapter too, so its shared mailbox, Drive and members group stay on. The applications' setting **Sandbox address domain** (System Settings → Email) is what keeps the invented addresses in: nothing is sent to, shared with, added to a group as, or put on a mailing list as an address on that domain. It must read `bma.test` (set 11-17-26); the containment check reminds you.
+**It is contained differently.** It is a real chapter too, so its shared mailbox, Drive and members group stay on. The applications' setting **Sandbox address domain** (System Settings → Platform → Training sandbox) is what keeps the invented addresses in: nothing is sent to, shared with, added to a group as, or put on a mailing list as an address on that domain. It must read `bma.test` (set 11-17-26); the containment check reminds you.
 
 ### It is reset every night (topic 142, since 12-19-26)
 
@@ -463,6 +463,7 @@ than by default.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.1 | 12-22-26 10:30 | Claude (Claude Code, helper 150-sitting-faults) | Where *Sandbox address domain* is on System Settings: Platform, Training sandbox (#150). |
 | 2.0 | 12-22-26 05:20 | Claude (Claude Code, helper 142-proof) | Topic 142, after the second clean night: the clean copy is `2026-12-22_044404` (captured 12-21-26 evening, Doug's go 142.12); the copy of 12-18-26 kept at `golden-12-18-26` for an undo and the copy of 12-08-26 at `golden-12-08-26`; the paragraph on the client sessions dated 11-21-26 replaced by the Scheduled session nine days ahead of the capture evening, kept ahead by the date shift. |
 | 1.9 | 12-20-26 01:50 | Claude (Claude Code, helper 130 task 2) | A restore that removes `crm.config`: remake it with `scripts/accounts/make_config_admin.py`, never by hand; the installer's administrator keys it needs (#130). |
 | 1.8 | 12-19-26 10:55 | Claude (Claude Code, helper 142-baseline-docs) | Topic 142, task 7. *A second training system* rewritten: the Association's system is reset every night (the CRM at 09:00 UTC with the date shift, the applications' record tables at 10:00 UTC), the hold in System Settings and the hold file, the date shift, when a baseline is captured (D4), the baseline's true dates (12-08-26 02:46 UTC, then 12-18-26 04:54 UTC; revision 1.7 named 12-06-26), a sign-in's password returning each night, restoring by hand and switching it off. *The two halves*: both halves accept the Association's CRM too. |

@@ -66,6 +66,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from assignments.auth import login_token  # noqa: E402
 from core.espo import EspoClient  # noqa: E402
+from scripts.espo_admin import save_role  # noqa: E402
 
 #: The three entities the plan file creates. All must exist before any grant.
 NEW_ENTITIES: tuple[str, ...] = ("CProspect", "COutreachCampaign", "COutreachTouch")
@@ -310,8 +311,7 @@ async def main() -> int:
             continue
         data[scope] = new_map
         try:
-            await client.update("Role", role["id"], {"data": data})
-            back = await client.get("Role", role["id"])
+            back = await save_role(client, role, {"data": data})
             stored = (back.get("data") or {}).get(scope) or {}
             short = [a for a, lv in wanted.items() if _rank(stored.get(a)) < _rank(lv)]
             if short:
@@ -336,8 +336,7 @@ async def main() -> int:
             done.append(f"WOULD set {label}")
             continue
         try:
-            await client.update("Role", role["id"], {permission: level})
-            back = await client.get("Role", role["id"])
+            back = await save_role(client, role, {permission: level})
             if _rank(back.get(permission)) < _rank(level):
                 failed.append(f"{label} - read-back is '{back.get(permission)}'")
             else:
@@ -377,8 +376,7 @@ async def main() -> int:
             scope_rules[f] = dict(rule)
         field_data[scope] = scope_rules
         try:
-            await client.update("Role", role["id"], {"fieldData": field_data})
-            back = await client.get("Role", role["id"])
+            back = await save_role(client, role, {"fieldData": field_data})
             stored = ((back.get("fieldData") or {}).get(scope) or {})
             short = [f for f in fields if (stored.get(f) or {}) != rule]
             if short:

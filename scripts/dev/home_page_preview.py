@@ -30,11 +30,19 @@ Extra choices, added to a home page link:
 - ``&settings=off``  My Settings switched off (the Hidden panels drop-down)
 - ``&header=off``    the shared header switched off (the page's older menu)
 - ``&training=1``    a training sign-in (the amber avatar)
+- ``&noopen=1``      the CRM cannot record an opening yet (#172): as before
+- ``&openfails=1``   an opening is refused: the item is marked Unread again
 - ``&ack=1``         a Chapter News item that must be confirmed (Hide refuses)
 - ``&empty=1``       nothing to show in any panel, an empty week in My Events
                      included (each takes one line)
 - ``&analytics=off`` Analytics switched off: the earlier At the chapter panel
                      stands in for both analytics panels (the fallback)
+- ``&rules=1``      Reminders by rules (HOME_REMINDER_RULES, #164): the rows
+                     are worded by ``portal/needs.py`` itself and every one can
+                     be dismissed; ``&reset=1`` brings them back
+- ``&nodb=1``        with rules: an application with no database
+- ``&grown=1``       with rules: a staff queue that grew since the page opened
+- ``&unread=1``      with rules: the dismissed reminders could not be read
 - ``&minefail=1``    the My Analytics read fails (its line and Try again)
 
 What a member hides or collapses is kept in memory until the server stops.
@@ -289,6 +297,80 @@ def _iso(days: int, hour: int) -> str:
     return (local + timedelta(days=days)).astimezone(timezone.utc).isoformat()
 
 
+#: Who dismissed what, until the server stops (``&reset=1`` clears one member).
+DISMISSED: dict[str, set[str]] = {}
+#: What each member did with a news item, by item id (``&reset=1`` forgets it).
+NEWS_DONE: dict[str, dict[str, str]] = {}
+#: Every opening sent, in order (``GET /dev/news-opens``).
+NEWS_OPENS: list[str] = []
+_DAY = datetime.now(timezone.utc).replace(microsecond=0)
+
+
+def _rules_answer(c: dict) -> dict:
+    """The Reminders with HOME_REMINDER_RULES on: canned records, worded and
+    ordered by the application's own rules."""
+    from portal import needs, reminder_rules as rr
+
+    def ago(days: float) -> str:
+        return (_DAY - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+
+    now, m, rules, items = datetime.now(timezone.utc), c["member"], rr.DEFAULTS, []
+    if m["mentor"]:
+        def client(cid, name, last, cadence=None, status="Active", assigned=200.0):
+            return {"id": cid, "name": name, "status": status, "cadence": cadence,
+                    "lastContact": ago(last) if last else None, "assignedDate": ago(assigned)}
+        clients = [
+            client("e1", "Riverside Bakery", 62, "Monthly"), client("e2", "Lakewood Cycles", 33),
+            client("e3", "Northside Print", 90, "Every 6 months"), client("e4", "Harbor Catering", 95, "Monthly"),
+            client("e5", "Elm Street Yoga", None, assigned=45), client("e6", "Fern Hill Farm", 15, "Weekly"),
+            client("e7", "Old Mill Pottery", None, status="Pending Acceptance", assigned=3),
+            client("e8", "Bright Path Tutoring", None, status="Assigned", assigned=2),
+        ]
+        names = {x["id"]: x["name"] for x in clients}
+        items += needs.contact_items(clients, now, rules.contact["client"])
+        items += needs.new_items(clients, now, rules.days["new"])
+        items += needs.overdue_items(
+            [{"id": f"s{n}", "recordId": "e1", "name": f"Monthly check-in {n}", "status": "Scheduled",
+              "dateStart": ago(5 + n)} for n in range(1, 6)],
+            {"e1": {"name": "Riverside Bakery", "slug": "mentorsessions"}}, now)
+        items += needs.session_items(
+            [{"id": "s9", "engagementId": "e2", "name": "Pricing review", "status": "Completed",
+              "dateStart": ago(6)}], names, now, summary_field=None, summaries=False)
+        items += needs.feedback_items([{"id": "f1", "engagementId": "e3", "contactName": "Dana Ruiz",
+                                        "surveyKey": "mentoring-feedback", "submittedAt": ago(2)}], names, now)
+        items += needs.call_items([{"id": "c1", "name": "Spring postcard follow-up calls",
+                                    "reason": "38 calls to make", "calls": 38, "url": "/campaigns/#calls",
+                                    "target": "cbm-campaigns"}])
+    if m["manager"]:
+        def managed(rid, name, last, cadence=None):
+            return {"id": rid, "name": name, "status": "Active", "cadence": cadence,
+                    "lastContact": ago(last)[:10] if last else None, "startedDate": ago(400)[:10],
+                    "createdAt": ago(90)}
+        items += needs.contact_items([managed("p1", "County Library", 200, "Quarterly"),
+                                      managed("p2", "Lakeshore Chamber", None)], now, rules.contact["partner"], "partner")
+        items += needs.contact_items([{**managed("f1", "First Harbor Bank", 63, "Monthly"), "startedDate": None},
+                                      {**managed("f2", "Harrow Family Trust", None), "startedDate": None}],
+                                     now, rules.contact["funder"], "funder")
+    items += needs.report_items([
+        {"kind": "reportq", "key": "q:r1", "name": "The calendar shows the wrong day", "reason":
+         "We need your answer: which browser do you use?", "url": "/reporting/reports/", "target": "cbm-reporting"},
+        {"kind": "report", "key": "m:r2", "name": "The page is slow to open", "reason":
+         "Your report was answered.", "url": "/reporting/reports/", "target": "cbm-reporting"}])
+    if not m["mentor"] or m["isAdmin"]:
+        items += needs.declined_items([{"id": "e9", "name": "Cedar Point Books", "mentorName": "Pat Lee",
+                                        "declinedAt": ago(3), "declineId": "d1"}], now)
+        items += needs.staff_items([
+            {"queue": "mentors", "url": "/mentoradmin/", "label": "New mentor applications", "count": 4},
+            {"queue": "ops", "url": "/ops/", "label": "Open submissions", "count": 12},
+            {"queue": "partners", "url": "/partnersessions/", "label": "New partner applications", "count": 1}])
+    items += needs.course_items([{"id": "email-templates", "title": "Writing email templates", "minutes": 20,
+                                  "url": "/courses/email-templates", "revision": "2.1", "reminder": {}}])
+    gone = set() if "unread" in c["flags"] else DISMISSED.get(c["as"], set())
+    return {"items": needs.ordered(needs.dismissible(i for i in items if i["key"] not in gone)),
+            "unreadTotal": 3 if m["mentor"] else None, "unavailable": [],
+            "dismissalsUnread": "unread" in c["flags"]}
+
+
 def build() -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -312,6 +394,12 @@ def build() -> FastAPI:
                 flags.append("analytics-off")
             if q.get("minefail"):
                 flags.append("minefail")
+            for extra in ("rules", "nodb", "grown", "unread", "noopen", "openfails"):
+                if q.get(extra) == "1":
+                    flags.append(extra)
+            if q.get("reset") == "1":
+                DISMISSED.pop(who, None)
+                NEWS_DONE.pop(who, None)
             cookie = "|".join([who] + flags)
         else:
             c = _choice(request)
@@ -438,17 +526,19 @@ def build() -> FastAPI:
         m = _choice(request)["member"]
         if "empty" in _choice(request)["flags"]:
             return {"items": [], "unreadTotal": None, "unavailable": []}
+        if "rules" in _choice(request)["flags"]:
+            return _rules_answer(_choice(request))
         items = []
         if m["mentor"]:
             items += [
                 {"kind": "overdue", "tone": "red", "chip": "Overdue", "name": f"Client {n}",
-                 "reason": "The session on Dec 1 was never marked held or missed.",
+                 "reason": f"Session of Dec {n}: still marked Scheduled",
                  "url": "/mentorsessions/record/e1?tab=sessions", "target": "cbm-rec-mentorsessions-e1",
                  "urgent": n == 1}
                 for n in range(1, 6)
             ]
             items.append({"kind": "notes", "tone": "amber", "chip": "Notes", "name": "Riverside Bakery",
-                          "reason": "The session on Dec 5 has no notes.", "url": "/mentorsessions/record/e1",
+                          "reason": "Session of Dec 5: no notes yet", "url": "/mentorsessions/record/e1",
                           "target": "cbm-rec-mentorsessions-e1", "urgent": False})
         if m["mentor"] or m["teams"] == ["Mentor Team"]:
             # The call campaigns that name the member's team (was "Where
@@ -471,6 +561,19 @@ def build() -> FastAPI:
         items.append({"kind": "course", "tone": "amber", "chip": "Course", "name": "Writing email templates",
                       "reason": "Not started.", "url": "/courses/", "target": "cbm-courses", "urgent": False})
         return {"items": items, "unreadTotal": 3 if m["mentor"] else None, "unavailable": []}
+
+    @app.post("/api/portal/home/reminders/dismiss")
+    async def dismiss_by_rules(request: Request):
+        c = _choice(request)
+        body = await request.json()
+        if "nodb" in c["flags"]:
+            from portal.router import _NO_DATABASE
+
+            return JSONResponse({"detail": _NO_DATABASE}, status_code=503)
+        if "grown" in c["flags"] and body.get("count") == 4:
+            return {"dismissed": None, "count": 5, "reason": "5 waiting"}
+        DISMISSED.setdefault(c["as"], set()).add(body["key"])
+        return {"dismissed": body["key"]}
 
     @app.post("/reporting/api/reminders/dismiss")
     def dismiss():
@@ -503,25 +606,46 @@ def build() -> FastAPI:
     def _news(n: int, importance: str, title: str) -> dict:
         return {"id": f"n{n}", "title": title, "summary": "A short summary of the item.",
                 "body": "<p>The full text of the item, as the publisher wrote it.</p>",
-                "importance": importance, "publishAt": _stamp(days=-n), "state": "Published"}
+                "importance": importance, "publishAt": _stamp(days=-n), "state": "Unread"}
+
+    def _live_news(request: Request) -> list[dict]:
+        """The live items, each with how it stands for this member."""
+        items = [_news(1, "Pinned", "Annual meeting moved to the library"),
+                 _news(2, "Normal", "New mentors joined in November")]
+        if "ack" in _choice(request)["flags"]:
+            items.insert(0, _news(0, "Must acknowledge", "Updated code of conduct"))
+        done = NEWS_DONE.get(_choice(request)["as"], {})
+        return [{**i, "state": done.get(i["id"], "Unread"),
+                 "onHome": done.get(i["id"], "Opened") == "Opened"} for i in items]
 
     @app.get("/api/portal/home/news")
     def news(request: Request):
-        ack = "ack" in _choice(request)["flags"]
         if "empty" in _choice(request)["flags"]:
             return {"available": True, "items": [], "blocksHiding": False}
-        items = [_news(1, "Pinned", "Annual meeting moved to the library"),
-                 _news(2, "Normal", "New mentors joined in November")]
-        if ack:
-            items.insert(0, _news(0, "Must acknowledge", "Updated code of conduct"))
-        return {"available": True, "items": items, "blocksHiding": ack}
+        items = [i for i in _live_news(request) if i["state"] in ("Unread", "Opened")]
+        return {"available": True, "items": items,
+                "recordsOpening": "noopen" not in _choice(request)["flags"],
+                "blocksHiding": any(i["importance"] == "Must acknowledge" for i in items)}
+
+    @app.get("/dev/news-opens")
+    def news_opens():
+        return NEWS_OPENS
 
     @app.get("/api/portal/home/news/past")
-    def past_news():
-        return {"available": True, "items": [_news(9, "Normal", "October's volunteer picnic")]}
+    def past_news(request: Request):
+        old = {**_news(9, "Normal", "October's volunteer picnic"), "state": "Dismissed"}
+        return {"available": True, "items": [*_live_news(request), old]}
 
     @app.post("/api/portal/home/news/{item}/{action}")
-    def news_act(item: str, action: str):
+    def news_act(item: str, action: str, request: Request):
+        done = NEWS_DONE.setdefault(_choice(request)["as"], {})
+        if action == "open":
+            NEWS_OPENS.append(item)
+            if "openfails" in _choice(request)["flags"]:
+                return {"id": item, "recorded": False}
+            done.setdefault(item, "Opened")
+            return {"id": item, "recorded": True}
+        done[item] = "Acknowledged" if action == "acknowledge" else "Dismissed"
         return {"ok": True}
 
     @app.get("/api/portal/events")
@@ -633,7 +757,7 @@ def main() -> None:
     print("Analytics switched off (the earlier At the chapter panel), as the mentor:")
     print(f"  {base}/?as=mentor&analytics=off")
     print("Extras on a home page link: &settings=off  &header=off  &training=1  &ack=1  &empty=1")
-    print("  &analytics=off  &minefail=1")
+    print("  &analytics=off  &minefail=1  &rules=1 (with &reset=1, &nodb=1, &grown=1 or &unread=1)")
     print("Stop with Ctrl+C.", flush=True)
     uvicorn.run(build(), host="127.0.0.1", port=args.port, log_level="warning")
 

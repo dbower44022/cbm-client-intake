@@ -16,6 +16,16 @@ phase 1): enroll once, then check in.
    on the same check-in and fetches them when it changed
    (``courses/sync.check_in``; prds/145-course-editor-plan.md D9, task 4).
 
+**Two connections** (``CENTRAL_MODES``, prds/169-central-modes-plan.md task
+1). Every application has the first. One that is itself a central system may
+hold a second, to the production central system, for reports, *My reports* and
+the way in to the central screens, and for nothing else
+(:data:`PRODUCTION_ENDPOINTS`): release notes and the shared courses always
+use the first. Each has its own address, code and token. A function given a
+link store works on that store's connection (``store.connection_of``); one
+given only the link's row takes ``connection``. :func:`run_all` runs both, and
+one failing never stops the other.
+
 A token is only ever sent to the address it came from. Answers are read
 tolerantly: a field the central system does not send is treated as absent,
 and fields this chapter does not know are ignored (central/CLAUDE.md, "How the
@@ -24,6 +34,7 @@ API is versioned").
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
@@ -34,11 +45,21 @@ from central import contract
 from core.enrollment import clean_code, digest
 from core.version import __version__
 
+from .store import FIRST, PRODUCTION, connection_of
+
 log = logging.getLogger("cbm_intake.reporting")
 
 HANDSHAKE_SECONDS = 300
 TIMEOUT_SECONDS = 15
 CODE_KEY = "central_enrollment_code"
+#: Each connection's own settings: its web address and its enrollment code.
+URL_KEYS = {FIRST: "central_services_url", PRODUCTION: "central_production_url"}
+CODE_KEYS = {FIRST: CODE_KEY, PRODUCTION: "central_production_enrollment_code"}
+#: All the second connection ever carries, besides enrolling and checking in
+#: (plan, "Two connections"). An endpoint not listed is refused on it.
+PRODUCTION_ENDPOINTS = frozenset({
+    "handoff", "report", "reports_mine", "report_summaries", "report_reply", "report_seen",
+    "report_follow", "reports_following"})
 ACTOR = "Central services connection"
 STATUS_WORDS = {"enrolling": "Enrolling", "active": "Active", "suspended": "Suspended",
                 "left": "Left the network"}
@@ -72,8 +93,47 @@ def headers(settings: Any, token: str = "") -> dict[str, str]:
     return out
 
 
-def _url(settings: Any) -> str:
-    return (getattr(settings, "central_services_url", "") or "").strip().rstrip("/")
+def _url(settings: Any, connection: str = FIRST) -> str:
+    return (getattr(settings, URL_KEYS[connection], "") or "").strip().rstrip("/")
+
+
+def _code(settings: Any, connection: str = FIRST) -> str:
+    return clean_code(getattr(settings, CODE_KEYS[connection], "") or "")
+
+
+def switched_on(settings: Any, connection: str = FIRST) -> bool:
+    """Whether the connection may send anything at all. The second needs
+    ``CENTRAL_MODES`` and an application that is itself a central system, so
+    a chapter never uses it whatever its settings say."""
+    on = bool(getattr(settings, "central_reporting", False))
+    if connection == PRODUCTION:
+        on = on and bool(getattr(settings, "central_modes", False)
+                         and getattr(settings, "central_services", False))
+    return on
+
+
+def same_address(settings: Any) -> bool:
+    """Both connections set to one address: what is sent to production would
+    arrive at the present connection's central system, so nothing is sent."""
+    production = _url(settings, PRODUCTION).casefold()
+    return bool(production) and production == _url(settings).casefold()
+
+
+def usable(settings: Any, link: Optional[dict[str, Any]], connection: str = FIRST) -> bool:
+    """The connection on, and enrolled at the address now set: the one
+    condition under which its token is sent."""
+    link = link or {}
+    url = _url(settings, connection)
+    return bool(switched_on(settings, connection) and url and link.get("token")
+                and link.get("central_url") == url
+                and not (connection == PRODUCTION and same_address(settings)))
+
+
+def modes_in_effect(settings: Any, production_link: Optional[dict[str, Any]]) -> bool:
+    """Whether reports may go to production as well (``CENTRAL_MODES``): the
+    switch on, this application a central system, and the second connection
+    enrolled. ``production_link`` is the second connection's row."""
+    return usable(settings, production_link, PRODUCTION)
 
 
 def _detail(resp: httpx.Response) -> str:
@@ -109,13 +169,13 @@ def _seen(answer: dict, when: datetime) -> dict[str, Any]:
             "heard_at": heard}
 
 
-async def _clear_code(settings: Any, settings_store: Any) -> bool:
+async def _clear_code(settings: Any, settings_store: Any, connection: str = FIRST) -> bool:
     """Remove the used code from System Settings. False when it cannot be
     removed here (set in the deployment's configuration, or no database)."""
     if settings_store is None:
         return False
     try:
-        cleared = await settings_store.clear(CODE_KEY, actor=ACTOR,
+        cleared = await settings_store.clear(CODE_KEYS[connection], actor=ACTOR,
                                              reason="Used: traded for this chapter's token.")
         if cleared:
             from core.settings_store import refresh_into_config
@@ -149,7 +209,7 @@ async def _enroll(settings: Any, store: Any, settings_store: Any, code: str, url
         await store.save(attempt_at=when, result="refused", spent_code_hash=digest(code),
                          message="The central system refused the enrollment code: " + _detail(resp)
                                  + " Enter a new code to try again.")
-        await _clear_code(settings, settings_store)
+        await _clear_code(settings, settings_store, connection_of(store))
         return False
     answer = resp.json() if resp.content else {}
     token = str(answer.get("token") or "") if isinstance(answer, dict) else ""
@@ -157,7 +217,7 @@ async def _enroll(settings: Any, store: Any, settings_store: Any, code: str, url
         await store.save(attempt_at=when, result="error", spent_code_hash=digest(code),
                          message="The central system accepted the code but sent no token.")
         return False
-    cleared = await _clear_code(settings, settings_store)
+    cleared = await _clear_code(settings, settings_store, connection_of(store))
     await store.save(central_url=url, token=cipher.encrypt(token), enrolled_at=when,
                      attempt_at=when, result="ok", spent_code_hash=digest(code),
                      message="" if cleared else (
@@ -200,15 +260,17 @@ async def _handshake(settings: Any, store: Any, link: dict[str, Any], url: str, 
 
 async def run_once(settings: Any, store: Any, settings_store: Any = None, *, force: bool = False,
                    transport: Any = None, now: Optional[datetime] = None) -> dict[str, Any]:
-    """One pass: enroll if a code waits, check in when due. Returns the status."""
+    """One pass of ``store``'s connection: enroll if a code waits, check in
+    when due. Returns the status."""
     when = now or _now()
-    if not settings.central_reporting or store is None:
-        return status(settings, await store.get() if store is not None else None)
-    url = _url(settings)
+    connection = connection_of(store)
+    if not switched_on(settings, connection) or store is None:
+        return status(settings, await store.get() if store is not None else None, connection)
+    url = _url(settings, connection)
     cipher = _cipher(settings)
     link = await store.get() or {}
-    if url and cipher is not None:
-        code = clean_code(getattr(settings, CODE_KEY, "") or "")
+    if url and cipher is not None and not (connection == PRODUCTION and same_address(settings)):
+        code = _code(settings, connection)
         if code and digest(code) != link.get("spent_code_hash"):
             if await _enroll(settings, store, settings_store, code, url, cipher, transport, when):
                 force = True
@@ -218,7 +280,9 @@ async def run_once(settings: Any, store: Any, settings_store: Any = None, *, for
             if force or last is None or when - last >= timedelta(seconds=HANDSHAKE_SECONDS):
                 await _handshake(settings, store, link, url, cipher, transport, when)
                 link = await store.get() or {}
-        if getattr(settings, "courses_from_central", False) and link.get("token"):
+        # The shared courses are the first connection's, never production's.
+        if (connection == FIRST and getattr(settings, "courses_from_central", False)
+                and link.get("token")):
             try:
                 from courses import sync as course_sync
 
@@ -226,38 +290,74 @@ async def run_once(settings: Any, store: Any, settings_store: Any = None, *, for
                                            now=when)
             except Exception:  # noqa: BLE001 — the courses never stop the check-in
                 log.exception("central services: the courses could not be checked")
-    return status(settings, link or None)
+    return status(settings, link or None, connection)
 
 
-def code_waiting(settings: Any, link: Optional[dict[str, Any]]) -> bool:
-    code = clean_code(getattr(settings, CODE_KEY, "") or "")
+async def each_connection(settings: Any, work: Any) -> dict[str, Any]:
+    """``work(store)`` for every connection that is switched on, side by side,
+    each on its own: one that fails or is slow never stops the other. Returns
+    each connection's answer; one that failed is logged and left out."""
+    from .store import CONNECTIONS, link_store
+
+    stores = [(c, link_store(settings, c)) for c in CONNECTIONS if switched_on(settings, c)]
+    stores = [(c, s) for c, s in stores if s is not None]
+    answers = await asyncio.gather(*(work(s) for _, s in stores), return_exceptions=True)
+    out: dict[str, Any] = {}
+    for (connection, _), answer in zip(stores, answers):
+        if isinstance(answer, Exception):
+            log.warning("central services: the %s connection failed: %s", connection, answer)
+        elif isinstance(answer, BaseException):
+            raise answer
+        else:
+            out[connection] = answer
+    return out
+
+
+async def run_all(settings: Any, settings_store: Any = None, *, force: bool = False,
+                  transport: Any = None, now: Optional[datetime] = None) -> dict[str, Any]:
+    """:func:`run_once` for each connection: the worker's pass, and Check now."""
+    return await each_connection(settings, lambda store: run_once(
+        settings, store, settings_store, force=force, transport=transport, now=now))
+
+
+def code_waiting(settings: Any, link: Optional[dict[str, Any]], connection: str = FIRST) -> bool:
+    code = _code(settings, connection)
     return bool(code) and digest(code) != (link or {}).get("spent_code_hash")
 
 
-def status(settings: Any, link: Optional[dict[str, Any]]) -> dict[str, Any]:
-    """What System Settings shows, in words. Never the token."""
+def status(settings: Any, link: Optional[dict[str, Any]], connection: str = FIRST) -> dict[str, Any]:
+    """What System Settings shows of one connection, in words. Never the token."""
     link = link or {}
-    url = _url(settings)
+    url = _url(settings, connection)
+    on = switched_on(settings, connection)
     enrolled = bool(link.get("token"))
     name = link.get("chapter_name") or "this chapter"
     out: dict[str, Any] = {
-        "on": bool(settings.central_reporting), "url": url, "enrolled": enrolled,
+        "on": on, "url": url, "enrolled": enrolled,
         "enrolledAt": link.get("enrolled_at"), "chapterName": link.get("chapter_name") or "",
         "chapterStatus": link.get("chapter_status") or "",
         "chapterStatusWords": STATUS_WORDS.get(link.get("chapter_status") or "", ""),
         "heardAt": link.get("heard_at"), "attemptAt": link.get("attempt_at"),
         "result": link.get("result") or "", "message": link.get("message") or "",
-        "codeWaiting": code_waiting(settings, link), "ok": None,
+        "codeWaiting": code_waiting(settings, link, connection), "ok": None,
     }
 
     def say(summary: str, ok: Optional[bool]) -> dict[str, Any]:
         out["summary"], out["ok"] = summary, ok
         return out
 
-    if not settings.central_reporting:
-        return say("This chapter's connection to central services is switched off.", None)
+    if not on:
+        return say("The connection to the production central system is switched off."
+                   if connection == PRODUCTION else
+                   "This chapter's connection to central services is switched off.", None)
     if not url:
-        return say("Set the central system's web address first.", False)
+        return say("Set the production central system's web address first."
+                   if connection == PRODUCTION else
+                   "Set the central system's web address first.", False)
+    if connection == PRODUCTION and same_address(settings):
+        return say("The production central system's web address is the same as the address of this "
+                   "chapter's own connection, so nothing is sent by it. Set the production central "
+                   "system's address.", False)
     if _cipher(settings) is None or not getattr(settings, "store_enabled", True):
         return say("This application cannot keep a token: it needs its database and an "
                    "encryption key.", False)
@@ -287,17 +387,14 @@ def status(settings: Any, link: Optional[dict[str, Any]]) -> dict[str, Any]:
 # --- phase 2: opening the central screens (CS7) ----------------------------------------------
 
 
-def can_open(settings: Any, link: Optional[dict[str, Any]]) -> bool:
+def can_open(settings: Any, link: Optional[dict[str, Any]], connection: str = FIRST) -> bool:
     """Whether the home page shows the *Central services* tile: the connection
     is on, this chapter is enrolled at the address now set, and the central
     system, as last heard, offers the sign-in hand-off (API 1.1). An older
     central system leaves the tile dark until it catches up (central/CLAUDE.md,
     "How the API is versioned", rule 4)."""
-    link = link or {}
-    url = _url(settings)
-    return bool(settings.central_reporting and url and link.get("token")
-                and link.get("central_url") == url
-                and contract.offers(link.get("central_api_version") or "", "handoff"))
+    return usable(settings, link, connection) and contract.offers(
+        (link or {}).get("central_api_version") or "", "handoff")
 
 
 class NotOpened(Exception):
@@ -311,12 +408,13 @@ async def open_central(settings: Any, store: Any, user: dict[str, Any], *, trans
     :class:`NotOpened` with words. ``user`` carries the person's internal user
     id, which the central system keys them by, never their user name."""
     when = now or _now()
-    if not settings.central_reporting or store is None:
+    connection = connection_of(store)
+    if not switched_on(settings, connection) or store is None:
         raise NotOpened("This chapter's connection to central services is switched off. Ask "
                         "your chapter's administrator.")
     link = await store.get() or {}
-    url = _url(settings)
-    if not (url and link.get("token") and link.get("central_url") == url):
+    url = _url(settings, connection)
+    if not usable(settings, link, connection):
         raise NotOpened("This chapter is not enrolled at the central system, so central services "
                         "cannot be opened yet. Ask your chapter's administrator.")
     cipher = _cipher(settings)
@@ -369,11 +467,15 @@ async def ask_central(settings: Any, store: Any, endpoint: str, body: dict, *,
     1.0, asked only when the central system offers it (rule 4); ``path`` fills
     its address, such as ``report_id``. Returns the answer, or raises
     :class:`Unavailable` in words. A 404 from a visibility check comes back
-    as its words, never as a different answer."""
+    as its words, never as a different answer. ``store`` decides which
+    central system is asked; production's is asked only what
+    :data:`PRODUCTION_ENDPOINTS` names."""
+    connection = connection_of(store)
+    if connection == PRODUCTION and endpoint not in PRODUCTION_ENDPOINTS:
+        raise ValueError(f"{endpoint} is never asked of the production central system")
     link = (await store.get() or {}) if store is not None else {}
-    url = _url(settings)
-    if not (settings.central_reporting and url and link.get("token")
-            and link.get("central_url") == url):
+    url = _url(settings, connection)
+    if not usable(settings, link, connection):
         raise Unavailable("Central services are unavailable: this chapter is not connected.")
     if not contract.offers(link.get("central_api_version") or "", endpoint):
         raise Unavailable("Central services are unavailable: the central system runs an older "

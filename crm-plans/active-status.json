@@ -1,0 +1,7 @@
+{
+  "description": "Topic 164, Doug 12-23-26: \"Lets add an active status to partners and funders.\" Adds the choice Active to the partner's Partnership status. The funder's Funder status already offers Active (ruling 67) and is named so every chapter ends alike. Additive only: no present choice and no record changes.",
+  "enumOptions": [
+    {"entity": "CPartnerProfile", "field": "partnershipStatus", "add": ["Active"]},
+    {"entity": "CSponsorProfile", "field": "funderStatus", "add": ["Active"]}
+  ]
+}

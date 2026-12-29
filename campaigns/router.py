@@ -2367,19 +2367,13 @@ async def recipients(campaign_id: str, request: Request, q: str = "", status: li
 @api_router.get("/campaigns/{campaign_id}/recipients.csv")
 async def recipients_csv(campaign_id: str, request: Request, q: str = "",
                          status: list[str] = Query(default=[])) -> StreamingResponse:
-    import csv
-    import io
+    from core.csv_safe import line
 
     rows, opens = await _recipients(request, campaign_id)
     q = q.strip().lower()
     heads = ["Recipient", "Type", "Reached at", "Channel", "Status", "Outcome", "Sent", "Delivered", "Returned",
              "Delivery note"] + (["Opens", "First opened"] if opens else []) + ["Clicks", "First clicked", "Scans",
                                                                                  "CRM id"]
-
-    def line(values: list[Any]) -> str:
-        buf = io.StringIO()
-        csv.writer(buf).writerow(["" if v is None else v for v in values])
-        return buf.getvalue()
 
     def gen():
         yield line(heads)

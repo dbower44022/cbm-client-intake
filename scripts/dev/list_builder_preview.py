@@ -128,7 +128,11 @@ record("Account", "Company", [
     ("cClientProfile", "Client Profile", "belongsTo", "CClientProfile", "linkedCompany"),
     ("cProspects", "Leads", "hasMany", "CProspect", "promotedCompany"),
     ("cPartnerProfiles", "Partner Profiles", "hasMany", "CPartnerProfile", "partnerCompany"),
-    ("cSponsorProfiles", "Funder Profiles", "hasMany", "CSponsorProfile", "sponsorCompany")])
+    ("cSponsorProfiles", "Funder Profiles", "hasMany", "CSponsorProfile", "sponsorCompany"),
+    # As the CRM answers a label typed with an apostrophe (#168).
+    ("cContactCompanies", "People&#039;s company entries", "hasMany", "CContactCompany", "company")])
+record("CContactCompany", "Person&#039;s Company", [("role", "Role", "varchar")],
+       [("company", "Company", "belongsTo", "Account", "cContactCompanies")])
 record("CEngagement", "Engagement", [
     ("engagementStatus", "Engagement Status", "enum", ["", "Submitted", "Pending Acceptance", "Assigned", "Active", "On-Hold", "Completed", "Abandoned"]),
     ("engagementStartDate", "Engagement Start Date", "date"), ("closeDate", "Close Date", "date"),

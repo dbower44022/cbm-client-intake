@@ -85,8 +85,13 @@
   color: var(--cbm-slate-700, #556); font-weight: 600;
 }
 .an__section-head:first-child { margin-top: 0; }
-.an-panel__head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.6rem; }
-.an-panel__head h3 { margin: 0; font-size: 1rem; color: var(--cbm-navy, #00205B); font-weight: 600; }
+/* A head never leaves its panel (#168). Its parts stay on one line while the
+ * title, at its longest word, fits beside them; else the last part, the Other
+ * actions button, takes a line of its own at the right. The title's basis is
+ * its longest word and it grows to its full text, so a head that fits on one
+ * line is drawn as it would be without wrapping. */
+.an-panel__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 0.75rem; margin-bottom: 0.6rem; }
+.an-panel__head h3 { flex: 1 1 min-content; max-width: max-content; min-width: 0; overflow-wrap: break-word; margin: 0; font-size: 1rem; color: var(--cbm-navy, #00205B); font-weight: 600; }
 .an-panel__meta { font-size: 0.75rem; color: var(--cbm-slate-700, #889); white-space: nowrap; }
 .an-panel__body { min-height: 2rem; }
 /* Packing (topics 124 and 133). The panels wrap as a row (flex), never in

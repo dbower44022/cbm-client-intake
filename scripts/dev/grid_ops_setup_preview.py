@@ -31,6 +31,7 @@ It prints its links; ``/preview`` lists them too. Choices on any page link:
 - ``?areas=off``  System Settings without its sub-tabs (``SETTINGS_AREAS`` off)
 - ``?areas=on``   with them again (the default)
 - ``?integrations=on``  with the Integrations tab (``INTEGRATIONS_TAB``); ``off`` without
+- ``?rules=off``  the Reminders tab (``#reminders``) where ``HOME_REMINDER_RULES`` is off; ``on`` with it
 - ``?fresh=1``    forget the remembered filters, sort and widths first
 
 Only the grids are canned. Saving a setting is checked by the real
@@ -65,7 +66,7 @@ from setup.service import page_payload  # noqa: E402
 PORT = 9021
 ME = {"userName": "pat.admin", "name": "Pat Rivera", "userId": "u0000000000000001"}
 PREFS: dict[str, object] = {}
-STATE = {"areas": True, "integrations": False}
+STATE = {"areas": True, "integrations": False, "rules": True}
 SAVED: dict[str, str] = {}   # settings saved from the page, until the server stops
 NOW = datetime.now(timezone.utc)
 
@@ -265,6 +266,8 @@ def build() -> FastAPI:
             STATE["areas"] = q.get("areas") != "off"
         if q.get("integrations"):
             STATE["integrations"] = q.get("integrations") == "on"
+        if "rules" in q:
+            STATE["rules"] = q.get("rules") != "off"
         if q.get("fresh"):
             PREFS.clear()
         html = render_page(path.read_text(encoding="utf-8"), _settings(ui))
@@ -438,6 +441,45 @@ def build() -> FastAPI:
     async def setup_reset(key: str):
         SAVED.pop(key, None)
         return {"ok": True, "page": await setup_settings()}
+
+    # The Reminders tab (#164): the real rules and refusals, kept in memory.
+    # ``?rules=off`` on the page's link shows it on a system without them.
+    def reminders(change=None):
+        from portal import reminder_rules as rr
+
+        config_module.apply_overrides({**SAVED, "home_reminder_rules": "true" if STATE["rules"] else "false"})
+        settings = config_module.get_settings()
+        if change is not None:
+            if not STATE["rules"]:
+                return JSONResponse({"detail": "The reminder rules are not in use on this system."}, status_code=409)
+            try:
+                after, _ = change(settings.home_reminder_settings)
+            except rr.RulesError as exc:
+                return JSONResponse({"detail": str(exc)}, status_code=400)
+            SAVED["home_reminder_settings"] = after
+            config_module.apply_overrides({**SAVED, "home_reminder_rules": "true"})
+        return rr.screen(config_module.get_settings())
+
+    @app.get("/setup/api/reminders")
+    def reminders_read():
+        return reminders()
+
+    @app.put("/setup/api/reminders/types/{key}")
+    async def reminders_type(key: str, request: Request):
+        from portal import reminder_rules as rr
+
+        b = await request.json()
+        return reminders(lambda t: rr.change_type(t, key, b.get("on"), b.get("days")))
+
+    @app.api_route("/setup/api/reminders/contact/{kind}", methods=["POST"])
+    @app.api_route("/setup/api/reminders/contact/{kind}/{rule}", methods=["PUT", "DELETE"])
+    async def reminders_rule(kind: str, request: Request, rule: str | None = None):
+        from portal import reminder_rules as rr
+
+        if request.method == "DELETE":
+            return reminders(lambda t: rr.remove_rule(t, kind, rule))
+        b = await request.json()
+        return reminders(lambda t: rr.change_rule(t, kind, rule, b.get("percent"), b.get("days")))
 
     @app.get("/setup/api/history")
     def setup_history(key: str = "", q: str = "", since: str = "", offset: int = 0, limit: int = 50):

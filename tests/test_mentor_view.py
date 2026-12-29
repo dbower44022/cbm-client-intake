@@ -59,7 +59,7 @@ def test_header_facts_status_and_alerts():
 def test_groups_follow_the_approved_order():
     p = views.build_view(_rec(), FDEFS, "m1")
     titles = [g["title"] for g in p["groups"]]
-    assert titles[:3] == ["Mentoring now", "Expertise", "Joining and compliance"]
+    assert titles[:3] == ["Mentor Status", "Expertise", "Joining and compliance"]
     # The contact details are in the header (Doug, 12-13-26), the address
     # under the personal email.
     head = [(i["name"], i["col"]) for i in p["header"]]
@@ -95,15 +95,43 @@ def test_combined_lines():
     paid = _items(views.build_view(_rec(duesStatus="Paid", duesPaymentDate="2026-07-15"), FDEFS, "m1"))
     assert paid["duesStatus"]["value"]["parts"][:3] == ["Paid", " ", {"date": "2026-07-15"}]
     assert items["felonyConfiction"]["value"] == "Yes"
-    assert items["maximumClientCapacity"]["value"] == {"n": 2, "of": 3, "noun": "client|clients"}
+    assert (items["activeClients"]["value"], items["maximumClientCapacity"]["value"]) == ("2", "3")
     assert items["aboutMentor"]["value"] == "Retired CFO"
+
+
+def test_the_groups_doug_asked_for():
+    """#173, 12-25-26: what each of the three groups holds, and where it stands."""
+    more = {n: {"type": t} for n, t in {
+        "mentorStatusNotes": "text", "lastClientAssignedDate": "date", "mentorBusinessStagePref": "multiEnum",
+        "clientPreferences": "text", "preferredMeetingProvider": "enum", "zoomPersonalLink": "url"}.items()}
+    rec = dict(mentorBusinessStagePref=["Growth"], preferredMeetingProvider="Zoom", zoomPersonalLink="https://z.example",
+               mentorPauseStartDate="2026-12-01")
+    p = views.build_view(_rec(**rec), {**FDEFS, **more}, "m1")
+    groups = {g["title"]: [i["label"] for i in g["items"]] for g in p["groups"]}
+    assert list(groups)[:2] == ["Mentor Status", "Client Preferences"] and list(groups)[-2:] == ["Mentor Settings", "Record"]
+    assert groups["Mentor Status"] == ["Status", "Type", "Accepting new clients", "Active clients",
+                                       "Max active clients", "Last client assigned", "Pause date", "Status notes"]
+    assert groups["Client Preferences"] == ["Preferred stages", "Client preference notes"]
+    assert groups["Mentor Settings"] == ["Meeting provider", "Zoom personal room"]
+    assert groups["Record"][0] == "Sessions"
+    none = _items(views.build_view(_rec(), {**FDEFS, **more}, "m1"))
+    assert none["mentorPauseStartDate"]["value"] is None and "zoomPersonalLink" not in none
+    # Not said is said; a member who does not mentor has no such group.
+    assert _items(p)["clientPreferences"]["value"] is None
+    member = views.build_view(_rec(mentorType="Member"), {**FDEFS, **more}, "m1")
+    assert "Client Preferences" not in [g["title"] for g in member["groups"]]
+    odd = _items(views.build_view(_rec(clientCounts={"maxCapacity": -1}), FDEFS, "m1"))
+    assert (odd["activeClients"]["value"], odd["maximumClientCapacity"]["value"]) == ("Not counted", "No limit")
 
 
 def test_a_current_pause_is_flagged(monkeypatch):
     monkeypatch.setattr(views, "_today", lambda: dt.date(2026, 12, 13))
     p = views.build_view(_rec(mentorPauseStartDate="2026-12-01", mentorPauseEndDate="2027-01-15"), FDEFS, "m1")
     assert any(a["parts"] == ["Paused until ", {"date": "2027-01-15"}] for a in p["alerts"])
-    assert _items(p)["mentorPauseStartDate"]["value"]["parts"] == ["Paused ", {"date": "2026-12-01"}, " – ", {"date": "2027-01-15"}]
+    assert _items(p)["mentorPauseStartDate"]["value"]["parts"] == [{"date": "2026-12-01"}, " – ", {"date": "2027-01-15"}]
+    only = [_items(views.build_view(_rec(**{k: "2027-01-15"}), FDEFS, "m1"))["mentorPauseStartDate"]["value"]["parts"]
+            for k in ("mentorPauseStartDate", "mentorPauseEndDate")]
+    assert only == [[{"date": "2027-01-15"}, " onwards"], ["Until ", {"date": "2027-01-15"}]]
 
 
 def test_a_field_the_crm_lacks_is_not_shown():

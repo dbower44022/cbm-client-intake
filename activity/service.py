@@ -24,7 +24,7 @@ import re
 from collections import defaultdict
 from typing import Any, Iterable, Optional, Union
 
-from core import action_log, history
+from core import action_log, history, long_lists
 from core.config import Settings, get_settings
 from core.espo import EspoClient, is_not_found
 
@@ -152,12 +152,20 @@ async def _action_rows(key: Any, uid: Union[str, Iterable[str]], names: list[str
         where.append({"type": "after", "attribute": "createdAt", "value": since})
     if until:
         where.append({"type": "before", "attribute": "createdAt", "value": until})
-    return await history._paged(lambda off: key.list(  # noqa: SLF001
-        action_log.ACTION_LOG_ENTITY, where=where, max_size=history.PAGE, offset=off,
-        order_by="createdAt", order="desc",
-        select="name,app,category,actionType,actorName,summary,details,outcome,"
-               "createdAt,recordType,recordId",
-    ))
+    read = await long_lists.over_parts(where, lambda part: history._paged(  # noqa: SLF001
+        lambda off: key.list(
+            action_log.ACTION_LOG_ENTITY, where=part, max_size=history.PAGE, offset=off,
+            order_by="createdAt", order="desc",
+            select="name,app,category,actionType,actorName,summary,details,outcome,"
+                   "createdAt,recordType,recordId",
+        )))
+    if len(read) == 1:
+        return read[0]
+    # Many people ticked: their names (up to three each) are asked about in
+    # parts, and the page's limit still counts over all of them together.
+    rows = sorted((r for got, _ in read for r in got),
+                  key=lambda r: str(r.get("createdAt") or ""), reverse=True)
+    return rows[:history.MAX_ROWS], len(rows) > history.MAX_ROWS or any(cut for _, cut in read)
 
 
 async def _note_rows(

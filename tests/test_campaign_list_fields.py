@@ -55,6 +55,24 @@ def test_the_joining_table_named_by_nothing_is_the_two_records_sorted():
 
 # --- what is offered, and how each is kept ----------------------------------
 
+async def test_a_label_the_crm_keeps_escaped_is_read_as_plain_text_once():
+    """Entity Manager keeps a typed apostrophe as ``&#039;`` (#168)."""
+    crm = FakeCrm()
+    crm.words["Contact"]["links"]["account"] = "People&#039;s company entries"
+    crm.words["Contact"]["fields"]["cFunnelStage"] = "R&amp;D &lt;stage&gt; &amp;#039;"
+    crm.words["Global"]["scopeNames"]["Contact"] = "Person&#039;s record"
+    rec = await _cat(crm=crm).record("Contact")
+    assert rec.label == "Person's record"
+    assert rec.fields["cFunnelStage"].label == "R&D <stage> &#039;"
+    assert rec.links["account"].label == "People's company entries"
+    # The curated short list, which the page shows with either switch.
+    class Asked:
+        async def i18n(self, scope):       # one record's words, at the top
+            return crm.words[scope]
+
+    assert (await audience._labels(Asked(), "Contact"))["cFunnelStage"] == "R&D <stage> &#039;"
+
+
 async def test_every_stored_field_type_is_offered_with_where_it_is_kept():
     rec = await _cat().record("CProspect")
     assert rec.table == "c_prospect" and rec.label == "Lead"

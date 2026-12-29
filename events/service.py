@@ -512,6 +512,10 @@ def registration_open(
     moment = now or datetime.now(timezone.utc)
     if event.get("status") == cfg.STATUS_CANCELLED:
         return False
+    if visibility.shown_for_recording(event, moment):
+        # Held, and shown for its recording only (#160): D3-1 still takes no
+        # registration without a join link, whatever closing date was left.
+        return False
     closes = parse_crm_datetime(event.get("registrationCloses")) or parse_crm_datetime(
         event.get("dateStart")
     )

@@ -21,13 +21,21 @@
 }
 .news-item__title:hover { text-decoration: underline; }
 .news-item__sub { font-size: 13px; color: var(--cbm-text-muted); }
+/* Opened, and still in the list until it is dismissed (#172). */
+.news-item--opened .news-item__title { font-weight: 400; }
+.news-item__opened[hidden] { display: none; }
 .news-item__body[hidden] { display: none; }
 .news-item__body { margin-top: 8px; }
 .news-item__html { font-size: 14px; color: var(--cbm-text); line-height: 1.5; overflow-wrap: anywhere; }
 .news-item__html img { max-width: 100%; height: auto; }
 .news-item__html p { margin: 0 0 8px; }
 .news-item__cta { display: inline-flex; margin-top: 4px; }
-.news-item__acts { display: flex; flex-wrap: wrap; gap: 8px; flex: 0 0 auto; }
+.news-item__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 0 0 auto; }
+/* In a narrow panel, or at a larger text size, the item's button or state
+   goes to a line of its own rather than over the title (#172). */
+.news-item { flex-wrap: wrap; }
+.news-item__what { flex-basis: 200px; overflow-wrap: anywhere; }
+.news-item__title { max-width: 100%; }
 @media (max-width: 559px) {
   .news-item { flex-wrap: wrap; }
   .news-item__acts { flex-basis: 100%; }

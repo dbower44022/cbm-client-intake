@@ -1,0 +1,32 @@
+/* The Resources tab (prds/158-resources-design-plan.md, task 6). Full width,
+   no cap (UI-4); panels from /shared/panel.css (UI-6); colour only for status
+   (UI-6). Heights use --cbm-vh (UI-2). */
+#resTabs .cs__tab { white-space: nowrap; }
+.rs__body { display: flex; flex-direction: column; gap: .7rem; padding: .8rem 1rem 1rem; }
+.rs__body .rs__facts { padding: 0; }
+.rs__body .cs__revlist { margin: -.8rem -1rem -1rem; }
+.rs__panels { align-items: start; }
+.rs__part { margin: 1.4rem 0 0; font-size: 1.05rem; color: var(--cbm-navy, #173B60); }
+.rs__body p, .rs__pre { margin: 0; }
+.rs__text, .rs__pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; }
+.rs__warn { color: var(--cbm-c-amber-750-7a4a00, #7a4a00); font-weight: 500; }
+.rs__buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .2rem; }
+.rs__file { display: flex; flex-direction: column; gap: .35rem; }
+.rs__file + .rs__file { border-top: 1px solid #E3E8EF; padding-top: .7rem; }
+.rs__fileline { display: flex; flex-wrap: wrap; gap: .2rem .8rem; align-items: baseline; overflow-wrap: anywhere; }
+.rs__filename { font-weight: 600; }
+.rs__refused { color: var(--cbm-c-red-650-9b1c1c, #9b1c1c); max-width: 75ch; }
+.rs__state { font-size: .92rem; }
+.rs__state .cs__status { white-space: normal; }
+.rs__summary { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.45; }
+.rs__summary[readonly] { background: #F4F6F9; }
+.rs__help { max-width: 75ch; }
+.rs__video { width: 100%; max-height: calc(72 * var(--cbm-vh, 1vh)); background: #000; border-radius: 6px; }
+.rs__progress { display: flex; align-items: center; gap: .7rem; }
+.rs__progress[hidden] { display: none; }
+.rs__progress progress { flex: 1 1 16rem; height: .8rem; }
+.rs__who { font-weight: 600; }
+
+@media (max-width: 700px) {
+  .cs__panels.rs__panels { grid-template-columns: minmax(0, 1fr); }
+}

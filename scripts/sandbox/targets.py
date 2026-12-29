@@ -120,14 +120,16 @@ def api_connection(env_file: Optional[str]) -> tuple[str, str, int]:
     """(CRM address, the applications' CRM key, timeout) for the seeders that
     run as the applications do. Without ``--env-file``, the application's own
     settings, exactly as before."""
+    from espo_admin import checked_address
+
     if not env_file:
         from core.config import get_settings
 
         s = get_settings()
-        return (s.espo_base_url or ""), s.espo_api_key, s.request_timeout_seconds
+        return checked_address(s.espo_base_url or ""), s.espo_api_key, s.request_timeout_seconds
     env = load_env_file(env_file)
     base = (env.get("ESPO_BASE_URL") or env.get("ESPO_ADMIN_BASE") or "").rstrip("/")
-    return base, env.get("ESPO_API_KEY", ""), 30
+    return checked_address(base), env.get("ESPO_API_KEY", ""), 30
 
 
 def add_env_file_argument(parser) -> None:

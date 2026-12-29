@@ -24,6 +24,7 @@ from tests.test_home_header_options import DOM
 
 ROOT = Path(__file__).resolve().parent.parent
 HISTORY_JS = ROOT / "frontend" / "shared" / "history.js"
+CSVSAFE_JS = ROOT / "frontend" / "shared" / "csvsafe.js"
 ACTIVITY_JS = ROOT / "activity" / "frontend" / "app.js"
 MA = (ROOT / "mentoradmin" / "frontend" / "app.js").read_text()
 MA_HTML = (ROOT / "mentoradmin" / "frontend" / "index.html").read_text()
@@ -80,7 +81,7 @@ def _page(steps: str, answers: dict | None = None, extra: str = "", address: str
     before = SPY + (f"window.location = {{ search: {json.dumps(address)}, pathname: '/x/' }};\n" if address else "")
     script = (DOM + MORE_DOM + "ANSWERS = " + json.dumps(answers or {}) + ";\n" + before
               + DROP_JS.read_text() + "\n" + BAR_JS.read_text() + "\n" + GRID_JS.read_text() + "\n"
-              + HISTORY_JS.read_text() + "\n" + extra
+              + CSVSAFE_JS.read_text() + "\n" + HISTORY_JS.read_text() + "\n" + extra
               + "\n(async function () { var out = null;\n" + steps
               + "\nconsole.log(JSON.stringify(out)); process.exit(0); })();")
     return _node(script, env={"TZ": "America/New_York", "PATH": "/usr/bin:/bin:/usr/local/bin"})
@@ -89,7 +90,7 @@ def _page(steps: str, answers: dict | None = None, extra: str = "", address: str
 # --- the History panel's pure helpers ---------------------------------------------------
 
 def test_a_step_is_a_range_of_local_days_and_csv_is_safe():
-    out = _node(f"require({json.dumps(str(HISTORY_JS))});\nconst H = globalThis.CBMHistory;\n" + """
+    out = _node(f"require({json.dumps(str(CSVSAFE_JS))});\nrequire({json.dumps(str(HISTORY_JS))});\nconst H = globalThis.CBMHistory;\n" + """
       const today = new Date(2026, 11, 14, 9, 0, 0);
       const lines = [
         {at:"2026-11-06T12:00:00Z", who:"Jane", job:null, where:"Mentor Administration", what:"Saved", kind:"Record Edit",

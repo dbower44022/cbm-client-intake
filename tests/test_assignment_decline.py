@@ -665,7 +665,8 @@ def test_declined_rows_have_their_own_kind_and_open_client_administration():
                                   "declinedAt": "2026-12-11 12:00:00"}], now)
     assert rows == [{"kind": "declined", "tone": "purple", "chip": "Declined", "name": "Riverside Bakery",
                      "reason": "Joe Mentor declined this client on Dec 11. Choose another mentor",
-                     "url": "/assignments/?engagement=E1", "target": "cbm-assignments", "age": 2.0}]
+                     "url": "/assignments/?engagement=E1", "target": "cbm-assignments", "age": 2.0,
+                     "key": "declined:"}]
     # After every mentoring row, before the staff queues' counts.
     assert needs.RANK["calls"] < needs.RANK["declined"] < needs.RANK["staff"]
     assert '"declined"' in (ROOT / "portal/frontend/home.js").read_text() or \

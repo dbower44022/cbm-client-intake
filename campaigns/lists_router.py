@@ -17,8 +17,6 @@ shown of a member is its name and the curated fields the recipe used (ruling
 
 from __future__ import annotations
 
-import csv
-import io
 import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any, AsyncIterator, Iterable, Optional
@@ -29,6 +27,7 @@ from pydantic import BaseModel, Field
 
 from core.action_log import CAT_RECORD_EDIT, CAT_STATUS, record_action
 from core.config import Settings, get_settings
+from core import csv_safe, long_lists
 from core.espo import EspoError
 
 import asyncio
@@ -314,10 +313,14 @@ async def link_choices(request: Request, type: str, field: str, q: str = "", ids
         if named is None or (target, "name") in await cat.fields_catalogue.withheld():
             raise HTTPException(status_code=400, detail="The names of these records cannot be listed.")
         wanted = [i for i in ids.split(",") if i][:200]
-        where = ([{"type": "in", "attribute": "id", "value": wanted}] if wanted else
-                 [{"type": "contains", "attribute": "name", "value": q.strip()}] if q.strip() else None)
-        limit = len(wanted) or CHOICES_SHOWN
-        page = await client.list(target, select="id,name", max_size=limit, where=where, order_by="name", order="asc")
+        if wanted:
+            found = await long_lists.list_all(client, target, select="id,name",
+                                              where=[{"type": "in", "attribute": "id", "value": wanted}])
+            page = {"list": sorted(found, key=lambda r: (r.get("name") or "").lower())}
+        else:
+            where = [{"type": "contains", "attribute": "name", "value": q.strip()}] if q.strip() else None
+            page = await client.list(target, select="id,name", max_size=CHOICES_SHOWN, where=where,
+                                     order_by="name", order="asc")
     except AudienceError as exc:
         raise _refused(exc)
     except EspoError as exc:
@@ -897,9 +900,7 @@ async def members(list_id: str, request: Request, offset: int = 0, limit: int = 
 
 
 def _csv_line(values: list[Any]) -> str:
-    buf = io.StringIO()
-    csv.writer(buf).writerow(["" if v is None else v for v in values])
-    return buf.getvalue()
+    return csv_safe.line(values)
 
 
 def _export_cell(column: list_fields.Column, value: Any, tz: int) -> Any:
@@ -1233,10 +1234,9 @@ async def used_by(list_id: str, request: Request) -> dict[str, Any]:
     found: dict[str, dict[str, Any]] = {}
     if ids:
         try:
-            page = await client.list(cfg.CAMPAIGN, select="id,name,campaignKind,campaignStatus,pieceCount,"
-                                                          "startDate,signedOffAt",
-                                     max_size=200, where=[{"type": "in", "attribute": "id", "value": ids}])
-            found = {r["id"]: r for r in page.get("list", [])}
+            found = {r["id"]: r for r in await long_lists.list_all(
+                client, cfg.CAMPAIGN, select="id,name,campaignKind,campaignStatus,pieceCount,startDate,signedOffAt",
+                where=[{"type": "in", "attribute": "id", "value": ids}])}
         except EspoError as exc:
             log.warning("lists: campaigns using %s unreadable: %s", list_id, exc)
     out = []

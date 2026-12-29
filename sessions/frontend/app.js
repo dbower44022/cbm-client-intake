@@ -18,6 +18,7 @@
   var fieldRequired = [];   // field names the CRM marks required (e.g. dateStart)
   var defaultMeetingLink = ""; // acting user's Zoom PMI link ("" = Meet default)
   var records = [];         // owned parents (grid)
+  var mineState = "";       // how the server answered which rows are the person's own (#154)
   var currentDetail = null; // the open parent detail (has contacts/sessions)
   var currentSession = null;// the session being edited (null attendees only for new)
   var editorSnapshot = {};  // {field: JSON of value at render} — save diffs against this
@@ -32,6 +33,7 @@
   var savingSession = false;
   var editorCreateToken = null;
   var confirmOnSave = null, confirmOnDiscard = null;  // unsaved-changes dialog callbacks
+  var confirmOnCancel = null;  // what the way back does besides closing (#167)
   var currentDetails = null;// Details tab payload for the open record (lazy-loaded)
   var detailsSnapshot = {}; // editKey -> {field: JSON of value at edit-render}
   var detailsEditSet = {};  // editKey ("parent"/"orgN"/"cN"/"bN") -> true when editing
@@ -240,6 +242,16 @@
     if (uiOn()) {
       hide(n);
       if (kind === "error" || kind === "warn") {
+        // A message about a window that is open is said in that window's own
+        // foot, never in a second pop-up: that one opened out of sight behind
+        // the window and was read only after it closed (#168).
+        var win = n.closest(".sx__modal");
+        if (win && !win.hidden) {
+          n.textContent = text;
+          n.className = "sx__notice sx__footnote " + (kind === "error" ? "is-error" : "is-warn");
+          show(n);
+          return;
+        }
         window.CBMDialog.message({ title: kind === "error" ? "That did not work" : "Please check", text: String(text) });
         return;
       }
@@ -251,7 +263,8 @@
       return;
     }
     n.textContent = text;
-    n.className = "sx__notice " + (kind === "error" ? "is-error" : kind === "warn" ? "is-warn" : "is-success");
+    n.className = "sx__notice " + (n.closest(".sx__modal") ? "sx__footnote " : "") +
+      (kind === "error" ? "is-error" : kind === "warn" ? "is-warn" : "is-success");
     show(n); n.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
@@ -310,8 +323,8 @@
   // Unsaved-changes confirm dialog (leaving the session editor).
   $("confirmSave").addEventListener("click", function () { hide($("confirmModal")); if (confirmOnSave) confirmOnSave(); });
   $("confirmDiscard").addEventListener("click", function () { hide($("confirmModal")); if (confirmOnDiscard) confirmOnDiscard(); });
-  $("confirmCancel").addEventListener("click", function () { hide($("confirmModal")); });
-  $("confirmBackdrop").addEventListener("click", function () { hide($("confirmModal")); });
+  $("confirmCancel").addEventListener("click", function () { cancelConfirm(); });
+  $("confirmBackdrop").addEventListener("click", function () { cancelConfirm(); });
   // Calendar-invite prompt before saving a new Scheduled session.
   $("gcalCreate").addEventListener("click", function () { hide($("gcalModal")); saveSession("create"); });
   $("gcalSkip").addEventListener("click", function () { hide($("gcalModal")); saveSession("skip"); });
@@ -343,7 +356,7 @@
       }
     }
     if (e.key !== "Escape") return;
-    if (!$("confirmModal").hidden) { hide($("confirmModal")); }  // Escape = keep editing
+    if (!$("confirmModal").hidden) { cancelConfirm(); }  // Escape = keep editing
     else if (!$("gcalModal").hidden) { hide($("gcalModal")); }
     else if (!$("commModal").hidden) requestCloseComm();
     else if (!$("peekModal").hidden) closePeek();
@@ -378,7 +391,7 @@
   // with no clicking; Details second, the page for editing; then the
   // record's own work tabs; then Contacts, Documents, Communications and
   // Analytics; History last.
-  var UI_TAB_ORDER = ["overview", "details", "sessions", "evaluations", "feedback", "referredClients",
+  var UI_TAB_ORDER = ["overview", "details", "sessions", "evaluations", "feedback", "resources", "referredClients",
     "contributions", "grants", "events", "sponsoredEvents", "sponsoredCampaigns",
     "contacts", "documents", "communications", "analytics", "history"];
   function uiTabOrder(tabs) {
@@ -435,6 +448,7 @@
     if (tab === "events") renderEvents();
     if (tab === "evaluations") renderEvaluations(true);  // always fresh: statuses move as the client answers
     if (tab === "feedback") renderFeedback();
+    if (tab === "resources") renderResources();
     if (tab === "sponsoredEvents") renderSponsoredEvents();
     if (tab === "sponsoredCampaigns") renderSponsoredCampaigns();
     if (tab === "communications") renderComms();
@@ -602,6 +616,7 @@
     try {
       var res = await busyOver($("listView"), api("/records"));
       records = res.records || [];
+      mineState = res.mineState || "";
       // The Next Session column derives ONLY from the row's real sessions:
       // soonest SCHEDULED session that is today (viewer-local) or later. The
       // stored CEngagement.nextSessionDateTime the server row carries is
@@ -832,6 +847,20 @@
     return vals.sort();
   }
 
+  // Why "My partners" / "My funders" shows no row, in words; "" when the
+  // person does manage some and another filter or the search hides them.
+  function mineNone() {
+    var many = gridNoun().split("|")[1];
+    if (mineState === "noProfile") return "Your sign-in is not linked to a member profile, so none of these " + many +
+      " can be shown as yours. Ask a staff administrator to link it.";
+    if (mineState === "several") return "Your sign-in is linked to more than one member profile, so the page cannot tell which " +
+      many + " are yours. Ask a staff administrator to correct it.";
+    if (mineState !== "ok") return "The CRM did not say which " + many + " are yours. Choose Refresh to try again.";
+    if (records.some(function (r) { return r.mine; })) return "";
+    return "You do not manage any of these " + many + ". This choice shows the " + many + " that name you as " +
+      config.mine.managerLabel + " or as an additional manager.";
+  }
+
   // The record list. Status takes several values and follows the statuses
   // the list holds; Mail is offered only while a record has unread mail.
   // Status is declared by `field`, never by a test of its own: the shared
@@ -844,6 +873,14 @@
         options: function () { return gridStatuses(records, config && config.statusKey); },
         when: function () { return !!(config && config.statusKey); },
         field: function (r) { return r[config && config.statusKey]; } },
+      // The person's own records, as the manager or an additional manager
+      // (#154). The server marks the rows; Client Management has no such
+      // filter, because its list is the mentor's own already.
+      { key: "manager", label: "Manager", kind: "one", why: "one-choice",
+        options: function () { return config && config.mine ? [{ value: "mine", label: config.mine.label }] : []; },
+        when: function () { return !!(config && config.mine); },
+        test: function (r) { return !!r.mine; },
+        none: function () { return mineNone(); } },
       // One choice only, so it keeps one value (#139): a single tick box
       // could never filter, because every box ticked is no filter.
       { key: "mail", label: "Mail", kind: "one", why: "one-choice", options: [{ value: "unread", label: "Unread only" }],
@@ -1946,6 +1983,7 @@
       b.addEventListener("click", function (e) { e.stopPropagation(); changeStatus(opt, current); });
       menu.appendChild(b);
     });
+    window.CBMDropMenu.fit(menu, anchor);   // filled late: placed again (#153)
   }
 
   function loadingRow(text) {
@@ -3074,13 +3112,16 @@
     var save = $("confirmSave");
     save.hidden = !opts.onSave;
     save.textContent = opts.saveLabel || "Save";
+    $("confirmDiscard").hidden = !opts.onDiscard;
     $("confirmDiscard").textContent = opts.discardLabel || "Discard";
     $("confirmCancel").textContent = opts.cancelLabel || "Cancel";
     confirmOnSave = opts.onSave || null;
     confirmOnDiscard = opts.onDiscard || null;
+    confirmOnCancel = opts.onCancel || null;
     show($("confirmModal"));
     (opts.onSave ? save : $("confirmCancel")).focus();
   }
+  function cancelConfirm() { hide($("confirmModal")); if (confirmOnCancel) confirmOnCancel(); }
 
   // --- Communications: view / compose / reply modal ---
   function openComm(kind, title) {
@@ -3598,9 +3639,7 @@
         else if (e.key === "Tab") { uiCloseMenu(); }
       });
       document.body.appendChild(list);
-      var r = btn.getBoundingClientRect();
-      list.style.top = Math.round(r.bottom + 4) + "px";
-      list.style.left = Math.round(Math.max(8, r.right - list.offsetWidth)) + "px";
+      window.CBMDropMenu.under(btn, list);   // where all of it can be seen (#153)
       uiOpenMenu = { list: list, btn: btn };
       btn.setAttribute("aria-expanded", "true");
       var f = list.querySelector("button"); if (f) f.focus();
@@ -3927,7 +3966,9 @@
         [{ name: "cBMSponsorManagerId", span: 4, label: "Funder manager" },
          { name: "lastContribution", span: 4 }, { name: "lastContacted", span: 4 }],
         // Ruling 67: the funder status; absent until the CRM has the field.
-        [{ name: "funderStatus", span: 4, label: "Funder status" }],
+        // The contact cadence likewise, the partner form's twin (#164).
+        [{ name: "funderStatus", span: 4, label: "Funder status" },
+         { name: "funderContactCadence", span: 4, label: "Contact cadence" }],
       ] },
       { label: "Funder notes", grow: 3, basis: 52, rows: [
         [{ name: "description", span: 12, label: "Funder notes" }],
@@ -4901,7 +4942,7 @@
     significantRevenueIncrease: "Sig. revenue growth", significantEmploymentIncrease: "Sig. employment growth",
     newBusinessStarted: "New business", newLocationOpened: "New location",
     partnershipStatus: "Status", partnershipType: "Type", partnershipStartDate: "Started",
-    partnershipAgreementDate: "Agreement", partnerContactCadence: "Cadence",
+    partnershipAgreementDate: "Agreement", partnerContactCadence: "Cadence", funderContactCadence: "Cadence",
     lastContacted: "Last contacted", lastContribution: "Last contribution",
   };
   // Lead cells in mockup order; "@mentor" is the display-only mentor link.
@@ -5652,6 +5693,7 @@
     wrap.appendChild(btn);
     if (detailsAdd === menuKey && menuKey === side + "-menu") {
       var menu = document.createElement("div"); menu.className = "sxd__menu";
+      menu.dataset.cbmMenu = "";   // kept inside the window by the shared dropmenu.js (#153)
       if (side === "client") {
         menu.appendChild(menuItem("Select existing contact…", function () { detailsAdd = "client-existing"; repaintDetails(cardKey); }));
         menu.appendChild(menuItem("Create new contact…", function () { detailsAdd = "client-new"; repaintDetails(cardKey); }));
@@ -5697,6 +5739,7 @@
     var panel = addPanelShell("Link an existing contact");
     var input = document.createElement("input"); input.type = "search";
     input.className = "sx__search sxd__addsearch"; input.placeholder = "Search contacts by name (2+ characters)…";
+    input.setAttribute("aria-label", "Search contacts by name");
     panel.appendChild(input);
     var results = document.createElement("div"); results.className = "sxd__results"; panel.appendChild(results);
     var err = document.createElement("p"); err.className = "sx__dpanel-error"; err.hidden = true; panel.appendChild(err);
@@ -6257,6 +6300,22 @@
       onError: function (e) { if (e && e.status === 401) { showLogin(); return true; } },
     });
     send.addEventListener("click", function () { panel.openSend(); });
+  }
+
+  // --- Resources (#158, task 8): the client's own link, and what they opened ---
+  // Drawn by /resources/links.js, which Mentor Administration shares. The
+  // link's address never reaches this page: it is only in the email.
+  function renderResources() {
+    if (!currentDetail || !$("resPanel") || !window.CBMResourceLinks) return;
+    var base = "/records/" + encodeURIComponent(currentDetail.id) + "/resourcelinks";
+    CBMResourceLinks.mount($("resPanel"), {
+      key: SLUG + ".resources",
+      load: function () { return api(base); },
+      preview: function (contact) { return api(base + "/preview" + (contact ? "?contact=" + encodeURIComponent(contact) : "")); },
+      send: function (body) { return api(base + "/send", { method: "POST", body: JSON.stringify(body) }); },
+      off: function (id) { return api(base + "/" + encodeURIComponent(id) + "/off", { method: "POST" }); },
+      onError: function (e) { if (e && e.status === 401) { showLogin(); return true; } },
+    });
   }
 
   async function renderEvaluations(force) {
@@ -7053,10 +7112,7 @@
       return line;
     }).join("\n");
   }
-  function csvField(v) {
-    var t = v == null ? "" : String(v);
-    return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
-  }
+  function csvField(v) { return CBMCsv.cell(v); }   // frontend/shared/csvsafe.js
   function attCsv() {
     var cols = attColumns();
     var lines = [cols.map(function (c) { return csvField(c.label); }).join(",")];
@@ -7193,27 +7249,59 @@
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   }
 
+  // What New contribution and New grant need before they can open: the form's
+  // fields, read once and shared by the tab and the button. A button pressed
+  // before the read is done waits for it with the spinner on it, then opens;
+  // answers whether to open. A failed read is said once, however many waited
+  // for it, and the next press reads again (#168).
+  function readOnce(box, read, usable) {
+    if (!box.reading) {
+      var mine = box.reading = read().then(function () { if (!usable()) box.reading = null; },
+        function (e) { if (box.reading === mine) box.reading = null; throw e; });
+    }
+    return box.reading;
+  }
+  function sayFailedRead(noticeId, e) {
+    if (e.status === 401) { showLogin(); return; }
+    if (e.said) return;
+    e.said = true;
+    notice(noticeId, e.message, "error");
+  }
+  async function pressWaits(btn, read, noticeId) {
+    if (btn._waits || !currentDetail) return false;
+    var id = currentDetail.id, stop = window.CBMBusy ? CBMBusy.start(btn) : function () {};
+    btn._waits = true;
+    try { await read(); }
+    catch (e) { sayFailedRead(noticeId, e); return false; }
+    finally { stop(); btn._waits = false; }
+    // The member may have moved on while it waited.
+    return !!currentDetail && currentDetail.id === id && !btn.closest(".sx__dpanel").hidden;
+  }
+
+  function readCtbFields() {
+    return readOnce(ctb, async function () {
+      var f = await api("/contributionfields");
+      ctb.spec = f.fields || []; ctb.options = f.options || {}; ctb.required = f.required || [];
+    }, function () { return ctb.spec.length > 0; });
+  }
+
   async function renderContributions() {
     if (!currentDetail) return;
     if (ctb.forId === currentDetail.id && ctb.summary) { paintContributions(); return; }
     ctb.forId = currentDetail.id;
-    ctb.rows = []; ctb.summary = null;
+    ctb.rows = []; ctb.summary = null; ctb.parentName = currentDetail.name || "";
     hide($("ctbNotice")); hide($("ctbTiles")); hide($("ctbRecency"));
     gridWait("ctbTable"); hide($("ctbPeriods"));
     show($("ctbLoading"));
     try {
-      if (!ctb.spec) {
-        var f = await api("/contributionfields");
-        ctb.spec = f.fields || []; ctb.options = f.options || {}; ctb.required = f.required || [];
-      }
+      await readCtbFields();
       var res = await busyOver("ctbTable", api("/records/" + encodeURIComponent(currentDetail.id) + "/contributions"));
       ctb.rows = res.records || [];
       ctb.summary = res.summary || null;
-      ctb.parentName = res.parentName || (currentDetail.record && currentDetail.record.name) || "";
+      ctb.parentName = res.parentName || currentDetail.name || "";
       paintContributions();
     } catch (e) {
-      if (e.status === 401) { showLogin(); return; }
-      notice("ctbNotice", e.message, "error");
+      sayFailedRead("ctbNotice", e);
     } finally { hide($("ctbLoading")); }
   }
 
@@ -7341,7 +7429,9 @@
   });
   $("ctbHalfBtn").addEventListener("click", function () { ctb.periodMode = "half"; paintCtbPeriods(); });
   $("ctbYearBtn").addEventListener("click", function () { ctb.periodMode = "year"; paintCtbPeriods(); });
-  $("ctbAddBtn").addEventListener("click", function () { openContribEditor(null); });
+  $("ctbAddBtn").addEventListener("click", async function () {
+    if (await pressWaits(this, readCtbFields, "ctbNotice")) openContribEditor(null);
+  });
 
   // --- contribution editor (modal) ---
   function ctbDefaultName(type) {
@@ -7499,6 +7589,7 @@
     el.className = (el.className ? el.className + " " : "") + "ctb__input";
     ctb.fieldEls[f.name] = el;
     wrap.appendChild(el);
+    if (el.type !== "checkbox") tieLabel(label, el, f.label);   // a tick box sits inside its label
     return el.type === "checkbox" ? ctbCheckWrap(wrap, label, el) : wrap;
   }
 
@@ -7599,31 +7690,36 @@
     return String(Math.round(n * 100) / 100);
   }
 
+  // A CRM without the record types yet is asked again each time: they may be
+  // there now.
+  function readGrtFields() {
+    return readOnce(grt, async function () {
+      var f = await api("/grantfields");
+      grt.available = f.available !== false;
+      grt.g.spec = f.fields || []; grt.g.options = f.options || {}; grt.g.required = f.required || [];
+      var d = f.deliverable || {};
+      grt.d.spec = d.fields || []; grt.d.options = d.options || {}; grt.d.required = d.required || [];
+    }, function () { return grt.g.spec.length > 0; });
+  }
+
   async function renderGrants() {
     if (!currentDetail) return;
     if (grt.forId === currentDetail.id && grt.summary) { paintGrants(); return; }
     grt.forId = currentDetail.id;
-    grt.rows = []; grt.summary = null;
+    grt.rows = []; grt.summary = null; grt.parentName = currentDetail.name || "";
     hide($("grtNotice")); hide($("grtTiles")); hide($("grtRecency"));
     gridWait("grtTable"); hide($("grtUnavailable"));
     show($("grtLoading"));
     try {
-      if (!grt.g.spec.length) {
-        var f = await api("/grantfields");
-        grt.available = f.available !== false;
-        grt.g.spec = f.fields || []; grt.g.options = f.options || {}; grt.g.required = f.required || [];
-        var d = f.deliverable || {};
-        grt.d.spec = d.fields || []; grt.d.options = d.options || {}; grt.d.required = d.required || [];
-      }
+      await readGrtFields();
       var res = await busyOver("grtTable", api("/records/" + encodeURIComponent(currentDetail.id) + "/grants"));
       grt.available = res.available !== false;
       grt.rows = res.records || [];
       grt.summary = res.summary || null;
-      grt.parentName = res.parentName || (currentDetail.record && currentDetail.record.name) || "";
+      grt.parentName = res.parentName || currentDetail.name || "";
       paintGrants();
     } catch (e) {
-      if (e.status === 401) { showLogin(); return; }
-      notice("grtNotice", e.message, "error");
+      sayFailedRead("grtNotice", e);
     } finally { hide($("grtLoading")); }
   }
 
@@ -7788,6 +7884,7 @@
     el.className = (el.className ? el.className + " " : "") + "ctb__input";
     ctx.fieldEls[f.name] = el;
     wrap.appendChild(el);
+    if (el.type !== "checkbox") tieLabel(label, el, f.label);
     if (f.help) {
       var help = document.createElement("span");
       help.className = "sx__muted grt__bar-label"; help.textContent = f.help;
@@ -7868,7 +7965,7 @@
         "Grant Deliverable entities have to exist first.", "error");
       return;
     }
-    hide($("grtFormNotice")); hide($("grtDelivNotice"));
+    hide($("grtFormNotice"));
     grt.discardArmed = false;
     grt.editingDeliv = null;
     var full = row;
@@ -8024,7 +8121,7 @@
   }
 
   function openDelivEditor(row) {
-    hide($("grtDelivNotice"));
+    hide($("grtFormNotice"));
     grt.editingDeliv = row || null;
     grtBuildForm(grt.d, $("grtDelivForm"), row);
     var typeEl = grt.d.fieldEls.deliverableType;
@@ -8035,20 +8132,21 @@
   }
 
   function closeDelivEditor() {
+    hide($("grtFormNotice"));
     hide($("grtDelivForm")); hide($("grtDelivActions"));
     grt.editingDeliv = null; grt.d.fieldEls = {}; grt.d.snapshot = {};
   }
 
   async function saveDeliverable() {
     if (grt.savingDeliv) return;
-    hide($("grtDelivNotice"));
+    hide($("grtFormNotice"));
     if (!grt.editing || !grt.editing.id) {
-      notice("grtDelivNotice", "Save the grant first — a deliverable attaches to it.", "error");
+      notice("grtFormNotice", "Save the grant first — a deliverable attaches to it.", "error");
       return;
     }
     var missing = grtMissing(grt.d);
     if (missing.length) {
-      notice("grtDelivNotice", "Please complete: " + missing.join(", ") + ".", "error");
+      notice("grtFormNotice", "Please complete: " + missing.join(", ") + ".", "error");
       return;
     }
     var changes = grtChanges(grt.d);
@@ -8069,14 +8167,16 @@
       paintDeliverables();
       grt.forId = null;
       await renderGrants();
-      notice("grtDelivNotice", "Deliverable saved.", "success");
+      notice("grtFormNotice", "Deliverable saved.", "success");
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
-      notice("grtDelivNotice", e.message, "error");
+      notice("grtFormNotice", e.message, "error");
     } finally { grt.savingDeliv = false; $("grtDelivSaveBtn").disabled = false; }
   }
 
-  $("grtAddBtn").addEventListener("click", function () { openGrantEditor(null); });
+  $("grtAddBtn").addEventListener("click", async function () {
+    if (await pressWaits(this, readGrtFields, "grtNotice")) openGrantEditor(null);
+  });
   $("grtSaveBtn").addEventListener("click", saveGrant);
   $("grtCancelBtn").addEventListener("click", requestCloseGrant);
   $("grtClose").addEventListener("click", requestCloseGrant);
@@ -8311,6 +8411,12 @@
     el.className = (el.className ? el.className + " " : "") + "qadd__input";
     qadd.fieldEls[f.name] = el;
     wrap.appendChild(el);
+    // The Company box is the search; the box for a new company's name has
+    // no label of its own on the screen, so it is named here.
+    if (el === qadd.companyNewBox) {
+      tieLabel(label, qadd.companyCombo.input, f.label);
+      el.setAttribute("aria-label", "New company name");
+    } else tieLabel(label, el, f.label);
     return wrap;
   }
 
@@ -8863,7 +8969,7 @@
       lines.push([
         r.name || "", r.id ? attendeeRole(r.id) : "", r.companyName || "",
         r.email || "", r.phone || "", status,
-      ].join("\t"));
+      ].map(CBMCsv.text).join("\t"));
     });
     return lines.join("\n");
   }
@@ -8996,6 +9102,7 @@
 
   async function openEditor(sessionId) {
     evlReviewRound = null;  // set again by the caller when this is a review session
+    pastStartAgreed = null; pastStartBack = null;  // the past-date question (#167)
     editorCreateToken = sessionId ? null : newCreateToken();
     busyCache = {};  // fresh calendar-conflict data per editor open
     if (sessionId) {
@@ -10635,6 +10742,8 @@
     // A session invitations pop-up standing in the editor's pop-up (#140):
     // Cancel and Escape bring the editor back.
     if (inv.cancelInEditor) { inv.cancelInEditor(); return; }
+    // Escape on the past-date question (#167) does what its way back does.
+    if (pastStartBack) { pastStartBack(); return; }
     if (!currentDetail) return;
     if (!editorHasUnsavedChanges()) { openDetail(currentDetail.id); return; }
     if (uiEditorDlg) {   // one pop-up at a time: the question takes the session pop-up's foot (UI-18)
@@ -10686,6 +10795,69 @@
     return blocked ? null : { when: nd };
   }
 
+  // A Scheduled session whose start has already passed is asked about before
+  // it is saved (#167): a question, never a refusal. Asked when the session is
+  // new, or when its start or its status changed in this edit, so an old
+  // Scheduled session saved for its notes is not. The start agreed to is
+  // remembered until the editor opens again, so every later step of the same
+  // save (the calendar and invitation pop-ups enter saveSession again) goes
+  // on without asking twice, and another past date is asked about afresh.
+  var pastStartAgreed = null;
+  var pastStartBack = null;   // the way back, while the question stands in the pop-up's foot
+  function pastStartToAsk(isNew) {
+    var start = editorFieldValue("dateStart"), status = editorFieldValue("status");
+    if ((status || (isNew ? "Scheduled" : "")) !== "Scheduled") return null;
+    var d = parseNaive(start);
+    if (!d || d.getTime() >= Date.now() || start === pastStartAgreed) return null;
+    if (!isNew && JSON.stringify(start) === editorSnapshot.dateStart &&
+        JSON.stringify(status) === editorSnapshot.status) return null;
+    return start;
+  }
+  // The date as the page shows dates, in the member's own time; with the time
+  // when the day is today, where the date alone would not read as past.
+  function pastStartWords(start) {
+    var d = parseNaive(start), today = isTodayLocal(start);
+    var day = window.CBMFormat ? CBMFormat.date(d)
+      : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    return "This date is in the past: " + day +
+      (today ? ", " + fmtTimeText(d.getHours(), d.getMinutes()) : "") + ". Is that right?";
+  }
+  function focusSessionStart() {
+    var el = $("sessionForm").querySelector('[data-field="dateStart"]');
+    if (!el) return;
+    var panel = el.closest(".tab-panel");
+    if (panel && panel.hidden) activateTab(panel.dataset.panel);
+    var box = el.querySelector(".cbm-date__box") || el.querySelector(".cbm-dt__date") || el;
+    if (box.scrollIntoView) box.scrollIntoView({ block: "center" });
+    box.focus();
+  }
+  function askPastStart(start) {
+    var text = pastStartWords(start), yes = "Save with this date", no = "Change the date";
+    if (!uiEditorDlg) {   // the page's own form
+      openConfirm({
+        title: "Check the date", msg: text, saveLabel: yes, cancelLabel: no,
+        onSave: function () { pastStartAgreed = start; saveSession(); },
+        onCancel: focusSessionStart,
+      });
+      return;
+    }
+    // One pop-up at a time: the question takes the session pop-up's foot
+    // (UI-18). Either answer first puts the pop-up's own buttons back.
+    var dlg = uiEditorDlg.el, back = null;
+    uiEditorDlg.ask(text, [{ label: yes, main: true, run: function () {
+      pastStartAgreed = start;
+      back.click();
+      dlg.querySelector(".cbm-dlg__btn--main").click();   // the pop-up's own Save session
+      return false;
+    } }], no);
+    back = dlg.querySelector(".cbm-dlg__buttons .cbm-dlg__btn--close");
+    back.addEventListener("click", function () {
+      pastStartBack = null;
+      if (pastStartAgreed !== start) focusSessionStart();
+    });
+    pastStartBack = function () { back.click(); };
+  }
+
   // calendarDecision: undefined = not asked yet; "create" = auto-create the
   // Google Calendar event as usual; "skip" = the user chose to schedule the
   // meeting manually (the session still saves, no event/invitations).
@@ -10710,6 +10882,12 @@
     });
     if (missing.length) { notice("editorNotice", "Please complete: " + missing.join(", "), "error"); return; }
     var isNew = !(currentSession && currentSession.id);
+    // The past-date question (#167) comes before every other question; a
+    // decision already taken means it has been passed.
+    if (calendarDecision === undefined && followUpDecision === undefined) {
+      var pastStart = pastStartToAsk(isNew);
+      if (pastStart) { askPastStart(pastStart); return; }
+    }
     // Session invitations (#140): a save pressed while the editor is still
     // asking the server about its invitation waits for the answer.
     if (calendarDecision === undefined && inv.ready) {

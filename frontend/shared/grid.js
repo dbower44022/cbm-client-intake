@@ -253,6 +253,11 @@
       table.classList.add("cbm-grid--fit");
     }
 
+    // A grid whose page put it in a box that scrolls sideways may be wider than
+    // a phone's window, so grid.css gives its columns room there (#171).
+    if (!fitOn && table.parentElement && root.getComputedStyle
+        && /auto|scroll/.test(root.getComputedStyle(table.parentElement).overflowX || "")) table.classList.add("cbm-grid--boxed");
+
     var status = doc.createElement("div");
     status.className = "cbm-grid__status";
     var statusText = doc.createElement("span");

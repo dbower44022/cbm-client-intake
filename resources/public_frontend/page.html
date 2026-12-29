@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- The public Resources page (#158, task 9), filled whole by the server
+       (resources/public.py). It follows the Public pages section of
+       UI-STANDARDS.md. No page carries the address of a file. -->
+  <title>[[title]] — {{org}}</title>
+  <meta name="description" content="[[about]]" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="{{org}}" />
+  <meta property="og:title" content="[[title]]" />
+  <meta property="og:description" content="[[about]]" />
+  <meta name="twitter:card" content="summary" />
+  [[address]]
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/resources/public/site.css" />
+  <link rel="stylesheet" href="/resources/public/assets/styles.css" />
+</head>
+<body class="rp">
+  <a class="rp__skip" href="#main">Skip to the resources</a>
+  <header class="pub__bar">
+    <a class="pub__brand" href="[[site]]">[[logo]]<span class="pub__brandname">{{org}}</span></a>
+    [[menu]]
+  </header>
+  [[hero]]
+  <main class="rp__main" id="main" tabindex="-1">[[body]]</main>
+  <footer class="cbm-footer pub__footer">
+    <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
+  </footer>
+  <script src="/shared/busy.js"></script>
+  <script src="/resources/public/assets/public.js"></script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

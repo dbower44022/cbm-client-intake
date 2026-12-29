@@ -494,6 +494,35 @@ def test_a_read_that_fails_keeps_its_full_panel():
     assert out["text"] == "Your reminders could not be read: the store is down. Reload the page to try again."
 
 
+def test_my_clients_is_read_again_when_the_member_comes_back():
+    """Report 17B69304 (#169): declined in another tab, still Pending here."""
+    first = {"profile": "found", "sessions": [], "clients": [
+        {"id": "e1", "name": "Lori Test 2", "status": "Pending Acceptance", "sessions": []},
+        {"id": "e2", "name": "Riverside Bakery", "status": "Active", "sessions": []}]}
+    out = _page(_data([CM], ["clients"]), """
+      var URL2 = "/api/portal/home/mentoring", FRESH = URL2 + "?fresh=1";
+      function text() { return frame("clients")._body.textContent; }
+      function table() { return frame("clients")._body.querySelector("table"); }
+      out = { before: text(), had: !!table() };
+      var was = table();
+      ANSWERS[FRESH] = JSON.parse(JSON.stringify(ANSWERS[URL2]));
+      document.fire("visibilitychange"); await settle();
+      out.untouched = table() === was;                 // the same list: nothing is drawn again
+      ANSWERS[FRESH] = { __fail: true };
+      document.fire("visibilitychange"); await settle();
+      out.keptOnFailure = table() === was;
+      ANSWERS[FRESH] = { profile: "found", sessions: [], clients: [ANSWERS[URL2].clients[1]] };
+      document.visibilityState = "hidden"; document.fire("visibilitychange"); await settle();
+      out.keptWhileHidden = table() === was;
+      document.visibilityState = "visible"; document.fire("visibilitychange"); await settle();
+      out.after = text(); out.count = frame("clients")._count.textContent;
+    """, answers={"/api/portal/home/mentoring": first})
+    assert "Lori Test 2" in out["before"] and "Pending Acceptance" in out["before"] and out["had"]
+    assert out["untouched"] and out["keptOnFailure"] and out["keptWhileHidden"]
+    assert "Lori Test 2" not in out["after"] and "Riverside Bakery" in out["after"]
+    assert out["count"] == "1 client"
+
+
 # --- H: the public pages are a drop-down in the header ------------------------------
 
 def test_public_pages_are_a_header_drop_down_beside_directories_and_no_panel():
@@ -653,14 +682,13 @@ def test_a_rows_own_action_is_quiet():
     button."""
     js, css = HOME_JS.read_text(), HOME_CSS.read_text()
     for made in ('"cbm-action--second home2__rowact", "Join"', '"cbm-action--second home2__rowact", "Open"',
-                 '"cbm-action--second home2__rowact home2__dismiss", "Dismiss"',
-                 '"cbm-action--second home2__rowact home2__morebtn"',
                  '"cbm-action--second home2__rowact home2__again", "Try again"'):
         assert made in js, made
     start = css.index("body.home2-on .home2 .home2__rowact,")
     block = css[start:css.index("}", start)]
-    # Dismiss on a news item, Register and Cancel, and the events list's own fold.
-    assert ".news-item:not(.news-item--ack) .news-item__acts > button" in block
+    # Register and Cancel, and the events list's own fold. Dismiss and Show
+    # more have looks of their own (Doug, 12-23-26, #166).
+    assert 'el("button", "home2__dismiss")' in js and 'el("button", "home2__morebtn")' in js
     assert ".home2__chapter .portal__event-act" in block and ".home2__chapter .portal__fold" in block
     for want in ("min-height: 28px", "border: 0", "background: transparent", "color: var(--cbm-navy)",
                  "font-size: 13px", "font-weight: 600"):
@@ -922,3 +950,23 @@ def test_the_preview_serves_the_three_members_and_my_settings():
         assert c.get("/mysettings/?as=mentor").status_code == 200
         assert c.get("/mysettings/api/me").json()["homePanels"] == mod.MEMBERS["mentor"]["sections"]
         assert c.get("/portal/home.js").status_code == 200 and c.get("/shared/busy.js").status_code == 200
+
+
+def test_resources_is_locked_at_the_end_of_the_row_and_in_the_narrow_drop_down():
+    """Doug, 12-24-26 (#158): every member looks things up in Resources, so
+    it never moves under More; it stands before Public pages and Directories."""
+    resources = _app("Resources", "/resources/")
+    assert _bar_items([CM, resources, EMAIL]) == ["Client Management", "My Email"]   # not one of the row's own
+    draw = """
+      var nav = document.getElementById("home2Nav"), all = document.querySelector(".home2__allapps");
+      all.children[0].click();
+      out = { order: nav.children.map(function (c) { return c.children.length ? c.children[0].textContent : c.textContent; }),
+              narrow: words(all.children[1]) };
+    """
+    out = _page(_data([CM, EMAIL, SERVERS, SETUP, resources, REPORTS], ALL), draw)
+    assert out["order"] == ["Client Management", "My Email", "My reports", "System Admin▾", "More▾",
+                            "Resources", "Public pages▾", "Directories▾"]
+    assert out["narrow"][-6:] == ["Resources", "Public pages", "Workshops and Webinars", "Request a Mentor",
+                                  "Directories", "Mentors"]
+    # Where the chapter has no Resources, nothing stands there.
+    assert "Resources" not in _page(_data([CM, EMAIL], ALL), draw)["order"]

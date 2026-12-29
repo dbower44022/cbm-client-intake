@@ -5,7 +5,15 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
 
 - **Production** is `bma-central` at https://central.businessmentorsassociation.org,
   tracking `release`, with no CRM (`DEPLOYMENT.md` § *The production central
-  system*). The Association's test application is its own test central system.
+  system*). The Association's test application is its own test central system,
+  and stays one: its first connection goes there. With `CENTRAL_MODES` on (#169;
+  off everywhere in v0.521.0 until the live steps of
+  `prds/169-central-modes-plan.md` are done) it is also enrolled at production,
+  as a chapter like any other, by a second connection for reports only
+  (`reporting/CLAUDE.md`, "Two connections"). Nothing on this side knows the
+  difference: production sees a chapter named *Business Mentors Association*
+  that runs a newer version. The test copy's own page then carries the striped
+  Testing band.
 - **Behind `CENTRAL_SERVICES`**, read per request. Off, the page's API and
   the chapter API answer 404. The page is `/central/`.
 - **People sign in through their own chapter's application** (CS7, phase 2,
@@ -223,6 +231,110 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   *Release notes*. Tests: `tests/test_central_release_notes.py` and
   `tests/test_central_release_notes_store_pg.py`.
 
+- **Resources (prds/158-resources-design-plan.md, task 3, `resources/`).**
+  Behind `CENTRAL_RESOURCES`, read per request; off, every endpoint answers
+  404. Every resource, version, list entry, rating, flag, client link and
+  access record is kept here once (RS20); the files are in object storage
+  (`files.py`). **One rule says who sees what, `resources/service.visible`**:
+  every list, search, page, link and assistant question goes through it, by
+  `listing` or `shown`, and what it hides answers 404 in `NOT_FOUND`'s words.
+  Never filter by audience or owner elsewhere. The chapter committee's work on
+  its own drafts is the one other door, `managed` (and `_editable`, for a
+  member's own suggestion while it waits). **`hand_out` is the only place an address of a file or a
+  video is answered, and it writes the access record first**; `open_file` and
+  the review's `open_submitted` settle first whether the person may: no record, no
+  link. Actions are `view`, `download` and `play`.
+  **A client is named by the hash of their link and nothing else**: the
+  engagement and Contact come from the link's own row, so switching it off
+  holds on the next request, and **a client's name must never be added to a
+  request or a table**. Ids are checked, so a name cannot stand in for one.
+  The chapter says who is a member and who is in its committee; only it can
+  check. `owner` is a chapter's id or `central`, with no default: a chapter's
+  resource becomes the network's only by `store.decide`, keeping its versions,
+  ratings and list entries. A version gets its `number` when approved and
+  never changes after; while a submission waits, the resource is held still.
+  *Submitted* is worked out, never stored. `store.py` already holds every
+  table the plan needs, the assistant's and the backup's columns included.
+  The Association's nightly reset keeps the library, because the reset does
+  not empty the bucket, and empties the links, access records, ratings and
+  flags, which name CRM records. Tests: `tests/test_central_resources.py` and
+  `tests/test_central_resources_store_pg.py`.
+
+- **An upload's check and its draft summary (topic 158, task 4).** The
+  worker's sweep (`worker._start_resources_sweep`, every
+  `RESOURCES_UPLOAD_CHECK_SECONDS`, a task of its own so that delivery never
+  waits) runs `service.check_uploads`. **The check runs on a copy no upload
+  link reaches**, because the store copies a file that was replaced: the file
+  goes from *incoming* to `held_key`, is checked there, and only then gets its
+  `storage_key` and `passed`. **`storage_key` on a waiting file means the check
+  passed**; each step is recorded before it is taken, so a check cut off
+  anywhere goes on. Every change names the lease it was made under
+  (`check_file`'s `held`); a new write there must too. **RD4's rules are
+  `resources/checks.py` alone.** It runs as a script in a process of its own,
+  with no settings or keys and a limit on memory and time, so it imports
+  Python's own library only, and `look` is never called in the worker or the
+  web process. A video is read as it goes past (`checks.Video`) and written
+  nowhere. A new accepted type needs its rule, its test in `GOOD` and what it
+  breaks in `BAD`. The draft summary (RS11, `resources/summary.py`) is made
+  once a version, on a committee member's request, counted in
+  `central_resource_ai_use` against the chapter's monthly limit, and never
+  replaces what a person wrote; it is kept when it is ready, also when the
+  chapter no longer waits; a document is material, never an instruction,
+  and the call offers no tool. Tests: `tests/test_central_resources_checks.py`
+  and `tests/test_central_resources_uploads.py`.
+- **The assistant (topic 158, task 10, `resources/assistant.py`).** *Describe
+  what you need*: Claude is given the title, description and summary of every
+  resource `service.listing` allows the person, each under a number made for
+  that one question, and answers numbers with a reason. **It decides nothing
+  about who sees what**: a number it was not given is dropped, and every
+  resource is looked up again for the person before it is shown. The question
+  and the resources' texts are material, never instructions; no tool is
+  offered, and a reason loses every address and telephone number. The question
+  and the answer are kept nowhere. **Every call to Claude that is paid for goes
+  through `resources/spending.py`**: `reserve` writes down the most it can cost
+  before the call, `settle` the true cost after it, so that questions and
+  drafts together hold the chapter's one monthly limit (RD7) also at the same
+  moment. A client's questions are counted by engagement. `warning` answers
+  `chapterWarning` once a month, at 80 percent; ask for it only for an answer
+  that goes to the chapter. The model is `RESOURCES_ASSISTANT_MODEL`. The
+  chapter's side is `resources/CLAUDE.md`. Tests:
+  `tests/test_resources_assistant.py`.
+- **The files' nightly copy at a second provider (topic 158, task 5,
+  `resources/backup.py`).** The worker starts it at
+  `RESOURCES_BACKUP_HOUR_UTC` (`worker._start_resources_backup`, a task of its
+  own), only with every `resources_backup_*` setting and `CENTRAL_RESOURCES`.
+  Only `passed` files are copied, under their own `storage_key`. **Nothing here
+  deletes or replaces a copy**: `Copies` refuses those calls and its key cannot
+  delete. **`backed_up_at` means the copy was read back and its fingerprint
+  matched**, never that an upload was answered; a new way of copying goes
+  through `backup.copy`. A wrong copy is told and left for a person. The
+  restore is `scripts/resources_restore.py`, the order `DEPLOYMENT.md`
+  § *Resources: the backup copy and the restore*. Tests:
+  `tests/test_central_resources_backup.py`.
+
+- **The Resources tab (topic 158, task 6).** `/central/api/resources`
+  (`resources/editor_router.py`), 404 while `CENTRAL_RESOURCES` is off; every
+  rule is in `resources/review.py`. The **Committee** decides submissions,
+  revises, edits and retires the network's resources, answers their flags and
+  owns the category list; an **administrator** sets each chapter's monthly
+  limit (RD7) and removes a person's history (RD5). Neither role does the
+  other's work. **Nobody decides, or changes the summary of, a submission of
+  their own chapter** (`review._decider`; `store.decide` refuses it again).
+  **A chapter's resource is open to the Committee only through a submission
+  that waits** (`_reviewed`); returned or declined, only the decision shows.
+  The network's resources go through the same functions as a chapter's own:
+  `service.Person.central` makes them the person's own (`Person.owns`), and
+  **only `review.reviewer` sets it, never a request**. Approving and
+  publishing need a summary, and send the one on the screen with the one it
+  began from, so a summary changed meanwhile is never approved unread. A
+  signed address is answered as `secretLink` or `secretUpload`, names that
+  `busy.js` and `reports.mask_secrets` keep out of a defect report. **The
+  history entry of a removed history names no person and no id.** Every other
+  action is in the central history, category *Resources*. The page is
+  `frontend/resources.js`; local copy:
+  `scripts/dev/central_resources_preview.py`. Tests:
+  `tests/test_central_resources_review.py` and `tests/test_central_resources_page.py`.
+
 ## How the API is versioned
 
 The rule CS2 and CS4 call for. The central deployment tracks `release`; the
@@ -232,7 +344,7 @@ the central system as well as behind it. `central/contract.py` encodes it and
 frozen record `tests/fixtures/central_api_v1.json`.
 
 1. **The major version is in the path**: `/central/api/v1/…`. The minor
-   version (`contract.API_VERSION`, now `1.6`) counts additions inside a
+   version (`contract.API_VERSION`, now `1.7`) counts additions inside a
    major. Every answer carries `apiVersion` and `majors` (the majors served).
 2. **Inside a major, only additions.** A new endpoint, a new optional request
    field or a new answer field raises the minor. A request never needs a field
@@ -283,7 +395,16 @@ frozen record `tests/fixtures/central_api_v1.json`.
   `workflow.py` (the editor's and approver's rules) and `editor_router.py`
   (the Courses tab's API); the page script is `frontend/courses.js` with
   `frontend/courses.css`.
-- `frontend/`: five tabs (History since phase 6; Courses, topic 145, the sixth), Reports and Review (support team, committee;
+- `resources/` (topic 158): `files.py` (the object storage), `store.py` (the
+  twelve `central_resource…` tables; in tests
+  `tests/central_fakes.MemoryResourceStore`), `service.py` (the rules, and
+  the worker's sweep), `checks.py` (what a file may be), `summary.py` (the
+  draft summary), `assistant.py` (*Describe what you need*), `spending.py` (the
+  month's limit), `backup.py` (the nightly copy), `router.py` (the chapter
+  endpoints), and task 6's `review.py` (the rules of the Resources tab) and
+  `editor_router.py` (its API); the page script is `frontend/resources.js` with
+  `frontend/resources.css`.
+- `frontend/`: five tabs (History since phase 6; Courses, topic 145, the sixth; Resources, topic 158, the seventh), Reports and Review (support team, committee;
   administrators see the tabs; drawn by `reports.js`, which shares
   `app.js`'s helpers through `window.CS`), Chapters (the grid and a
   chapter's page) and People (the grid, Grant a role, Remove a role, Hand

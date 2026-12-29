@@ -1,12 +1,12 @@
 # Central services: reporting problems and ideas
 
-Last Updated: 12-14-26 21:39 · Revision 0.3 — draft for Doug's review; see change log at the end.
+Last Updated: 12-24-26 00:55 · Revision 0.5 — draft for Doug's review; see change log at the end.
 
 ## What this guide covers
 
 This guide is for every chapter member who uses the chapter's application, mentors and staff alike. It shows you how to tell the Association's support team about something that is broken, or about something you want added or changed. It also shows you how to follow what happens to your report, answer the support team's questions, and see what other members across the network have already reported.
 
-A **report** is one thing you send. A report is either a **problem**, meaning something is broken, or an **idea**, meaning something you want added or changed. Every report goes to the Association's support team, who look after every chapter.
+A **report** is one thing you send. A report is either a **problem**, meaning something is broken, or an **idea**, meaning something you want added or changed. Every report goes to the Association's support team, who look after every chapter. The one exception is the Association's own test system: see "On the Association's test system: Production or Testing".
 
 ## Report a problem or an idea
 
@@ -135,6 +135,31 @@ You see only your own support, as **You support this**. You never see how many m
 
 You follow your own reports already, so they offer no **Follow**. You cannot start following a report that is already closed. If the pop-up says "Following reports arrives when the central system is updated", following is not available yet.
 
+## On the Association's test system: Production or Testing
+
+This part is only for people who work on the Association's system, https://apps.businessmentorsassociation.org. In every other chapter, skip it: your form asks nothing about it, and your reports always go to the support team.
+
+**Today, with version 0.521.0,** the Association's form asks nothing either, and a report made there goes only to the practice list. The support team for all chapters does not see it. The rest of this part becomes true once the Association is connected to the production central system.
+
+### Choose where the report goes
+
+The first question on the form is **Where should this report go?** Nothing is chosen at first, and you must choose one:
+
+- **PRODUCTION**: "A real defect or idea. Goes to the support list for all chapters." Choose this when something is really broken, even if you found it while testing.
+- **TESTING**: "Practice only. No one will act on it." Choose this when you are learning or trying the form.
+
+After you choose, a band across the form says where the report goes. For Production it is solid red, and the button reads **Send to PRODUCTION**. For Testing it is amber and black stripes, and the button reads **Send to the test system**. You can change your choice until you send. Your typing and the screenshot are kept.
+
+If you click **Send report** without choosing, the form says "Choose Production or Testing first." If you bring back unsent typing with **Restore**, choose again. If the form refuses to send but shows no such question, reload the page and open the form again.
+
+A report cannot be moved after it is sent. If you sent practice to Production, open it in **My reports**, click **Reply**, and tell the support team it was practice.
+
+### Follow your reports
+
+**My reports** lists your reports from both, newest first. The **Sent to** column says **Production** or **Testing**, and **Filter** has **Sent to** as well. If one of the two cannot answer, the page says which reports are missing and still shows the others. A Reminder on your home page begins with **Production:** or **Testing:**.
+
+**Across the network** and **Already reported? These look similar** show Production's reports only. The second appears once you have chosen Production.
+
 ## Reminders on your home page
 
 Your home page's **Reminders** panel tells you when a report needs you, or when something changes that answers "when do I get it?".
@@ -153,7 +178,7 @@ For reports you follow, a Reminder appears only for these changes, and only for 
 - the fix or the new feature is live at your chapter, or reaches your chapter with its next update;
 - the report closes without a fix, or closes as a duplicate, naming the report it repeats.
 
-Click a Reminder to open the report in My reports. Click **Dismiss** to clear it. Each report shows one Reminder at a time. A newer change replaces the older one, and a dismissed Reminder comes back only when there is a newer change.
+Click a Reminder to open the report in My reports. Click the small **×** at the right end of its row to dismiss it. Each report shows one Reminder at a time. A newer change replaces the older one, and a dismissed Reminder comes back only when there is a newer change.
 
 ## What the statuses mean
 
@@ -192,6 +217,8 @@ If central services cannot be reached, My reports says so in plain words. Your r
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-24-26 00:55 | Claude (Claude Code, helper 169-central-modes) | New part, *On the Association's test system: Production or Testing* (#169): what is true today and once the Association is connected to production. |
+| 0.4 | 12-23-26 01:38 | Claude (Claude Code, helper 166-reminders-look) | On the home page, Dismiss is now a small × at the right end of the row (#166). |
 | 0.3 | 12-14-26 21:39 | Claude (Claude Code) | Your own reports and Across the network on the grid standard (v0.474.0): Filter opens the panel; Clear. |
 | 0.2 | 12-13-26 18:00 | Claude (Claude Code) | More detail in a report (#121): the form, what the member did, the browser's errors and what the page sent and received, with its Leave out button. |
 | 0.1 | 12-13-26 16:19 | Claude (Claude Code) | First draft, central services phase 6. |

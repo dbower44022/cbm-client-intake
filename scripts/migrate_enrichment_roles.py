@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from assignments.auth import login_token  # noqa: E402
 from core.espo import EspoClient  # noqa: E402
+from scripts.espo_admin import save_role  # noqa: E402
 
 ENTITY = "CEnrichmentFinding"
 GRANTS: list[tuple[str, dict[str, str]]] = [
@@ -106,8 +107,8 @@ async def main() -> int:
             continue
         data[ENTITY] = new_map
         try:
-            await client.update("Role", role["id"], {"data": data})
-            stored = ((await client.get("Role", role["id"])).get("data") or {}).get(ENTITY) or {}
+            after = await save_role(client, role, {"data": data})
+            stored = (after.get("data") or {}).get(ENTITY) or {}
             short = [a for a, lv in wanted.items() if _rank(stored.get(a)) < _rank(lv)]
             if short:
                 failed.append(f"{label} - read-back is missing {short}: {stored}")

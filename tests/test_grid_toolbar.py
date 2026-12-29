@@ -760,6 +760,44 @@ def test_the_drop_down_keeps_to_the_right_end_when_the_toolbar_wraps():
 #: Every page on the toolbar: its HTML and script, and the part of each that
 #: belongs to the converted grid (start marker, end marker).
 CONVERTED = {
+    # Resources (#158; tests/test_resources_app.py names each one's filters).
+    "Resources": {
+        "html": ("resources/frontend/index.html", '<section id="catalogueView"', '<section id="mineView"'),
+        "js": ("resources/frontend/app.js", "// --- one grid", "// --- my suggestions"),
+    },
+    "Resources, my suggestions": {
+        "html": ("resources/frontend/index.html", '<section id="mineView"', '<section id="committeeView"'),
+        "js": ("resources/frontend/app.js", "// --- my suggestions", "function suggest() {"),
+    },
+    "Resources, the committee": {
+        "html": ("resources/frontend/index.html", '<section id="ownPart"', '<section id="pageView"'),
+        "js": ("resources/frontend/committee.js", "// --- the grids", "function answerFlag(id) {"),
+    },
+    "Central resources, submissions": {
+        "html": ("central/frontend/index.html", '<div id="resSubmissionsPart"', '<div id="resLibraryPart"'),
+        "js": ("central/frontend/resources.js", "// --- the grids (UI-31", "// --- the parts"),
+    },
+    "Central resources, the network's": {
+        "html": ("central/frontend/index.html", '<div id="resLibraryPart"', '<div id="resFlagsPart"'),
+        "js": ("central/frontend/resources.js", "// --- the grids (UI-31", "// --- the parts"),
+    },
+    "Central resources, flags": {
+        "html": ("central/frontend/index.html", '<div id="resFlagsPart"', '<div id="resCategoriesPart"'),
+        "js": ("central/frontend/resources.js", "// --- the grids (UI-31", "// --- the parts"),
+    },
+    "Central resources, categories": {
+        "html": ("central/frontend/index.html", '<div id="resCategoriesPart"', '<div id="resLimitsPart"'),
+        "js": ("central/frontend/resources.js", "// --- the grids (UI-31", "// --- the parts"),
+    },
+    "Central resources, limits": {
+        "html": ("central/frontend/index.html", '<div id="resLimitsPart"', '<div id="resPage"'),
+        "js": ("central/frontend/resources.js", "// --- the grids (UI-31", "// --- the parts"),
+    },
+    # What a client opened; the member's own, in Mentor Administration, is the same grid.
+    "Resources, what was opened": {
+        "html": ("sessions/frontend/index.html", '<div class="sx__dpanel" data-dpanel="resources"', "<!-- Evaluations (Business Evaluation"),
+        "js": ("resources/frontend/links.js", "// --- what was opened", "// --- the links"),
+    },
     "Chapter News": {
         "html": ("news/frontend/index.html", '<div id="gridView"', '<div id="workView"'),
         "js": ("news/frontend/app.js", "// --- the grid (stop 1", "// --- the Actions menu"),
@@ -2152,7 +2190,7 @@ def _record_list(steps: str, answers: dict | None = None):
     block = js[js.index("  // The statuses the rows hold"):js.index("  // On a record. None of these has a filter")]
     assert 'declareGrid("recordsTable"' in block
     before = FORMS_JS + """
-      var GRIDS = {}, records = [], config = null, anyUnread = false, recordUnread = {};
+      var GRIDS = {}, records = [], config = null, anyUnread = false, recordUnread = {}, mineState = "";
       function declareGrid(id, spec) { GRIDS[id] = spec; }
       function gridNoun() { return "funder|funders"; }
       function renderTable() { draw(); }
@@ -2240,7 +2278,7 @@ def test_the_record_list_declares_status_by_field_and_filters_as_it_did():
     part = SESSIONS_JS.read_text()
     part = part[part.index('declareGrid("recordsTable"'):part.index('declareGrid("sessionsTable"')]
     assert "field: function (r) { return r[config && config.statusKey]; }" in part
-    assert part.count("test: function") == 1, "only Mail keeps a test of its own; Status is watched by the toolbar"
+    assert part.count("test: function") == 2, "Manager (#154) and Mail have tests of their own; Status is watched by the toolbar"
 
 
 def test_every_domain_tells_the_page_which_column_is_its_status():

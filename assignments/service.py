@@ -1003,6 +1003,10 @@ def client_counts_for(
 
     Shared by the grid rows AND the /mentoradmin detail card so both views
     always agree. ``metrics=None`` (sweep unavailable) → all-None counts.
+
+    ``availableCapacity`` is -1 only for a mentor with no limit. A mentor at or
+    over their limit reads 0, never a negative: 6 clients of 5 once came out as
+    -1 and every screen took it for "no limit" (#150).
     """
     m = metrics.get(mentor_id, _EMPTY_METRICS) if metrics is not None else None
     if m is None:
@@ -1015,7 +1019,7 @@ def client_counts_for(
     elif max_cap == -1:  # CRM convention: -1 = unlimited capacity
         available = -1
     else:
-        available = max_cap - m["activeClients"]
+        available = max(0, max_cap - m["activeClients"])
     return {
         "activeClients": m["activeClients"],
         "assignedLast30": m["assignedLast30"],

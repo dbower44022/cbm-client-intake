@@ -239,6 +239,7 @@ body {
 
 .pub__hero {
   display: block;
+  box-sizing: border-box;   /* its padding is inside the full width (#171) */
   width: 100%;
   max-height: 360px;
   object-fit: cover;

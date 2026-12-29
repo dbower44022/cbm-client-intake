@@ -75,9 +75,10 @@ def _grid(table):
 
 # --- the record list -------------------------------------------------------------------
 
-def test_the_record_list_declares_status_and_mail():
+def test_the_record_list_declares_status_manager_and_mail():
     part = _grid("recordsTable")
-    assert DECLARED.findall(part) == [("status", "Status", "several"), ("mail", "Mail", "one")]
+    assert DECLARED.findall(part) == [("status", "Status", "several"), ("manager", "Manager", "one"),
+                                      ("mail", "Mail", "one")]
     for text in ('host: "recordsBar", actions: "recordsActions", noun: gridNoun(), search: true',
                  "options: function () { return gridStatuses(records, config && config.statusKey); }",
                  "when: function () { return !!(config && config.statusKey); }",

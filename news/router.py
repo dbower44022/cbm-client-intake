@@ -3,7 +3,8 @@
 Two audiences, two routers:
 
 - ``member_router`` (``/api/portal/home/news``): the home page's News
-  section, past news, Dismiss and I have read this, and an item's images.
+  section, past news, opening, Dismiss and I have read this, and an item's
+  images.
   Behind ``HOME_V2`` and ``CHAPTER_NEWS``. Every signed-in member.
 - ``router`` (``/news/api``): the Chapter News page for publishers, gated per
   request to ``NEWS_PUBLISH_ALLOWED_TEAMS`` (administrators always pass).
@@ -66,8 +67,11 @@ async def _member_state(client, user: dict[str, Any]):
 
 @member_router.get("")
 async def news_section(request: Request) -> dict:
-    """The News section (§ 6.1): the member's unread live items, in order.
+    """The News section (§ 6.1): the member's live items not yet put away, in
+    order, each Unread or Opened: the number beside the title counts the
+    Unread ones.
     ``blocksHiding`` says an item to acknowledge waits (§ 4.3).
+    ``recordsOpening`` is false where the CRM cannot record an opening yet.
     ``available`` is false where the CRM has no Chapter News yet."""
     user, settings, client = await _member(request)
     if client is None or not await service.available(client):
@@ -77,10 +81,11 @@ async def news_section(request: Request) -> dict:
     except Exception as exc:  # noqa: BLE001
         raise await _crm_failure("read the news", exc)
     now = _now()
-    unread = rules.unread(items, receipts, user, now)
     return {
         "available": True,
-        "items": [service.member_view(i) for i in unread],
+        "items": [service.member_view(i, rules.state(i, receipts.get(i["id"]), now))
+                  for i in rules.on_home(items, receipts, user, now)],
+        "recordsOpening": await service.records_opening(client),
         "blocksHiding": rules.blocks_hiding(items, receipts, user, now),
     }
 
@@ -88,7 +93,8 @@ async def news_section(request: Request) -> dict:
 @member_router.get("/past")
 async def past_news(request: Request) -> dict:
     """Past news (§ 6.1): every item the member may see, newest first,
-    dismissed, acknowledged and expired ones included."""
+    opened, dismissed, acknowledged and expired ones included. ``onHome``
+    says an item is still on the home page, so it has its button here too."""
     user, settings, client = await _member(request)
     if client is None or not await service.available(client):
         return {"available": False, "items": []}
@@ -96,8 +102,10 @@ async def past_news(request: Request) -> dict:
         items, receipts = await _member_state(client, user)
     except Exception as exc:  # noqa: BLE001
         raise await _crm_failure("read past news", exc)
-    rows = rules.past(items, receipts, user, _now())
-    return {"available": True, "items": [service.member_view(i, s) for i, s in rows]}
+    now = _now()
+    home = {i["id"] for i in rules.on_home(items, receipts, user, now)}
+    return {"available": True, "items": [service.member_view(i, s, i["id"] in home)
+                                         for i, s in rules.past(items, receipts, user, now)]}
 
 
 async def _seen_item(request: Request, news_id: str):
@@ -127,6 +135,23 @@ async def _act(request: Request, news_id: str, action: str) -> dict:
         raise await _crm_failure("record that just now", exc)
     return {"id": news_id, "action": receipt.get("action"), "actedAt": receipt.get("actedAt"),
             "created": created}
+
+
+@member_router.post("/{news_id}/open")
+async def opened(news_id: str, request: Request) -> dict:
+    """The member opened the item, which counts as reading it (§ 6.3; Doug,
+    12-24-26, #172). ``recorded`` is false, and nothing is written, for an
+    item to acknowledge and where the CRM has no *Opened* yet. A failed write
+    answers the same: it never stands in the way of reading."""
+    user, client, item = await _seen_item(request, news_id)
+    if rules.must_acknowledge(item) or not await service.records_opening(client):
+        return {"id": news_id, "recorded": False}
+    try:
+        receipt, _ = await service.record_receipt(client, item, user, rules.OPENED)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("chapter news: an opening was not recorded: %s", exc)
+        return {"id": news_id, "recorded": False}
+    return {"id": news_id, "recorded": True, "action": receipt.get("action")}
 
 
 @member_router.post("/{news_id}/dismiss")
@@ -268,11 +293,13 @@ async def read_report(news_id: str, request: Request) -> dict:
             raise HTTPException(status_code=404, detail=NOT_FOUND)
         members = await service.members(client)
         receipts = await service.item_receipts(client, news_id)
+        recording = await service.records_opening(client)
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
         raise await _crm_failure("read who has read it", exc)
-    return service.report(found, rules.audience_members(found, members, _now()), receipts)
+    return service.report(found, rules.audience_members(found, members, _now()), receipts) | {
+        "recordsOpening": recording}
 
 
 @router.get("/items/{news_id}")

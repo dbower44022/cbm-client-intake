@@ -9,6 +9,15 @@
 .cbm-grid th.cbm-grid__sortable:hover { color: var(--cbm-navy, #173B60); }
 .cbm-grid th:focus-visible { outline: 2px solid var(--cbm-navy, #173B60); outline-offset: -2px; }
 .cbm-grid td { overflow-wrap: anywhere; }
+/* "anywhere" lets a column shrink to a single letter, and in a narrow window
+   every column did: words broke every few letters (#171). There, a grid in a
+   box that scrolls sideways (UI-35) takes the width its words need instead,
+   a cell wrapping at 24 characters; only a longer word still breaks. Widths
+   someone has set (inline, on the table) stand. */
+@media (max-width: 700px) {
+  .cbm-grid.cbm-grid--boxed { width: max-content; min-width: 100%; }
+  .cbm-grid.cbm-grid--boxed td { max-width: 24ch; }
+}
 .cbm-grid__ind { margin-left: .3em; font-size: .85em; color: var(--cbm-navy, #173B60); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* The handle sits wholly inside its own heading. A pinned (sticky) heading
    is drawn as its own layer, so a handle that hung over the next heading lost

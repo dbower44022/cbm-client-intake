@@ -45,14 +45,19 @@ $n = 0;
 foreach ($em->getRDBRepository("Role")->find() as $r) {
     $changed = false;
     foreach (["data", "fieldData"] as $attr) {
-        $v = $r->get($attr); $v = is_object($v) ? json_decode(json_encode($v), true) : ($v ?: []);
-        foreach (array_keys($v) as $scope) {
+        // Decoded as objects, never as arrays: an array turns an empty {} into [],
+        // and EspoCRM 10 refuses every later save of a role whose field rules hold
+        // a list (#159). An empty list already stored becomes {} when it is saved.
+        $v = json_decode(json_encode($r->get($attr) ?: new \stdClass()));
+        if (!is_object($v)) { $v = new \stdClass(); }
+        foreach (array_keys(get_object_vars($v)) as $scope) {
+            if ($attr === "fieldData" && $v->{$scope} === []) { $v->{$scope} = new \stdClass(); }
             if (in_array($scope, $google, true) || !$md->get(["scopes", $scope])) {
                 echo "  ", $r->get("name"), ": $attr names $scope", ($apply ? " — removed" : ""), "\n";
-                unset($v[$scope]); $changed = true; $n++;
+                unset($v->{$scope}); $changed = true; $n++;
             }
         }
-        if ($changed && $apply) { $r->set($attr, (object) $v); }
+        if ($changed && $apply) { $r->set($attr, $v); }
     }
     // No hooks: a command-line run has no signed-in user, and the stream hook
     // needs one. The cache is cleared right after, which is what the hooks do for roles.

@@ -46,6 +46,7 @@
     return body;
   }
 
+  var REMINDER_KEY = "home_reminder_settings";
   var RESTART_GROUP = "Restart required";
   var WEBSITE_GROUP = "Website";
 
@@ -103,6 +104,7 @@
 
   function valueCell(row) {
     if (row.secret) return row.isSet ? "set" : "not set";
+    if (row.key === REMINDER_KEY) return row.value === "" ? "Starting rules" : "Changed";
     if (row.kind === "bool") return row.value === "true" ? "On" : "Off";
     if (row.kind === "choice" && row.value !== "") return esc(choiceLabel(row, row.value));
     return row.value === "" ? "—" : esc(row.value) + (row.unit ? " " + esc(row.unit) : "");
@@ -111,7 +113,7 @@
   function settingRow(row) {
     // Ruling 2: when an override disagrees with the overlay, show BOTH so the
     // overlay never silently lies about what the app is doing.
-    var disagree = row.differs
+    var disagree = row.differs && row.key !== REMINDER_KEY
       ? '<div class="su__disagree">Deployment says <code>' + esc(row.envValue)
         + "</code> · override says <code>" + esc(row.value) + "</code></div>"
       : "";
@@ -597,6 +599,8 @@
   function openEditor(key) {
     var row = findRow(key);
     if (!row) return;
+    // The reminder rules are one setting, changed on their own tab.
+    if (key === REMINDER_KEY) { selectTab("reminders"); window.scrollTo(0, 0); return; }
     state.editing = row;
     text($("editTitle"), row.label);
     text($("editKey"), row.key);
@@ -1283,23 +1287,36 @@
     return d.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric",
       hour: "numeric", minute: "2-digit" });
   }
-  function renderCentral(c) {
-    if (!c) return "";
+  // Two connections (#169): c.production is there only while the second one is
+  // switched on, or while reports saved for production still wait. Each part
+  // then carries its own heading; Check now checks both.
+  function centralLines(c, production) {
     var lines = ['<p class="su__mailing-line"><strong>' + esc(c.summary || "") + "</strong></p>"];
     if (c.message) lines.push('<p class="su__mailing-line">' + esc(c.message) + "</p>");
     if (c.enrolledAt) lines.push('<p class="su__mailing-line">Enrolled on ' + esc(localTime(c.enrolledAt)) + ".</p>");
-    lines.push('<p class="su__mailing-line">' + (c.heardAt
+    // Switched off, the second connection's record is not read: say nothing of it.
+    if (c.on || !production) lines.push('<p class="su__mailing-line">' + (c.heardAt
       ? "The central system last heard from this application on " + esc(localTime(c.heardAt)) + "."
       : "The central system has not heard from this application yet.") + "</p>");
     if (c.attemptAt) lines.push('<p class="su__mailing-line su__muted">Last attempt: ' + esc(localTime(c.attemptAt)) + ".</p>");
     // Phase 3: where Help's report buttons go, and what waits to be sent.
-    if (c.on) lines.push('<p class="su__mailing-line">' + (c.reportsOn
+    if (c.on && !production) lines.push('<p class="su__mailing-line">' + (c.reportsOn
       ? "Help's Report a defect and Request an enhancement send reports to central services."
       : "Help's Report a defect and Request an enhancement send email, because the central system does not take reports from this chapter yet.") + "</p>");
     if (c.reportsWaiting != null) lines.push('<p class="su__mailing-line">' + (c.reportsWaiting
-      ? (c.reportsWaiting === 1 ? "1 report is" : c.reportsWaiting + " reports are") + " saved here and waiting to be sent. Check now sends them."
+      ? (c.reportsWaiting === 1 ? "1 report is" : c.reportsWaiting + " reports are") + " saved here and waiting to be sent. "
+        + (production && !c.on ? (c.reportsWaiting === 1 ? "It is" : "They are") + " sent once the second connection is switched on again." : "Check now sends them.")
       : "No report is waiting to be sent.") + "</p>");
-    return '<div class="su__mailing" id="centralCard">' + lines.join("")
+    return lines.join("");
+  }
+  function renderCentral(c) {
+    if (!c) return "";
+    var body = c.production
+      ? '<h4 class="su__wizlabel">Testing: this chapter\u2019s own connection</h4>' + centralLines(c, false)
+        + '<div class="su__mailing"><h4 class="su__wizlabel">Production: the second connection</h4>'
+        + centralLines(c.production, true) + "</div>"
+      : centralLines(c, false);
+    return '<div class="su__mailing" id="centralCard">' + body
       + '<p class="su__mailing-actions"><button type="button" class="cbm-button cbm-button--secondary" data-central-check="1">Check now</button>'
       + ' <span class="su__fixmsg" id="centralMsg" role="alert"></span></p></div>';
   }
@@ -1739,7 +1756,10 @@
     return "/history?" + bar.query({ q: bar.view().search, limit: HISTORY_BATCH, offset: offset }).toString();
   }
   function historyRow(h) {
-    var change = h.action === "clear"
+    // The reason says what changed in the reminder rules; the stored value
+    // itself reads as code.
+    var change = h.key === REMINDER_KEY ? (h.action === "clear" ? "returned to the starting rules" : "changed")
+      : h.action === "clear"
       ? "reset (was " + esc(h.oldValue) + ")"
       : esc(h.oldValue == null ? "—" : h.oldValue) + " → " + esc(h.newValue);
     return "<tr><td>" + esc((h.at || "").replace("T", " ").slice(0, 16)) + "</td>"
@@ -1791,7 +1811,7 @@
   function selectTab(name) {
     if (name === "integrations" && !(state.page && state.page.integrationsTab)) name = "settings";
     state.tab = name;
-    ["settings", "integrations", "readiness", "diff", "jobs", "history"].forEach(function (t) {
+    ["settings", "integrations", "reminders", "readiness", "diff", "jobs", "history"].forEach(function (t) {
       $("tab-" + t).hidden = t !== name;
     });
     Array.prototype.forEach.call(document.querySelectorAll(".su__tab"), function (b) {
@@ -1805,6 +1825,7 @@
     });
     if (name === "history") loadHistory().catch(function () {});
     if (name === "diff") ensureDiffGrid();
+    if (name === "reminders") window.SetupReminders.open(api);
     if (name === "integrations") {
       renderIntegrations();
       history.replaceState(null, "", window.location.pathname + "#integrations/" + (state.subtab || ""));
@@ -1937,6 +1958,7 @@
     loadWebsiteImages();
     var hash = window.location.hash || "";
     if (announceMailingOutcome() || hash === "#readiness") selectTab("readiness");
+    else if (hash === "#reminders") selectTab("reminders");
     else if (hash.indexOf("#integrations") === 0 && state.page.integrationsTab) {
       // A deep link to one integration: /setup/#integrations/zoom
       var sub = hash.split("/")[1] || "";

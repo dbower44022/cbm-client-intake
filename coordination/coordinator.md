@@ -1,6 +1,6 @@
 # The coordinator
 
-Last Updated: 12-20-26 22:44 · Revision 0.21 — change log at the end.
+Last Updated: 12-22-26 14:21 · Revision 0.24 — change log at the end.
 
 ## Before every reply
 
@@ -47,6 +47,10 @@ The entry title names the thing in plain words, never only the topic's short nam
 
 **Entries that point at a runbook** (Doug, 12-17-26). When an action has steps, the steps live only in its runbook, and the Your list entry never summarises them. The entry's What to do reads exactly: "Everything you do is in the runbook. Open <runbook full name, as a link> and do its steps in order. You need nothing from this page while you work through it. When you have finished, come back here, pick an answer below, and fill in the blanks in the note box." Every value the runbook asks Doug to write down is pre-filled in the note as one labelled line with a blank, in the runbook's words and order. The runbook's last section names the same values. An entry with no runbook has at most one action and no steps.
 
+### One question at a time, in the terminal
+
+Doug, 12-22-26 13:40: "let's discuss those one at a time. Your my List is not working for me." While he is at the terminal, each reply asks one question, written out in full there, and nothing after it: no list of the other questions, no link to go and read. The next question comes after he answers. This replaces, for questions, rule 8's "Your list is the only place Doug reads". The page is still kept as the record. What he wants done with the page is not settled; ask him once the open questions are answered.
+
 ### The Your list page
 
 - One page at one fixed link: https://claude.ai/artifact/6wnVSsUg43opuhK6vBBEEq (slug `3023e430-8255-4ad6-8a7d-e06ba11e8886`). The link never changes; the coordinator republishes the same page.
@@ -76,7 +80,7 @@ The entry title names the thing in plain words, never only the topic's short nam
 
 **Checking it is current:** at hand-over, the coordinator compares the page with `QUEUE.md` line by line and corrects either one. `HANDOVER.md` records the page's link and its revision.
 
-Not verified: that a coordinator session in Claude Code on Doug's desktop computer can republish this page. The first coordinator to use this section checks it once and reports the result to Doug.
+**After every change, open the page and look** (Doug, 12-22-26: "My list is now showing empty"). Everything below the introduction is drawn by the page's own script, so one misplaced bracket empties the page while the update still reports success. Open the link in a tab of its own in Doug's Chrome and read that the "Needs you" line and the first entry show, before replying "Your list updated". From 09:33 to 13:08 on 12-22-26 the page was empty and nobody had looked.
 
 ### Answer receipts
 
@@ -141,7 +145,7 @@ One at a time. A release helper may do steps 1 to 4 from a brief; the coordinato
 8. Run git -C ~/Dropbox/Projects/cbm-client-intake status --porcelain. If it prints anything, do not reset; commit those files in the release worktree first, or name them to Doug. Then, in the Dropbox checkout: `git fetch && git reset --hard origin/main`. Remove the merged worktrees and branches.
 9. A live check by a helper in Doug's Chrome, on the Association's system. Rewrite `HANDOVER.md`.
 
-**Courses at a release** (topic 145, ruling CE6; once the course editor is live). In `~/Dropbox/Projects/cbm-client-intake`, with `CENTRAL_CHAPTER_TOKEN` set, run `uv run python scripts/export_courses_from_central.py` and read the dry run. If nothing is refused, run it again with `--write`, review `git diff training/`, and commit as `docs(courses): published courses from central at <release>`. A course listed "not published" (retired?) is settled by hand with `git rm`.
+**Courses at a release** (topic 145, ruling CE6; once the course editor is live). In `~/Dropbox/Projects/cbm-client-intake`, with `CENTRAL_CHAPTER_TOKEN` set, run `uv run python scripts/export_courses_from_central.py` and read the dry run. If nothing is refused, run it again with `--write`, review `git diff training/`, and commit as `docs(courses): published courses from central at <release>`. A course listed "not published" (retired?) is settled by hand with `git rm` only when it was really retired; a course the central store never held is also listed "not published" and is never removed. Stop, and write nothing, if any line shows a revision going down: the repository's text is newer, and the export would put the old text back. The import never changes a course the central store already holds: a later change to a held course is made in the course editor, by someone with the Trainer role, or it does not reach a system that reads from central (found 12-22-26).
 
 A push to `main` deploys the Association's system, crm-test and Cleveland's production at once. Chapters follow the `release` branch and are updated only at the chapter release (PI8, below).
 
@@ -171,6 +175,9 @@ The first reply lists every entry under "Live changes" in `HANDOVER.md` marked "
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.24 | 12-22-26 14:21 | Claude (Claude Code, coordinator) | New subsection "One question at a time, in the terminal" (Doug, 12-22-26). |
+| 0.23 | 12-22-26 13:08 | Claude (Claude Code, coordinator) | "The Your list page": after every change, open the page and look. The unverified note on republishing removed: it works. |
+| 0.22 | 12-22-26 12:31 | Claude (Claude Code, coordinator) | "Courses at a release": stop when a revision goes down; never remove a course that was only never imported; a held course changes only through the editor (topic 145). |
 | 0.21 | 12-20-26 22:44 | Claude (Claude Code, coordinator) | "Chapter releases": the first date, Monday 01-04-27 (Doug, 000.5). |
 | 0.20 | 12-19-26 02:06 | Claude (Claude Code, coordinator) | "A release": the courses write-back step (topic 145, task 7; ruling CE6). |
 | 0.19 | 12-19-26 01:41 | Claude (Claude Code, helper 000-answer-receipts) | New subsection "Answer receipts" in "Asking Doug" (rules 1 to 5: fixed IDs, ID-keyed prompt lines and picks, the "Answers" record in QUEUE.md written first, the grey Answered line, no re-ask without a new ID). Three lines of "The Your list page" brought into line with it: the fixed id, answering a pasted prompt, an answered item. Rule 7: the training-save sentence replaced by Doug's example, word for word. Doug, 12-18-26: "There is no unique identifier on these items, so how can I check the status of an item?" |

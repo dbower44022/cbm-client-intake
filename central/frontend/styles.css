@@ -2,6 +2,9 @@
    cap (UI-4); colours from /shared/tokens.css; statuses are coloured words,
    never filled boxes (UI-6, UI-20). Heights use --cbm-vh (UI-2). */
 .cs { padding: 1.2rem 1.6rem 2rem; max-width: none; }
+/* The test copy's band stays in view under the shared header (#169). */
+.cs__testband { position: sticky; top: 0; z-index: 40; }
+body.cbm-ui-header .cs__testband { top: 57px; }
 .cs__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .cs__header h1 { margin: 0; }
 .cs__header-user { display: inline-flex; align-items: center; gap: .6rem; white-space: nowrap; }
@@ -26,6 +29,9 @@
 .cs__gridwrap { overflow-x: auto; background: #fff; border: 1px solid var(--cbm-border, #d7dce2); border-radius: 8px; }
 .cs__grid { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .cs__grid th, .cs__grid td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid #E3E8EF; vertical-align: top; }
+/* A column is never narrower than its longest word, at any width: the box
+   scrolls sideways instead (#171). */
+.cs__gridwrap .cs__grid td { overflow-wrap: break-word; }
 .cs__grid tbody tr { cursor: pointer; }
 .cs__grid tbody tr:hover { background: #F1F6FC; }
 .cs__grid tbody tr.is-selected, .cs__grid tbody tr.is-selected > td { background-color: #DCE8F5; }

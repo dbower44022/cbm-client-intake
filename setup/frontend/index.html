@@ -56,6 +56,7 @@
         <button type="button" class="su__tab is-active" data-tab="settings" role="tab">Settings</button>
         <!-- Shown only while INTEGRATIONS_TAB is on (prds/integrations-tab-plan.md). -->
         <button type="button" class="su__tab" data-tab="integrations" role="tab" id="integrationsTabBtn" hidden>Integrations</button>
+        <button type="button" class="su__tab" data-tab="reminders" role="tab">Reminders</button>
         <button type="button" class="su__tab" data-tab="readiness" role="tab">Feature readiness</button>
         <button type="button" class="su__tab" data-tab="diff" role="tab">Environment diff</button>
         <button type="button" class="su__tab" data-tab="jobs" role="tab">Operations</button>
@@ -106,6 +107,10 @@
         <nav class="su__subtabs" id="integrationTabs" role="tablist" aria-label="Integrations"></nav>
         <div id="integrationBody"></div>
       </div>
+
+      <!-- Reminders: which show, their days and the contact rules (#164);
+           drawn by reminders.js. A short form in rows, not a grid. -->
+      <div class="su__panel" id="tab-reminders" hidden></div>
 
       <!-- Feature readiness -->
       <div class="su__panel" id="tab-readiness" hidden>
@@ -223,6 +228,20 @@
       </div>
     </div>
 
+    <!-- One change on the Reminders tab. A click outside never closes it (UI-18). -->
+    <div class="su__overlay" id="remOverlay" hidden>
+      <form class="su__dialog su__dialog--compact" id="remForm" role="dialog" aria-modal="true" aria-labelledby="remTitle" novalidate>
+        <h2 id="remTitle"></h2>
+        <p class="su__help" id="remText"></p>
+        <div id="remFields"></div>
+        <p class="form-error" id="remError" role="alert" hidden></p>
+        <div class="su__dialogactions">
+          <button type="submit" class="cbm-button" id="remSave">Save</button>
+          <button type="button" class="cbm-button cbm-button--secondary" id="remCancel">Cancel</button>
+        </div>
+      </form>
+    </div>
+
     <footer class="cbm-footer">
       <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
     </footer>
@@ -237,6 +256,7 @@
   <script src="/shared/dropmenu.js"></script>
   <script src="/shared/gridbar.js"></script>
   <script src="/shared/grid.js"></script>
+  <script src="reminders.js"></script>
   <script src="app.js"></script>
   <script src="/shared/footer.js"></script>
 </body>

@@ -1,6 +1,6 @@
 # CRM handoff — Go To Market Date and Client Preferences
 
-Last Updated: 12-13-26 23:55 · Revision 0.1 — see the change log at the end.
+Last Updated: 12-26-26 22:59 · Revision 0.2 — see the change log at the end.
 
 **What this changes.** Two fields are added, one on each of two record types. Nothing is renamed, removed or re-typed. Doug ruled both on 12-13-26.
 
@@ -8,7 +8,7 @@ Last Updated: 12-13-26 23:55 · Revision 0.1 — see the change log at the end.
 
 **The client's birthday needs no CRM change.** It uses the Birthday field the Contact already has (`cBirthday`, a date, the field My Profile edits). Section 4 says what to check for it.
 
-**Nothing here has been applied to any CRM.** Section 0 records each system as it is done.
+Section 0 records each system as it is done.
 
 ---
 
@@ -16,9 +16,9 @@ Last Updated: 12-13-26 23:55 · Revision 0.1 — see the change log at the end.
 
 | System | State | Evidence |
 |---|---|---|
-| The Association (the test system) | Not applied | |
+| The Association (the test system) | Applied; live check passed 12-18-26 (#127) | Client Preferences read there 12-25-26 |
 | crm-test | Not applied | |
-| Production (Cleveland) | Not applied. Sunday 17:00 UTC slot, with Doug's go | |
+| Production (Cleveland) | Applied 12-26-26 22:59, Doug's go (173.5) | Fingerprint `4bf690a851d3`, read back; no role has a field rule on either field |
 | Boston | Not applied. Sunday 17:00 UTC slot, with Doug's go | |
 | Lakeside | Not applied. Sunday 17:00 UTC slot, with Doug's go | |
 
@@ -129,4 +129,5 @@ Both changes are columns on existing tables. crm-test's nightly restore rebuilds
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-26-26 22:59 | Claude (Claude Code, coordinator) | Applied to Cleveland's production; section 0 brought up to date. |
 | 0.1 | 12-13-26 23:55 | Claude (Claude Code) | Created with the three field additions (Doug's rulings 12-13-26). Not applied anywhere. |

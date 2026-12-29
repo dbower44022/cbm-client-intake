@@ -36,3 +36,20 @@ textarea.cbm-rpt__input { resize: vertical; }
 /* What the page sent and received, with its Leave out button (#121). */
 .cbm-rpt__bodies { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; }
 .cbm-rpt__bodies .cbm-rpt__help { flex: 1 1 320px; }
+
+/* Where the report goes (#169, CM3 to CM7): two round buttons, then a band
+   (.cbm-band, tokens.css) under the title and a border around the pop-up.
+   With the system's own high-contrast colours the border keeps a pattern. */
+.cbm-rpt__systems { display: flex; flex-wrap: wrap; gap: 8px 48px; padding-top: 4px; }
+.cbm-rpt__system { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.cbm-rpt__system input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; }
+.cbm-rpt__sysword { display: block; font-size: 16px; line-height: 1.5; color: var(--cbm-c-blue-900, #111827); }
+.cbm-rpt__syswhat { display: block; font-size: 14px; line-height: 1.45; color: var(--cbm-c-blue-650, #4b5563); }
+.cbm-rpt__err--steady { min-height: 1.6em; }
+.cbm-rpt__err--steady[hidden], body.cbm-ui-popups .cbm-rpt__err--steady[hidden] { display: block !important; visibility: hidden; }
+.cbm-rpt__band:empty { display: none; }
+.cbm-dlg.cbm-rpt-dlg--production, .cbm-dlg.cbm-rpt-dlg--testing { box-sizing: border-box; border: 6px solid var(--cbm-band-production, #b3261e); }
+.cbm-dlg.cbm-rpt-dlg--testing { border-image: var(--cbm-band-stripes) 6; }
+@media (forced-colors: active) {
+  .cbm-dlg.cbm-rpt-dlg--testing { border-image: none; border-style: dashed; }
+}

@@ -1,0 +1,53 @@
+{
+  "name": "ambassador-forms",
+  "description": "An event report and a success story each get a form of their own (topic 172 item 3; Doug chose option B, 12-24-26). Five fields on CAmbassadorActivity, a custom record type, so each name is stored exactly as typed. Additive only; no link, layout, role or option of another field changes. None may be Read-only: the application writes all five (ruling 40). Needs crm-plans/ambassador.json first. On a CRM without a field the application does not ask its question. Handoff: ambassador-activity-crm-handoff.md section 6. To undo: scripts/remove_ambassador_form_fields.py.",
+  "fields": [
+    {
+      "entity": "CAmbassadorActivity",
+      "name": "eventName",
+      "type": "varchar",
+      "label": "Event name",
+      "maxLength": 255,
+      "tooltipText": "The event the member represented the organization at. Filled only for the activity 'Represented us at an event'."
+    },
+    {
+      "entity": "CAmbassadorActivity",
+      "name": "eventHost",
+      "type": "varchar",
+      "label": "Event held by",
+      "maxLength": 255,
+      "tooltipText": "Who held the event, as the member typed it."
+    },
+    {
+      "entity": "CAmbassadorActivity",
+      "name": "peopleReached",
+      "type": "int",
+      "label": "People spoken to",
+      "min": 0,
+      "max": 100000,
+      "tooltipText": "About how many people the member spoke to at the event. Empty means the member did not say."
+    },
+    {
+      "entity": "CAmbassadorActivity",
+      "name": "storyText",
+      "type": "text",
+      "label": "Success story",
+      "maxLength": 4000,
+      "tooltipText": "What happened, in the member's words. Filled only for the activity 'Identified a success story'. Never share it unless 'Agreed to share' is Yes."
+    },
+    {
+      "entity": "CAmbassadorActivity",
+      "name": "storyConsent",
+      "type": "enum",
+      "label": "Agreed to share",
+      "options": [
+        "",
+        "Yes",
+        "No",
+        "Not asked"
+      ],
+      "default": "",
+      "tooltipText": "Whether the business or person agreed that the story may be shared. Only Yes is an agreement; empty means the member did not answer."
+    }
+  ]
+}

@@ -14,6 +14,12 @@
  *     Withdraw my support and Stop following. A member sees only their own
  *     support, never a count (stop 5a, decision 1).
  *
+ * With two central systems (Production and Testing, #169, CM7) My reports
+ * holds the member's reports from both, with the Sent to column and filter,
+ * and every request and link names the report's own system. Across the
+ * network is production's alone. The server says so with `systems`; a
+ * chapter has one system and sees none of this.
+ *
  * The central system decides what a member may see; this page shows its
  * answer. When it cannot be reached, the page says so in words (CS20).
  * Buttons are never disabled or hidden (UI-8); every action opens a pop-up
@@ -36,6 +42,15 @@
   var current = null;    // the open report
   var selected = { mine: null, network: null };
   var grids = {};
+
+  function twoSystems() { return !!(mine && mine.systems); }
+  /* A row is known by its system and its id. A link without a system is an
+     older one and means the first connection, `central`. */
+  function keyOf(r) { return twoSystems() ? (r.destination || "central") + ":" + r.id : r.id; }
+  function inSystem(system) { return system ? "?system=" + encodeURIComponent(system) : ""; }
+  function reportLink(r) {
+    return "?report=" + encodeURIComponent(r.id) + (r.destination && twoSystems() ? "&system=" + encodeURIComponent(r.destination) : "");
+  }
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
@@ -144,7 +159,7 @@
     Promise.all([loadMine(), loadNetwork()]).then(function () {
       $("listView").hidden = false;
       var q = new URLSearchParams(location.search);
-      if (q.get("report")) openReport(q.get("report"), true);
+      if (q.get("report")) openReport(q.get("report"), true, q.get("system"));
       else show(q.get("view") === "network" ? "network" : "mine", true);
     }).catch(function (e) {
       showMessage(e.status === 404 ? "My reports is not switched on for this chapter. Ask your chapter's administrator."
@@ -197,6 +212,10 @@
   var FOLLOW_VIEWS = [{ value: "following", label: "Reports I follow" }, { value: "supporting", label: "Reports I support" },
     { value: "mine", label: "My own reports" }];
   function followKnown(v) { return FOLLOW_VIEWS.some(function (o) { return o.value === v; }); }
+  /* Offered only with two central systems. */
+  var SENT_TO = { key: "destination", label: "Sent to", kind: "several", field: "destination",
+    options: [{ value: "production", label: "Production" }, { value: "central", label: "Testing" }],
+    when: function () { return !!(mine && mine.systems); } };
   var MINE_FILTERS = [
     { key: "kind", label: "Kind", kind: "several", was: "one", field: "kind", options: KIND_OPTIONS },
     { key: "status", label: "Status", kind: "several", was: "one", test: statusPasses,
@@ -233,9 +252,16 @@
     var had = CBMGridBar.listOf(bar.get(key)), ok = had.filter(known);
     if (ok.length !== had.length) bar.set(key, ok, true);
   }
+  MINE_FILTERS.unshift(SENT_TO);
   var specs = {};
+  function sentToColumn() {
+    var th = el("th", null, "Sent to");
+    th.dataset.col = "sentto"; th.dataset.kind = "name";
+    $("mineGrid").tHead.rows[0].insertBefore(th, $("mineGrid").tHead.rows[0].cells[1]);
+  }
   function gridOf(which) {
     if (!grids[which]) {
+      if (which === "mine" && twoSystems()) sentToColumn();
       specs[which] = { host: $(which + "Bar"), noun: "report|reports", actions: $(which + "Actions"),
         filters: which === "mine" ? MINE_FILTERS : NETWORK_FILTERS,
         onChange: function () { which === "mine" ? drawMine() : drawNetwork(); } };
@@ -262,7 +288,7 @@
     tr.appendChild(td);
     return td;
   }
-  function choose(which, id) {
+  function choose(which, id) {   // My reports by keyOf, Across the network by id
     selected[which] = id;
     $(which + "Rows").querySelectorAll("tr").forEach(function (tr) { tr.classList.toggle("is-selected", tr.dataset.id === id); });
   }
@@ -274,11 +300,12 @@
     body.innerHTML = "";
     list.forEach(function (r) {
       if (!g.bar.test(r)) return;
-      var tr = el("tr"); tr.dataset.id = r.id;
-      if (r.id === selected.mine) tr.classList.add("is-selected");
-      var a = el("a", "rr__name", r.title || r.reference); a.href = "?report=" + encodeURIComponent(r.id);
-      a.addEventListener("click", function (ev) { ev.preventDefault(); openReport(r.id); });
+      var tr = el("tr"); tr.dataset.id = keyOf(r);
+      if (keyOf(r) === selected.mine) tr.classList.add("is-selected");
+      var a = el("a", "rr__name", r.title || r.reference); a.href = reportLink(r);
+      a.addEventListener("click", function (ev) { ev.preventDefault(); openReport(r.id, false, r.destination); });
       cell(tr, a, (r.title || "").toLowerCase());
+      if (twoSystems()) cell(tr, r.sentTo);
       cell(tr, r.kindWords, r.kind);
       var st = el("span"); st.appendChild(statusWord(r));
       if (r.waitingOnYou) { st.appendChild(document.createTextNode(" ")); st.appendChild(el("span", "rr__status rr__status--amber", "Waiting for your answer")); }
@@ -287,8 +314,8 @@
       cell(tr, when(r.filedAt || r.receivedAt), r.filedAt || r.receivedAt || "");
       cell(tr, r.reference);
       cell(tr, r.summary || (r.waiting ? "" : r.status === "new" ? "Not triaged yet" : ""));
-      tr.addEventListener("click", function () { choose("mine", r.id); });
-      tr.addEventListener("dblclick", function () { openReport(r.id); });
+      tr.addEventListener("click", function () { choose("mine", keyOf(r)); });
+      tr.addEventListener("dblclick", function () { openReport(r.id, false, r.destination); });
       body.appendChild(tr);
     });
     drawn("mine", body, list.length, mine && mine.unavailable && !(mine.waiting || []).length
@@ -322,12 +349,16 @@
   }
 
   /* --- one of the member's own reports (CS18) ------------------------------------------------ */
-  function findMine(id) { return mineRows().filter(function (r) { return r.id === id; })[0] || null; }
-  function openReport(id, noPush) {
-    var r = findMine(id);
+  function findMine(id, system) {
+    return mineRows().filter(function (r) {
+      return r.id === id && (!twoSystems() || r.destination === (system || "central"));
+    })[0] || null;
+  }
+  function openReport(id, noPush, system) {
+    var r = findMine(id, system);
     if (!r) {
       // A Reminder may name a report the member follows, not one of theirs.
-      var s = netRows().filter(function (x) { return x.id === id; })[0];
+      var s = netRows().filter(function (x) { return x.id === id && (!net.system || net.system === (system || "central")); })[0];
       show(s ? "network" : "mine", true);
       if (s) openSummary(id);
       else message("Report not found", mine && mine.unavailable ? mine.unavailable
@@ -335,17 +366,20 @@
       return;
     }
     current = r;
-    if (!noPush) history.pushState({}, "", location.pathname + "?report=" + encodeURIComponent(id));
+    if (!noPush) history.pushState({}, "", location.pathname + reportLink(r));
     drawReport();
     if (!r.waiting) {
-      api("/reports/" + encodeURIComponent(id) + "/seen", { method: "POST" })
-        .then(function (d) { if (d && d.report) { replaceMine(d.report); if (current && current.id === id) { current = d.report; drawReport(); } } })
+      api("/reports/" + encodeURIComponent(id) + "/seen" + inSystem(r.destination), { method: "POST" })
+        .then(function (d) { if (d && d.report) { var now = replaceMine(d.report, r); if (current && keyOf(current) === keyOf(r)) { current = now; drawReport(); } } })
         .catch(function () { /* seen is best-effort; the report is shown either way */ });
     }
   }
-  function replaceMine(rep) {
-    if (!mine) return;
-    mine.reports = (mine.reports || []).map(function (x) { return x.id === rep.id ? rep : x; });
+  /* The central system's newer answer in place of `old`, still marked with
+     where it was sent. Returns it. */
+  function replaceMine(rep, old) {
+    if (old.destination) rep = Object.assign({}, rep, { destination: old.destination, sentTo: old.sentTo });
+    mine.reports = (mine.reports || []).map(function (x) { return keyOf(x) === keyOf(old) ? rep : x; });
+    return rep;
   }
   function drawReport() {
     var r = current;
@@ -353,7 +387,7 @@
     $("rTitle").textContent = r.title || r.reference;
     var facts = $("rFacts"); facts.innerHTML = "";
     facts.appendChild(statusWord(r));
-    [r.kindWords, r.reference, release(r), r.filedAt ? "Sent " + when(r.filedAt) : ""].filter(Boolean)
+    [r.kindWords, r.reference, twoSystems() ? "Sent to " + r.sentTo : "", release(r), r.filedAt ? "Sent " + when(r.filedAt) : ""].filter(Boolean)
       .forEach(function (t) { facts.appendChild(document.createTextNode(" · " + t)); });
     var wait = $("rWaiting");
     wait.textContent = r.waiting ? r.waitingWords
@@ -390,8 +424,8 @@
       dirty: function () { return !!ta.value.trim(); },
       actions: [{ label: "Send reply", main: true, run: function (d) {
         if (!ta.value.trim()) { d.say("Write your reply first."); return false; }
-        return api("/reports/" + encodeURIComponent(r.id) + "/reply", { method: "POST", body: { text: ta.value } })
-          .then(function (res) { replaceMine(res.report); current = res.report; drawReport(); });
+        return api("/reports/" + encodeURIComponent(r.id) + "/reply" + inSystem(r.destination), { method: "POST", body: { text: ta.value } })
+          .then(function (res) { current = replaceMine(res.report, r); drawReport(); });
       } }],
     });
     setTimeout(function () { ta.focus(); }, 50);
@@ -406,7 +440,7 @@
     });
   }
   function follow(id, following, supporting) {
-    return api("/reports/" + encodeURIComponent(id) + "/follow", { method: "POST",
+    return api("/reports/" + encodeURIComponent(id) + "/follow" + inSystem(net && net.system), { method: "POST",
       body: { following: following, supporting: supporting } }).then(function (res) {
       replaceNet(res.report); drawNetwork();
       return res.report;
@@ -428,7 +462,7 @@
     if (state) box.appendChild(el("p", "rr__state", state));
     var actions = [];
     if (r.yours) {
-      actions.push({ label: "Open my report", main: true, run: function () { show("mine", true); openReport(id); } });
+      actions.push({ label: "Open my report", main: true, run: function () { show("mine", true); openReport(id, false, net.system); } });
     } else if (!canFollow()) {
       box.appendChild(el("p", "rr__state", "Following reports arrives when the central system is updated."));
     } else if (r.supporting) {
@@ -453,7 +487,10 @@
     $("retryBtn").addEventListener("click", boot);
     $("viewMineBtn").addEventListener("click", function () {
       if (!selected.mine) message("View report", "Choose a report in the list first.");
-      else openReport(selected.mine);
+      else {
+        var r = mineRows().filter(function (x) { return keyOf(x) === selected.mine; })[0];
+        openReport(r.id, false, r.destination);
+      }
     });
     $("viewNetworkBtn").addEventListener("click", function () {
       if (!selected.network) message("View report", "Choose a report in the list first.");
@@ -461,7 +498,7 @@
     });
     window.addEventListener("popstate", function () {
       var q = new URLSearchParams(location.search);
-      if (q.get("report")) openReport(q.get("report"), true);
+      if (q.get("report")) openReport(q.get("report"), true, q.get("system"));
       else show(q.get("view") === "network" ? "network" : "mine", true);
     });
     boot();

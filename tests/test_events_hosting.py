@@ -20,6 +20,10 @@ from tests.test_events_service import make_event
 SHARED = "https://teams.example/meet/123"
 
 
+#: Dates that never pass, for the words staff read before a session is held.
+TO_COME = {"dateStart": "2099-07-28 18:00:00", "dateEnd": "2099-07-28 19:30:00"}
+
+
 def public(**over):
     base = dict(audience="Public", format=cfg.FORMAT_VIRTUAL, zoomWebinarId="",
                 virtualMeetingUrl="")
@@ -332,13 +336,13 @@ async def test_adopting_a_meeting_reads_it_as_a_meeting():
 
 
 def test_the_save_warning_names_the_zoom_product():
-    [warning] = visibility.save_warnings(public(hostedBy="Zoom Meetings"))
+    [warning] = visibility.save_warnings(public(hostedBy="Zoom Meetings", **TO_COME))
     assert "Zoom meeting exists" in warning
 
 
 def test_the_save_warning_for_other_platform_says_it_is_switched_off(monkeypatch):
     monkeypatch.setattr(hosting, "other_platform_on", lambda settings=None: False)
-    [warning] = visibility.save_warnings(public(hostedBy="Other platform"))
+    [warning] = visibility.save_warnings(public(hostedBy="Other platform", **TO_COME))
     assert "another platform" in warning and "switched off" in warning
 
 

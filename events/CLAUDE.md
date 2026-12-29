@@ -1,6 +1,6 @@
 # events/ — Events, Webinars and the public pages
 
-Last Updated: 12-14-26 21:23 · Revision 1.9
+Last Updated: 12-22-26 15:05 · Revision 1.10
 
 Detail for Event Administration (`/events`), the public programme pages (`/webinars/`), presenters, topics, attendance, follow-ups, reporting and the portal events rail.
 
@@ -206,7 +206,12 @@ would be indistinguishable from a slug.
   online format with no Join URL is on no page and takes no registrations
   (`visibility.needs_join_link`, both surfaces, no switch; Event
   Administration shows **Awaiting join link**); nothing is pasted by hand on
-  a Public event, Zoom fills it at publish. D3-2: *one email, ours* — it
+  a Public event, Zoom fills it at publish. **A held event that has a
+  recording needs no join link** (#160; `visibility.shown_for_recording`): it
+  is in the recorded library, has its own page and never takes a
+  registration. Until that repair the rule hid the whole library, because an
+  imported recording never had a link. A held event with neither stays hidden
+  and reads **Awaiting recording**, not *Awaiting join link*. D3-2: *one email, ours* — it
   carries the registrant's personal `zoomJoinUrl`, and `core/zoom.webinar_settings`
   turns Zoom's registrant emails OFF; the website is not redirected until
   Track C is tested and active. Three single-recipient kinds (Confirmation /
@@ -412,6 +417,7 @@ would be indistinguishable from a slug.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.10 | 12-22-26 15:05 | Claude (Claude Code) | The join-link rule ends once an event is held and recorded; the state *Awaiting recording* (#160). |
 | 1.9 | 12-14-26 21:23 | Claude (Claude Code) | The grids are on the grid standard: the events list, Registrants, the conversion report and an event's Campaigns (#129). |
 | 1.8 | 11-20-26 02:20 | Claude (Claude Code) | Feedback surveys: the Survey card and the Feedback tab. |
 | 1.7 | 11-18-26 01:38 | Claude (Claude Code) | Readiness before a live check: the Event hosting card (plan § 8). |

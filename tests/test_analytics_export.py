@@ -75,3 +75,32 @@ def test_the_endpoints_download_only_what_the_viewer_sees(monkeypatch):
         assert wb["Figures"]["A1"].value == "Label"
         assert wb["Records"].max_row == 2       # only e2 is within the viewer's access
     assert [k["action"] for k in logged] == ["Analytics Exported", "Analytics Exported"]
+
+
+def test_a_download_is_recorded_naming_no_crm_record(monkeypatch):
+    """The CRM refuses a row whose record is not one of its record types, as
+    "Analytics" is not, so no download was ever recorded (#168)."""
+    from core import action_log
+
+    stored = []
+
+    class Crm:
+        async def create(self, entity, payload):
+            if payload.get("recordType", "CEngagement") not in ("CEngagement", "CMentorProfile"):
+                raise RuntimeError("HTTP 400 field: record, type: valid")
+            stored.append((entity, payload))
+            return {"id": "L1"}
+
+    async def available(client):
+        return True
+
+    monkeypatch.setattr(action_log, "_actionlog_client", Crm)
+    monkeypatch.setattr(action_log, "_entity_available", available)
+    body = {"page": "system-overview", "panel": "engagements_by_status", "item": {}}
+    with TestClient(_app(monkeypatch, user=_VIEWER, org=Fake(), viewer=Fake(visible={"e2"}))) as c:
+        r = c.post("/analytics/api/export/panel", json=body)
+    assert r.status_code == 200, r.text
+    (entity, row), = stored
+    assert entity == "CActionLog" and row["actionType"] == "Analytics Exported"
+    assert not {"recordType", "recordId", "parentType", "parentId"} & row.keys()
+    assert '"key": "system-overview"' in row["details"] and '"rows"' in row["details"]

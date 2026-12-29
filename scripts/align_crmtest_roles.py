@@ -43,6 +43,7 @@ from typing import Any
 
 from assignments.auth import login_token
 from core.espo import EspoClient
+from scripts.espo_admin import save_role
 
 # --- The change list -------------------------------------------------------
 # (role, kind, target, value, why). Kinds:
@@ -169,8 +170,7 @@ async def main() -> int:
         if not apply:
             continue
         try:
-            await client.update("Role", role["id"], patch)
-            back = await client.get("Role", role["id"])
+            back = await save_role(client, role, patch)
             bad = []
             for _r, kind, target, value, _why in (c for c in CHANGES if c[0] == role_name):
                 still, _desc, _one = _plan_one(back, kind, target, value)

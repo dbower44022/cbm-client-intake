@@ -1,6 +1,6 @@
 # Event Administration — user guide
 
-Last Updated: 12-14-26 21:39 · Revision 1.7 — change log at the end.
+Last Updated: 12-22-26 15:05 · Revision 1.8 — change log at the end.
 
 The staff tool for CBM's **workshop and webinar programme**: create events, take
 registrations, track who actually turned up, and publish the recording. It is
@@ -410,6 +410,10 @@ recording** and paste the watch link. The app pulls out the video ID and
 thumbnail. The event then appears in the website's recorded-webinar library,
 searchable by title, summary and topic.
 
+An event that was held online without a join link is shown for its recording
+alone. Until the recording is added, Event Administration lists it as
+*Awaiting recording* and it is on no page.
+
 Clearing the field removes it from the library.
 
 The app deliberately does **not** upload to YouTube for you — nothing gets
@@ -590,6 +594,7 @@ you have their email, become a Contact.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.8 | 12-22-26 15:05 | Claude (Claude Code) | A held online event with no join link: shown once it has a recording, listed as *Awaiting recording* until then (#160). |
 | 1.7 | 12-14-26 21:39 | Claude (Claude Code) | The event list, the Registrants tab and Reports on the grid standard (v0.474.0): one toolbar with Filter and its panel; Show is a filter that opens on Shown or scheduled, with Needs review for the visit; Registrants' Status filter; Reports' Period filter in place of typed dates and Run. |
 | 1.6 | 12-09-26 12:29 | Claude (Claude Code) | *Cancelling an event*: the new action replaces setting Cancelled in the CRM (v0.422.0, `prds/events/event-cancellation-plan.md` phase 2); the ninth template, `EventCancelled`, and `[[cancelReason]]`. |
 | 1.5 | 12-08-26 02:30 | Claude (Claude Code) | *Follow-up emails*: the templates are changed in the application's template editor (the *Email templates* button), not in the CRM (`prds/email-template-editor-plan.md` phase 2, v0.410.0). |

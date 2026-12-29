@@ -343,7 +343,8 @@ def test_host_url_is_the_link_for_an_outside_host_only():
 
 def test_staff_state_and_warning_name_the_outside_host():
     assert visibility.staff_state(outside())["label"] == "Public, outside host"
-    waiting = outside(virtualMeetingUrl="")
+    waiting = outside(virtualMeetingUrl="", dateStart="2099-07-28 18:00:00",
+                      dateEnd="2099-07-28 19:30:00")
     assert visibility.staff_state(waiting)["key"] == "awaiting_link"
     warnings = visibility.save_warnings(waiting)
     assert any("outside host" in w and "host's link" in w for w in warnings)

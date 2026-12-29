@@ -5,16 +5,16 @@
 (``campaigns/list_fields.py``: ``name``, ``lead:industry``). NULL is the
 standard set, so a list nobody has changed looks as it did.
 
-Revision id: 0075_list_columns
-Revises: 0074_member_registration
+Revision id: 0079_list_columns
+Revises: 0078_central_modes
 """
 
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
-revision = "0075_list_columns"
-down_revision = "0074_member_registration"
+revision = "0079_list_columns"
+down_revision = "0078_central_modes"
 branch_labels = None
 depends_on = None
 

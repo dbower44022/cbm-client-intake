@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-18-26 01:15 · Revision 1.38
+Last Updated: 12-24-26 01:02 · Revision 1.45
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -472,6 +472,24 @@ one shared frontend that derives its domain from the first segment of its URL.
 - **`touch_last_contact`** advances `CEngagement.lastContactDate` /
   `lastContacted` (advance-only, never backward or future) on a recorded session
   and an outbound email from the record.
+- **What counts as contact (`CONTACT_DATE_RULES`, off by default; #164, ruling
+  DR18).** On: a session created moves the date to today, whatever day it is
+  for; a session saved as Completed moves it to the day it was held; any other
+  status moves nothing, on a create too, and an Ambassador Contact never does.
+  `service.session_contact_date` is the one place that decides. A partner's or
+  funder's date is then the chapter's day, not the UTC day. Email sent from
+  Gmail counts too: `comms/CLAUDE.md`, *Email and the last contact date*. Off:
+  any save of a session dated in the past moves the date, whatever its status.
+- **A Scheduled session whose start has passed is asked about before it is
+  saved** (#167, `pastStartToAsk` and `askPastStart` in `app.js`): "This date
+  is in the past: Jan 4, 2026. Is that right?", with **Save with this date**
+  and **Change the date**, in all three applications. A question, never a
+  refusal. Asked when the session is new, or when its start or status changed
+  in this edit; an old Scheduled session saved for its notes is not. It is the
+  first question of `saveSession`, before the calendar, invitation and
+  follow-up ones; the start agreed to is kept in `pastStartAgreed` until the
+  editor opens again, so nobody is asked twice about one date. A new question
+  in `saveSession` goes after it.
 - **Editor**: `SESSION_FIELDS` is layout + whitelist. `duration` is EspoCRM's
   *virtual* type — the frontend translates the Duration select into a recomputed
   `dateEnd`. The time picker **shades slots that conflict** with the user's own
@@ -572,6 +590,20 @@ Watch for these when touching this package:
     statuses the list holds) and Mail (All or Unread only, offered only
     while a record has unread mail), with a search. Refresh and the add
     button ride in the toolbar.
+  - **Manager: My partners / My funders** (#154, Doug 12-22-26) is the
+    record list's third filter, in Partner and Funder Management only
+    (`DomainConfig.list_mine_label`; Client Management has none and reads
+    nothing for it). It keeps the rows the server marks `mine`: the record's
+    manager, compared on the row, or one of its additional managers, from
+    ONE read of the profile's `comanaged…` link. `service.managed_by_me`
+    resolves the person by `resolve_manager_profile_detail`, under the
+    organisation-wide key because a funder role may not read
+    `CMentorProfile`; it runs beside `list_records` in the route, never
+    inside it (the home page calls `list_records` too), never raises and
+    waits at most `MINE_WAIT_SECONDS`. `mineState` says how it was answered,
+    and the page's `mineNone` says why the list is empty: manages none, no
+    member profile, several profiles, or the CRM did not answer. Never let
+    a failed read look like "manages none".
   - **Referred clients** declares Status and a search; **a client's Events**
     a search. Every other grid has no filter: the count and Options ▾.
   - **Documents: Include archived** and **Who attended: Show names** are
@@ -593,7 +625,10 @@ Watch for these when touching this package:
   `CActionLog` (ruling Q5.4) — the Details save in `CActionLog` only, with
   no stream note (it posted none before, v0.313.2); the status picker does
   so in all three domains. **Client Management's Details save is not recorded** (open item
-  66 asks Doug).
+  66 asks Doug). **A contribution, grant or deliverable save is recorded on
+  the funder's record** with old and new values (#153; `_log_money` in
+  `router.py`), never on the contribution itself, so the funder's History tab
+  shows it.
 - **The Evaluations tab — Client Management only** (v0.328.0, Business
   Evaluation phase 2, `BUSINESS_EVALUATION`): `DomainConfig.evaluations_tab`
   puts it right after Sessions and registers `/records/{id}/evaluations…`;
@@ -627,10 +662,26 @@ Watch for these when touching this package:
   on a record link opens that answer (the home page's Reminders row). Drawn
   by `frontend/shared/feedback.js`; detail in `feedback/CLAUDE.md`.
 
+- **The Resources tab — Client Management only** (#158, task 8):
+  `DomainConfig.resources_tab` puts it after Feedback and registers
+  `/records/{id}/resourcelinks…`; 404 unless `resources.client.offered`
+  (`RESOURCES` and `RESOURCES_CLIENT_LINKS` on, and the central system
+  offering Resources). *Send resources link* emails the client's own link
+  from the mentor's mailbox, *Switch off link* stops it, and a grid lists
+  what the client opened. Every route reads the engagement as the mentor
+  first, and a link is switched off only through its own engagement. Both
+  actions are recorded with old and new values. The logic is
+  `resources/client_link.py`, the page `/resources/links.js`; detail in
+  `resources/CLAUDE.md`.
 - **The UI standards conversion** (`UI_SESSIONS`, v0.435.0, off by default):
   every converted path in `app.js` is guarded by `uiOn()`, so the switch off
   keeps today's page. `notice()` routes failures to `CBMDialog.message` and
-  successes to the pressed button; the two-click confirmations take
+  successes to the pressed button. **A message about a window that is open
+  goes in that window's own foot** (#168): its line (`sx__footnote`) sits in
+  the row of the window's buttons, and `notice()` shows it there. A
+  `CBMDialog.message` raised while an `.sx__modal` is open is drawn behind
+  it, so a new window gets its own line in its foot, one for the whole
+  window; the two-click confirmations take
   `uiConfirm`; `buildDetailTabs` orders tabs by `UI_TAB_ORDER`: Overview
   first, its own tab, and the record opens on it; Details second, the page
   for editing (Doug, 12-11-26, UI-36). The Overview's facts keep their
@@ -645,6 +696,8 @@ Watch for these when touching this package:
   `uiTabsMore` and `uiTabsFit` put only the tabs that would wrap
   under More ▾ (v0.438.1, by width). The record list's filters are no longer
   part of this switch: every grid is on the shared toolbar (above).
+
+- **The contact cadence** (#164): `meetingCadence` on a client, `partnerContactCadence` on a partner, `funderContactCadence` on a funder, the last read and shown only where the CRM has it (Details, the Overview, the funder pop-up). `DomainConfig.contact_cadence_attr` names it for partners and funders. The home page's contact Reminders are worked out from it (`portal/CLAUDE.md`, *Reminders by rules*); the days each word stands for are in `portal/reminder_rules.py`.
 
 ## Calendar and transcripts (moved from the root `CLAUDE.md`, 12-18-26)
 
@@ -668,6 +721,13 @@ The invitation rules under `SESSION_INVITATIONS` are above; these two bullets ar
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.45 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | The Resources tab (#158, task 8). |
+| 1.44 | 12-23-26 06:42 | Claude (Claude Code, helper 168-window-messages) | A window's message is in its own foot (#168). |
+| 1.43 | 12-23-26 01:55 | Claude (Claude Code, helper 167-past-session-dates) | The question before a Scheduled session is saved with a past start (#167). |
+| 1.42 | 12-23-26 00:25 | Claude (Claude Code, helper 164-home) | The contact cadence, and the funder's (#164, task 5). |
+| 1.41 | 12-23-26 00:08 | Claude (Claude Code, helper 164-contact-date) | What counts as contact, behind `CONTACT_DATE_RULES` (#164, ruling DR18). |
+| 1.40 | 12-22-26 13:33 | Claude (Claude Code, helper 153-faults) | Contribution, grant and deliverable saves are in the funder's action history (#153). |
+| 1.39 | 12-22-26 13:09 | Claude (Claude Code, helper 154-my-partners) | The record list's Manager filter, My partners and My funders (#154). |
 | 1.38 | 12-18-26 01:15 | Claude (Claude Code, helper 133) | Section *Calendar and transcripts* moved word for word from the root `CLAUDE.md` (Google Calendar and transcripts bullets); the root keeps a pointer and the `cbmEmail` and Zoom rules. Doug's brief for topic 133 (12-18-26): the root file was 81,496 characters, over its 80,000 limit. |
 | 1.37 | 12-17-26 17:48 | Claude (Claude Code) | Session invitations, final (#140, task 7): the pop-ups' entry no longer reads as work to come; it points to the guides (`GCAL-GOOGLE-SETUP.md`, `SYSTEM-SETTINGS-SETUP.md`), which change with any change to the words, and names the two promises the guides make. |
 | 1.36 | 12-17-26 17:39 | Claude (Claude Code) | The transcript choice for an outside chapter member (#140, task 6, v0.503.0). |

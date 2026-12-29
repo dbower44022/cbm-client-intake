@@ -6,6 +6,7 @@ CRM client; nothing here signs in to a real CRM or reads a real file.
 """
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import os
@@ -91,8 +92,14 @@ def _run(tmp_path: Path, crm: FakeCRM, *args: str, base: str = ASSOCIATION,
         seen["sign_in"].append((user, password.reveal()))
         return sign_in_ok
 
-    code = mta.main(["--env-file", str(_env_file(tmp_path, base)), *args], out=out,
-                    connect=connect, check_sign_in=check_sign_in)
+    # The shared credential loading refuses an unsafe or missing address itself,
+    # on standard error and with the same exit code (#159).
+    with contextlib.redirect_stderr(out):
+        try:
+            code = mta.main(["--env-file", str(_env_file(tmp_path, base)), *args], out=out,
+                            connect=connect, check_sign_in=check_sign_in)
+        except SystemExit as exc:
+            code = exc.code
     return code, out.getvalue(), seen
 
 

@@ -1,6 +1,6 @@
 # campaigns/ — Marketing Management (was Campaign Management)
 
-Last Updated: 12-17-26 13:20 · Revision 1.28
+Last Updated: 12-23-26 06:42 · Revision 1.29
 
 Detail for Campaign Management (`/campaigns`, prospect marketing Phases 1 to 4 and the lead model): links, postcards, the landing page, imports, the Leads and Review grids, calls, texts, email, attribution and reporting.
 
@@ -627,6 +627,11 @@ the reason.
   account and A2P 10DLC before any real text; questions 2, 4, 5 before the
   first real card (`OPEN-ITEMS.md` #51).
 
+## The Edit list screen's words (#168)
+
+- **The CRM answers a label typed in Entity Manager escaped for HTML** (`People&#039;s company entries`). `audience.label_text` reads it back once, where labels enter the lists (`list_fields.Catalogue._label` and `_record_label`, `audience._labels`). A new reader of the CRM's words goes through it, and never decodes a label twice or in the page. `_Described.i18n` hands on the CRM's raw words, because `audience._labels` reads them back.
+- **A message about a list names only what its screen has.** `check_recipe` answers for both generations of the Lists screens, so it names no button; `listview.js` words the missing Include group with its own button. A list made a moment ago (`st.edit.isNew`) opens with no such message: its page already says "No groups yet — add one below."
+
 ## Filters and "Not set" (UI-31, #137)
 
 On **Campaigns**, Event, Partner and Funder are declared by `field` (`relationIds`), so each offers "Not set" while a campaign has none, which is the ordinary case. On Leads and Review, the server turns "Not set" into an is-empty condition on Lead status and Lead Source (`campaigns/leads.py` `build_where`, `core/grid_filters.py`). A filter's declaration says what it is, never how it looks.
@@ -635,6 +640,7 @@ On **Campaigns**, Event, Partner and Funder are declared by `field` (`relationId
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.29 | 12-23-26 06:42 | Claude (Claude Code, helper 168-window-messages) | The CRM's labels arrive escaped; a list made a moment ago opens with no message (#168). |
 | 1.28 | 12-17-26 13:20 | Claude (Claude Code) | The old Lists screens are on the grid standard (#129, v0.500.0). |
 | 1.27 | 12-15-26 14:20 | Claude (Claude Code) | New section *Filters and "Not set" (UI-31, #137)* (open item 137, task 3, v0.485.0). |
 | 1.26 | 12-14-26 02:26 | Claude (Claude Code) | Every other grid on the shared toolbar (the grid standard's roll-out): Review, Campaigns, Calls and Done today, the list of lists, Edit list's members, a list's members page, the Imports grids, a campaign's Links, Responses, Touches and Recipients. The old Lists screens left for retirement; `uilist.js` deleted. |

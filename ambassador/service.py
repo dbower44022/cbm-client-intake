@@ -26,7 +26,7 @@ from core.espo import EspoError
 from . import config as cfg
 from . import delivery
 from . import email as am_email
-from . import notify, platforms, referrals
+from . import forms, notify, platforms, referrals
 
 log = logging.getLogger("cbm_intake.ambassador")
 
@@ -38,6 +38,7 @@ ACTIVITY_SELECT = (
     "reviewedAt,referralOutcome,receivedAt,submissionReference,createdAt")
 #: What the mentor's own list reads: nothing the delivery found.
 MINE_SELECT = ("id,activityDate,activityType,enteredName,contactName,personKind,note,"
+               "enteredOrganization,"
                "followUpRequested,followUpDone,followUpNote,referralOutcome,receivedAt,"
                "submissionReference")
 EDITABLE = ("activityDate", "activityType", "note")
@@ -48,11 +49,17 @@ PLATFORM_FIELDS = (cfg.PLATFORMS_FIELD, cfg.PLATFORM_OTHER_FIELD)
 #: How a field the CRM did not keep is named to the member.
 DROPPED_WORDS = {cfg.PLATFORMS_FIELD: "social media platforms",
                  cfg.PLATFORM_OTHER_FIELD: "name of the other platform",
-                 cfg.ZIP_FIELD: cfg.ZIP_LABEL}
+                 cfg.ZIP_FIELD: cfg.ZIP_LABEL,
+                 cfg.EVENT_NAME: "event name",
+                 cfg.EVENT_HOST: "event host",
+                 cfg.PEOPLE_REACHED: "number of people",
+                 cfg.STORY_TEXT: "story",
+                 cfg.STORY_CONSENT: "answer about sharing the story"}
 
 
 def _extra(found: platforms.Detected) -> str:
-    names = (PLATFORM_FIELDS if found.platforms else ()) + ((cfg.ZIP_FIELD,) if found.zip else ())
+    names = ((PLATFORM_FIELDS if found.platforms else ()) + ((cfg.ZIP_FIELD,) if found.zip else ())
+             + tuple(f for f in cfg.FORM_FIELDS if f in found.answers))
     return "".join("," + n for n in names)
 
 
@@ -116,7 +123,8 @@ def mine_view(row: dict[str, Any], days: int, now: Optional[datetime] = None) ->
         "platforms": ticked,
         "platformOther": other,
         "zipCode": row.get(cfg.ZIP_FIELD) or "",
-        "contact": row.get("contactName") or row.get("enteredName") or "",
+        **forms.of_row(row),
+        "contact": row.get("contactName") or row.get("enteredName") or _story_of(row),
         "note": row.get("note") or "",
         "followUp": follow,
         "followUpNote": (row.get("followUpNote") or "") if row.get("followUpDone") else "",
@@ -128,6 +136,11 @@ def mine_view(row: dict[str, Any], days: int, now: Optional[datetime] = None) ->
     }
 
 
+def _story_of(row: dict[str, Any]) -> str:
+    """A story may name a business alone: its organization is then whose it is."""
+    return (row.get("enteredOrganization") or "") if row.get("activityType") == cfg.SUCCESS_STORY else ""
+
+
 def saving_view(report: dict[str, Any]) -> dict[str, Any]:
     """A report still being recorded, shown at the top of My activity."""
     p = report.get("payload") or {}
@@ -136,7 +149,9 @@ def saving_view(report: dict[str, Any]) -> dict[str, Any]:
             "platforms": list(p.get(cfg.PLATFORMS_FIELD) or []),
             "platformOther": p.get(cfg.PLATFORM_OTHER_FIELD) or "",
             "zipCode": p.get(cfg.ZIP_FIELD) or "",
-            "contact": delivery.person_name(p.get("contact") or {}),
+            **forms.of_row(p),
+            "contact": delivery.person_name(p.get("contact") or {}) or _story_of(
+                {**p, "enteredOrganization": (p.get("contact") or {}).get("organization")}),
             "note": p.get("note") or "", "followUp": "Requested" if p.get("followUp") else "",
             "followUpNote": "", "outcome": "", "reference": report.get("reference") or "",
             "editableUntil": "", "editable": False, "saving": True,
@@ -157,7 +172,8 @@ class CorrectionRefused(Exception):
 
 class PlatformsDropped(CorrectionRefused):
     """The CRM answered 200 to a member's correction and did not keep the
-    platforms or the ZIP code (a field rule on the member's role).
+    platforms, the ZIP code or an event's or story's answer (a field rule on
+    the member's role).
     ``before`` and ``after`` hold what did store, for the action log."""
 
     def __init__(self, message: str, before: dict[str, Any], after: dict[str, Any]) -> None:
@@ -205,6 +221,50 @@ def _zip_changes(row: dict[str, Any], changes: dict[str, Any], activity: str) ->
     return {cfg.ZIP_FIELD: want or None} if want != have else {}
 
 
+def _form_changes(row: dict[str, Any], changes: dict[str, Any], activity: str,
+                  found: platforms.Detected) -> dict[str, Any]:
+    """What a correction does to an event's and a story's answers. Those of
+    another activity are cleared, as the platforms are. A required answer
+    (``forms.REQUIRED``) cannot be emptied, and a report changed to an event
+    or a story must have them; one saved without an answer may stay without."""
+    mine = forms.FIELDS_OF.get(activity, ())
+    required = forms.REQUIRED.get(activity, ())
+    moved = activity != (row.get("activityType") or "")
+    for f in mine:
+        if f not in found.answers and str(changes.get(f) or "").strip():
+            raise CorrectionRefused(f"The CRM has no place for \"{cfg.FORM_LABELS[f]}\". "
+                                    "Write it in the note.")
+    # An answer left as it was is not judged again.
+    sent = {f: changes[f] for f in mine if f in changes
+            and not _reads_same(row.get(f), changes[f] if changes[f] != "" else None)}
+    if moved:
+        for f in required:
+            if f in found.answers:
+                sent.setdefault(f, row.get(f) or "")
+    want, problem = forms.clean(activity, sent, found)
+    if problem:
+        raise CorrectionRefused(problem)
+    out: dict[str, Any] = {}
+    for field in found.answers:
+        have = row.get(field) if row.get(field) != "" else None
+        new = (want.get(field) if field in sent else have) if field in mine else None
+        if not _reads_same(have, new):
+            out[field] = new
+    return out
+
+
+def _reads_same(stored: Any, sent: Any) -> bool:
+    """Whether the CRM's value says what was sent: it hands back an empty text
+    as null and may normalise line endings and trailing spaces."""
+    if isinstance(stored, str) or isinstance(sent, str):
+        def key(v: Any) -> str:
+            return "\n".join(l.rstrip() for l in str(v or "").strip().splitlines())
+        return key(stored) == key(sent)
+    if isinstance(stored, list) or isinstance(sent, list):
+        return (stored or []) == (sent or [])
+    return stored == sent
+
+
 async def correct(user_client: Any, activity_id: str, changes: dict[str, Any], days: int,
                   now: Optional[datetime] = None, *,
                   found: platforms.Detected = platforms.NOTHING
@@ -236,6 +296,7 @@ async def correct(user_client: Any, activity_id: str, changes: dict[str, Any], d
         update.update(_platform_changes(row, changes, activity, known))
     if found.zip:
         update.update(_zip_changes(row, changes, activity))
+    update.update(_form_changes(row, changes, activity, found))
     if not update:
         return {}, {}
     await user_client.update(cfg.ACTIVITY, activity_id, update)
@@ -244,9 +305,9 @@ async def correct(user_client: Any, activity_id: str, changes: dict[str, Any], d
     if sent:
         # The member's own role writes this. A field rule drops a field and
         # still answers 200 (found on the Association 11-21-26), so the
-        # platform and ZIP code fields are read back.
+        # fields added since then are read back.
         got = await user_client.get(cfg.ACTIVITY, activity_id, select=",".join(sent))
-        dropped = [k for k in sent if (got.get(k) or None) != (update[k] or None)]
+        dropped = [k for k in sent if not _reads_same(got.get(k), update[k])]
         if dropped:
             kept = {k: v for k, v in update.items() if k not in dropped}
             raise PlatformsDropped(
@@ -257,12 +318,38 @@ async def correct(user_client: Any, activity_id: str, changes: dict[str, Any], d
     return before, update
 
 
+async def reopen_story(key: Any, activity_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Put a corrected success story back on the review list when it had been
+    marked Seen: the program team saw other words, or another answer about
+    sharing it. Under the key, because a member's role may not read or write
+    the review fields. ``(before, after)`` for the action log."""
+    row = await key.get(cfg.ACTIVITY, activity_id, select="id,activityType,reviewOutcome")
+    if row.get("activityType") != cfg.SUCCESS_STORY or row.get("reviewOutcome") != cfg.R_SEEN:
+        return {}, {}
+    await key.update(cfg.ACTIVITY, activity_id, {"reviewOutcome": None})
+    return {"reviewOutcome": cfg.R_SEEN}, {"reviewOutcome": None}
+
+
 # --- the review list (PRD § 5.2) --------------------------------------------------
+
+#: Every success story waits here under a kind of its own until marked Seen
+#: (Doug, 12-24-26, topic 172 item 3), whatever its person's outcome is. The
+#: null is named because the CRM's "notEquals" leaves an empty value out.
+OPEN_STORIES: list[dict[str, Any]] = [
+    {"type": "equals", "attribute": "activityType", "value": cfg.SUCCESS_STORY},
+    {"type": "or", "value": [{"type": "isNull", "attribute": "reviewOutcome"},
+                             {"type": "notEquals", "attribute": "reviewOutcome",
+                              "value": cfg.R_SEEN}]}]
+OPEN_FOLLOW_UPS: list[dict[str, Any]] = [{"type": "isTrue", "attribute": "followUpRequested"},
+                                         {"type": "isFalse", "attribute": "followUpDone"}]
+
 
 def review_kind(row: dict[str, Any]) -> list[str]:
     kinds = []
     if row.get("followUpRequested") and not row.get("followUpDone"):
         kinds.append("follow-up")
+    if row.get("activityType") == cfg.SUCCESS_STORY and row.get("reviewOutcome") != cfg.R_SEEN:
+        kinds.append("story")
     if not row.get("reviewOutcome"):
         if row.get("matchStatus") in cfg.NEEDS_REVIEW:
             kinds.append("contact")
@@ -281,6 +368,10 @@ def review_view(row: dict[str, Any]) -> dict[str, Any]:
         "platforms": ticked,
         "platformOther": other,
         "zipCode": row.get(cfg.ZIP_FIELD) or "",
+        **forms.of_row(row),
+        "answers": forms.lines(row),
+        "share": (forms.agreed(row.get(cfg.STORY_CONSENT))._asdict()
+                  if row.get("activityType") == cfg.SUCCESS_STORY else None),
         "ambassador": row.get("mentorProfileName") or "",
         "mentorProfileId": row.get("mentorProfileId") or "",
         "personKind": row.get("personKind") or "",
@@ -308,11 +399,11 @@ def review_view(row: dict[str, Any]) -> dict[str, Any]:
 
 
 async def review_rows(client: Any) -> list[dict[str, Any]]:
-    """The program team's open rows, oldest first: open follow-ups, contacts
-    to place, and corrections not yet seen."""
+    """The program team's open rows, oldest first: open follow-ups, success
+    stories not yet seen, contacts to place, and corrections not yet seen."""
     queries = [
-        [{"type": "isTrue", "attribute": "followUpRequested"},
-         {"type": "isFalse", "attribute": "followUpDone"}],
+        OPEN_FOLLOW_UPS,
+        OPEN_STORIES,
         [{"type": "in", "attribute": "matchStatus", "value": sorted(cfg.NEEDS_REVIEW)},
          {"type": "or", "value": [{"type": "isNull", "attribute": "reviewOutcome"},
                                   {"type": "equals", "attribute": "reviewOutcome", "value": ""}]}],
@@ -340,10 +431,17 @@ async def open_follow_ups(client: Any) -> int:
 
 
 async def oldest_follow_up(client: Any) -> Optional[dict[str, Any]]:
-    page = await client.list(cfg.ACTIVITY, where=[
-        {"type": "isTrue", "attribute": "followUpRequested"},
-        {"type": "isFalse", "attribute": "followUpDone"}],
-        select="id,name,mentorProfileName,enteredName,createdAt", max_size=1,
+    return await _oldest(client, OPEN_FOLLOW_UPS)
+
+
+async def oldest_story(client: Any) -> Optional[dict[str, Any]]:
+    """The success story that has waited longest, with how many wait."""
+    return await _oldest(client, OPEN_STORIES)
+
+
+async def _oldest(client: Any, where: list[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    page = await client.list(
+        cfg.ACTIVITY, where=where, select="id,name,mentorProfileName,enteredName,createdAt", max_size=1,
         order_by="createdAt", order="asc")
     rows = page.get("list", [])
     return {**rows[0], "total": int(page.get("total") or 0)} if rows else None
@@ -424,6 +522,7 @@ def report_from_activity(row: dict[str, Any]) -> dict[str, Any]:
             "personKind": row.get("personKind") or "",
             "marketingAgreed": bool(row.get("marketingAgreed")),
             cfg.ZIP_FIELD: row.get(cfg.ZIP_FIELD) or "",
+            **forms.of_row(row),
             "contact": {"firstName": first, "lastName": last,
                         "email": row.get("enteredEmail") or "",
                         "organization": row.get("enteredOrganization") or "",
