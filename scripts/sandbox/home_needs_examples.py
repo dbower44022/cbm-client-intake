@@ -16,7 +16,9 @@ training system:
   client's.
 
 Training systems only (``targets.resolve`` refuses any other CRM). Idempotent
-by name. Read-only unless ``--apply``. The records stay until the system is
+by name; the summary session is moved to three days ago again when it has
+aged, so each new clean copy keeps its Reminder all week. Read-only unless
+``--apply``. The records stay until the system is
 restored; on the Business Mentors Association's system that is one more
 record for its owed baseline re-capture (OPEN-ITEMS #87).
 
@@ -65,17 +67,27 @@ async def summary_session(client: EspoClient, apply: bool, now: datetime) -> str
     engagement = await one(client, "CEngagement", SUMMARY_ENGAGEMENT, "id,name,assignedUsersIds")
     if not engagement:
         return f"! no engagement {SUMMARY_ENGAGEMENT!r}: summary example skipped"
-    if await one(client, "CSession", SUMMARY_SESSION):
-        return f"summary example already on {SUMMARY_ENGAGEMENT}"
+    start = (now - timedelta(days=DAYS_AGO)).replace(hour=15, minute=0, second=0, microsecond=0)
+    dates = {"dateStart": start.strftime(CRM_FMT),
+             "dateEnd": (start + timedelta(hours=1)).strftime(CRM_FMT)}
+    held = await one(client, "CSession", SUMMARY_SESSION, "id,name,dateStart")
+    if held:
+        # The Reminder lists a summary for 14 days only (``portal/needs.py``), and
+        # the weekly shift lets a date age seven more after the capture.
+        stored = held.get("dateStart")
+        if stored and abs(datetime.strptime(stored, CRM_FMT).replace(tzinfo=timezone.utc)
+                          - start) <= timedelta(days=1):
+            return f"summary example already on {SUMMARY_ENGAGEMENT}"
+        if apply:
+            await client.update("CSession", held["id"], dates)
+        return f"move the summary example from {stored or 'no date'} to {dates['dateStart']}"
     if apply:
-        start = (now - timedelta(days=DAYS_AGO)).replace(hour=15, minute=0, second=0, microsecond=0)
         users = engagement.get("assignedUsersIds") or []
         payload = {
             "name": SUMMARY_SESSION,
             "status": "Completed",
             "sessionType": "Client Session",
-            "dateStart": start.strftime(CRM_FMT),
-            "dateEnd": (start + timedelta(hours=1)).strftime(CRM_FMT),
+            **dates,
             "engagementId": engagement["id"],
             "sessionAiSummary": SUMMARY_HTML,
         }

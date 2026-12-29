@@ -97,7 +97,9 @@ Clear Cache → Rebuild when you are done.
 
 ---
 
-## Step 5 — Role grants (both paths; not scriptable)
+## Step 5 — Role grants (both paths)
+
+Since 12-29-26 `scripts/migrate_grant_roles.py` does this step (dry run by default). By hand:
 
 **Administration → Roles →** the role attached to the **Sponsor Management
 Team**. For each of `CGrant`, `CGrantDeliverable`, `CGrantReport`:

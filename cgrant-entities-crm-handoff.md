@@ -463,4 +463,4 @@ PYTHONPATH=. ADMIN_BASE=https://crm-test.clevelandbusinessmentors.org \
 It will NOT delete the mis-named `CCGrant*` entities — deleting things is not
 something a script should do on its own. Do §2 by hand first, then run this.
 
-Role grants (§7) are not scriptable either; they stay a UI step.
+Role grants (§7) are a script of their own, `scripts/migrate_grant_roles.py`, run after this one (12-29-26; #153).

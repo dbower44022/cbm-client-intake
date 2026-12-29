@@ -273,6 +273,7 @@ MIGRATIONS = [
     "migrate_ambassador_roles", "migrate_assignment_decline_roles",
     "migrate_client_assignment_role", "migrate_contact_detail_roles",
     "migrate_enrichment_roles", "migrate_evaluation_roles", "migrate_feedback_roles",
+    "migrate_grant_roles",
     "migrate_outreach_roles", "migrate_partner_association_roles", "migrate_presenter_roles",
     "migrate_template_delete_role",
 ]

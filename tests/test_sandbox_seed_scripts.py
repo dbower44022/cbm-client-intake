@@ -577,3 +577,31 @@ async def test_the_showcase_script_gives_a_comentor_the_sessions_merge_only():
     await deepen.stamp_comentor(deepen.Deepener(crm, apply=True), eng["name"], "Joe Mentor")
     assert eng["assignedUsersIds"] == mine["assignedUsersIds"] == ["u-matt", "u-joe"]
     assert other["assignedUsersIds"] == ["u-matt"]
+
+
+# --- the summary example is dated again at each capture (#152) -----------------
+
+
+@pytest.mark.asyncio
+async def test_the_summary_example_is_moved_back_to_three_days_ago():
+    from datetime import datetime, timedelta, timezone
+
+    from portal.needs import SUMMARY_DAYS
+
+    home = _load("home_needs_examples")
+    crm = FakeCrm()
+    crm.rows.update({"CEngagement": {}, "CSession": {}})
+    eng = crm.add("CEngagement", name=home.SUMMARY_ENGAGEMENT)
+    held = crm.add("CSession", name=home.SUMMARY_SESSION, engagementId=eng["id"],
+                   dateStart="2026-12-22 15:00:00", dateEnd="2026-12-22 16:00:00")
+    now = datetime(2026, 12, 31, 3, 0, tzinfo=timezone.utc)
+
+    assert (await home.summary_session(crm, False, now)).startswith("move the summary example")
+    assert crm.writes == []
+    await home.summary_session(crm, True, now)
+    assert (held["dateStart"], held["dateEnd"]) == ("2026-12-28 15:00:00", "2026-12-28 16:00:00")
+    writes = len(crm.writes)
+    again = await home.summary_session(crm, True, now + timedelta(hours=2))
+    assert again.startswith("summary example already on") and len(crm.writes) == writes
+    # Oldest just before the next weekly shift takes hold at 09:00 UTC.
+    assert home.DAYS_AGO + 1 + 7 + 1 <= SUMMARY_DAYS

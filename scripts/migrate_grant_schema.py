@@ -34,7 +34,7 @@ Deliberately NOT included, both because a script should not do them unasked:
   prepends the ``C`` itself, so the handoff's old "Name: CGrant" produced a
   double). Remove them by hand first — handoff §2 — or this script's entity
   creates will sit alongside them.
-* **role grants** (handoff §7), which stay a UI step.
+* **role grants** (handoff §7): ``scripts/migrate_grant_roles.py``, run after this.
 """
 
 from __future__ import annotations
