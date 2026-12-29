@@ -85,7 +85,7 @@ audience_list = Table(
     Column("counts", JSONB),
     Column("counted_at", DateTime(timezone=True)),
     # The columns the list's editor chose, in order (#141, LF10; migration
-    # 0075); NULL is the standard set. Read only while Campaign list query is on.
+    # 0079); NULL is the standard set. Read only while Campaign list query is on.
     Column("columns", JSONB(none_as_null=True)),
     Index("ix_audience_list_name", "name"),
 )
