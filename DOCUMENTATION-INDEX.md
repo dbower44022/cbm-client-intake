@@ -1,6 +1,6 @@
 # Documentation index
 
-Last Updated: 12-24-26 01:51 · Revision 0.4 — change log at the end.
+Last Updated: 12-29-26 13:26 · Revision 0.5 — change log at the end.
 
 Every guide and runbook in this repository and what it covers. The rules about documentation (where status lives, the docs-site sync check, the plan documents, the CRM build handoffs) stay in the root `CLAUDE.md`, section *Documentation*.
 
@@ -13,7 +13,7 @@ Every guide and runbook in this repository and what it covers. The rules about d
 | `CHAPTER-WEBSITE-SETUP.md` | Runbook: connecting a chapter website — the Website group, the images, the switches, a campaign link to a website page, and switching it all off. Plan: `prds/chapter-website-plan.md` |
 | `server-administration.md` | **Server Administration** (`/servers/`): switching it on, the tokens, adding a server, every reason on a card and what to do, the action menu and the safety copy, the alerts |
 | `chapter-website-integration-guide.md` | **For chapters' web people**: what the applications offer a public website, what to send first, embedding a form on Squarespace, WordPress, Wix, Google Sites or plain HTML (the frame and its height script), checks, and the pages still to come. Draft |
-| `SYSTEM-SETTINGS-SETUP.md` | `/setup` activation + use: the override model, the denylist, temporary and scoped changes, the environment diff, the ops jobs, break-glass |
+| `SYSTEM-SETTINGS-SETUP.md` | `/setup` activation + use: the override model, the denylist, temporary and scoped changes, the Reminders tab (which home page reminders show, their days and the contact rules, step by step), the environment diff, the ops jobs, break-glass |
 | `intake-processing-overview.md` | Plain-language capture → worker → CRM pipeline, per-form records, where each intake kind gets worked |
 | `data-model.md` | **ERD reference** — the CRM entity model, the 18 Postgres tables, the soft key that joins them, and the cardinality rulings. **Published to the docs site** as *Data Model → How the data is structured* — keep the two in sync |
 | `mentor-administration.md` | `/mentoradmin` functionality + the completeness rules |
@@ -47,6 +47,7 @@ Every guide and runbook in this repository and what it covers. The rules about d
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-29-26 13:26 | Claude (Claude Code, helper 164-reminder-guides) | `SYSTEM-SETTINGS-SETUP.md`'s description names its Reminders tab section (#164, task 6). |
 | 0.4 | 12-24-26 01:51 | Claude (Claude Code, helper 158-guide) | New row for `resources-guide.md` (topic 158, task 11). |
 | 0.3 | 12-19-26 02:39 | Claude (Claude Code, helper 145-course-editor) | New row for `course-editor-guide.md` (topic 145, task 8); the `training-courses.md` row points to it for how a course is written. |
 | 0.2 | 12-17-26 17:48 | Claude (Claude Code) | `GCAL-GOOGLE-SETUP.md`'s description names its new section on session invitations (#140, task 7). |
