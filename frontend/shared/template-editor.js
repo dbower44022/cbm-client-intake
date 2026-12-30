@@ -10,7 +10,11 @@
  * ?set=events (Event Administration's door) lists the event templates
  * only. A template a feature finds by its name cannot be renamed or deleted:
  * its name is read-only with the reason beside it, and Delete explains on
- * click why it cannot. Buttons are never disabled and never hidden. */
+ * click why it cannot. Buttons are never disabled and never hidden.
+ *
+ * While templates are reviewed before release (TEMPLATE_REVIEW), Save makes a
+ * draft and the page gains the review's actions: see "drafts and their
+ * review" below. Off, nothing of it shows and a save goes to the CRM. */
 (function () {
   "use strict";
 
@@ -24,6 +28,8 @@
     isNew: false,
     editor: null,     // the CBMRichText host
     baseBody: "",     // the body as the editor first held it
+    review: false,    // templates are reviewed before release (TEMPLATE_REVIEW)
+    page: null,       // while they are: the server's whole answer for the page
   };
   var grid = null;
   var loadSeq = 0;        // a later read replaces an earlier one
@@ -48,9 +54,11 @@
     var data = null;
     try { data = await resp.json(); } catch (e) { /* not JSON */ }
     if (!resp.ok) {
-      var err = new Error((data && typeof data.detail === "string" && data.detail) ||
+      var detail = data && data.detail;
+      var err = new Error((typeof detail === "string" && detail) || (detail && detail.message) ||
                           ("The request failed (" + resp.status + ")."));
       err.status = resp.status;
+      err.detail = detail;
       throw err;
     }
     return data;
@@ -79,6 +87,7 @@
 
   function modal(title) {
     var dlg = $("dlg");
+    dlg.classList.remove("te__dlg--wide");
     $("dlgTitle").textContent = title;
     var body = $("dlgBody"), foot = $("dlgFoot"), msg = $("dlgMsg");
     body.innerHTML = ""; foot.innerHTML = ""; msg.innerHTML = ""; msg.hidden = true;
@@ -170,11 +179,17 @@
     tr.appendChild(name);
     tr.appendChild(el("td", null, t.subject || "—"));
     tr.appendChild(el("td", null, t.categoryName || "—"));
+    if (state.review) {
+      var draft = el("td");
+      draft.appendChild(t.draft ? stateWord(t.draft.state, t.draft.stateLabel) : document.createTextNode("—"));
+      if (t.isNew) draft.appendChild(el("span", "te__muted", " · new template"));
+      tr.appendChild(draft);
+    }
     var changed = el("td", null, when(t.modifiedAt));
     changed.setAttribute("data-sort", t.modifiedAt || "");
     tr.appendChild(changed);
     tr.appendChild(el("td", null, t.modifiedByName || t.createdByName || "—"));
-    function open() { openTemplate(t.id); }
+    function open() { if (t.isNew) openDraft(t.draft.id); else openTemplate(t.id); }
     tr.addEventListener("click", open);
     tr.addEventListener("keydown", function (e) { if (e.key === "Enter") open(); });
     return tr;
@@ -257,7 +272,8 @@
     $("editView").hidden = true; $("msgView").hidden = true;
     $("listView").hidden = false;
     state.tpl = null;
-    var qs = new URLSearchParams(location.search); qs.delete("id");
+    state.page = null;
+    var qs = new URLSearchParams(location.search); qs.delete("id"); qs.delete("draft");
     history.replaceState(null, "", "/shared/template-editor.html" + (qs.toString() ? "?" + qs.toString() : ""));
     loadList();
   }
@@ -353,6 +369,7 @@
 
   function openTemplate(id) {
     var p = api("GET", "/templates/" + encodeURIComponent(id)).then(function (t) {
+      if (state.review) { drawPage(t); return; }
       drawTemplate(t, false);
       var qs = new URLSearchParams(location.search); qs.set("id", id);
       history.replaceState(null, "", "/shared/template-editor.html?" + qs.toString());
@@ -366,6 +383,7 @@
   function newTemplate() {
     drawTemplate({ name: "", subject: "", categoryId: "", body: "", attachments: [],
                    protected: false, has: state.data && state.data.has }, true);
+    if (state.review) { state.page = null; drawReview(); }
     $("fName").focus();
   }
 
@@ -398,21 +416,27 @@
     setTimeout(function () { if (current === m) m.close(); }, 2000);
   }
 
+  function changesFrom(v) {
+    var t = state.tpl, changes = {};
+    if (v.name !== t.name) changes.name = v.name;
+    if (v.subject !== (t.subject || "")) changes.subject = v.subject;
+    if ((v.categoryId || "") !== (t.categoryId || "")) changes.categoryId = v.categoryId;
+    if (v.body !== state.baseBody) changes.body = v.body;
+    return changes;
+  }
+
   function save() {
     $("editError").hidden = true;
     var v = fieldValues();
     if (!v.name) { showError("Give the template a name."); $("fName").focus(); return; }
+    if (state.review) { saveDraft(v); return; }
     var btn = $("saveBtn");
     var done = window.CBMBusy ? CBMBusy.start(btn) : function () {};
     var call;
     if (state.isNew) {
       call = api("POST", "/templates", v);
     } else {
-      var t = state.tpl, changes = {};
-      if (v.name !== t.name) changes.name = v.name;
-      if (v.subject !== (t.subject || "")) changes.subject = v.subject;
-      if ((v.categoryId || "") !== (t.categoryId || "")) changes.categoryId = v.categoryId;
-      if (v.body !== state.baseBody) changes.body = v.body;
+      var t = state.tpl, changes = changesFrom(v);
       if (!Object.keys(changes).length) {
         done();
         notice("Nothing to save", "Nothing has changed since the last save.");
@@ -444,7 +468,11 @@
   // --- delete ---------------------------------------------------------------------------
 
   function askDelete() {
-    var t = state.tpl;
+    var t = state.tpl, draft = state.page && state.page.draft;
+    if (state.review && draft && !draft.templateId) {
+      notice("Nothing to delete", "This template is not in use yet: it is only a draft. To remove it, choose Discard the draft in Other actions.");
+      return;
+    }
     if (state.isNew || !t) {
       notice("Nothing to delete", "This template has not been saved yet. Use Back to the list to leave it.");
       return;
@@ -456,6 +484,7 @@
     }
     var m = modal("Delete “" + t.name + "”?");
     m.p("This removes the template from the CRM, for everyone. Email windows stop offering it.");
+    if (draft) m.p("Its draft, version " + draft.version + ", is discarded with it.");
     m.p("It cannot be undone.", "te__dlg-warn");
     var gone = false;
     var go = m.button("Delete the template", true, function () {
@@ -492,11 +521,12 @@
 
   function pickFile() {
     if (state.isNew || !state.tpl) {
-      notice("Save the template first", "A file can be attached once the template has been saved. Save it, then attach the file.");
+      notice(state.review ? "Save the draft first" : "Save the template first",
+             "A file can be attached once the template has been saved. Save it, then attach the file.");
       return;
     }
-    $("attachFile").value = "";
-    $("attachFile").click();
+    function pick() { $("attachFile").value = ""; $("attachFile").click(); }
+    if (state.review) mayChange(pick); else pick();
   }
 
   function attach(file) {
@@ -508,10 +538,11 @@
     var btn = $("attachBtn");
     var done = window.CBMBusy ? CBMBusy.start(btn) : function () {};
     readFile(file).then(function (b64) {
+      if (state.review) return attachToDraft(file, b64);
       return api("POST", "/templates/" + encodeURIComponent(state.tpl.id) + "/attachments",
                  { filename: file.name, contentType: file.type || "application/octet-stream", dataBase64: b64 });
     }).then(function (t) {
-      state.tpl.attachments = t.attachments; drawAttachments();
+      if (state.review) keepTyped(t); else { state.tpl.attachments = t.attachments; drawAttachments(); }
       saved(btn, "Attached");
     }).catch(function (err) {
       if (err.status === 401) { showLogin(); return; }
@@ -520,14 +551,25 @@
   }
 
   function removeAttachment(a, btn) {
+    if (state.review) { mayChange(function () { askRemove(a); }); return; }
+    askRemove(a);
+  }
+
+  function askRemove(a) {
     var m = modal("Remove “" + a.name + "”?");
-    m.p("Emails made from this template will no longer carry this file.");
+    m.p(state.review ? "Once this draft is released, emails made from this template no longer carry this file."
+                     : "Emails made from this template will no longer carry this file.");
     var gone = false;
     var go = m.button("Remove the file", true, function () {
       if (gone) { m.close(); return; }
       var done = window.CBMBusy ? CBMBusy.start(go) : function () {};
-      api("DELETE", "/templates/" + encodeURIComponent(state.tpl.id) + "/attachments/" + encodeURIComponent(a.id))
-        .then(function (t) { gone = true; state.tpl.attachments = t.attachments; drawAttachments(); savedThenClose(m, go, "Removed"); })
+      (state.review ? removeFromDraft(a) :
+        api("DELETE", "/templates/" + encodeURIComponent(state.tpl.id) + "/attachments/" + encodeURIComponent(a.id)))
+        .then(function (t) {
+          gone = true;
+          if (state.review) keepTyped(t); else { state.tpl.attachments = t.attachments; drawAttachments(); }
+          savedThenClose(m, go, "Removed");
+        })
         .catch(function (err) { if (err.status === 401) { showLogin(); return; } m.say(err.message, true); })
         .finally(done);
     });
@@ -537,7 +579,41 @@
 
   // --- preview --------------------------------------------------------------------------
 
+  // A body as an email shows it, in a frame that runs nothing.
+  function bodyFrame(html, title) {
+    var frame = el("iframe", "te__pv-body");
+    frame.setAttribute("sandbox", "");
+    frame.setAttribute("title", title);
+    frame.srcdoc = "<!DOCTYPE html><html><head><meta charset='utf-8'><style>body{font:15px/1.5 Roboto,Arial,sans-serif;margin:12px;color:#111827}</style></head><body>" +
+      (html || "") + "</body></html>";
+    return frame;
+  }
+
+  // The filled template, in a preview pop-up.
+  function drawFilled(out, r, name) {
+    out.innerHTML = "";
+    out.appendChild(el("p", "te__k", "For " + (r.contactName || name)));
+    var subj = el("p", "te__pv-subject");
+    subj.appendChild(el("strong", null, "Subject: ")); subj.appendChild(document.createTextNode(r.subject || "(no subject)"));
+    out.appendChild(subj);
+    out.appendChild(bodyFrame(r.bodyHtml, "The filled template"));
+    if ((r.attachments || []).length) {
+      out.appendChild(el("p", "te__k", "Attached: " + r.attachments.map(function (a) { return a.name; }).join(", ")));
+    }
+    if ((r.leftoverTokens || []).length && r.version) {
+      out.appendChild(el("p", "te__dlg-warn", "Shown as written, because the CRM fills them when the template is used: " +
+        r.leftoverTokens.join(", ") + "."));
+    } else if ((r.leftoverTokens || []).length) {
+      out.appendChild(el("p", "te__dlg-warn", "Not filled for this contact: " + r.leftoverTokens.join(", ") +
+        ". The person or record they name was not found."));
+    }
+    if ((r.appTokens || []).length) {
+      out.appendChild(el("p", "te__k", "Filled when an event email is sent, not here: " + r.appTokens.join(", ") + "."));
+    }
+  }
+
   function openPreview() {
+    if (state.review && (state.isNew || (state.page && state.page.draft))) { previewDraft(); return; }
     if (state.isNew || !state.tpl) {
       notice("Save the template first", "Preview fills the template as it is saved in the CRM. Save it, then preview it.");
       return;
@@ -583,27 +659,7 @@
       api("POST", "/templates/" + encodeURIComponent(t.id) + "/preview", { contactId: c.id }).then(function (r) {
         results.innerHTML = "";
         input.value = c.name;
-        out.innerHTML = "";
-        out.appendChild(el("p", "te__k", "For " + (r.contactName || c.name)));
-        var subj = el("p", "te__pv-subject");
-        subj.appendChild(el("strong", null, "Subject: ")); subj.appendChild(document.createTextNode(r.subject || "(no subject)"));
-        out.appendChild(subj);
-        var frame = el("iframe", "te__pv-body");
-        frame.setAttribute("sandbox", "");
-        frame.setAttribute("title", "The filled template");
-        frame.srcdoc = "<!DOCTYPE html><html><head><meta charset='utf-8'><style>body{font:15px/1.5 Roboto,Arial,sans-serif;margin:12px;color:#111827}</style></head><body>" +
-          (r.bodyHtml || "") + "</body></html>";
-        out.appendChild(frame);
-        if ((r.attachments || []).length) {
-          out.appendChild(el("p", "te__k", "Attached: " + r.attachments.map(function (a) { return a.name; }).join(", ")));
-        }
-        if ((r.leftoverTokens || []).length) {
-          out.appendChild(el("p", "te__dlg-warn", "Not filled for this contact: " + r.leftoverTokens.join(", ") +
-            ". The person or record they name was not found."));
-        }
-        if ((r.appTokens || []).length) {
-          out.appendChild(el("p", "te__k", "Filled when an event email is sent, not here: " + r.appTokens.join(", ") + "."));
-        }
+        drawFilled(out, r, c.name);
       }).catch(function (err) {
         if (err.status === 401) { showLogin(); return; }
         m.say(err.message, true);
@@ -612,6 +668,341 @@
     m.button("Close", true, m.close);
     m.dlg.showModal();
     input.focus();
+  }
+
+  // --- drafts and their review (TEMPLATE_REVIEW) ------------------------------------------
+  //
+  // Every rule is the server's (comms/template_review.py). For each action the
+  // server says why the member may not do it now (draft.why), and the page
+  // shows those words when the button is pressed.
+
+  function stateWord(key, label) { return el("span", "te__state te__state--" + key, label); }
+
+  // The page as the server answered it: the open draft's wording when there is
+  // one, else the wording in use.
+  function drawPage(p) {
+    var d = p.draft;
+    drawTemplate(Object.assign({}, p, d ? { name: d.name, subject: d.subject, body: d.body, categoryId: d.categoryId,
+      categoryName: d.categoryName, attachments: d.attachments } : {}), false);
+    state.page = p;
+    drawReview();
+    pageAddress(p);
+  }
+  function pageAddress(p) {
+    var qs = new URLSearchParams(location.search); qs.delete("id"); qs.delete("draft");
+    if (p.id) qs.set("id", p.id); else if (p.draft) qs.set("draft", p.draft.id);
+    history.replaceState(null, "", "/shared/template-editor.html?" + qs.toString());
+  }
+  // After a file was added or removed: the new version and state, with
+  // anything typed and not yet saved left as it is.
+  function keepTyped(p) {
+    state.page = p;
+    state.tpl.attachments = p.draft.attachments;
+    drawAttachments(); drawReview(); pageAddress(p);
+  }
+
+  function drawReview() {
+    var box = $("draftLine"), p = state.page, d = p && p.draft;
+    box.innerHTML = ""; box.hidden = false;
+    function line(key, label, text) {
+      var q = el("p"); q.appendChild(stateWord(key, label)); q.appendChild(document.createTextNode(text));
+      box.appendChild(q);
+    }
+    if (!p) {
+      line("draft", "New template", " · Not saved yet. Saving makes a draft. No email can use it until it is released.");
+      return;
+    }
+    if (d) {
+      var by = d.state === "review" ? "sent by " + d.submittedByName + ", " + when(d.submittedAt)
+        : d.state === "approved" ? "approved by " + d.approvedByName + ", " + when(d.approvedAt)
+        : d.state === "returned" ? "returned by " + d.returnedByName + ", " + when(d.returnedAt)
+        : "saved by " + d.updatedByName + ", " + when(d.updatedAt);
+      line(d.state, d.stateLabel, " · version " + d.version + " · " + by + " · written by " + d.authors.join(", "));
+      if (d.returnComment) box.appendChild(el("p", "te__said", d.returnComment));
+      box.appendChild(el("p", null, p.gone ? "This template is no longer in the CRM: someone deleted it. Copy the wording into a new template, then discard this draft."
+        : p.id ? "Emails keep using the released wording until this draft is released."
+        : "No email can use this template until it is released."));
+    } else {
+      line("inuse", "In use", " · No draft. Saving a change starts one, and this wording stays in use until the draft is released.");
+    }
+    if (p.changedOutside.length) {
+      line("outside", "Changed in the CRM", " · " + p.changedOutside.join(", ") + (d
+        ? " changed there after this draft was started. Release shows both wordings and changes nothing until you choose."
+        : " changed outside the review, after the release here on " + when(p.releasedAt) + "."));
+    }
+  }
+
+  function openDraft(id) {
+    return api("GET", "/drafts/" + encodeURIComponent(id)).then(drawPage).catch(function (err) {
+      if (err.status === 401) { showLogin(); return; }
+      notice("The draft could not be opened", err.message);
+    });
+  }
+
+  // A change that costs something is said first: an approval ends, and a
+  // reviewer who saves becomes an author.
+  function mayChange(then) {
+    var p = state.page, d = p && p.draft, lines = [];
+    if (d && d.state === "approved") {
+      lines.push("This draft is approved. A change cancels the approval, and the draft must be sent for review again.");
+    }
+    if (d && !d.isAuthor && p.reviewer) {
+      lines.push("You have not written any of this draft. If you change it, you become one of its authors and can no longer approve it. To ask for a change instead, press Return with comments.");
+    }
+    if (!lines.length) { then(); return; }
+    var m = modal("Change this draft?");
+    lines.forEach(function (t) { m.p(t); });
+    m.button("Change the draft", true, function () { m.close(); then(); });
+    m.button("Cancel", false, m.close);
+    m.dlg.showModal();
+  }
+
+  function draftPath(rest) { return "/drafts/" + encodeURIComponent(state.page.draft.id) + (rest || ""); }
+  function startDraft(fields) {
+    return api("POST", "/drafts", { templateId: (state.page && state.page.id) || "", mark: (state.page && state.page.mark) || "", fields: fields });
+  }
+
+  function saveDraft(v) {
+    var fields = state.isNew ? v : changesFrom(v);
+    if (!Object.keys(fields).length) {
+      notice("Nothing to save", "Nothing has changed since the last save.");
+      return;
+    }
+    mayChange(function () {
+      var btn = $("saveBtn");
+      var done = window.CBMBusy ? CBMBusy.start(btn) : function () {};
+      (state.page && state.page.draft
+        ? api("PUT", draftPath(), { version: state.page.draft.version, changes: fields })
+        : startDraft(fields)
+      ).then(function (p) {
+        drawPage(p);
+        saved(btn, "Saved");
+      }).catch(function (err) {
+        if (err.status === 401) { showLogin(); return; }
+        showError(err.message);
+      }).finally(done);
+    });
+  }
+
+  // The draft a file goes on; a template with none gets one, as saving does.
+  function withDraft() {
+    if (state.page.draft) return Promise.resolve();
+    return startDraft({}).then(keepTyped);
+  }
+  function attachToDraft(file, b64) {
+    return withDraft().then(function () {
+      return api("POST", draftPath("/attachments"), { version: state.page.draft.version, filename: file.name,
+        contentType: file.type || "application/octet-stream", dataBase64: b64 });
+    });
+  }
+  function removeFromDraft(a) {
+    return withDraft().then(function () {
+      return api("DELETE", draftPath("/attachments/" + encodeURIComponent(a.id || a.file) + "?version=" + state.page.draft.version));
+    });
+  }
+
+  // One action on the draft: refused at once in words, or asked in a pop-up.
+  //   act("approve", { cannot: "…", title: "…", lines: [...], label: "…", done: "…", call: function () {…} })
+  function act(key, o) {
+    var p = state.page, d = p && p.draft;
+    if (!d) {
+      notice(o.cannot, state.isNew ? "This template has not been saved yet. Press Save draft first."
+                                   : "This template has no draft. Change it and press Save draft to start one.");
+      return;
+    }
+    if (d.why[key]) { notice(o.cannot, d.why[key]); return; }
+    if (isDirty() && key !== "discard") {
+      if (d.isAuthor) notice("Save your changes first", "You have changes that are not saved. Press Save draft, then try again.");
+      else notice("You have typed in this draft", "Go back to the list and leave without saving, then open the draft again. Saving would make you one of its authors, and you could no longer approve it.");
+      return;
+    }
+    var m = modal(o.title);
+    o.lines.forEach(function (t) { m.p(t); });
+    if (o.fields) o.fields(m);
+    var finished = false;
+    var go = m.button(o.label, true, function () {
+      if (finished) { m.close(); return; }
+      m.say("");
+      var done = window.CBMBusy ? CBMBusy.start(go) : function () {};
+      o.call(d).then(function (r) {
+        finished = true;
+        if (r.closed) showList(); else drawPage(r);
+        savedThenClose(m, go, o.done);
+      }).catch(function (err) {
+        if (err.status === 401) { showLogin(); return; }
+        if (err.detail && err.detail.crm) { showBoth(err); return; }
+        m.say(err.message, true);
+      }).finally(done);
+    });
+    m.button("Cancel", false, m.close);
+    m.dlg.showModal();
+    var first = m.body.querySelector("textarea");
+    if (first) first.focus();
+  }
+  function post(rest, more) {
+    return function (d) { return api("POST", draftPath(rest), Object.assign({ version: d.version }, more ? more() : {})); };
+  }
+  function named() { return "“" + state.tpl.name + "”"; }
+  function versionNow() { return state.page && state.page.draft ? state.page.draft.version : ""; }
+
+  function sendForReview() {
+    act("send", { cannot: "This draft cannot be sent for review", title: "Send " + named() + " for review?",
+      lines: ["Someone else on the " + (state.page ? state.page.reviewers : "") + " reads version " + versionNow() + ", then approves it or returns it with comments."],
+      label: "Send for review", done: "Sent", call: post("/send") });
+  }
+  function approveDraft() {
+    act("approve", { cannot: "You cannot approve this draft", title: "Approve version " + versionNow() + " of " + named() + "?",
+      lines: ["The wording in use does not change until you or an author presses Release."],
+      label: "Approve", done: "Approved", call: post("/approve") });
+  }
+  function returnDraft() {
+    var box;
+    act("return", { cannot: "You cannot return this draft", title: "Return " + named() + " with comments",
+      lines: ["The author sees your comment, changes the draft and sends it for review again."],
+      fields: function (m) {
+        var l = el("label", "te__ef"); l.appendChild(el("span", null, "What should change (required)"));
+        box = el("textarea", "te__comment"); l.appendChild(box); m.body.appendChild(l);
+      },
+      label: "Return the draft", done: "Returned", call: post("/return", function () { return { comment: box.value }; }) });
+  }
+  function releaseDraft() {
+    act("release", { cannot: "This draft cannot be released", title: "Release " + named() + "?",
+      lines: ["Version " + versionNow() + " becomes the wording in use. Email windows and automatic emails use it from now on."],
+      label: "Release", done: "Released", call: post("/release") });
+  }
+  function takeBack() {
+    act("takeBack", { cannot: "This draft cannot be taken back", title: "Take " + named() + " back from review?",
+      lines: ["It becomes a draft again, and nobody can approve it until you send it for review again."],
+      label: "Take back", done: "Taken back", call: post("/take-back") });
+  }
+  function discardDraft() {
+    var d = state.page && state.page.draft;
+    act("discard", { cannot: "This draft cannot be discarded", title: "Discard the draft of " + named() + "?",
+      lines: ["Everything written in this draft is lost, and it cannot be undone.",
+              d && d.templateId ? "The wording in use stays as it is." : "This template is not in use, so nothing of it remains."],
+      label: "Discard the draft", done: "Discarded",
+      call: function (dr) { return api("DELETE", draftPath("?version=" + dr.version)); } });
+  }
+
+  // One wording, to be read: its fields and its body.
+  function wordingBox(title, w) {
+    var box = el("section", "te__wording");
+    box.appendChild(el("h3", null, title));
+    [["Name", w.name], ["Subject", w.subject], ["Category", w.categoryName],
+     ["Attachments", (w.attachments || []).map(function (a) { return a.name; }).join(", ")]].forEach(function (f) {
+      var p = el("p"); p.appendChild(el("span", "te__k", f[0] + ": "));
+      p.appendChild(f[1] ? el("strong", null, f[1]) : el("em", "te__muted", "Not set"));
+      box.appendChild(p);
+    });
+    box.appendChild(bodyFrame(w.body, title));
+    return box;
+  }
+
+  function showInUse() {
+    var p = state.page;
+    if (!p || !p.id || p.gone) {
+      notice("There is no wording in use", "This template has not been released yet, so no email uses it.");
+      return;
+    }
+    var m = modal("The wording in use");
+    m.body.appendChild(wordingBox(p.name, p));
+    m.button("Close", true, m.close);
+    m.dlg.showModal();
+  }
+
+  // The release stopped: the CRM's wording is not the one the draft started from.
+  function showBoth(err) {
+    var both = err.detail, d = state.page.draft;
+    var m = modal("Not released: the wording changed in the CRM");
+    m.dlg.classList.add("te__dlg--wide");
+    m.p(both.message);
+    var two = el("div", "te__two");
+    two.appendChild(wordingBox("This draft, version " + d.version, both.draft));
+    two.appendChild(wordingBox("In the CRM now, and in use", both.crm));
+    m.body.appendChild(two);
+    m.p("To keep the CRM's wording, close this and discard the draft. To go on with the draft, press Keep the draft: what the draft changed stays, everything else takes the CRM's wording, and the draft must be reviewed again.");
+    var finished = false;
+    var go = m.button("Keep the draft", true, function () {
+      if (finished) { m.close(); return; }
+      m.say("");
+      var done = window.CBMBusy ? CBMBusy.start(go) : function () {};
+      api("POST", draftPath("/accept-crm"), { version: d.version, mark: both.crm.mark }).then(function (p) {
+        finished = true; drawPage(p); savedThenClose(m, go, "Draft kept");
+      }).catch(function (e) {
+        if (e.status === 401) { showLogin(); return; }
+        m.say(e.message, true);
+      }).finally(done);
+    });
+    m.button("Close", false, m.close);
+    if (!m.dlg.open) m.dlg.showModal();
+  }
+
+  // The draft, filled by the application (comms/template_review.preview says why).
+  function previewDraft() {
+    var d = state.page && state.page.draft;
+    if (!d) { notice("Save the draft first", "Preview shows the draft as last saved. Press Save draft, then preview it."); return; }
+    var m = modal("Preview the draft of " + named());
+    if (isDirty()) m.p("You have changes that are not saved. The preview shows version " + d.version + ", as last saved.", "te__dlg-warn");
+    m.p("The application fills in an invented person's details. The CRM fills in everything else when the template is used.");
+    var out = el("div", "te__preview"), results = el("ul", "te__picklist"), timer = null;
+    function run(contact) {
+      m.say("");
+      return api("POST", draftPath("/preview"), { contactId: contact ? contact.id : "" }).then(function (r) {
+        results.innerHTML = ""; out.innerHTML = "";
+        drawFilled(out, r, contact ? contact.name : "");
+      }).catch(function (err) {
+        if (err.status === 401) { showLogin(); return; }
+        m.say(err.message, true);
+      });
+    }
+    if (d.isAuthor) {
+      var row = el("label", "te__pick"); row.appendChild(el("span", "te__k", "Or fill it for a contact"));
+      var input = el("input"); input.type = "search"; input.placeholder = "Type two letters of a contact's name";
+      row.appendChild(input); m.body.appendChild(row); m.body.appendChild(results);
+      input.addEventListener("input", function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          var q = input.value.trim();
+          results.innerHTML = "";
+          if (q.length < 2) return;
+          api("GET", "/contacts?q=" + encodeURIComponent(q)).then(function (r) {
+            results.innerHTML = "";
+            if (!(r.contacts || []).length) { results.appendChild(el("li", "te__muted", "No contact you may see has that name.")); return; }
+            r.contacts.forEach(function (c) {
+              var li = el("li"), b = el("button", "te__pickbtn", c.name + (c.email ? " (" + c.email + ")" : ""));
+              b.type = "button"; b.addEventListener("click", function () { input.value = c.name; run(c); });
+              li.appendChild(b); results.appendChild(li);
+            });
+          }).catch(function (err) { m.say(err.message, true); });
+        }, 250);
+      });
+    }
+    m.body.appendChild(out);
+    m.button("Close", true, m.close);
+    m.dlg.showModal();
+    run(null);
+  }
+
+  // Switched on by the server's session answer, before the grid is made.
+  function reviewOn() {
+    state.review = true;
+    document.body.classList.add("te-review");
+    var th = el("th", null, "Draft");
+    th.setAttribute("data-col", "draft"); th.setAttribute("data-sortable", "false");
+    th.title = "The CRM cannot sort templates by their draft";
+    document.querySelector('#grid th[data-col="category"]').after(th);
+    TEMPLATE_FILTERS.push({ key: "draft", label: "Draft", kind: "several", param: "draft",
+      options: [{ value: "draft", label: "Draft" }, { value: "review", label: "In review" },
+                { value: "returned", label: "Returned" }, { value: "approved", label: "Approved" }] });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-review]"), function (n) { n.hidden = false; });
+    $("saveBtn").textContent = "Save draft";
+    $("sendBtn").addEventListener("click", sendForReview);
+    $("approveBtn").addEventListener("click", approveDraft);
+    $("returnBtn").addEventListener("click", returnDraft);
+    $("releaseBtn").addEventListener("click", releaseDraft);
+    $("inUseItem").addEventListener("click", showInUse);
+    $("takeBackItem").addEventListener("click", takeBack);
+    $("discardItem").addEventListener("click", discardDraft);
   }
 
   // --- the Other actions menu -----------------------------------------------------------
@@ -666,16 +1057,18 @@
   }
 
   async function start() {
-    wire();
     try {
       var who = await api("GET", "/session");
       $("whoName").textContent = who.name || who.userName;
+      if (who.review) reviewOn();
     } catch (err) { failed(err); return; }
+    wire();
     api("GET", "/categories").then(drawCategories).catch(function () { /* the filter stays "Any" */ });
     $("listView").hidden = false;
     await loadList();
     var id = params.get("id");
     if (id) openTemplate(id);
+    else if (state.review && params.get("draft")) openDraft(params.get("draft"));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

@@ -544,6 +544,15 @@ class Settings(BaseSettings):
     # Submission Admin and the staff email windows. Off: no door shows and
     # /email-templates/api answers 404. Read per request.
     email_template_editor: bool = False
+    # Review email templates before release (prds/179-review-email-templates-plan.md):
+    # the template editor saves drafts in the application's database, a second
+    # person approves one, and only a release writes to the CRM
+    # (comms/template_review.py). Off: the editor saves to the CRM at once, and
+    # drafts already made are kept, unused. Needs a database. Read per request.
+    template_review: bool = False
+    # Whether a chapter's own templates need that approval (ruling RT5). Off,
+    # an author may release a draft unreviewed. Read per request.
+    template_approval_required: bool = True
     # Server Administration (prds/server-admin-plan.md): the page at /servers/,
     # the agent's report endpoint and the worker's silence alarm and roll-up.
     # Off: all of it answers 404 and the worker skips it. Read per request.

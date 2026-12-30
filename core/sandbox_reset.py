@@ -265,6 +265,15 @@ KEEP_TABLES: frozenset[str] = frozenset(
         # chapter's limit.
         "central_resource_ai_use",
         "central_resource_chapter",
+        # Drafts of email templates and the files added to them
+        # (prds/179-review-email-templates-plan.md, task 1). The CRM half of
+        # the reset keeps the CRM's own email templates (KEEP_TABLES in
+        # scripts/sandbox/reset_crm_sandbox.py), so a draft keeps the template
+        # it belongs to, and a review that lasts some days is not lost at
+        # night. A released draft's row is also how the application sees that
+        # a wording was changed outside the review.
+        "email_template_draft",
+        "email_template_draft_file",
         # The central system's published courses as this chapter fetched
         # them (task 4): a copy of real courses, never training data.
         "course_copy",

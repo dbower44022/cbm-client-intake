@@ -67,14 +67,23 @@
         <div class="te__btns">
           <button type="button" class="cbm-button" id="saveBtn">Save</button>
           <button type="button" class="cbm-button cbm-button--secondary" id="previewBtn">Preview</button>
+          <!-- Shown while templates are reviewed before release (TEMPLATE_REVIEW). -->
+          <button type="button" class="cbm-button cbm-button--secondary" id="sendBtn" data-review hidden>Send for review</button>
+          <button type="button" class="cbm-button cbm-button--secondary" id="approveBtn" data-review hidden>Approve</button>
+          <button type="button" class="cbm-button cbm-button--secondary" id="returnBtn" data-review hidden>Return with comments</button>
+          <button type="button" class="cbm-button cbm-button--secondary" id="releaseBtn" data-review hidden>Release</button>
           <div class="te__menuwrap">
             <button type="button" class="cbm-button cbm-button--secondary te__menubtn" id="otherBtn" aria-haspopup="menu" aria-expanded="false">Other actions ▾</button>
             <ul class="te__menu" id="otherMenu" role="menu" hidden>
+              <li role="none" data-review hidden><button type="button" role="menuitem" id="inUseItem">Show the wording in use</button></li>
+              <li role="none" data-review hidden><button type="button" role="menuitem" id="takeBackItem">Take back from review</button></li>
+              <li role="none" data-review hidden><button type="button" role="menuitem" id="discardItem">Discard the draft</button></li>
               <li role="none"><button type="button" role="menuitem" id="deleteItem">Delete</button></li>
             </ul>
           </div>
         </div>
       </div>
+      <div class="te__review" id="draftLine" data-cbm-inline hidden></div>
       <p class="form-error" id="editError" role="alert" hidden></p>
       <div class="te__form">
         <section class="cbm-panel te__panel te__fields">

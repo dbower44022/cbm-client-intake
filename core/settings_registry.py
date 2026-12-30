@@ -733,6 +733,16 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "opened from Event Administration, Marketing Management, Submission Admin and "
             "the Manage templates button in the staff email windows. Templates the "
             "applications find by name cannot be renamed or deleted there. Off, no door shows."),
+    _s("template_review", GROUP_FEATURES, "Email templates — review before release", kind="bool",
+       help="The email template editor saves a draft instead of changing the template in use. "
+            "A second person on the Marketing Admin Team approves the draft or returns it, "
+            "and the wording in use changes only when the approved draft is released. Needs "
+            "the Email template editor on. Off, a save changes the template at once, and "
+            "drafts already made are kept but not used."),
+    _s("template_approval_required", GROUP_FEATURES, "Email templates — approval required", kind="bool",
+       help="While templates are reviewed before release, a draft must be approved by someone "
+            "who did not write it. Off, the person who wrote a draft may release it without a "
+            "review, or still send it for one."),
     _s("user_admin", GROUP_FEATURES, "User Administration", kind="bool",
        help="A page for CRM administrators only: every CRM user account, its teams, roles "
             "and what it may do in words, and the person behind it (mentor profile, "

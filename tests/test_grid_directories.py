@@ -247,10 +247,12 @@ def test_the_permissions_and_health_tables_have_the_toolbar():
 
 # --- the email templates grid ----------------------------------------------------------
 
-def test_the_templates_grid_declares_its_two_filters():
+def test_the_templates_grid_declares_its_filters():
     js = _read("frontend/shared/template-editor.js")
     declared = re.findall(r'\{ key: "(\w+)", label: "([^"]+)", kind: "(\w+)"(?:, was: "one")?, param: "(\w+)"', js)
-    assert declared == [("set", "Template set", "one", "set"), ("category", "Category", "several", "category")]
+    # Draft is added only while templates are reviewed before release (#179).
+    assert declared == [("set", "Template set", "one", "set"), ("category", "Category", "several", "category"),
+                        ("draft", "Draft", "several", "draft")]
     for text in (
         # Opened from Event Administration, the event emails are the starting view (GS5).
         'start: params.get("set") === "events" ? "events" : undefined },',
