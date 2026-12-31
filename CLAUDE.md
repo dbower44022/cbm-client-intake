@@ -511,9 +511,10 @@ hand*). Rules other packages rely on:
   `core/admin_client.py`); staff stay non-admin.
 - **No sweep or background job ever creates a mailbox — sweeps report only.**
   A mailbox is created only from the status window, which a person watches.
-  Its temporary password is emailed from the shared mailbox to the recovery
-  email held by Google and is never shown to staff, stored or logged (topic
-  149, TP1, TP2); staff recover a lost one with **Send a new temporary
+  Where `TEMP_PASSWORD_EMAIL` is on, its temporary password is emailed from
+  the shared mailbox to the recovery email held by Google and never shown to
+  staff; where it is off, the window shows it once for staff to relay. It is
+  never stored or logged (topic 149, TP1, TP2); staff recover a lost one with **Send a new temporary
   password**, never by reading it.
 
 ### My Profile (was My Mentor Profile) — `/mentorprofile`
