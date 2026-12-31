@@ -30,7 +30,7 @@ Every guide and runbook in this repository and what it covers. The rules about d
 | `submission-email-flow.md` | Inbound info@ → queue and outbound respond-to-a-form lifecycles |
 | `submission-admin.md` | `/ops` work queue, resolution workflow, conversations |
 | `analytics-guide.md` / `ANALYTICS-SETUP.md` | Analytics user guide / activation runbook |
-| `marketing-management.md` | **Marketing Management**, for marketing staff: the Leads tab in brief and adding one lead by hand. The other tabs are still to be written. Draft, for Doug's review |
+| `marketing-management.md` | **Marketing Management**, for marketing staff: the Leads tab in brief and adding one lead by hand. The other tabs are still to be written |
 | `event-administration.md` / `EVENTS-SETUP.md` | Events staff guide / activation + 20-min test script |
 | `ambassador-program-overview.md` / `ambassador-program.md` / `ambassador-activity-crm-handoff.md` | Ambassador Program: how it works (leaders, board) / user guide (members, program team, administrators) / its CRM build. Demo course: `training/ambassador-course/` |
 | `GDRIVE-DOCS-SETUP.md`, `GCAL-GOOGLE-SETUP.md`, `GMAIL-INTEGRATION-GUIDE.md` | Google integration activation runbooks. `GCAL-GOOGLE-SETUP.md` also covers session invitations (`SESSION_INVITATIONS`, #140): switching them on, what a member sees when a session's invitation is sent or updated, the transcript choice, and what to tell members |

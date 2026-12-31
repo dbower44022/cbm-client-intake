@@ -1,8 +1,8 @@
 # Marketing Management: user guide
 
-Last Updated: 12-31-26 16:17 · Revision 0.1 — change log at the end.
+Last Updated: 12-31-26 16:21 · Revision 1.0 — change log at the end.
 
-**Draft, for Doug's review.** This guide is for marketing staff. It covers the **Leads** tab and adding one lead by hand. The other tabs, **Lists**, **Campaigns**, **Review**, **Calls** and **Imports**, are still to be written.
+This guide is for marketing staff. It covers the **Leads** tab and adding one lead by hand. The other tabs, **Lists**, **Campaigns**, **Review**, **Calls** and **Imports**, are still to be written.
 
 ## What a lead is
 
@@ -71,4 +71,5 @@ A lead cannot be deleted. Open it, click **Disqualify…** and give the reason. 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-31-26 16:21 | Claude (Claude Code, finishing session 155) | Approved by Doug as written. |
 | 0.1 | 12-31-26 16:17 | Claude (Claude Code, finishing session 155) | First version: the Leads tab and adding one lead by hand (topic 155). |
