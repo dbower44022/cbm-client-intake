@@ -37,6 +37,75 @@ def test_only_listed_guides_can_be_read():
     assert agent.read_guide("analytics-guide.md").strip()
 
 
+# --- a guide only some chapters may read (#175) ----------------------------------
+
+RESOURCES_GUIDE = "resources-guide.md"
+
+
+async def _asked(monkeypatch, offered: bool, page: str) -> tuple[dict, str]:
+    """One question on ``page``, the agent asking for the Resources guide:
+    what the first call was given, and what reading the guide returned."""
+    calls = []
+
+    async def fake_offered(settings):
+        return offered
+
+    async def send(client, kwargs):
+        calls.append(kwargs)
+        return await client.create(**kwargs)
+
+    class Asks(FakeClient):
+        async def create(self, **kw):
+            out = await super().create(**kw)
+            if self.calls == 1:
+                out.content[0].input = {"name": RESOURCES_GUIDE}
+            return out
+
+    monkeypatch.setattr("resources.service.offered", fake_offered)
+    here = await agent.guides_here(get_settings())
+    out = await agent.answer(Asks(), page, "", "Where are the templates?", model="m", send=send, here=here)
+    assert out.answer
+    return calls[0], calls[1]["messages"][2]["content"][0]["content"]
+
+
+@pytest.mark.parametrize("page", ["/", "/resources/"])
+async def test_a_chapter_without_resources_never_hears_of_its_guide(monkeypatch, page):
+    first, read = await _asked(monkeypatch, False, page)
+    assert RESOURCES_GUIDE not in str(first)
+    assert read == "That guide is not in the list."
+
+
+async def test_a_chapter_with_resources_has_its_guide(monkeypatch):
+    first, read = await _asked(monkeypatch, True, "/")
+    assert f"- {RESOURCES_GUIDE}: " in first["messages"][0]["content"]
+    assert RESOURCES_GUIDE in first["tools"][0]["input_schema"]["properties"]["name"]["enum"]
+    assert read.startswith("# Resources")
+    first, _ = await _asked(monkeypatch, True, "/resources/")
+    assert f'<guide name="{RESOURCES_GUIDE}">' in first["messages"][0]["content"]
+
+
+def test_the_page_asks_with_this_chapters_guides(monkeypatch):
+    seen = []
+
+    async def fake_answer(*a, here, **kw):
+        seen.append(RESOURCES_GUIDE in here)
+        return agent.Outcome("Yes.")
+
+    async def fake_offered(settings):
+        return settings.resources
+
+    monkeypatch.setattr(agent, "answer", fake_answer)
+    monkeypatch.setattr("resources.service.offered", fake_offered)
+    for on in ("false", "true"):
+        get_settings.cache_clear()
+        app = _app(monkeypatch, UI_HELP="true", RESOURCES=on)
+        with TestClient(app) as c:
+            app.state.anthropic_client = FakeClient
+            _login(monkeypatch, c)
+            assert c.post("/api/help/ask", json={"question": "Where?", "page": "/"}).json()["answered"] is True
+    assert seen == [False, True]
+
+
 class _Block(types.SimpleNamespace):
     pass
 
