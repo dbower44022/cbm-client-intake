@@ -399,6 +399,52 @@ async def test_with_no_guest_the_contact_named_in_the_title_is_ticked(
         assert got["othersEntry"] is True and got["organizer"]["name"] == "Ana Rivera"
 
 
+# --- the preview: what an update will replace (task 2) ---------------------------------
+
+
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_the_preview_says_what_an_update_replaces(cfg, tie_on, google, monkeypatch):
+    crm, _ = _world_for(cfg, monkeypatch)
+    sid = await _tied(cfg, crm, google, attendees=[
+        {"email": DANA, "self": True}, {"email": "pat@x.com"}, {"email": "stranger@z.com"}])
+
+    async def ask(changes=None, attendees=None):
+        return await gcal.invitation_preview(
+            SETTINGS, cfg, crm, "u1", session_id=sid, changes=changes, attendees=attendees)
+
+    # The session is "Kickoff" and the entry "Rivera Bakery": said, but a save
+    # of the notes still opens no pop-up.
+    p = await ask()
+    assert p["tied"] is True and p["kind"] == "none"
+    assert p["changes"] == ["Title in Google Calendar: 'Rivera Bakery' becomes 'Kickoff'",
+                            "Guest removed: stranger@z.com"]
+    p = await ask({"name": "Review", "dateStart": MOVED, "dateEnd": MOVED_END}, [])
+    assert p["kind"] == "update" and [c["what"] for c in p["changeItems"]] == [
+        "time", "title", "removed", "removed"]          # the form's own title and person: said once
+    assert p["changes"][1:] == ["Title in Google Calendar: 'Rivera Bakery' becomes 'Review'",
+                                "Guest removed: Pat Koran, pat@x.com",
+                                "Guest removed: stranger@z.com"]
+    # The first save moved the session and not the entry.
+    crm.records[("CSession", sid)].update(dateStart=MOVED, dateEnd=END.replace(END[:10], MOVED[:10]))
+    assert any(c.startswith("Time in Google Calendar: ") for c in (await ask())["changes"])
+    # Google not answering is said; an entry that is gone stops the update.
+    google.fail["meeting"] = [CalendarError("busy", kind=KIND_BUSY)]
+    assert "could not be read" in (await ask({"name": "X"}))["changes"][-1]
+    entry = google.calendars[DANA].pop(ENTRY)
+    assert "no longer in Google Calendar" in (await ask({"name": "X"}))["problem"]
+    google.calendars[DANA][ENTRY] = entry
+    # Once an update was sent the session is as any other, and Google is asked nothing.
+    crm.records[("CSession", sid)]["invitationStatus"] = "Sent"
+    google.calls.clear()
+    p = await ask({"name": "Review"})
+    assert p["changes"] == ["Title: Review, was Kickoff"] and "tied" not in p
+    assert google.calls == []
+    # Nor is a session made before #140, which has no organizer stored.
+    crm.seed("old", googleCalendarEventId=ENTRY, assignedUserId="u1")
+    assert "tied" not in await gcal.invitation_preview(SETTINGS, cfg, crm, "u1", session_id="old")
+    assert google.calls == []
+
+
 # --- the endpoint and the save, through the router ------------------------------------
 
 

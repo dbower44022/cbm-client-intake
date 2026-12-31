@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-31-26 13:36 · Revision 1.48
+Last Updated: 12-31-26 13:50 · Revision 1.49
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -477,6 +477,9 @@ one shared frontend that derives its domain from the first segment of its URL.
   - **The save** carries `calendarEntryId` on a create. The entry is read again before anything is written, and the session is created with `googleCalendarEventId` and `calendarOrganizerId` in place and `invitationStatus` blank. Google is asked to change and send nothing, whatever `invitation` says. A refusal is a 409 whose `detail` is `{"calendarEntry": code, "message"}`: `gone`, `tied`, `allDay`, `repeating`, `unreadable`.
   - **A tied entry the member organizes** is from then on an ordinary event: a change patches it and a cancel deletes it.
   - **An entry another person organizes is never patched or deleted** (`gcal._others_entry`). It is marked in `calendarOrganizerId` as `other:` and the user id of the member who tied it, so the rule holds with `CALENDAR_REMINDERS` off and when Google does not answer. Read that field through `service.calendar_owner` and `service.is_others_entry`, never raw. The save's `calendar.notice` says whom to ask; a cancelled session keeps the entry's id. With `SESSION_INVITATIONS` off the older path (`gcal._sync`) keeps the same rule by one read of `calendarOrganizerId` (`gcal._others_entry_unmarked`), made only for a session that already holds an event id whose event is about to be changed; a session with no event id reads nothing more.
+  - **The form** opens from `/<application>/record/<id>?tab=sessions&fromCalendar=<entry id>` (`openFromCalendar` in `app.js`), once: the parameter leaves the address as it is used. Off (404): the Sessions tab as before. While the form is tied (`calendarEntry`), no invitation is offered, one line of help under the title says so and names what the entry keeps when the member changes the title, date, time or length, and the draft has a key of its own. A refusal at the save asks **Save an ordinary session** or **Cancel** in the form's foot; the ordinary save then goes through the Send invitation pop-up. `api()` keeps an object `detail` on the error as `err.detail`; the message is unchanged.
+  - **Send update says what it replaces** in a tied entry never updated from here (`gcal._say_replaced`, preview key `tied`: event id, stored organizer, blank `invitationStatus`): its title, its time and length where they are not the session's, and each guest who will not be on it. `kind` follows the form alone, so a save of the notes opens nothing. The session's Invitation section offers **Send update** for such a session, and names no organizer for another person's entry (`othersEntry`).
+  - Local copy: `scripts/dev/calendar_entry_preview.py`; browser tests `tests/test_calendar_entry_form.py`.
   - **Never log an entry's title or a guest's address**; `core.gcalendar.list_meetings` and `get_meeting` return both. `list_events`, the time picker's read, asks for neither.
 - **Outside invitees** (#140, task 4; rulings SI2, SI3, SI4). A person invited to ONE session who is not a contact of the record. Behind `SESSION_INVITATIONS`, one code path for the three applications.
   - **An outside invitee is a Contact linked to the session by the attendee relationship and to nothing else.** "Outside" is worked out on each read, never stored: an attendee who is neither a contact of the record (active or former) nor one of its members (`service.record_people`, `service.attendee_kind`). Never link one to the record, and never stamp, team or sign-in anything for an invitee: an invitation gives no access, to a chapter member either (SI3). Tests hold it.
@@ -743,6 +746,7 @@ The invitation rules under `SESSION_INVITATIONS` are above; these two bullets ar
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.49 | 12-31-26 13:50 | Claude (Claude Code, helper 178) | The session form opened from a calendar entry, and what Send update replaces (#178, task 2). |
 | 1.48 | 12-31-26 13:36 | Claude (Claude Code, helper 178) | A session tied to an entry already in Google Calendar (#178, task 1). |
 | 1.47 | 12-31-26 13:44 | Claude (Claude Code, helper 150-sitting-faults) | `referred_engagements`: one way of finding a partner's clients, shared with the two Analytics figures (#150, ruling 150.4). |
 | 1.46 | 12-29-26 15:16 | Claude (Claude Code, helper 150-sitting-faults) | Referred Clients shows every client the partner referred, gated by the person's own read of the partner (#150, ruling 150.2). |

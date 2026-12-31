@@ -1665,7 +1665,9 @@ async def invitation_preview(
 ) -> dict[str, Any]:
     """What saving the session as the form now stands would send, for the
     "Send invitation" and "Send update" pop-ups (#140, SI5). Read-only: it
-    asks Google nothing, writes nothing and records nothing.
+    writes nothing and records nothing, and asks Google nothing, but for a
+    session tied to an entry the member typed and never updated since (#178):
+    that entry is read, and what the update will replace is said.
 
     ``changes`` are the form's unsaved values, ``attendees`` its ticked
     contact ids (None = as stored), ``message`` the message box (None = as
@@ -1805,6 +1807,16 @@ async def invitation_preview(
         kind = "invitation" if draft.get("dateStart") and not past else "none"
     else:
         kind = "update" if words or state.get("status") in (INV_NOT_SENT, INV_NOT_NOTIFIED) else "none"
+    # A tied entry never updated from here still holds what the member typed
+    # (#178, ruling CW3). ``kind`` is settled above, from the form alone, so a
+    # save of the notes opens no pop-up.
+    tied = (bool(event_id) and not others_entry and not state.get("status")
+            and bool(state.get("organizerId")))
+    if tied and mailbox and _sa is not None:
+        gone = await _say_replaced(
+            settings, _sa, mailbox, event_id, stored, draft, invited,
+            _classify(stored, mailbox, members, former)[0], words, items, time_zone)
+        problem = problem or gone
     link = (draft.get("videoMeetingLink") or "").strip()
     transcript = await _transcript_question(
         settings, cfg, client, pid, invited, link=link, has_event=bool(event_id),
@@ -1834,7 +1846,72 @@ async def invitation_preview(
         "changeItems": items,
         "transcript": transcript,
         **({"othersEntry": True} if others_entry else {}),
+        **({"tied": True} if tied else {}),
     }
+
+
+async def _say_replaced(
+    settings: Any, sa_info: dict[str, Any], mailbox: str, event_id: str,
+    stored: dict[str, Any], draft: dict[str, Any], invited: list[dict[str, Any]],
+    known: list[dict[str, Any]], words: list[str], items: list[dict[str, Any]], time_zone: str,
+) -> str:
+    """Add to ``words`` and ``items``, in place, what an update will replace in
+    a calendar entry the member typed (#178): its title, its time and length
+    where they are not the session's, and each guest who will not be on it.
+    A line that already says the same change of the form gives way. ``known``
+    are the session's saved invitees, for a guest's name. Returns the problem
+    in words when the entry is gone, else ""."""
+    cal = _client_for_mailbox(settings, mailbox, sa_info)
+    if isinstance(cal, dict):
+        return ""
+    unread = ("The entry in Google Calendar could not be read, so what this update "
+              "replaces there is not listed")
+    try:
+        entry = await cal.get_meeting(event_id)
+    except CalendarError as exc:
+        if exc.kind == KIND_NOT_FOUND:
+            return "This meeting is no longer in Google Calendar, so no update can be sent."
+        log.info("preview: tied calendar entry not read: %s", exc)
+        words.append(unread)
+        items.append({"what": "unread"})
+        return ""
+    if entry["cancelled"]:
+        return "This meeting is no longer in Google Calendar, so no update can be sent."
+
+    def drop(what: str, cid: Optional[str] = None) -> None:
+        for i in range(len(items) - 1, -1, -1):
+            if items[i]["what"] == what and (cid is None or items[i].get("id") == cid):
+                del items[i], words[i]
+
+    title = _summary(draft)
+    if entry["title"] != title:
+        drop("title")
+        words.append(f"Title in Google Calendar: '{entry['title'] or 'no title'}' becomes '{title}'")
+        items.append({"what": "title", "from": entry["title"], "to": title})
+    if entry["start"] and draft.get("dateStart"):
+        if entry["start"] not in (draft["dateStart"], stored.get("dateStart")):
+            drop("time")
+        if entry["start"] != draft["dateStart"] and not any(i["what"] == "time" for i in items):
+            words.append(f"Time in Google Calendar: {_when_words(entry['start'], time_zone)} "
+                         f"becomes {_when_words(draft['dateStart'], time_zone)}")
+            items.append({"what": "time", "from": entry["start"], "to": draft["dateStart"]})
+        old, new = _minutes(entry["start"], entry["end"]), _minutes(
+            draft["dateStart"], draft.get("dateEnd"))
+        if old and new and old != new and not any(i["what"] == "length" for i in items):
+            words.append(f"Length in Google Calendar: {old} minutes becomes {new} minutes")
+            items.append({"what": "length", "from": old, "to": new})
+    staying = {p["email"] for p in invited} | {mailbox}
+    names = {p["email"]: p for p in known}
+    for guest in entry["guests"]:
+        if guest["email"] in staying:
+            continue
+        person = names.get(guest["email"]) or {}
+        if person.get("id"):
+            drop("removed", person["id"])
+        name = person.get("name") or guest["name"]
+        words.append("Guest removed: " + (f"{name}, {guest['email']}" if name else guest["email"]))
+        items.append({"what": "removed", "id": person.get("id"), "name": name or guest["email"]})
+    return ""
 
 
 async def _transcript_question(
