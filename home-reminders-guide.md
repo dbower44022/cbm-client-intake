@@ -1,6 +1,6 @@
 # Reminders on your home page — member guide
 
-Last Updated: 12-29-26 13:27 · Revision 0.1 — draft for Doug's review; see change log at the end.
+Last Updated: 12-31-26 14:07 · Revision 1.0 — see change log at the end.
 
 The **Reminders** panel on your home page lists the things that may need you. The most urgent are at the top. When there is nothing, the panel says *No reminders right now.*
 
@@ -60,4 +60,5 @@ If a reminder looks wrong, or you want your chapter to use other numbers of days
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 12-31-26 14:07 | Claude (Claude Code, coordinator) | Approved by Doug (164.6). |
 | 0.1 | 12-29-26 13:27 | Claude (Claude Code, helper 164-reminder-guides) | First version (topic 164, task 6). Written from the code, not read on a live screen. Draft for Doug's review. |
