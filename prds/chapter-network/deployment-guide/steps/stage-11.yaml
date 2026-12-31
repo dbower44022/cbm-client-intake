@@ -1,7 +1,7 @@
 stage: 11
 name: Deploy the chapter's applications
-version: "0.20"
-updated: "12-22-26 10:00"
+version: "0.21"
+updated: "12-31-26 15:39"
 summary: >-
   In this stage we put the chapter's applications on its own hosting account and
   prove they work. We generate the deployment settings from the reviewed chapter
@@ -970,7 +970,7 @@ steps:
         see: The record, with the status Candidate.
       - do: "Only if Create missing mailboxes is off in System Settings: put the address of an existing mailbox on the chapter's domain, one that no other person's record uses, in the record's chapter email box."
       - do: "Tick Accepting new clients, set Status to Active and save. If a message says This record is still incomplete, press Save anyway."
-        see: "A window listing the mailbox and the login as each is made. If it shows a temporary password, copy it into the Operations vault. It is shown once."
+        see: "A window listing the mailbox and the login as each is made. If it says the temporary password was emailed, open that email at the test mentor's personal address. If it shows a temporary password instead, copy it into the Operations vault. It is shown once."
       - do: "Set the test mentor's password for the applications. Do not wait for a welcome email: the CRM sends that one, and it may not be able to yet. At https://APP-ADDRESS/ choose Forgot your password?, enter the test mentor's chapter address under both Username and Email address, and press Email me a reset link."
         see: "A message that an email is on its way if the two belong to a sign-in. It says the same when they do not, so check the address if nothing arrives."
       - do: "Open the email in the test mentor's mailbox, follow Choose your password, and set one."
@@ -1155,7 +1155,7 @@ steps:
           - "Last name: Mailbox"
           - "Email: a personal address you can open, different from the one used in step 11.16"
       - do: "In Mentor Administration, open Test Mailbox, set Status to Accepted-Provisional and save. If a message says This record is still incomplete, press Save anyway."
-        see: The status window reporting the mailbox created, and a temporary password shown once. Copy it into the Operations vault.
+        see: "The status window reporting the mailbox created. With TEMP_PASSWORD_EMAIL on, it says the temporary password was emailed to the personal address; open that email. With it off, it shows the temporary password once; copy it into the Operations vault."
       - do: Sign in at mail.google.com as the new mentor address, with the temporary password.
         see: The mailbox opens and asks for a new password.
       - do: "Remove the two test mentors' mailboxes. In admin.google.com, open Directory, then Users, and delete:"
@@ -1188,7 +1188,9 @@ steps:
         - >-
           In Mentor Administration, after the test mentor is set to
           Accepted-Provisional, the status window reports the mailbox created
-          and shows a temporary password once. Reload the mentor: Mentor
+          and either names the personal address the temporary password was
+          emailed to (TEMP_PASSWORD_EMAIL on) or shows that password once
+          (off). Reload the mentor: Mentor
           Status now reads Provisional, which the application sets only once
           the account is confirmed, and the mentor's chapter email address
           reads firstname.lastname@ the mentor email domain.
@@ -1219,7 +1221,7 @@ steps:
       - id: google-mentor-mailboxes
         title: Create each new mentor's mailbox from their mentor record?
         what: When a mentor is accepted, the application creates their mailbox on the mentors' domain and adds them to the All Members group.
-        why: It saves the administrator doing it by hand. The temporary password is shown once, to a person, never sent by the system.
+        why: It saves the administrator doing it by hand. The temporary password is emailed to the mentor's personal address, or shown once to the person who accepts them, as the chapter chooses.
         ask:
           - answer: "Yes"
             then: next
@@ -1261,7 +1263,7 @@ steps:
         title: Try it with a test mentor
         what: A real mailbox made by the application.
         why: It proves the whole path, from the mentor record to a working mailbox.
-        how: Register a test mentor on the public volunteer form, with a name no real mentor has. Then open them in Mentor Administration and set Status to Accepted-Provisional. Copy the temporary password into the Operations vault in the chapter's Proton Pass. Sign in at mail.google.com as the new address. Then delete the test mailbox at admin.google.com, and the test mentor and its contact in the CRM.
+        how: Register a test mentor on the public volunteer form, with a name no real mentor has and a personal email address you can open. Then open them in Mentor Administration and set Status to Accepted-Provisional. The window says the temporary password was emailed to that address, or shows it once; if it is shown, copy it into the Operations vault in the chapter's Proton Pass. Sign in at mail.google.com as the new address. Then delete the test mailbox at admin.google.com, and the test mentor and its contact in the CRM.
         see: The mailbox opens and asks for a new password.
         when: google-create-mailboxes=Yes
       - id: google-whole-test

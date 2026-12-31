@@ -1,6 +1,6 @@
 # Mentor Administration — from applicant to active mentor
 
-Last Updated: 12-25-26 14:03 · Revision 1.1 — see change log at the end.
+Last Updated: 12-31-26 15:39 · Revision 1.2 — see change log at the end.
 
 This course teaches the work of the Mentor Administration Team. You apply as a made-up mentor, find your applicant in the roster, accept, approve and activate them, edit their profile, pause them and bring them back, check every mentor's accounts, and read the record's history. It runs on the training system and takes about 60 minutes.
 
@@ -12,7 +12,7 @@ Every value to type is in its own box with a copy button. Copy it and paste it r
 
 **Why the trainee's mentor is a training mentor.** An applicant whose email is on the Sandbox address domain is a training mentor: saving them makes no Google email account, sends no welcome email, and still moves them through every status. Nothing reaches a real person.
 
-**Step 3.4 will change.** It is written for what a trainee sees today: the setup window names the training mentor's address and makes no account. When the new mentor's temporary password is emailed to their personal address in place of being shown in the window (topic 149, not yet built), step 3.4 and its note are rewritten to match the window.
+**What step 3.4 says about a real applicant.** Their temporary password is emailed to their personal address. That is so where **Email a new mailbox's temporary password** in System Settings reads On. Where it reads Off, the window shows the password once and staff give it to the new mentor: tell the trainees so. What a trainee sees is the same either way, because a training mentor gets no account.
 
 **Revision 1.0.** Walked in full on the training system on 12-21-26 (revision 0.1), corrected, walked again where it changed (revision 0.2), and approved by Doug on 12-21-26.
 
@@ -233,7 +233,7 @@ Accepting an applicant moves them to *Accepted-Provisional*. The application the
 - **Action:** press **Save anyway**.
 - **You should see:** a green line above the record, *Saved. Setting up a training mentor…*, and then a window titled *Setting up a training mentor*. Its three ticked lines can take about half a minute to appear. The first says your applicant *is a training mentor, so no email account was made*, and gives *Their mentor address*, such as pat.traineedb@bma.test. The second reads *Status set to Provisional*. The third says your applicant *is ready as a training mentor, with no email account.*
 - **If not:** stop and tell the trainer every line the window shows.
-- **What it does:** saves the status and sets up the mentor. For a real applicant, this window creates their chapter email account and shows its temporary password, which you give to the new mentor; they change it when they first sign in. Your applicant is a training mentor, so no account is made and no password is shown.
+- **What it does:** saves the status and sets up the mentor. For a real applicant, this window creates their chapter email account and emails its temporary password to their personal address; they change it when they first sign in. Your applicant is a training mentor, so no account is made and no password is shown.
 
 ### 3.5 Close the window and read the record
 
@@ -614,6 +614,7 @@ Every change made to a mentor in the applications is kept on the record's **Hist
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 12-31-26 15:39 | Claude (Claude Code, finishing session 149) | Step 3.4: a real applicant's temporary password is emailed to their personal address (#149; the sentence approved by Doug, 149.12, 12-31-26). Minor: no step changed. |
 | 1.1 | 12-25-26 14:03 | Claude (Claude Code, coordinator) | The section named Mentoring now is Mentor Status (Doug, 12-25-26, #173). No step changed. |
 | 1.0 | 12-21-26 20:52 | Claude (Claude Code, coordinator) | Approved by Doug (146.4: "the course is right; release it as 1.0."); no longer a draft. Step 3.4 changes when topic 149's emailed password is switched on. |
 | 0.3 | 12-21-26 02:39 | Claude (Claude Code, coordinator) | From the re-walk of 12-21-26 (T-12-21-7): the set-up windows' lines take about half a minute to appear (3.4, 4.4); 5.5 no longer says the header can keep showing Approved, which release 0.508.3 repaired. |

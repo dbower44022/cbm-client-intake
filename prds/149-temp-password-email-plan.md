@@ -1,6 +1,6 @@
 # Plan · 149 — Email a new mentor's temporary password to them
 
-Last Updated: 12-21-26 11:20 · Revision 1.0 — change log at the end.
+Last Updated: 12-31-26 14:15 · Revision 1.1 — change log at the end.
 
 ## The problem, in Doug's words
 
@@ -122,7 +122,7 @@ On **Send new password** the server, in this order:
 
 ### My Profile keeps Google's recovery email in step (TP4)
 
-When a member saves a changed personal email in My Profile, and their profile has a chapter email, the app sets that address as the recovery email of the chapter mailbox in Google, after the CRM save. Best-effort: a failure is logged and never fails the save; the save's response carries a warning, which the page shows in a pop-up (UI-18): "Your email was saved. Your chapter email account still sends password resets to your old address. Save your email again later, or ask an administrator to update it in Google." A training mentor (no Google account) and a member with no chapter email are skipped silently. An address on the Sandbox address domain is never written to Google. Staff saves in Mentor Administration never call Google for this.
+When a member saves a changed personal email in My Profile, and their profile has a chapter email, the app sets that address as the recovery email of the chapter mailbox in Google, after the CRM save. Best-effort: a failure is logged and never fails the save; the save's response carries a warning, which the page shows in a pop-up (UI-18): "Your email is saved here, but Google still has your old address for password emails. Ask your chapter's administrator to update it in Google." (Doug's answer 149.4, 12-21-26.) The email list's changes of the primary address do the same (149.5). A training mentor (no Google account) and a member with no chapter email are skipped silently. An address on the Sandbox address domain is never written to Google. Staff saves in Mentor Administration never call Google for this.
 
 ### The chapter email lock (TP3)
 
@@ -202,6 +202,7 @@ Check of this section against the design session's list, 12-21-26 11:20: every r
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 12-31-26 14:15 | Claude (Claude Code, finishing session) | My Profile's warning as Doug reworded it (149.4), and the email list's primary changes (149.5). |
 | 1.0 | 12-21-26 11:20 | Claude (Claude Code, design session) | TP6 recorded. Plan finished: options considered, the chosen design, what is left out, the standing rule's new wording, the switch, and five tasks for the coordinator. Facts 14, 15 and 17 added. "Where we stopped" removed. Ruling times and the change log times of revisions 0.2 to 0.6 corrected to the clock; they had been estimated a few minutes ahead. |
 | 0.6 | 12-21-26 10:58 | Claude (Claude Code, design session) | TP5 recorded; TP6 asked. |
 | 0.5 | 12-21-26 10:55 | Claude (Claude Code, design session) | TP4 recorded; TP5 asked. |

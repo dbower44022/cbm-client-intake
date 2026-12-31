@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-25-26 14:03 · Revision 1.23
+Last Updated: 12-31-26 14:15 · Revision 1.24
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -47,8 +47,9 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
     the sweep flags it.
   - Which stage runs is decided **server-side in the router** from the mentor's
     status; the frontend only asks. Both run in the SSE status window and never in
-    `update_mentor`, because a mailbox create yields a **temp password a human
-    must relay** (also why the sweep reports but never creates).
+    `update_mentor`. **No sweep or background job ever creates a mailbox** —
+    sweeps report only: a mailbox is created only from the status window, which a
+    person watches (see *The temporary password* below).
   - The group add is **non-fatal** (a distribution list is not the account), and
     an empty `GOOGLE_MEMBERS_GROUP` / Email-Setup address skips it — the address is
     its own switch. It needs a **third** DWD scope, `admin.directory.group`.
@@ -75,11 +76,23 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
     saving again links it. A failed read of the existing User stops the run
     with nothing created; it never falls through to a create, which would
     mint `name2@…`.
-  - **Every ending of a run that created the mailbox carries its temporary
-    password** (`MailboxOutcome.credentials()`: email, `mailboxCreated`,
-    `tempPassword`, `recoveryEmail`), on the done step and on every error
-    step; the window shows it on either. It goes to the browser only: the
-    router logs step, status and message, and the action log strips it.
+  - **The temporary password** (topic 149, `TEMP_PASSWORD_EMAIL`, off by
+    default, read per request; rulings TP1 to TP6 in
+    `prds/149-temp-password-email-plan.md`). Never stored or logged either way.
+    - **On:** right after Google accepts the create, `password_mail.py` emails
+      it from `OPS_MAILBOX` to the recovery email just set. It is never returned
+      to the browser. `MailboxOutcome.credentials()` carries only what became of
+      the email, and a failed send is an amber step that never fails the run.
+    - **On:** **Send a new temporary password** (`check_new_temp_password`,
+      `send_new_temp_password`) sets a new one and emails it. **It goes only to
+      the recovery email read from Google, never the record's Email**, so a CRM
+      edit can never redirect a password; a Google administrator's account is
+      refused. Staff never write Google's recovery email: only the member's own
+      change in My Profile does (`mentorprofile/router._sync_recovery_email`).
+    - **Off:** every ending of a run that created the mailbox carries the
+      password (`tempPassword` in `credentials()`), on the done step and on
+      every error step, and the window shows it for staff to pass on. The
+      router logs step, status and message, and the action log strips it.
 - **Permission teams** on the Status tab write the linked **User's** `teamsIds`
   (teams live on the User, not the profile), also under the admin account.
   Always clickable; a login-less mentor gets an explanatory message.
@@ -87,7 +100,7 @@ detail screen that edits any whitelisted field on `CMentorProfile`.
   the mailbox and its members-group membership, flags anyone stranded at
   `Accepted-Provisional`, runs `reconcile_user_links`, and bulk re-syncs
   `recordStatus`. This is the staff-facing repair button for stamp drift. It
-  **reports, never creates** — see the temp-password reason above.
+  **reports, never creates** — see the rule on mailbox creation above.
 - **The three grids use the shared grid** (v0.297.0,
   `prds/shared-grid-plan.md` § 9): the roster's rows are drawn by
   `renderTable` after the search and filters and ordered by
@@ -277,6 +290,7 @@ Behind `MEMBER_REGISTRATION`, read per request (`prds/130-member-registration-pl
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.24 | 12-31-26 14:15 | Claude (Claude Code, finishing session 149) | The temporary password with `TEMP_PASSWORD_EMAIL` on and off; the rule on mailbox creation reworded (#149, task 5). |
 | 1.23 | 12-25-26 14:03 | Claude (Claude Code, coordinator) | The mentor's screen: Mentor Status, Client Preferences and Mentor Settings (Doug, 12-25-26, #173). |
 | 1.22 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | The Resources tab (#158, task 8). |
 | 1.21 | 12-22-26 10:30 | Claude (Claude Code, helper 150-sitting-faults) | Where `TRAINING_MENTORS` is on System Settings; no page here names Cleveland's email domain (#150). |

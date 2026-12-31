@@ -1,7 +1,7 @@
 # Stage 11 — Deploy the chapter's applications
 
-**Version:** 0.20  
-**Last Updated:** 12-22-26 10:00  
+**Version:** 0.21  
+**Last Updated:** 12-31-26 15:39  
 **Generated from** `steps/stage-11.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -660,7 +660,7 @@ In this stage we put the chapter's applications on its own hosting account and p
    *You should see:* The record, with the status Candidate.
 4. Only if Create missing mailboxes is off in System Settings: put the address of an existing mailbox on the chapter's domain, one that no other person's record uses, in the record's chapter email box.
 5. Tick Accepting new clients, set Status to Active and save. If a message says This record is still incomplete, press Save anyway.
-   *You should see:* A window listing the mailbox and the login as each is made. If it shows a temporary password, copy it into the Operations vault. It is shown once.
+   *You should see:* A window listing the mailbox and the login as each is made. If it says the temporary password was emailed, open that email at the test mentor's personal address. If it shows a temporary password instead, copy it into the Operations vault. It is shown once.
 6. Set the test mentor's password for the applications. Do not wait for a welcome email: the CRM sends that one, and it may not be able to yet. At https://APP-ADDRESS/ choose Forgot your password?, enter the test mentor's chapter address under both Username and Email address, and press Email me a reset link.
    *You should see:* A message that an email is on its way if the two belong to a sign-in. It says the same when they do not, so check the address if nothing arrives.
 7. Open the email in the test mentor's mailbox, follow Choose your password, and set one.
@@ -755,7 +755,7 @@ In this stage we put the chapter's applications on its own hosting account and p
    - Last name: Mailbox
    - Email: a personal address you can open, different from the one used in step 11.16
 3. In Mentor Administration, open Test Mailbox, set Status to Accepted-Provisional and save. If a message says This record is still incomplete, press Save anyway.
-   *You should see:* The status window reporting the mailbox created, and a temporary password shown once. Copy it into the Operations vault.
+   *You should see:* The status window reporting the mailbox created. With TEMP_PASSWORD_EMAIL on, it says the temporary password was emailed to the personal address; open that email. With it off, it shows the temporary password once; copy it into the Operations vault.
 4. Sign in at mail.google.com as the new mentor address, with the temporary password.
    *You should see:* The mailbox opens and asks for a new password.
 5. Remove the two test mentors' mailboxes. In admin.google.com, open Directory, then Users, and delete:
@@ -778,7 +778,7 @@ In this stage we put the chapter's applications on its own hosting account and p
 **How to check:**
 
 - At https://APP-ADDRESS/setup, the six settings named in the actions show the chapter's values. GOOGLE_DELEGATED_ADMIN is the chapter's Google administrator address, a real person's account and not a group; GOOGLE_MEMBERS_GROUP is the members group address, or empty.
-- In Mentor Administration, after the test mentor is set to Accepted-Provisional, the status window reports the mailbox created and shows a temporary password once. Reload the mentor: Mentor Status now reads Provisional, which the application sets only once the account is confirmed, and the mentor's chapter email address reads firstname.lastname@ the mentor email domain.
+- In Mentor Administration, after the test mentor is set to Accepted-Provisional, the status window reports the mailbox created and either names the personal address the temporary password was emailed to (TEMP_PASSWORD_EMAIL on) or shows that password once (off). Reload the mentor: Mentor Status now reads Provisional, which the application sets only once the account is confirmed, and the mentor's chapter email address reads firstname.lastname@ the mentor email domain.
 - At admin.google.com, open Directory, then Users, and search for that address. It is listed as a user with a licence, created today. Open it: under Groups, the members group is listed when GOOGLE_MEMBERS_GROUP was set. A user with no group is the group step failing, which the status window reports and which does not stop the mailbox.
 - In a private browser window, sign in at mail.google.com as the new address with the temporary password. Google asks for a new password, then opens an empty inbox.
 - In Mentor Administration, choose Update Mentor Status. The sweep reports the test mentor's mailbox found, and nobody stranded at Accepted-Provisional.

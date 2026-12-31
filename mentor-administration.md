@@ -81,8 +81,8 @@ mentor and opens a results table showing, per mentor:
   yet. Open each one and save to set the account up.
 
 The sweep **only reports** — it never creates an account and never adds anyone to
-the group. Creating an account produces a temporary password that has to be handed
-to the mentor, so it stays on the mentor's own screen.
+the group. An account is made only from the mentor's own record, in the status
+window, where a person sees whether its temporary password reached the mentor.
 - **Record** — while sweeping, each mentor's **User links are first
   reconciled** (the mentor's User is re-assigned to both the member record and
   its Contact, same as a save — so a roster whose Contact assignments drifted,
@@ -231,9 +231,18 @@ When you press **Save**:
      that counts, and the mentor still moves to `Provisional`.
    - **Mailbox creation (when enabled).** Otherwise the app **creates** it (a
      temporary password the mentor changes at first sign-in; their personal email
-     is set as the Google **recovery email**), waits for it to become active, and
-     shows the temp password in the status window **to relay to the mentor**. That
-     password is shown here and nowhere else — it is never written to the CRM.
+     is set as the Google **recovery email**) and waits for it to become active.
+   - **The temporary password** reaches the mentor in one of two ways, set by
+     **Email a new mailbox's temporary password** in System Settings
+     (`TEMP_PASSWORD_EMAIL`, off unless your chapter switched it on). It is never
+     written to the CRM either way.
+     - *Switched on:* the app emails it from the shared mailbox to the mentor's
+       personal email, and never shows it to you. The window says *"The temporary
+       password was emailed to …"*. If it could not be emailed, the window says
+       why in amber, and the account is still made. Fix the cause, then use
+       [Send a new temporary password](#send-a-new-temporary-password).
+     - *Switched off:* the window shows the password once, **for you to give to
+       the mentor**. It is shown there and nowhere else.
    - **Members group.** The new address is added to the **members group** (if one
      is configured in Email Setup), so CBM mail reaches them straight away. If
      that fails, the window says so and the rest still succeeds — add them to the
@@ -272,6 +281,35 @@ When you press **Save**:
 
 Steps 3–5 are best-effort: if one can't complete (e.g. a missing permission), the
 save still succeeds and the reason is shown.
+
+---
+
+## Send a new temporary password
+
+For a mentor who lost the first email, or forgot their chapter email password.
+It is on the mentor's record, in **Other Actions ▾** beside **Save changes**, and
+is there only while `TEMP_PASSWORD_EMAIL` is on. With it off, a password is reset
+in Google Workspace.
+
+1. Open the mentor's record, then **Other Actions ▾** and **Send a new temporary
+   password**. Nothing has changed yet: the pop-up names the chapter email account
+   and the address the password will go to.
+2. Press **Send new password**. The mentor's current password stops working at
+   once, and the new one is emailed from the shared mailbox. You never see it.
+   Google asks the mentor to choose their own at the next sign-in.
+
+**The password goes only to the recovery email held by Google**, never to the
+Email on the record. When the two differ, the pop-up says so. Changing the
+record's Email here does not change Google's address. The mentor changes it by
+updating their own email in My Profile, which updates Google too, or an
+administrator changes the recovery email in Google.
+
+The pop-up says why, and changes nothing, when the mentor has no chapter email
+account, Google holds no recovery email for it, no shared mailbox is set up, or
+the account is a Google administrator's (that password is changed in Google only).
+If the password was set but the email failed, press **Send new password** again
+once the cause is fixed. Every press is on the record's **History** tab, never with
+the password.
 
 ---
 
@@ -350,6 +388,10 @@ for any mentor that has been saved since the field was introduced.
   provisioning; with creation on, it's created instead; an inconclusive check
   fails open. Creating mailboxes needs the service account's read-write Directory
   scope. See `DEPLOYMENT.md` → *Google Workspace mailbox check + creation*.
+- **Emailing the temporary password** is off unless `TEMP_PASSWORD_EMAIL` is on
+  (System Settings, read at once, no restart). It also needs the shared mailbox
+  (`OPS_MAILBOX`). It adds **Send a new temporary password**, and keeps Google's
+  recovery email in step when a member changes their own email in My Profile.
 - **The members group** is whatever address is set in Email Setup (or
   `GOOGLE_MEMBERS_GROUP`). **Blank means the group step is skipped** — there is no
   separate switch, the address is the switch. Adding a member needs the service

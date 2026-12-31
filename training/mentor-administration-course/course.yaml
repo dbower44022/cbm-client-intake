@@ -6,9 +6,8 @@
 # email is sent (TRAINING_MENTORS). The revision is read from the Markdown's
 # Last Updated line, never written here.
 #
-# Step 3.4 (the setup window at Accepted-Provisional) is written for what a
-# trainee sees today. It changes when topic 149 (the temporary password
-# emailed to the new mentor's personal address) is built.
+# Step 3.4 says a real applicant's temporary password is emailed to them
+# (topic 149, TEMP_PASSWORD_EMAIL on); a training mentor gets no account.
 id: mentor-administration
 title: Mentor Administration — from applicant to active mentor
 minutes: 60
