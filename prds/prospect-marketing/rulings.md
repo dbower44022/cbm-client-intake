@@ -1,6 +1,6 @@
 # Prospect Marketing — rulings
 
-Last Updated: 12-14-26 03:02 · Revision 1.59 — change log at the end.
+Last Updated: 12-31-26 14:16 · Revision 1.60 — change log at the end.
 
 **This file is the binding record of the arc.** It holds, word for word,
 every decision Doug has made about prospect marketing and the Campaign
@@ -1508,6 +1508,64 @@ a list is and how it behaves.
      the newer list screens are switched off, are left as they were.
      (12-14-26)
 
+### Doug's rulings (12-16-26, on marketing lists by any field)
+
+Made in the design session of open item 141, one question at a time. The
+questions, the options refused and the costs stated are in
+`prds/141-list-contact-fields-plan.md`, where these are LF1 to LF11. They
+hold where the setting *Campaign list query* is on; where it is off, the
+earlier rulings stand unchanged. Number 140 is kept for the ruling on
+entering a lead by hand (open item 155).
+
+141. **Fields are added per list,** by the person who builds or edits the
+     list (LF1). Doug: "a". (12-16-26)
+
+142. **The picker offers every field the signed-in user may read** (LF2),
+     chosen against the recommendation of a curated list. Doug: "c". Ruling
+     147 settles what "may read" means. **This replaces ruling 63** where
+     *Campaign list query* is on: no curated list limits a list's fields.
+     (12-16-26)
+
+143. **Fields can be added for a lead and a Contact** (LF3). Doug: "b".
+     Replaced the same day by ruling 148. (12-16-26)
+
+144. **Lists read the CRM's database directly, read-only** (LF4). Doug: "Go
+     directly to the database. We control it, and it is read only. Why are
+     we being limited by a shitty crm api?" (12-16-26)
+
+145. **The application connects to the CRM's database directly** (LF5), over
+     an encrypted connection, as a database user that can only read, the
+     server's firewall admitting the application alone. Doug: "A".
+     Standing cost: heavy queries share the CRM's machine, so every query
+     carries a time limit. (12-16-26)
+
+146. **The connection runs over DigitalOcean's private network** (LF6), so
+     the database's port is never open on the public internet and there is
+     no monthly charge. Doug: "a". Standing cost: Lakeside keeps today's
+     lists, because its CRM server is in another account. (12-16-26)
+
+147. **Every field is offered to everyone who may open Marketing Management,
+     less those a CRM administrator names** at System Settings, *Campaign
+     list withheld fields* (LF7). The CRM's own field rules play no part.
+     Doug: "b". Standing cost: a private field may be seen before anyone
+     names it. (12-16-26)
+
+148. **All five kinds of member have it:** lead, Contact, client, partner
+     and funder, each with the fields of the records it links to (LF8).
+     Replaces ruling 143. Doug: "b". (12-16-26)
+
+149. **Conditions nest inside a group,** in sets joined by "all of" or "any
+     of" (LF9). The outer shape of rulings 90 to 92 stays, and a saved
+     group opens as one "all of". Doug: "b". (12-16-26)
+
+150. **The list's editor chooses the whole column set and its order** (LF10),
+     any column but the name; every viewer sees the same set and cannot hide
+     a column. Doug: "b". (12-16-26)
+
+151. **The mailing service is left out** (LF11): it keeps receiving the email
+     address, first name, last name and lead code, never a list's added
+     fields. Doug: "a". (12-16-26)
+
 ---
 
 ## Requirements — the Campaign Management application
@@ -1628,8 +1686,8 @@ other source consumes a service before mentoring.
 | Field | Value |
 |---|---|
 | Document | Prospect Marketing — rulings |
-| Version | 1.57 |
-| Last Updated | 12-09-26 01:51 |
+| Version | 1.60 |
+| Last Updated | 12-31-26 14:16 |
 | Prepared by | Claude (Claude Code), for D. Bower |
 | Source | `history/prospect-marketing-plan.md` v0.6 (10-14-26 21:55), sections *Doug's rulings (2026-08-11)*, *Doug's rulings (2026-10-13 and 2026-10-14)*, *The ladder as it stands*, *The walk, source by source*, *Doug's requirements (10-14-26)* |
 
@@ -1637,6 +1695,7 @@ other source consumes a service before mentoring.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.60 | 12-31-26 14:16 | Claude (Claude Code, finishing session 141) | Rulings 141 to 151 appended: marketing lists by any field (LF1 to LF11 of `prds/141-list-contact-fields-plan.md`, #141); 142 replaces 63 where *Campaign list query* is on. 140 is kept for #155. |
 | 1.59 | 12-14-26 03:02 | Claude (Claude Code) | Ruling 139 appended: the grid standard replaces the Calls tab's campaign picker and count line (ruling 116) and the Lists screens' search, chips, Columns, rows per page and pagers (ruling 132) with the one toolbar and Filter panel. |
 | 1.58 | 12-14-26 01:22 | Claude (Claude Code) | Ruling 138 appended: the grid standard (GS1 to GS11) replaces ruling 113's counts across the top and its short filter row on the Leads tab; Level and Replied are filters; the list scrolls. |
 | 1.57 | 12-09-26 01:51 | Claude (Claude Code) | Ruling 137 appended: Member counts like Mentor in rulings 21 and 37 (Doug's "a", #102). |

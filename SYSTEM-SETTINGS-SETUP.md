@@ -1,6 +1,6 @@
 # System Settings (`/setup`) — activation and use
 
-Last Updated: 12-29-26 13:24 · Revision 1.15 — see change log at the end.
+Last Updated: 12-31-26 14:16 · Revision 1.16 — see change log at the end.
 
 The admin-only page that changes this deployment's runtime settings from the
 browser instead of editing a deployment overlay and running `doctl`. Plan and
@@ -500,6 +500,8 @@ the application.
 | Saves succeed but have no effect | Break-glass is off | §6 |
 | Diff says "No peer configured" | `SETUP_PEER_URL` / `SETUP_PEER_TOKEN` missing | §4 |
 | Diff says the peer rejected our token | The two tokens differ | Set the same value on both |
+| A marketing list says it "was not run" | The CRM's database did not answer | Read the *CRM database* settings; saving one tries the connection and says what it found. *Campaign list query* off returns the lists to the CRM's API |
+| A field staff expect is missing from a marketing list | It is named in *Campaign list withheld fields*, which starts with sixteen private fields | A saved value replaces all sixteen: keep the names that must stay hidden |
 | A job says it cannot be run | It has no dry-run mode | §4, Operations |
 
 ## 8. The Integrations tab
@@ -813,6 +815,7 @@ snapshot; Server Administration, `server-administration.md`):
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.16 | 12-31-26 14:16 | Claude (Claude Code, finishing session 141) | § 7: a marketing list that was not run, and a field that is not offered (#141). |
 | 1.15 | 12-29-26 13:24 | Claude (Claude Code, helper 164-reminder-guides) | § 4: new section *Reminders tab*, with written steps, and two jobs under *Operations tab* (`HOME_REMINDER_RULES`, `CONTACT_DATE_RULES`; #164, task 6). |
 | 1.14 | 12-19-26 10:48 | Claude (Claude Code, helper 124-hosted-engine) | § 4: Figures in team applications (`HOSTED_FIGURES`; topic 124). |
 | 1.13 | 12-17-26 17:48 | Claude (Claude Code) | § 4: Session invitations, its message and the calendar retry (`SESSION_INVITATIONS`, `SESSION_INVITATION_MESSAGE`, `GCAL_RETRY_ATTEMPTS`; #140). |

@@ -1,6 +1,6 @@
 # campaigns/ — Marketing Management (was Campaign Management)
 
-Last Updated: 12-31-26 13:40 · Revision 1.30
+Last Updated: 12-31-26 14:16 · Revision 1.31
 
 Detail for Campaign Management (`/campaigns`, prospect marketing Phases 1 to 4 and the lead model): links, postcards, the landing page, imports, the Leads and Review grids, calls, texts, email, attribution and reporting.
 
@@ -312,8 +312,9 @@ the reason.
   (`save_list` raises, the router answers 400); *Copy* makes a static list.
   The per-channel counts (`audience.channel_counts`, `GET /lists/{id}/counts`)
   are `resolve_targets` per kind over the stored members, never stored.
-  A list another list names cannot be deleted. **Group fields come only
-  from the curated list** (`CAMPAIGN_LIST_FIELDS`, defaults in
+  A list another list names cannot be deleted. **Where *Campaign list
+  query* is off, group fields come only from the curated list** (where it is
+  on, see *Lists read from the CRM's database*, below) (`CAMPAIGN_LIST_FIELDS`, defaults in
   `audience.DEFAULT_FIELDS`, checked at /setup by `setup/verify._probe_campaign_list_fields`) — never offer
   a field outside it: the member grid shows only the name and the fields
   the recipe used, which is the Marketing Admin Role's read boundary
@@ -632,6 +633,17 @@ the reason.
 - **The CRM answers a label typed in Entity Manager escaped for HTML** (`People&#039;s company entries`). `audience.label_text` reads it back once, where labels enter the lists (`list_fields.Catalogue._label` and `_record_label`, `audience._labels`). A new reader of the CRM's words goes through it, and never decodes a label twice or in the page. `_Described.i18n` hands on the CRM's raw words, because `audience._labels` reads them back.
 - **A message about a list names only what its screen has.** `check_recipe` answers for both generations of the Lists screens, so it names no button; `listview.js` words the missing Include group with its own button. A list made a moment ago (`st.edit.isNew`) opens with no such message: its page already says "No groups yet — add one below."
 
+## Lists read from the CRM's database (#141, rulings 141 to 151)
+
+On where `audience.direct_reads` holds: *Campaign list query* (`CAMPAIGN_LIST_QUERY`) and the newer list screens are on, and the CRM database settings are filled in. Everything above about curated fields then gives way to this; who receives a campaign and every check at sending stay the same.
+
+- **Three modules, one job each:** `core/crm_db.py` holds the read-only connection, `campaigns/list_fields.py` says which fields exist and where the database keeps them, `campaigns/audience_sql.py` writes the query. No name from a request reaches a query, and every value is a bound parameter.
+- **Every stored field is offered, up to three links away, less the withheld ones** (rulings 142, 147, 148). There is no curated list and the CRM's own field rules play no part: the team gate and *Campaign list withheld fields* are the boundary. A new reader of a CRM field for a list goes through `list_fields`, or a withheld field leaks.
+- **A match group holds a tree of "all of" and "any of" sets** (ruling 149), at most 20 deep and 200 conditions. A flat saved group opens as one "all of".
+- **A list has its own columns and order** (rulings 141, 150; `audience_list.columns`, None for the standard set). Name always stays, every viewer sees the same set, and the export carries exactly it.
+- **Never fall back to the CRM's API when the database does not answer.** The list says it was not run (`ListUnavailable`); a campaign built from a different membership than the list shows is worse than one that waits.
+- **Before the switch goes on for a chapter,** `scripts/compare_list_engines.py` runs every saved list both ways and must report no difference it cannot explain. How a chapter is connected: `prds/141-crm-database-access-plan.md`; Cleveland's run sheet: `prds/141-cleveland-rollout.md`.
+
 ## Moving a condition in Edit list (#141, 141.10)
 
 - **Move, beside Remove on each condition, opens a pop-up of the places it can go,** drawn in the page's own order (`listview.js`, `openMove`; the rules are `CBMListRules.placesIn`, `moveTo`, `moveStop` and `moveEffects`, tested under node). Only that condition changes place; a set as a whole has no Move.
@@ -639,7 +651,7 @@ the reason.
 - **A set left empty goes with its last condition; a group is never left empty.** Its only condition cannot go to another group, and the pop-up says why. A condition moves only between groups of one record type.
 - On Save the server writes a set of one condition as that condition (`audience.simplify_tree`), so such a set is gone when the list is opened again; who is on the list is the same.
 
-## The fields a marketing list never offers (#141, LF7)
+## The fields a marketing list never offers (#141, ruling 147)
 
 - *Campaign list withheld fields* starts, for every chapter, with the sixteen names settled for Cleveland (12-31-26, 141.19 and 141.21; `core/config.py`). A value a chapter saves replaces the whole of it, an empty one too.
 
@@ -651,6 +663,7 @@ On **Campaigns**, Event, Partner and Funder are declared by `field` (`relationId
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.31 | 12-31-26 14:16 | Claude (Claude Code, finishing session 141) | New section *Lists read from the CRM's database*; the curated list's sentence says where it still holds (#141, rulings 141 to 151). |
 | 1.30 | 12-31-26 13:40 | Claude (Claude Code, helper 141-list-contact-fields) | New sections *Moving a condition in Edit list* (141.10) and *The fields a marketing list never offers* (#141). |
 | 1.29 | 12-23-26 06:42 | Claude (Claude Code, helper 168-window-messages) | The CRM's labels arrive escaped; a list made a moment ago opens with no message (#168). |
 | 1.28 | 12-17-26 13:20 | Claude (Claude Code) | The old Lists screens are on the grid standard (#129, v0.500.0). |

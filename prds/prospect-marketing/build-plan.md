@@ -1,6 +1,8 @@
 # Prospect Marketing — build plan v0.2 (2026-10-14)
 
-Last Updated: 12-05-26 00:36 · Revision 0.74 — change log at the end.
+Last Updated: 12-31-26 14:16 · Revision 0.75 — change log at the end.
+
+**v0.75 (12-31-26 14:16): rulings 141 to 151 change what a list may use.** Where *Campaign list query* is on, a list reads the CRM's database, takes any stored field as a condition or a column, and nests its conditions. **§ 7c and § 7e describe the curated fields, which hold only where it is off.** Plan: `prds/141-list-contact-fields-plan.md`.
 
 **v0.8 (10-18-26 23:16): rulings 41–44 change the record model.** Every
 record from an outside source is a **Lead** (Unqualified, Qualified,
@@ -3298,8 +3300,8 @@ best-effort mirror.
 | Field | Value |
 |---|---|
 | Document | Prospect Marketing — build plan |
-| Version | v0.74 — see the change log below |
-| Last Updated | 12-05-26 00:36 |
+| Version | v0.75 — see the change log below |
+| Last Updated | 12-31-26 14:16 |
 | Prepared by | Claude (Claude Code), for D. Bower |
 | Session | 2026-10-14 planning session (v0.1) and the same evening's revision session (v0.2), both from `history/prompts/prospect-marketing-build-plan-prompt-v0.1.md`; moved into this directory the same night (v0.2.1) |
 | Related | `rulings.md` (rulings 1–27 and the Campaign Management requirements CM-1 to CM-11), `history/prospect-marketing-plan.md` (the discussion record), `prds/mailing-list-and-event-sponsorship-plan.md` (the notice vocabulary, the push), `prds/chapter-network/crm-update-runbook.md`, `forms/client_intake/orchestrator.py` (the partner-link precedent), `core/crm_upsert.py`, `core/mailing_sync.py` |
@@ -3308,6 +3310,7 @@ best-effort mirror.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.75 | 12-31-26 14:16 | Claude (Claude Code, finishing session 141) | Pointer at the top: rulings 141 to 151, marketing lists by any field (#141). |
 | 0.74 | 12-05-26 00:36 | Claude (Claude Code) | § 7d.6 D2: built (v0.392.0, v0.395.0) and live-passed on the Association's system 12-05-26. |
 | 0.73 | 11-04-26 12:36 | Claude (Claude Code) | § 7e.13 step M5: live-passed; ruling 133. |
 | 0.72 | 11-04-26 11:02 | Claude (Claude Code) | § 7e.13 step M5: the opt-out ending confirmed; the three faults fixed in v0.303.4. |

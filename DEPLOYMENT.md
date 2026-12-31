@@ -627,6 +627,14 @@ The live steps, who does each and their undo: `prds/169-central-modes-plan.md`
 store the enrollment code or the token (Finger Lakes had an invalid one; fixed
 12-13-26).
 
+## The CRM database connection (marketing lists by any field, #141)
+
+Marketing lists can read the chapter CRM's own database, over DigitalOcean's private network, as a user that can only read. It is set up once for each chapter, and each step needs Doug's go. The order matters, and the steps are not repeated here: the method is `prds/141-crm-database-access-plan.md`, and the worked run sheet, with each step's check and undo, is `prds/141-cleveland-rollout.md`.
+
+- **The settings** are at System Settings: *CRM database address*, *port*, *name*, *user* and *password*. Each is tried when saved, and a user that may do more than read is refused. The switch is *Campaign list query*; switching it off is the way back, at once and with no redeploy.
+- **After every deploy, read the application's private address.** The CRM server's firewall admits that one address, so a changed address stops the lists, which then say they were not run.
+- **Connected:** the Association and Cleveland. Not Lakeside, whose CRM server is in another DigitalOcean account.
+
 ## Reliability operations (added with the 2026-07-18 hardening, v0.94.0)
 
 ### Database backups — ✅ PROD DONE 2026-07-23 (P1-7 / decision D4)
