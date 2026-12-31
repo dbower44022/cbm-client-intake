@@ -5,6 +5,49 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.526.0] — 2026-12-31
+
+Members see: in Partner Management, a partner's Referred Clients tab lists
+every client the partner referred, whoever mentors them. Pressing a client
+the member may not open shows a message that says so. Sessions there counts
+the sessions held. On the partner's Analytics tab, Clients referred and
+Referrals per month count every referred client too, so they can go up. The
+help assistant can answer questions about the home page's Reminders.
+
+- **#150, Referred Clients** (Doug, 150.2). The list was read with the
+  member's own access, so a partner's manager missed the clients of other
+  mentors. The member's own read of the partner is now the gate, and the list
+  is then read under the organization's key. Only the tab's own columns leave
+  the server: name, status, dates, mentor, main contact and sessions. Sessions
+  leaves out planned sessions and Ambassador Contacts, and reads "—" when it
+  cannot be counted. A failed read says so and never shows a shorter list.
+- **#150, the two Analytics figures** (Doug, 150.4) find the clients with the
+  same function. They are the one named exception to the rule that a record's
+  figures run as the person who reads them.
+- **#153, #150 and #168, two scripts, shipped and not run.** This release
+  changes no role and no CRM. `scripts/grant_role_rights.py` gives the Sponsor
+  Manager Role two rights, or lets the Client Assignment Role read email
+  templates: one change on one named CRM, a dry run unless `--apply` is given.
+  `scripts/migrate_actionlog_record_entities.py` adds the information request
+  to the action log's record types. Each run on Cleveland's production needs
+  Doug's go.
+- **#164, the guides** describe Reminders by rules, with steps for the
+  Reminders tab of System Settings, and what moves a last contact date. New
+  `home-reminders-guide.md`, for members, is read by the help assistant
+  (Doug, 164.6).
+- **#175**: the help assistant reads the Resources guide only where the
+  chapter has Resources.
+- **#130 and #107, the chapter deployment guide**: no step makes an account or
+  a member by hand, the staff join through the member form, and the
+  applications send the password emails (Doug, 130.11).
+- **#169**: the central services guides say that the Association has reported
+  to production since 12-24-26.
+- No migration and no new setting.
+- Checked: the full test suite on the merged tree (10,400 passed).
+- Owed: on the Association, as Partner Manager, Cuyahoga's Referred Clients
+  and Clients referred both read 4, and the four names match the training
+  guide. After the release, publish `training-courses.md` to the docs site.
+
 ## [0.525.1] — 2026-12-29
 
 Members see: nothing. Campaign list query is off at Cleveland's production.
