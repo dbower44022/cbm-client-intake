@@ -1,6 +1,6 @@
 # The Communications Tab — how it works
 
-Last Updated: 12-13-26 22:53 · Revision 1.3 — see change log at the end.
+Last Updated: 12-29-26 13:26 · Revision 1.4 — see change log at the end.
 
 A plain-language functional reference for the **Communications** tab in the
 session tools (`/mentorsessions`, `/partnersessions`, `/sponsorsessions`),
@@ -211,11 +211,25 @@ the email goes out.
 **Sending updates the record's Last Contact date.** When you send an email from
 a record's Communications tab, the record's **Last Contact** date is
 automatically advanced to today (client engagements use the *Last Contact Date*
-field; partners and funders use *Last Contacted*). Recording a session does the
-same, using the session's date. The date only ever moves forward — it never goes
-backward — so it always reflects your most recent contact. (Quick-compose from a
-grid, My Email, and the shared info@ mailbox aren't tied to one of these records,
-so they don't change it.)
+field; partners and funders use *Last Contacted*). The date only ever moves
+forward, so it always shows the most recent contact. These move it too:
+
+- **An email you send from your own mailbox another way**: from Gmail, or from
+  the quick-email window in the record lists or the Workspace Directories. It
+  counts for a record you manage or co-manage when one of the record's contacts
+  is in To or Cc. The date moves when the system next reads your mailbox, about
+  every five minutes.
+- **A session you create**, on the day you create it, whatever day it is for.
+- **A session saved as Completed**, on the day it was held. A cancelled or
+  missed session does not move the date.
+
+An email the client sent does not move it, and neither does an email sent from
+the shared info@ mailbox. A reply that starts in My Email is written on the
+record's page, so it counts like any email sent from there.
+
+Some chapters do not have all of this yet. There, only an email sent from the
+record's page counts, and a session counts on its own date once that date has
+passed, whatever its status.
 
 ## Email addresses anywhere in the apps are compose links
 
@@ -228,10 +242,12 @@ compose window** instead of your computer's mail program:
   record linking).
 - **Everywhere else** (the record lists' pop-ups, Client Administration,
   Mentor Administration), it opens a lighter quick-email window — To /
-  Subject / Message, sent as your own `@cbmentors.org` address. The message
-  isn't attached to a record directly; the regular sync files it onto the
-  matching record from your Sent mail, exactly as if you'd sent it from
-  Gmail.
+  Subject / Message. From the record lists it goes as your own
+  `@cbmentors.org` address: the message isn't attached to a record directly,
+  and the regular sync files it onto the matching record from your Sent mail,
+  exactly as if you'd sent it from Gmail. From Client Administration and
+  Mentor Administration it goes from the shared info@ mailbox, where the
+  chapter has one set up.
 
 If sending from the app isn't possible for you (no CBM mailbox on your
 profile, or the Gmail integration is off on that deployment), the click
@@ -336,6 +352,7 @@ tab appears immediately.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-29-26 13:26 | Claude (Claude Code, helper 164-reminder-guides) | What moves the Last Contact date: email sent from Gmail or a quick-email window, a session created, a session completed (#164, ruling DR18). The quick email of Client Administration and Mentor Administration goes from the shared mailbox. |
 | 1.3 | 12-13-26 22:53 | Claude (Claude Code) | The signature is set up in My Profile, once named My Mentor Profile; the CRM's own Preferences are no longer named as a second place (Doug, 12-13-26, `prds/my-profile-plan.md` MP1; users never sign in to the CRM, 12-08-26). |
 | 1.2 | 12-09-26 01:40 | Claude (Claude Code) | A placeholder the CRM cannot fill may come back blank (EspoCRM 10); the notice names it too (v0.422.2). |
 | 1.1 | 12-08-26 02:09 | Claude (Claude Code) | *Who sees what*: conversations are read here, never in the CRM (Doug, 12-08-26: users never sign in to the CRM; `OPEN-ITEMS.md` #110). Revision line and change log added. |

@@ -1,5 +1,7 @@
 # Last Contact Date — CRM field + auto-update behavior
 
+Last Updated: 12-29-26 13:26 · Revision 1.1 — change log at the end.
+
 Doug's request (2026-07-25): a real, auto-maintained "Last Contact Date" on
 records, shown in the grids/detail, and advanced whenever CBM contacts the
 record — **an outbound email is sent from the record, or a session is recorded
@@ -35,7 +37,22 @@ the checklist item to re-confirm on prod before/after deploy.
   yet). Runs as the signed-in user (their ACL applies) and is **best-effort** —
   any failure is logged and swallowed, so it never fails the email/session it
   rode in on.
-- Triggers:
+- Triggers while **Contact date rules** is on (`CONTACT_DATE_RULES`, off by
+  default; #164, ruling DR18):
+  - **Session created** — the field moves to now, whatever day the session is
+    for, when its status is Scheduled or Completed.
+  - **Session saved as Completed** — it moves to the day the session was held.
+    Any other status moves nothing, and an Ambassador Contact never does
+    (`service.session_contact_date`).
+  - **Outbound email from the record** — it moves to now after a successful
+    send (the Communications tab, a feedback survey, a client's Resources link).
+  - **Outbound email read by the mail sync** — an email from the mailbox of the
+    record's own mentor, co-mentor or manager, with a contact of the record in
+    To or Cc, moves it to the time it was sent (`comms/contact_dates.py`). This
+    covers Gmail and the quick-compose windows that send as the member. Mail
+    from the shared info@ mailbox does not count.
+  - A partner's or funder's date is then the chapter's own day, not the UTC day.
+- Triggers while it is off:
   - **Session recorded** — `create_session` and `update_session` call
     `touch_last_contact` with the session's `dateStart` (the meeting date).
     Recording a past/today session advances the date; a future scheduled session
@@ -55,3 +72,10 @@ the checklist item to re-confirm on prod before/after deploy.
 The field is **read-only in the app** (excluded from the engagement Details edit
 form — `sessions/details._ENTITY_EXCLUDED`) because it is auto-maintained; staff
 who need to correct it can do so in the EspoCRM UI.
+
+## Change log
+
+| Rev | Date (MM-DD-YY HH:MM) | Author | Change |
+|---|---|---|---|
+| 1.1 | 12-29-26 13:26 | Claude (Claude Code, helper 164-reminder-guides) | What counts as contact while *Contact date rules* is on (`CONTACT_DATE_RULES`; #164, ruling DR18). Revision line and change log added. |
+| 1.0 | — | — | The page as it stood before this change log. |

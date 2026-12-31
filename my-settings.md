@@ -1,6 +1,6 @@
 # My settings — user guide
 
-Last Updated: 12-13-26 22:52 · Revision 0.4 (draft for Doug's review) — see change log at the end.
+Last Updated: 12-29-26 13:26 · Revision 0.5 (draft for Doug's review) — see change log at the end.
 
 My settings is where any signed-in member changes their own choices in the
 applications. Part 1 is for members. Part 2 is for administrators. The
@@ -45,8 +45,9 @@ choose **My Profile** in the menu under your name.
 - **Chapter News**: tick or untick *Email me a weekly digest of unread
   news*. Shown only while the weekly digest is switched on.
 - **Training reminders you turned off**: each course whose reminder you
-  stopped with *Don't remind me again* is listed. Click **Remind me again**
-  to bring its reminder back.
+  stopped is listed, with *Don't remind me again* or with the **×** on its
+  row in the home page's Reminders. Click **Remind me again** to bring its
+  reminder back.
 
 ### Home page
 
@@ -84,6 +85,7 @@ its team. A CRM administrator is told that every application is open.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.5 | 12-29-26 13:26 | Claude (Claude Code, helper 164-reminder-guides) | Training reminders you turned off also lists a course dismissed from the home page's Reminders (#164, ruling DR16). |
 | 0.4 | 12-13-26 22:52 | Claude (Claude Code) | My details is a link to My Profile, the one place a member's name, phone and photo are changed (Doug, 12-13-26; `prds/my-profile-plan.md`, MP4). |
 | 0.3 | 12-13-26 22:04 | Claude (Claude Code) | Home page: the list of panels with a tick for shown (Doug, 12-13-26). |
 | 0.2 | 12-08-26 02:09 | Claude (Claude Code) | *More settings in the CRM* removed with its button, and the password line no longer says "and in the CRM": users never sign in to the CRM (Doug, 12-08-26; `OPEN-ITEMS.md` #110). |
