@@ -265,6 +265,8 @@
 }
 
 @media (max-width: 700px) {
+  .lv__wide > .cm__card { grid-template-columns: minmax(0, 1fr); }
+  .lv__ghead select { max-width: 100%; }
   .lv__set--in { padding: .5rem; }
   .lv__fieldbtn, .lv__choices, .lv__cline select { flex: 1 1 100%; width: 100%; }
   .lv__figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }

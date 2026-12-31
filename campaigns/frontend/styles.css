@@ -12,6 +12,7 @@ body { margin: 0; background: var(--cbm-bg, #f6f7f9); color: var(--cbm-text, #1e
 .cm__title h1 { margin: 0; font-family: "Roboto Slab", Georgia, serif; font-weight: 600; font-size: 1.6rem; }
 .cm__sub { margin: .1rem 0 0; color: var(--cbm-muted, #4b5a63); }
 .cm__nav { display: flex; gap: .25rem; }
+@media (max-width: 700px) { .cm__nav { flex-wrap: wrap; } }
 .cm__navbtn, .cm__tab { font: inherit; background: none; border: 0; border-bottom: 3px solid transparent;
   padding: .5rem .9rem; cursor: pointer; color: var(--cbm-muted, #4b5a63); font-weight: 500; }
 .cm__navbtn.is-active, .cm__tab.is-active { color: var(--cbm-primary, #1d5c63); border-bottom-color: var(--cbm-primary, #1d5c63); }
