@@ -122,6 +122,9 @@ RESET_TABLES: tuple[str, ...] = (
     # the leads they map onto; the reset puts the one demo template back
     # (campaigns/sandbox_demo.py) straight after emptying the table.
     "import_template",
+    # The leads entered by hand (#155): each row names a lead the restore takes
+    # away, and is of use only for a minute after the press that wrote it.
+    "lead_by_hand",
     # The login integrity check's faults (mentor login integrity plan § 4.2):
     # they point at CRM records the restore puts back, so every fault reads as
     # new each morning on the sandbox. That is expected.

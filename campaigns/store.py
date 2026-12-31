@@ -145,6 +145,22 @@ lead_level_manual = Table(
     Column("set_at", DateTime(timezone=True), nullable=False),
 )
 
+#: A lead entered by hand (#155; migration 0080). One row per form opened and
+#: pressed: the token can be stored only once, so two presses of **Add lead** a
+#: moment apart can never make two leads. ``answer`` is what the first press was
+#: told, so a second is told the same.
+lead_by_hand = Table(
+    "lead_by_hand",
+    metadata,
+    Column("token", String(64), primary_key=True),
+    Column("claimed_by", String(128)),
+    Column("claimed_at", DateTime(timezone=True), nullable=False),
+    Column("lead_id", String(32)),
+    Column("answer", JSONB(none_as_null=True)),
+)
+#: A claim with no lead after this long belongs to a request that died.
+HAND_CLAIM = timedelta(minutes=1)
+
 BATCH_PLANNED = "planned"
 BATCH_APPLIED = "applied"
 
@@ -167,6 +183,10 @@ class BatchBusy(RuntimeError):
         self.held_by = held_by or "someone"
         self.since = since
         super().__init__(f"being written by {self.held_by}")
+
+
+class HandEntryBusy(RuntimeError):
+    """The same lead is being saved by another press of the same form."""
 
 
 def _now() -> datetime:
@@ -552,6 +572,56 @@ class CampaignStore(AudienceStoreMixin, ImportTemplateStoreMixin):
         b = prospect_import_batch
         async with self._engine.begin() as conn:
             await conn.execute(update(b).where(b.c.id == batch_id).values(write_lease_at=None, write_lease_by=None))
+
+    # --- a lead entered by hand (#155) --------------------------------------------
+
+    async def claim_hand_entry(self, token: str, actor: str,
+                               now: Optional[datetime] = None) -> tuple[Optional[datetime], Optional[dict[str, Any]]]:
+        """Take a form's token for one press: ``(the claim, None)``. A token
+        that already has its lead answers ``(None, the first press's answer)``.
+        Raises :class:`HandEntryBusy` while another press holds a live claim.
+        The one statement decides, so two presses at once cannot both win."""
+        now = now or _now()
+        h = lead_by_hand
+        async with self._engine.begin() as conn:
+            won = (await conn.execute(
+                pg_insert(h).values(token=token, claimed_by=(actor or "")[:128] or None, claimed_at=now)
+                .on_conflict_do_update(
+                    index_elements=["token"],
+                    set_={"claimed_by": (actor or "")[:128] or None, "claimed_at": now},
+                    where=and_(h.c.lead_id.is_(None), h.c.claimed_at < now - HAND_CLAIM))
+                .returning(h.c.token)
+            )).first()
+            if won:
+                return now, None
+            row = (await conn.execute(select(h.c.lead_id, h.c.answer).where(h.c.token == token))).first()
+        if row is not None and row[0]:
+            return None, dict(row[1] or {"id": row[0]})
+        raise HandEntryBusy()
+
+    async def renew_hand_entry(self, token: str, claim: datetime, now: Optional[datetime] = None) -> datetime:
+        """Start the claim's minute again just before the write. Raises
+        :class:`HandEntryBusy` when a slow press has lost it to another."""
+        now = now or _now()
+        h = lead_by_hand
+        async with self._engine.begin() as conn:
+            done = await conn.execute(
+                update(h).where(and_(h.c.token == token, h.c.claimed_at == claim, h.c.lead_id.is_(None)))
+                .values(claimed_at=now))
+        if not done.rowcount:
+            raise HandEntryBusy()
+        return now
+
+    async def finish_hand_entry(self, token: str, lead_id: str, answer: dict[str, Any]) -> None:
+        async with self._engine.begin() as conn:
+            await conn.execute(update(lead_by_hand).where(lead_by_hand.c.token == token)
+                               .values(lead_id=lead_id, answer=answer))
+
+    async def free_hand_entry(self, token: str, claim: datetime) -> None:
+        """Give the token back: this press wrote nothing, or cannot tell."""
+        h = lead_by_hand
+        async with self._engine.begin() as conn:
+            await conn.execute(delete(h).where(and_(h.c.token == token, h.c.claimed_at == claim, h.c.lead_id.is_(None))))
 
     async def set_plan_progress(self, batch_id: str, progress: dict[str, Any]) -> None:
         """What the worker has done so far (``rows checked of n``); the stamp

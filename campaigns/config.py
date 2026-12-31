@@ -148,6 +148,14 @@ SOURCE_FILING = "State filing"
 SOURCE_LIST = "List"
 SOURCE_PARTNER_FILE = "Partner file"
 IMPORT_SOURCES = (SOURCE_FILING, SOURCE_LIST, SOURCE_PARTNER_FILE)
+#: One lead entered by a marketer on the Leads tab (#155, ruling 140;
+#: scripts/plans/lead-by-hand-option.json). Never an import's source, so it is
+#: not in IMPORT_SOURCES. **The CRM's list holding this choice is what puts the
+#: + New lead button on the page**: no choice, no button, no switch.
+SOURCE_BY_HAND = "Entered by hand"
+#: What the New lead form offers, the first already chosen. The other sources
+#: are written by the application when the form itself arrives.
+HAND_SOURCES = (SOURCE_BY_HAND, *IMPORT_SOURCES)
 SOURCE_MENTOR_REQUEST = "Mentor request"
 SOURCE_VOLUNTEER = "Volunteer application"
 SOURCE_INFO_REQUEST = "Information request"

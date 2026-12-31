@@ -33,10 +33,10 @@ from enrichment import runs as enrichment_runs
 from forms import SPECS_BY_SLUG
 
 from . import config as cfg
-from . import audience, calls, email as email_kind, imports, ladder, leadcode, leads, postcard, reporting, review, service, sms
+from . import audience, calls, email as email_kind, hand_entry, imports, ladder, leadcode, leads, postcard, reporting, review, service, sms
 from . import import_templates as tpl
 from . import ready_made, strip as strip_mod
-from .store import BatchBusy
+from .store import BatchBusy, HandEntryBusy
 from .conversion import CompanyConflict, ConversionRefused, Details, can_convert, convert_lead
 from .reporting import summarize_responses  # noqa: F401 — re-exported
 from .public import destination_path
@@ -209,6 +209,8 @@ async def session(request: Request) -> dict[str, Any]:
         "importTemplatesOn": settings.import_templates,
         "leadOutreachOn": settings.lead_outreach,
         "importSources": list(cfg.IMPORT_SOURCES),
+        # The New lead form's list; the button shows where the CRM has the first.
+        "handSources": list(cfg.HAND_SOURCES),
         "levels": list(cfg.LEVELS),
         "sms": {"provider": settings.sms_provider, "hours": settings.sms_send_hours,
                 "timezone": settings.sms_timezone, "stages": list(sms.TEXTABLE_STAGES)},
@@ -1059,6 +1061,66 @@ async def list_prospects(request: Request) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=str(exc))
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not list the leads")
+
+
+class NewLeadIn(BaseModel):
+    """One lead entered by hand (#155). Lengths are the boxes' own."""
+    businessName: str = Field(default="", max_length=255)
+    website: str = Field(default="", max_length=255)
+    street: str = Field(default="", max_length=255)
+    city: str = Field(default="", max_length=100)
+    state: str = Field(default="", max_length=100)
+    zip: str = Field(default="", max_length=20)
+    firstName: str = Field(default="", max_length=100)
+    lastName: str = Field(default="", max_length=100)
+    email: str = Field(default="", max_length=255)
+    phone: str = Field(default="", max_length=50)
+    source: str = cfg.SOURCE_BY_HAND
+    #: Made once when the form opens and sent with every press.
+    token: str = Field(min_length=8, max_length=64)
+    #: The same-name leads the marketer has been shown and answered about.
+    seen: list[str] = Field(default_factory=list, max_length=1200)
+
+
+@api_router.post("/prospects")
+async def new_prospect(body: NewLeadIn, request: Request) -> dict[str, Any]:
+    """**+ New lead**: one lead, through the import's own code, as the
+    signed-in person. A name the chapter already holds answers 409 with the
+    question; boxes to put right answer 400 with a message for each."""
+    user, client = _actor(request)
+    settings = get_settings()
+    store = getattr(request.app.state, "campaign_store", None)
+    if store is None:
+        raise HTTPException(status_code=503, detail=hand_entry.MSG_NO_DATABASE)
+    api_client = getattr(request.app.state, "import_plan_client", None) if settings.espo_dry_run else None
+    api_client = api_client or _api_client(settings, request)
+    try:
+        done = await hand_entry.enter_lead(
+            client, api_client, store, typed=body.model_dump(include=set(hand_entry.BOXES)),
+            source=body.source, token=body.token, seen=body.seen,
+            person=user.get("name") or user.get("userName") or "",
+            ladder=bool(settings.lead_ladder and await ladder.available(api_client)))
+    except hand_entry.BoxesRefused as exc:
+        raise HTTPException(status_code=400, detail={"boxes": exc.boxes, "message": str(exc)})
+    except CampaignError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except hand_entry.SameName as exc:
+        raise HTTPException(status_code=409, detail={"sameName": exc.question(), "message": f"{exc}."})
+    except HandEntryBusy:
+        raise HTTPException(status_code=409, detail=hand_entry.MSG_BUSY)
+    except EspoError as exc:
+        failure = _crm_failure(request, exc, "The lead was not saved")
+        if failure.status_code == 502:
+            failure.detail = hand_entry.MSG_NO_ANSWER
+        raise failure
+    answer = done["answer"]
+    if not done["repeat"]:
+        await record_action(
+            client, app=APP_CAMPAIGNS, category=CAT_RECORD_EDIT, action=hand_entry.ACTION,
+            parent_type=cfg.PROSPECT, parent_id=answer["id"], summary=hand_entry.summary(answer),
+            actor_id=user.get("userId", ""), actor_name=user.get("name", ""), details=hand_entry.details(done),
+        )
+    return answer
 
 
 @api_router.get("/prospects/counts")

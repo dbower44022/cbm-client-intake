@@ -287,13 +287,21 @@ def read_file(name: str, data: bytes | str, sheet: Optional[str] = None) -> dict
     return {"columns": columns, "rows": rows, "sheet": None}
 
 
-def _invalid_reason(row: dict[str, Any]) -> Optional[str]:
+REASON_NO_NAME = "no business name"
+REASON_ADDRESS = "incomplete mailing address"
+REASON_ZIP = "postal code is not a US ZIP"
+
+
+def _invalid_reason(row: dict[str, Any], *, address_required: bool = True) -> Optional[str]:
+    """Why a row cannot become a lead, or None. An import needs the whole
+    mailing address; a lead entered by hand (``address_required=False``, #155)
+    may have any part of one, and a ZIP code is checked when there is one."""
     if not row.get("business_name"):
-        return "no business name"
-    if not all(row.get(c) for c in ADDRESS_SET):
-        return "incomplete mailing address"
-    if not _ZIP.match(row.get("mailing_zip") or ""):
-        return "postal code is not a US ZIP"
+        return REASON_NO_NAME
+    if address_required and not all(row.get(c) for c in ADDRESS_SET):
+        return REASON_ADDRESS
+    if (address_required or row.get("mailing_zip")) and not _ZIP.match(row.get("mailing_zip") or ""):
+        return REASON_ZIP
     return None
 
 
@@ -494,6 +502,23 @@ def entry_level(row: dict[str, Any], settings: dict[str, Any]) -> str:
     return placed(facts(probe))
 
 
+def decide_row(row: dict[str, Any], match: Optional[dict[str, Any]], settings: dict[str, Any], *,
+               templated: bool, ladder: bool) -> dict[str, Any]:
+    """What one valid row that is not a repeat becomes: a Duplicate of the
+    record it matches, or a new lead with its status and, when it enters
+    Qualified and the ladder is on, its level. The one copy of the decision:
+    the import's plan and a lead entered by hand (``hand_entry``) both ask it."""
+    if match:
+        return {"outcome": OUTCOME_ALREADY_KNOWN, "match": match,
+                "note": f"matches {match['name'] or match['id']} by {match['by']}"}
+    out: dict[str, Any] = {"outcome": OUTCOME_CREATE, "status": entry_status_for(settings, row)}
+    if out["status"] == cfg.LEAD_QUALIFIED and ladder:
+        out["level"] = entry_level(row, settings)
+    elif templated and settings.get("entersAt") == cfg.LEAD_QUALIFIED:
+        out["note"] = "enters Unqualified: no website or email"
+    return out
+
+
 async def _plan_entries(api_client: EspoApi, store, rows: list[dict[str, Any]], settings: dict[str, Any],
                         *, templated: bool, ladder: bool, progress: Optional[Progress] = None
                         ) -> tuple[list[dict[str, Any]], dict[str, int]]:
@@ -531,23 +556,16 @@ async def _plan_entries(api_client: EspoApi, store, rows: list[dict[str, Any]], 
                     entry["leadId"] = cand["leadId"]
                 counts["knownRow"] += 1
         else:
-            match = index.match(row)
-            if match:
-                entry.update(outcome=OUTCOME_ALREADY_KNOWN, match=match,
-                             note=f"matches {match['name'] or match['id']} by {match['by']}")
+            entry.update(decide_row(row, index.match(row), settings, templated=templated, ladder=ladder))
+            if entry["outcome"] == OUTCOME_ALREADY_KNOWN:
                 counts["alreadyKnown"] += 1
             else:
-                entry["outcome"] = OUTCOME_CREATE
-                entry["status"] = entry_status_for(settings, row)
                 if (fills.get(h) or {}).get("gone"):
                     entry["stale"] = True       # the ledger named a lead the CRM no longer has
                 counts["create"] += 1
                 counts["qualified" if entry["status"] == cfg.LEAD_QUALIFIED else "unqualified"] += 1
-                if entry["status"] == cfg.LEAD_QUALIFIED and ladder:
-                    entry["level"] = entry_level(row, settings)
+                if entry.get("level"):
                     counts[entry["level"].lower()] += 1
-                elif templated and settings.get("entersAt") == cfg.LEAD_QUALIFIED:
-                    entry["note"] = "enters Unqualified: no website or email"
         seen.add(h)
         planned.append(entry)
         if progress and n % 100 == 0:
@@ -744,7 +762,8 @@ def _lead_payload(row: dict[str, Any], plan: dict[str, Any], batch_name: str,
     """The lead a row becomes. With ``ladder_fields`` (the CRM has the
     redesign's fields and the switch is on) a Qualified row carries the level
     its facts earn (build plan § 7e.3) — computed here, so the import at volume
-    makes no extra CRM call per row — and the template's referrer partner."""
+    makes no extra CRM call per row — and the template's referrer partner. With no
+    batch name (a lead entered by hand) the Batch field is left empty."""
     source = plan["door"]
     status = entry_status_for(plan, row)
     now = _now_crm()
@@ -767,7 +786,7 @@ def _lead_payload(row: dict[str, Any], plan: dict[str, Any], batch_name: str,
         "leadSource": source,
         "externalReference": (row.get("external_reference") or "")[:100] or None,
         "importBatch": (batch_name if source == cfg.SOURCE_FILING
-                        else f"{plan.get('listSource') or 'list'} — {batch_name}")[:255],
+                        else f"{plan.get('listSource') or 'list'} — {batch_name}")[:255] if batch_name else None,
         "importRow": json.dumps(row, ensure_ascii=False)[:60000],
     }
     if ladder_fields and plan.get("referrerPartnerId"):
@@ -820,6 +839,24 @@ def _match_links(entry: dict[str, Any]) -> dict[str, str]:
     if match.get("kind") == "company":
         return {"alreadyKnownCompanyId": match["id"]}
     return {}
+
+
+async def create_lead(user_client: EspoApi, row: dict[str, Any], plan: dict[str, Any], batch_name: str,
+                      entry: dict[str, Any], *, ladder_fields: bool) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Write the lead one row becomes, as the signed-in user (ruling 33).
+    Returns the lead and what was written. Raises :class:`EspoError`."""
+    payload = _lead_payload(row, plan, batch_name, entry, ladder_fields=ladder_fields)
+    return await user_client.create(cfg.PROSPECT, payload), payload
+
+
+async def link_match(api_client: EspoApi, lead_id: str, entry: dict[str, Any]) -> None:
+    """A Duplicate's link to the Company it matched: the API client's second
+    write, because EspoCRM checks read access on the foreign record when a link
+    rides a create, and the Marketing Admin Role reads no Company (found live
+    10-15-26). Raises :class:`EspoError`."""
+    links = _match_links(entry)
+    if links:
+        await api_client.update(cfg.PROSPECT, lead_id, links)
 
 
 async def apply_import(api_client: EspoApi, user_client: EspoApi, store, batch: dict[str, Any], *,
@@ -912,15 +949,9 @@ async def apply_import(api_client: EspoApi, user_client: EspoApi, store, batch: 
         writes += 1
         row = entry["row"]
         try:
-            payload = _lead_payload(row, plan, batch["name"], entry, ladder_fields=ladder_fields)
-            # The lead is the signed-in user's (ruling 33). Its link to a
-            # matched Company is the API client's second write: EspoCRM checks
-            # read access on the foreign record when a link rides a create, and
-            # the Marketing Admin Role reads no Company (found live 10-15-26).
-            lead = await user_client.create(cfg.PROSPECT, payload)
-            links = _match_links(entry)
-            if links:
-                await api_client.update(cfg.PROSPECT, lead["id"], links)
+            lead, payload = await create_lead(user_client, row, plan, batch["name"], entry,
+                                              ladder_fields=ladder_fields)
+            await link_match(api_client, lead["id"], entry)
             if outcome == OUTCOME_CREATE:
                 result["created"] += 1
                 result["qualified" if payload["leadStatus"] == cfg.LEAD_QUALIFIED else "unqualified"] += 1

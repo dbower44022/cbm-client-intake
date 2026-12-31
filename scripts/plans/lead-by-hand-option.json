@@ -1,0 +1,8 @@
+{
+  "name": "lead-by-hand-option",
+  "description": "A lead entered by hand in Marketing Management (#155, prds/155-new-lead-by-hand-plan.md, ruling 140): the lead source 'Entered by hand' on CProspect.leadSource. The + New lead button on the Leads tab appears only where the CRM has this choice, within about a minute of the change and with no release; without it the page is as it was. Additive only. Dry run first: the Association, then Cleveland's production, then each chapter that uses Marketing Management. crm-test is left out, because it is to be shut down. Each needs Doug's go.",
+  "enumOptions": [
+    {"entity": "CProspect", "field": "leadSource",
+     "add": ["Entered by hand"], "labels": {"Entered by hand": "Entered by hand"}}
+  ]
+}

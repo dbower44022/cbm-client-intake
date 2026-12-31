@@ -178,9 +178,9 @@ async def leads_by_source(client: EspoApi) -> list[dict[str, Any]]:
     """One row per Lead Source, a count per lead status and a total — where
     leads came from and what became of them (rulings 41, 48)."""
     out: list[dict[str, Any]] = []
-    sources = (*cfg.IMPORT_SOURCES, cfg.SOURCE_MENTOR_REQUEST, cfg.SOURCE_VOLUNTEER, cfg.SOURCE_INFO_REQUEST,
+    sources = (*cfg.IMPORT_SOURCES, cfg.SOURCE_BY_HAND, cfg.SOURCE_MENTOR_REQUEST, cfg.SOURCE_VOLUNTEER, cfg.SOURCE_INFO_REQUEST,
                cfg.SOURCE_PARTNER_APPLICATION, cfg.SOURCE_FUNDER_APPLICATION, cfg.SOURCE_EVENT_REGISTRATION,
-               cfg.SOURCE_EMAIL)
+               cfg.SOURCE_EMAIL, cfg.SOURCE_NEWSLETTER, cfg.SOURCE_MEMBER)
     for source in sources:
         row: dict[str, Any] = {"source": source}
         for status in cfg.LEAD_STATUSES:
