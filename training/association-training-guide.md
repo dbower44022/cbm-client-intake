@@ -1,8 +1,8 @@
 # Training sessions and demonstrations on the Association's system
 
-Last Updated: 12-31-26 13:46 · Revision 0.10 — change log at the end.
+Last Updated: 12-31-26 14:17 · Revision 0.11 — change log at the end.
 
-**Approved by Doug, 12-15-26 and 12-19-26; not yet published.** The screens were read on the training system on 12-22-26, signed in as each training person, and this revision corrects the lines that did not match. A line marked *To be confirmed at the live check* or *To be confirmed at the rehearsal* is still open. A line marked *To change when decision 150.3 is settled* says what the screen shows today.
+**Approved by Doug, 12-15-26 and 12-19-26; not yet published.** The screens were read on the training system on 12-22-26, signed in as each training person, and most of them again on 12-23-26 and 12-31-26; the lines that did not match are corrected. A line marked *To be confirmed at the live check* or *To be confirmed at the rehearsal* is still open. A line marked *To change when decision 150.3 is settled* says what the screen shows today.
 
 ## 1. About this guide
 
@@ -97,6 +97,8 @@ joe.mentor@bma.test
 - **If not:** close every private window; that ends the sign-in too.
 - **What it does:** leaves the private window ready for the sign-in of your first walkthrough.
 
+**If a list opens with fewer rows than this guide says,** or with a different `Filtered by:` line, a filter from an earlier session is still on, because each sign-in's filters are remembered and the reset does not clear them. Click **Clear** in that list's toolbar first, then count again.
+
 **If a count is off** at any step of any walkthrough: stop, say to the room that the training data is not in its usual state, and carry on only with steps whose records are as this guide states. Afterwards, tell the administrator who runs the training system which record and which count were off.
 
 ## 3. What to tell the room
@@ -108,10 +110,10 @@ Say this at the start of every session, in these words:
 Why the rule matters, for the trainer only. The training system is also a real chapter's system, so its shared mailbox, its document storage and its members' group are switched on. Every invented address ends `@bma.test`, a name reserved for testing that can never receive mail. The setting *Sandbox address domain* (System Settings, the **Platform** area, under *Training sandbox*; key `SANDBOX_ADDRESS_DOMAIN`) names that domain, and reads `bma.test`. The applications refuse to send to, share with, add to a group or put on a mailing list any address on it. A send to an invented address is refused with this message:
 
 ```
-<address> is an invented training address (on bma.test), and this system never sends to, shares with or lists one. System Settings → Platform → Training sandbox → Sandbox address domain.
+Not sent: <address> is an invented training address (on bma.test), and this system never sends to, shares with or lists one. System Settings → Platform → Training sandbox → Sandbox address domain.
 ```
 
-A real address typed into the training system is not refused. *To be confirmed at the live check: that a send to an invented address shows the message above, word for word.*
+A real address typed into the training system is not refused.
 
 **Which training sign-ins can send from the shared mailbox.** The shared mailbox is the Association's real mailbox. Email written in these applications goes out from it:
 
@@ -125,7 +127,7 @@ Email written in Client Management, Partner Management or Funder Management goes
 
 Each audience has one training person. Nobody trains on their own sign-in: your own sign-in puts your real mailbox behind every Send button. Passwords are given by an administrator, are never written in this guide, and stay the same from session to session.
 
-Each address below is what you type in the **Username** box to sign in. Every one of these sign-in user names ends `@bma.test`. The sign-in address is not always the address on the person's contact: Joe Mentor's contact shows `j.mentor@bma.test`, and his mentor profile shows `joe.mentor@bma.test`. *To be confirmed at the live check: the addresses shown on the contact and the mentor profile of the other training people.*
+Each address below is what you type in the **Username** box to sign in. Every one of these sign-in user names ends `@bma.test`. The sign-in address is not always the address on the person's contact: Joe Mentor's contact shows `j.mentor@bma.test`, and his mentor profile shows `joe.mentor@bma.test`. Kitty Cat, Partner Manager and Sally Sponsor each show their sign-in address as both their chapter email and their personal email in Mentor Administration. Mentor Admin and Mark Marketing have no mentor profile.
 
 <!-- sign-in addresses: begin (left out of the published copy unless Doug rules otherwise) -->
 **Joe Mentor** — every member, and mentors.
@@ -451,7 +453,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Where:** Client Administration, the toolbar.
 - **Action:** click **Review Mentors**.
 - **The room should see:** a window titled **Available Mentors**: the 19 Active mentors of 27, with their client counts.
-- **If not:** stop and note what opens.
+- **If not:** if the line above the list is not `Filtered by: Status · 19 of 27 mentors`, click **Clear** in the window's toolbar; if it still differs, stop and note what opens.
 - **What it does:** opens the list the mentor choice draws from.
 - **Say:** "This is the list behind the choice of mentor."
 
@@ -590,7 +592,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Partner Manager, in the private window.
 - **Where:** Partner Management, the list of partners, in its own browser tab, the **Filter** panel, under **Manager**.
 - **Action:** click **My partners**.
-- **The room should see:** `Filtered by: Manager · 7 of 8 partners`. `Maple Ridge Enterprise Center` leaves the list, because Joe Mentor manages it. *To be confirmed at the live check.*
+- **The room should see:** `Filtered by: Manager · 7 of 8 partners`. `Maple Ridge Enterprise Center` leaves the list, because Joe Mentor manages it.
 - **If not:** stop and note the count and the partners shown.
 - **What it does:** shows only the partners that name the signed-in person as Partner Manager or as an additional manager. The choice is off until it is picked, and it is remembered for the next visit, as every filter is.
 - **Say:** "One click, and these are the partners I look after."
@@ -664,7 +666,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Sally Sponsor, in the private window.
 - **Where:** Funder Management, the list of funders, in its own browser tab, the **Filter** panel, under **Manager**.
 - **Action:** click **My funders**.
-- **The room should see:** `Filtered by: Manager · 1 of 6 funders`, and `Harrowgate Family Trust` alone. *To be confirmed at the live check.*
+- **The room should see:** `Filtered by: Manager · 1 of 6 funders`, and `Harrowgate Family Trust` alone.
 - **If not:** stop and note the count and the funders shown.
 - **What it does:** shows only the funders that name the signed-in person as Funder Manager or as an additional manager. The choice is off until it is picked, and it is remembered for the next visit, as every filter is.
 - **Say:** "One click, and these are the funders I look after."
@@ -715,7 +717,7 @@ Submission Admin is the queue of everything that arrives through the public form
 - **Where:** the home page, the row of applications, the **Marketing ▾** menu.
 - **Action:** click **Event Administration**.
 - **The room should see:** `Filtered by: Show · 9 of 10 events` above the list, and nine events: the five training workshops (`Pricing for Profit`, `Reading Your Own Financials`, `Marketing on a Shoestring`, `Hiring Your First Employee`, `AI Tools for Small Business`) and four QuickBooks classes. The tenth, `Business Association Welcome`, is Hidden, so the list leaves it out until you click **Filter**, then **Show everything**.
-- **If not:** stop and count what shows.
+- **If not:** click **Clear** in the toolbar, because a filter from an earlier session may still be on; if the count still differs, stop and count what shows.
 - **What it does:** opens the chapter's calendar of workshops and webinars.
 - **Say:** "Every workshop and webinar the chapter runs is managed here."
 
@@ -756,7 +758,7 @@ The baseline holds six campaigns and 18 leads: the seventeen of the demo records
 - **Where:** the home page, the row of applications, the **Marketing ▾** menu.
 - **Action:** click **Marketing Management**.
 - **The room should see:** the **Leads** tab, with `18 leads` above the list. By the filter **Lead status** they are 9 Qualified, 4 Unqualified, 1 Disqualified and 4 Converted; the list itself shows a Level for each lead, not this status.
-- **If not:** stop and note what shows.
+- **If not:** click **Clear** in the toolbar, because a filter from an earlier session may still be on; if the count still differs, stop and note what shows.
 - **What it does:** opens the list of businesses the chapter is reaching out to.
 - **Say:** "A lead is a business we have not yet spoken to."
 
@@ -797,7 +799,7 @@ The baseline holds six campaigns and 18 leads: the seventeen of the demo records
 Each application below has a course served inside the applications. A course is opened in that application, from **Training for this application** in the menu under the person's name. Give the course as written; this guide adds only the sign-in and the audience.
 
 - **Client Administration.** Course *Client Administration — assigning mentors to new clients*, 40 minutes, for Client Administration staff. Sign-in: Kitty Cat. Section 5.3 is the short version for a mixed audience.
-- **Mentor Administration.** Course *Mentor Administration — from applicant to active mentor*, 60 minutes, for Mentor Administration staff. Sign-in: Mentor Admin. Section 5.4 is the short version. *To be confirmed at the live check: that the course shows on the training system.*
+- **Mentor Administration.** Course *Mentor Administration — from applicant to active mentor*, 60 minutes, for Mentor Administration staff. Sign-in: Mentor Admin. Section 5.4 is the short version.
 - **Analytics, reading.** Course *Analytics — reading the dashboards*, 25 minutes, for the Analytics Admin Team. Sign-in: Mark Marketing (the training system's Analytics author).
 - **Analytics, building.** Course *Analytics — building metrics and pages*, 60 minutes, for analytics authors. Sign-in: Mark Marketing.
 - **The Ambassador Program.** Course *The Ambassador Program — demo*, 25 minutes, for members and the Ambassador program team. Sign-ins: Joe Mentor as the member, and Mark Marketing for the program team, who has **Ambassador Review** under **Marketing ▾**. Mark Marketing cannot log an activity. The training data holds four Ambassador reports, all Joe Mentor's: a post liked or shared, a community introduction, an event attended on the chapter's behalf, and a referral.
@@ -951,7 +953,7 @@ Training walk-through; not submitted.
 - **Sign-in:** none; the private window, signed out.
 - **Where:** the client intake form, the **Your Business** step, the bottom of the form.
 - **Action:** click **Next**. Never press **Submit Request**.
-- **The room should see:** the **Review & Submit** step, listing the answers given, with the button **Submit Request** at the bottom.
+- **The room should see:** the **Review & Submit** step, listing the answers given; below them two consent boxes, for marketing communication and for text messages, and one required box, marked with a red star, agreeing to the Client Code of Conduct, Terms of Use and Privacy Policy; and the button **Submit Request** at the bottom. Tick none of the boxes.
 - **If not:** stop moving forward; show the steps already open.
 - **What it does:** shows the whole form without making a record.
 - **Say:** "When the business presses Submit Request, the request reaches our staff in minutes. Here is one that already has."
@@ -1176,7 +1178,7 @@ Training walk-through; not submitted.
 - **Where:** the home page, the row of applications, the **Marketing ▾** menu.
 - **Action:** click **Event Administration**.
 - **The room should see:** nine of the chapter's ten events; the tenth is Hidden.
-- **If not:** stop and note what shows.
+- **If not:** click **Clear** in the toolbar; if the count still differs, stop and note what shows.
 - **What it does:** opens the chapter's workshops and webinars.
 - **Say:** "Workshops bring in new clients."
 
@@ -1266,6 +1268,7 @@ If someone asks about an application off the journey's path, open it with the si
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.11 | 12-31-26 14:17 | Claude (Claude Code, tester sitting-12-31) | Topic 138, corrected from the readings of 12-23-26 and 12-31-26 (`coordination/sittings/2026-12-23-report.md`, `coordination/sittings/2026-12-31-report.md`). The refusal message begins "Not sent: " (section 3). Section 4 gives the addresses three more training people show. What to do when a remembered filter changes a list's count (section 2; 5.3.4, 5.8.1, 5.9.1, 6.9 step 1). Review & Submit's three boxes (6.2 step 8). Lines now confirmed lose their *To be confirmed* mark: the refusal (section 3), *My partners* (5.5.7), *My funders* (5.6.5) and the Mentor Administration course (5.10). |
 | 0.10 | 12-31-26 13:46 | Claude (Claude Code, helper 150-sitting-faults) | Topic 150: Partner Manager's Referred Clients shows all four clients Cuyahoga sent (5.5.4; 6.6 step 3). True on the training system once the release that carries it is live; read from the training data, not from the screen, and marked for the live check. |
 | 0.9 | 12-29-26 13:24 | Claude (Claude Code, helper 164-reminder-guides) | Step 5.2.5: the thread no longer shows in the home page's Reminders, which stopped listing emails (#164, ruling DR3). Read from the code, not from the screen. |
 | 0.8 | 12-22-26 13:09 | Claude (Claude Code, helper 154-my-partners) | Topic 154: the Manager filter of the two lists, *My partners* (steps 5.5.6 to 5.5.8) and *My funders* (steps 5.6.4 to 5.6.6). True on the training system once the release that carries it is live. The two counts are read from the training scripts, not from the screen, and are marked for the live check. |
