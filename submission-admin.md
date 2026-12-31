@@ -1,6 +1,6 @@
 # Submission Admin (`/ops`) — functional reference
 
-Last Updated: 12-22-26 09:51 · Revision 1.3 — see change log at the end.
+Last Updated: 12-31-26 14:27 · Revision 1.4 — see change log at the end.
 
 *For CBM staff on the Marketing Admin Team (CRM admins always have access).
 Sign in once at the portal (`/`); the Submission Admin tile appears if you're
@@ -134,9 +134,11 @@ that reconciliation on demand (safe to press any time).
   registration form* switched on, **Profile ▾** also offers *Add mentoring to
   the existing profile*. It puts their mentoring answers, and their acceptance
   of the mentor code and the ethics agreement, onto their own profile, and
-  makes no second profile. An answer already on file is never replaced: the
+  makes no second profile. An answer already on file is not replaced: the
   pop-up names each answer that will not be added, and those answers stay on
-  the submission, listed on its Details tab. The person stays a member. Mentor
+  the submission, listed on its Details tab. There is one exception. If the
+  applicant answered Yes to the felony question and the profile says No, the
+  Yes replaces the No, and the pop-up and the Details tab say so. The person stays a member. Mentor
   Administration then shows *Applied to mentor*, and the reviewer makes them a
   mentor by changing their type to Mentor.
 - **Inbound emails** (form "info-email", status **Held-Email**) carry
@@ -297,6 +299,7 @@ they're in the queue.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-31-26 14:27 | Claude (Claude Code, helper 130-felony-yes) | Add mentoring to the existing profile: a Yes to the felony question replaces a No on the profile (Doug, 12-31-26, #130). |
 | 1.3 | 12-22-26 09:51 | Claude (Claude Code, helper 130-add-mentoring) | Add mentoring to the existing profile, for a member who sends the volunteer form (#130). |
 | 1.2 | 12-14-26 02:25 | Claude (Claude Code) | The queue's toolbar and filter panel (the grid standard, 12-14-26): three tick-box filters, Clear and Show everything, the count; the strip of clickable counts is gone. |
 | 1.1 | 12-09-26 00:15 | Claude (Claude Code) | Details: delivered records open on their pages in the applications, not in the CRM (v0.411.2, `OPEN-ITEMS.md` #110 (4)). Revision line and change log added. |

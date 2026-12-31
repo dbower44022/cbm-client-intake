@@ -703,14 +703,21 @@
       + "ethics agreement go onto their own profile. No second profile is made.");
     para("They stay a member, with the same status, sign-in and teams. To make them a mentor, change their type "
       + "to Mentor in Mentor Administration.");
-    if (plan.notAdded && plan.notAdded.length) {
-      para("These answers are not added, because an answer already on file is never replaced or the CRM has no "
-        + "place for the new one. They stay on this submission:");
+    function list(labels) {
       var ul = document.createElement("ul");
-      plan.notAdded.forEach(function (label) {
+      labels.forEach(function (label) {
         var li = document.createElement("li"); li.textContent = label; ul.appendChild(li);
       });
       body.appendChild(ul);
+    }
+    if (plan.replaced && plan.replaced.length) {   // a Yes over a stored No (130.10)
+      para("The applicant answered Yes to this question, and the Yes replaces the No on their profile:");
+      list(plan.replaced);
+    }
+    if (plan.notAdded && plan.notAdded.length) {
+      para("These answers are not added, because the profile already has an answer or the CRM has no "
+        + "place for the new one. They stay on this submission:");
+      list(plan.notAdded);
     }
     async function send() {
       await api(url, { method: "POST", body: "{}" });
@@ -1190,6 +1197,8 @@
       body.appendChild(field("Result", JSON.stringify(current.result, null, 2)));
       if ((current.result.notAdded || []).length)   // Add mentoring (#130): kept here, not on the profile
         body.appendChild(field("Answers not added to the profile", current.result.notAdded.join("\n")));
+      if ((current.result.replaced || []).length)   // 130.10
+        body.appendChild(field("A Yes that replaced a No on the profile", current.result.replaced.join("\n")));
       // Links to the records this delivery created, on their pages in the
       // applications; never the CRM (#110 (4)).
       var pages = (config && config.recordPages) || {};

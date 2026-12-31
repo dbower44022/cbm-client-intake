@@ -2,8 +2,9 @@
 
 A member who does not mentor sends the volunteer form. The hold catches it, and
 Submission Admin's *Add mentoring to the existing profile* puts their answers
-onto their own profile and Contact: empty fields only, no second record, the
-type and the status untouched, and the application recorded once.
+onto their own profile and Contact: empty fields only (but a Yes to the felony
+question goes over a stored No, ruling 130.10), no second record, the type and
+the status untouched, and the application recorded once.
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SID = "5f3a9c1e-0000-4000-8000-000000000000"
 MR9 = "<p>Would like to help with: Office and administration</p><p>I ran an office.</p>"
 WHY = "Why would you like to volunteer?"
+FELONY = "Have you ever been convicted of a felony?"
 
 _BASE = dict(
     first_name="Pat", last_name="Office", email="pat.office@example.com",
@@ -142,16 +144,52 @@ async def test_no_record_is_created_and_type_and_status_are_never_written(applie
 async def test_an_answer_on_file_is_kept_and_named_in_the_form_s_words(applied):
     crm = MemberCrm(contact={"addressPostalCode": "44120", "phoneNumber": "+12165550144"},
                     mentoringWhyInterested=MR9, resumeUploadId="old", fluentLanguages=["French"])
-    out = await submit_application(_sub(felony_conviction=True), crm)
+    out = await submit_application(_sub(), crm)
     assert crm.profile["mentoringWhyInterested"] == MR9
     assert crm.profile["resumeUploadId"] == "old" and crm.uploads == []
     assert crm.profile["fluentLanguages"] == ["French"]
-    assert crm.profile["felonyConfiction"] is False
     assert crm.contact["addressPostalCode"] == "44120"
     # The phone on file is the one given, so it is not named.
     assert sorted(out["notAdded"]) == sorted([
-        WHY, "Upload Resume", "Fluent Languages", "Zip Code",
-        "Have you ever been convicted of a felony?"])
+        WHY, "Upload Resume", "Fluent Languages", "Zip Code"])
+    assert out["replaced"] == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stored, answer, after, replaced, not_added", [
+    (False, True, True, [FELONY], []),      # a Yes replaces a No, and staff are told
+    (None, True, True, [], []),             # empty: an ordinary fill
+    (True, True, True, [], []),
+    (False, False, False, [], []),
+    (True, False, True, [], [FELONY]),      # never the other way round
+])
+async def test_a_yes_to_the_felony_question_replaces_a_no_never_the_reverse(
+        applied, caplog, stored, answer, after, replaced, not_added):
+    caplog.set_level("INFO")
+    crm = MemberCrm(felonyConfiction=stored)
+    out = await submit_application(_sub(felony_conviction=answer), crm)
+    assert crm.profile["felonyConfiction"] is after
+    assert out["replaced"] == replaced and out["notAdded"] == not_added
+    wrote = any("felonyConfiction" in p for _, _, p in crm.updates)
+    assert wrote is (answer and stored is not True)
+    assert "felony" not in caplog.text.lower()
+
+
+@pytest.mark.asyncio
+async def test_an_unanswered_felony_question_changes_nothing(applied):
+    crm = MemberCrm(felonyConfiction=True)
+    await submit_application(_sub(), crm)       # _BASE has no answer
+    assert crm.profile["felonyConfiction"] is True
+
+
+@pytest.mark.asyncio
+async def test_no_other_answer_on_file_gets_the_exception(applied):
+    crm = MemberCrm(mentoringWhyInterested=MR9, fluentLanguages=["French"])
+    out = await submit_application(_sub(felony_conviction=True), crm)
+    assert crm.profile["mentoringWhyInterested"] == MR9
+    assert crm.profile["fluentLanguages"] == ["French"]
+    assert out["replaced"] == [FELONY]
+    assert sorted(out["notAdded"]) == ["Fluent Languages", WHY]
 
 
 @pytest.mark.asyncio
@@ -481,7 +519,7 @@ def test_a_failed_read_leaves_the_queue_working(ops):
 def test_the_preview_names_what_is_left_out_and_writes_nothing(ops):
     store, crm = _OpsStore(), MemberCrm(mentoringWhyInterested=MR9)
     r = ops("GET", f"/{SID}/add-mentoring", store, crm)
-    assert r.json() == {"profileName": "Pat Office", "notAdded": [WHY]}
+    assert r.json() == {"profileName": "Pat Office", "notAdded": [WHY], "replaced": []}
     assert crm.updates == [] and crm.creates == [] and crm.uploads == [] and store.overrides == []
 
 
@@ -490,12 +528,25 @@ def test_the_press_sets_the_override_requeues_and_is_recorded(ops):
     assert ops("POST", f"/{SID}/add-mentoring", store, crm).status_code == 200
     assert store.overrides == [(SID, {"add_mentoring_to_profile": SID}, "staffer")]
     assert store.redriven == [(SID, "staffer")]
+    assert "fields" not in ops.logged[0]["details"]     # nothing on file is replaced
     assert "existing profile" in store.activity[0][1]["summary"]
     [log] = ops.logged
     assert log["parent_type"] == "CMentorProfile" and log["parent_id"] == "P1"
     assert log["app"] == "Submission Admin" and log["actor_name"] == "Staff Person"
     assert log["details"]["submissionId"] == SID
     assert crm.updates == []        # the worker writes, never the press
+
+
+def test_a_yes_over_a_no_is_named_and_recorded_with_old_and_new(ops):
+    store, crm = _OpsStore(), MemberCrm()
+    store.row["payload"]["felony_conviction"] = True
+    r = ops("GET", f"/{SID}/add-mentoring", store, crm)
+    assert r.json()["replaced"] == [FELONY] and r.json()["notAdded"] == []
+    assert ops("POST", f"/{SID}/add-mentoring", store, crm).json()["replaced"] == [FELONY]
+    [log] = ops.logged
+    assert log["details"]["fields"] == {"felonyConfiction": {"from": False, "to": True}}
+    assert "felony" not in log["summary"].lower()       # the summary is also the stream note
+    assert "felony" not in store.activity[0][1]["summary"].lower()
 
 
 def test_switched_off_nothing_is_read_or_offered(ops, monkeypatch):
@@ -517,4 +568,5 @@ def test_the_page_offers_it_only_where_the_server_marked_the_row():
     js = (ROOT / "ops/frontend/app.js").read_text(encoding="utf-8")
     assert "if (r.canAddMentoring) {" in js
     assert 'add.textContent = "Add mentoring to the existing profile";' in js
-    assert "plan.notAdded.forEach" in js
+    assert "list(plan.notAdded)" in js and "list(plan.replaced)" in js
+    assert "current.result.replaced" in js

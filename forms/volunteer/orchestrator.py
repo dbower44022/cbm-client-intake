@@ -241,7 +241,8 @@ _existing_mentor_profile = existing_mentor_profile
 #
 # A member who does not mentor sent the volunteer form; staff chose *Add
 # mentoring to the existing profile* in Submission Admin. Their answers go onto
-# their own profile and Contact, into empty fields only.
+# their own profile and Contact, into empty fields only, with one exception
+# (``_PROFILE_TRUE_WINS``).
 
 #: The profile answers the action adds, with the form's own label for each.
 _PROFILE_LABELS = {
@@ -270,6 +271,10 @@ _CONTACT_LABELS = {
 }
 #: The terms: the applicant's own tick sets True over a stored False.
 _PROFILE_TERMS = (P_TERMS, P_MENTOR_CODE, P_ETHICS)
+#: The one answer written over a stored one: a Yes replaces a No, never the
+#: reverse (Doug's ruling 130.10, 12-31-26). The CRM's yes/no field starts at
+#: No, so a stored No may be an answer nobody gave.
+_PROFILE_TRUE_WINS = (P_FELONY,)
 
 
 class ProfileNotFound(HoldForReview):
@@ -296,6 +301,13 @@ class MentoringPlan:
     contact_payload: dict[str, Any] = field(default_factory=dict)
     #: Answers left out, in the words of the form's labels.
     not_added: list[str] = field(default_factory=list)
+    #: The profile fields where a Yes goes over a stored No (``_PROFILE_TRUE_WINS``).
+    replaced_fields: list[str] = field(default_factory=list)
+
+    @property
+    def replaced(self) -> list[str]:
+        """Those answers, in the words of the form's labels."""
+        return [render_text(_PROFILE_LABELS[name]) for name in self.replaced_fields]
 
 
 def _blank(value: Any) -> bool:
@@ -338,7 +350,8 @@ async def mentoring_plan(
     added: set[str] = set()
     kept: list[str] = []
 
-    def compare(stored: dict[str, Any], given: dict[str, Any], labels: dict[str, str]) -> dict:
+    def compare(stored: dict[str, Any], given: dict[str, Any], labels: dict[str, str],
+                true_wins: tuple[str, ...] = ()) -> dict:
         fill = {}
         for name, label in labels.items():
             value = given.get(name)
@@ -347,11 +360,14 @@ async def mentoring_plan(
             if _blank(stored.get(name)):
                 fill[name] = value
                 added.add(label)
+            elif name in true_wins and value is True and stored[name] is False:
+                fill[name] = True
+                plan.replaced_fields.append(name)
             elif not _same_answer(stored[name], value, name):
                 kept.append(label)
         return fill
 
-    plan.profile_fill = compare(profile, answers, _PROFILE_LABELS)
+    plan.profile_fill = compare(profile, answers, _PROFILE_LABELS, _PROFILE_TRUE_WINS)
     if sub.resume is not None:
         plan.add_resume = _blank(profile.get(P_RESUME_ID))
         if not plan.add_resume:
@@ -418,10 +434,11 @@ async def _add_mentoring(sub: VolunteerApplication, client: EspoApi) -> dict[str
         fill[P_RESUME_ID] = await _upload_resume(sub, client)
     if fill:
         await client.update(MENTOR_PROFILE, found.profile_id, fill)
-    log.info("mentoring added to %s/%s; left out: %s", MENTOR_PROFILE, found.profile_id,
-             plan.not_added or "nothing")
+    # A count only: the labels would say which question a person's answers differ on.
+    log.info("mentoring added to %s/%s; answers left out: %d", MENTOR_PROFILE,
+             found.profile_id, len(plan.not_added))
     return {"contactId": plan.contact_id or "", "mentorProfileId": found.profile_id,
-            "notAdded": plan.not_added, **attr.result()}
+            "notAdded": plan.not_added, "replaced": plan.replaced, **attr.result()}
 
 
 async def _note_member(client: EspoApi, held: MentorProfileConflict) -> None:

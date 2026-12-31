@@ -4,7 +4,7 @@
 The real application and the real delivery (``worker.process_one``) over a CRM
 and a submission store kept in memory: nothing here touches a live system.
 Four held submissions: a member who registered at /member/ (offered; some
-answers left out), a member matched by the chapter address (offered, beside a
+answers left out, and a Yes over a stored No, ruling 130.10), a member matched by the chapter address (offered, beside a
 second profile), a mentor's repeat application (not offered), and a held member
 registration (Discard only).
 
@@ -58,7 +58,8 @@ class Store:
         self.crm = crm
         contact = "the contact with the email "
         rows = [
-            ("volunteer", _answers("Morgan", "Reyes", "morgan.reyes@example.com", preferred_name="Mo"),
+            ("volunteer", _answers("Morgan", "Reyes", "morgan.reyes@example.com", preferred_name="Mo",
+                                  felony_conviction=True),
              _held("P1", "Morgan Reyes", "Active", contact + "morgan.reyes@example.com")),
             ("volunteer", _answers("Alex", "Kim", "alex.kim@rbm.example.com"),
              _held("P2", "Alex Kim", "Active", "its RBM email, alex.kim@rbm.example.com")),
