@@ -84,6 +84,9 @@ audience_list = Table(
     # reach per channel, refreshed nightly and by *Refresh*.
     Column("counts", JSONB),
     Column("counted_at", DateTime(timezone=True)),
+    # The columns the list's editor chose, in order (#141, LF10; migration
+    # 0079); NULL is the standard set. Read only while Campaign list query is on.
+    Column("columns", JSONB(none_as_null=True)),
     Index("ix_audience_list_name", "name"),
 )
 
@@ -214,6 +217,15 @@ class AudienceStoreMixin:
                                      recipe={"include": [], "exclude": []}, actor=actor)
         await self.hand_add_many(row["id"], keys, actor)
         return row
+
+    async def set_list_columns(self, list_id: str, columns: Optional[list[str]],
+                               actor: str) -> Optional[dict[str, Any]]:
+        """The list's own columns (#141, LF10), or None for the standard set.
+        Who is on the list does not change, so neither does its version."""
+        async with self._engine.begin() as conn:
+            await conn.execute(update(audience_list).where(audience_list.c.id == list_id).values(
+                columns=columns, updated_by=actor, updated_at=_now()))
+        return await self.get_list(list_id)
 
     async def set_list_status(self, list_id: str, status: str, actor: str) -> Optional[dict[str, Any]]:
         values: dict[str, Any] = {"status": status, "updated_by": actor, "updated_at": _now()}

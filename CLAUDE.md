@@ -606,7 +606,7 @@ named actions, never a command.
 The central role (`CENTRAL_SERVICES`, `prds/central-services-plan.md`): **detail `central/CLAUDE.md`**, with the API versioning rule.
 The chapter's link to it (`CENTRAL_REPORTING`): **detail `reporting/CLAUDE.md`**.
 **Help's *Report a defect* and *Request an enhancement* (`frontend/shared/header.js`) open the central report form where `reporting.delivery.can_report` holds, and email the alert address elsewhere** (CS8, v0.454.0): a change to Help keeps both paths.
-**The home page's report Reminders are the one dismissible kind** (`portal/needs.py`, kinds `reportq` and `report`, phase 5): their rules are `reporting.members.reminders`, never re-decided in the portal.
+**The rules of the home page's report Reminders** (`portal/needs.py`, kinds `reportq` and `report`, phase 5) are `reporting.members.reminders`, never re-decided in the portal. Any Reminder with a key can be dismissed (#164; the rule is in `portal/CLAUDE.md`).
 
 ### User Administration — `/users`
 
@@ -1254,7 +1254,7 @@ holds anything still owed.*
 push that had not happened, and a session shipped a feature to production on
 the strength of it.
 
-- **v0.474.1 (12-15-26) is live on every system `main` deploys**; the
+- **v0.525.1 (12-29-26) is live on every system `main` deploys**; the
   chapters, which track `release`, run release v0.461.0. What each release
   still owes is in `coordination/QUEUE.md` and `OPEN-ITEMS.md` (the
   Association's readiness is #131, the grid conversion #129).

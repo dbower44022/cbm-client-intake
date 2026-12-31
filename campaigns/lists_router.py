@@ -18,8 +18,8 @@ shown of a member is its name and the curated fields the recipe used (ruling
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
-from typing import Any, AsyncIterator, Optional
+from datetime import datetime, timedelta, timezone
+from typing import Any, AsyncIterator, Iterable, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
@@ -32,7 +32,7 @@ from core.espo import EspoError
 
 import asyncio
 
-from . import audience, list_counts, list_sync, ready_made
+from . import audience, audience_sql, list_counts, list_fields, list_sync, ready_made
 from . import config as cfg
 from .audience import AudienceError
 from .audience_store import (
@@ -170,6 +170,19 @@ async def _catalogue(request: Request, settings: Settings,
         raise _crm_failure(request, exc, "Could not read the CRM's fields")
 
 
+async def _columns(request: Request, settings: Settings,
+                   row: dict[str, Any]) -> tuple[list_fields.Catalogue, list[list_fields.Column], list[str]]:
+    """A list's columns as they are offered now, and the stored ones that no
+    longer are (#141, task 5). One reading of the withheld fields decides for
+    the grid, its sort, filters and search, and the export alike."""
+    cat = list_fields.Catalogue(_api_client(settings, request), settings)
+    try:
+        columns, gone = await cat.columns(row.get("columns"), dynamic=row["kind"] == KIND_DYNAMIC)
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not read the CRM's fields")
+    return cat, columns, gone
+
+
 def _refused(exc: AudienceError) -> HTTPException:
     """A list that cannot run, in its own words: 503 when the CRM's database
     did not answer (#141 § 8: the list says so and is not run), else 400."""
@@ -220,7 +233,13 @@ async def list_catalogue(request: Request) -> dict[str, Any]:
         # Every field a group may use through the CRM's database (#141, LF2,
         # LF7, LF8), record by record, for the builder of task 4.
         try:
-            out_fields = {"engine": "database", "fieldCatalogue": await cat.fields_catalogue.describe()}
+            fields = await cat.fields_catalogue.describe()
+            standard, _gone = await cat.fields_catalogue.columns(None, dynamic=True)
+            out_fields = {"engine": "database", "fieldCatalogue": fields,
+                          # What a list's columns may be (task 5): the standard
+                          # ones, and the fields that are conditions only.
+                          "columns": {"standard": [c.entry() for c in standard], "max": list_fields.MAX_COLUMNS,
+                                      "not": await cat.fields_catalogue.not_columns(fields["records"])}}
         except EspoError as exc:
             raise _crm_failure(request, exc, "Could not read the CRM's fields")
     return {"types": cat, "orgs": orgs, **out_fields,
@@ -407,7 +426,56 @@ async def get_list(list_id: str, request: Request) -> dict[str, Any]:
         cat = await _catalogue(request, settings, recipe)
         out["problems"] = audience.check_recipe(recipe, cat)
         out["sentences"] = audience.describe_recipe(recipe, cat, await _list_names(store))
+    if audience.direct_reads(settings):
+        _cat, columns, gone = await _columns(request, settings, row)
+        out["columns"] = {"own": row.get("columns") is not None, "shown": [c.entry() for c in columns], "gone": gone}
     return out
+
+
+class ColumnsIn(BaseModel):
+    #: The column keys in order; None puts the standard set back.
+    columns: Optional[list[str]] = Field(None, max_length=200)
+
+
+@lists_router.put("/lists/{list_id}/columns")
+async def save_columns(list_id: str, body: ColumnsIn, request: Request) -> dict[str, Any]:
+    """The list's own columns and their order (#141, LF10): the same for
+    every viewer, its export included. Who is on the list does not change, so
+    its version does not either."""
+    user, client = _actor(request)
+    settings = get_settings()
+    _require_lists(settings)
+    if not audience.direct_reads(settings):
+        raise HTTPException(status_code=400, detail=(
+            "A list's columns can be chosen only where Campaign list query is switched on at System Settings."))
+    store = _store(request)
+    row = await _list_or_404(store, list_id)
+    _not_system(row, "given other columns")
+    _not_retired(row)
+    dynamic = row["kind"] == KIND_DYNAMIC
+    cat, before, _gone = await _columns(request, settings, row)
+    keys = None if body.columns is None else list(dict.fromkeys(body.columns))
+    if keys is not None:
+        if list_fields.NAME_COLUMN not in keys:
+            raise HTTPException(status_code=400, detail="The Name column cannot be removed: it says who each row is.")
+        keys.sort(key=lambda k: k != list_fields.NAME_COLUMN)       # the name first, the rest as sent
+        if len(keys) > list_fields.MAX_COLUMNS:
+            raise HTTPException(status_code=400, detail=(
+                f"A list may have at most {list_fields.MAX_COLUMNS} columns. Remove some, then save again."))
+    after, gone = await cat.columns(keys, dynamic=dynamic)
+    # A stored column that is no longer offered is kept until it is removed; a new one is refused.
+    if set(gone) - set(row.get("columns") or ()):
+        raise HTTPException(status_code=400, detail=(
+            "One of these columns is not offered: the CRM no longer has the field, an administrator has withheld "
+            "it, or it cannot be shown as a column. Remove it, then save again."))
+    if keys == list_fields.standard_keys(dynamic=dynamic):
+        keys = None
+    await store.set_list_columns(list_id, keys, _who(user))
+    if keys != row.get("columns"):
+        await _log(client, user, "Campaign List Columns Changed", f"Changed the columns of the list \"{row['name']}\"",
+                   details={"list": list_id, "fields": {"columns": {"from": [c.label for c in before],
+                                                                    "to": [c.label for c in after]}}})
+    return {"columns": {"own": keys is not None, "shown": [c.entry() for c in after], "gone": gone}}
 
 
 @lists_router.put("/lists/{list_id}")
@@ -588,9 +656,10 @@ _REACH_SORT = {"reachEmail": "e", "reachText": "t", "reachPostcard": "p"}
 _SORTABLE = ("name", "type", "broughtInBy", *_REACH_SORT)
 
 
-def _sort_keys(sort: str, dir: str) -> list[tuple[str, str]]:
+def _sort_keys(sort: str, dir: str, columns: Optional[list[list_fields.Column]] = None) -> list[tuple[str, str]]:
     """``name:asc,type:desc`` (several keys), or one column with ``dir`` as
-    the old screens send it. An unknown column is refused in words."""
+    the old screens send it. An unknown column is refused in words. With
+    ``columns``, any column of the list sorts (#141, task 5)."""
     sort = (sort or "").strip()
     if not sort:
         return []
@@ -601,6 +670,14 @@ def _sort_keys(sort: str, dir: str) -> list[tuple[str, str]]:
         for piece in sort.split(","):
             col, _, d = piece.strip().partition(":")
             parts.append((col.strip(), "desc" if d.strip() == "desc" else "asc"))
+    if columns is not None:
+        known = {c.id for c in columns}
+        if any(col not in known for col, _d in parts):
+            raise HTTPException(status_code=400, detail=NO_SUCH_COLUMN)
+        once: dict[str, str] = {}
+        for col, d in parts:
+            once.setdefault(col, d)
+        return list(once.items())[:6]
     for col, _d in parts:
         if col not in _SORTABLE:
             raise HTTPException(status_code=400, detail=(
@@ -609,11 +686,104 @@ def _sort_keys(sort: str, dir: str) -> list[tuple[str, str]]:
     return parts[:6]
 
 
+#: A request for a column the list does not have: its editor changed the set
+#: while the page was open, or the field was withheld.
+NO_SUCH_COLUMN = "The columns of this list have changed. Reload the page to see them."
+
+
+def _minutes_behind_utc(tz: int) -> int:
+    """The browser's offset, held to the offsets that exist."""
+    return max(-14 * 60, min(12 * 60, tz))
+
+
+async def _members_said(request: Request, settings: Settings, store, row: dict[str, Any], cat: Any,
+                        keyed: dict[str, Optional[int]], reach: dict[str, Any]) -> tuple[audience_sql.Members, bool]:
+    """The members as the application holds them, with the words of the
+    Include groups; and whether the list has changed since its last run."""
+    if row["kind"] != KIND_DYNAMIC:
+        return audience_sql.Members(keyed, reach, {}), False
+    client, recipe = _api_client(settings, request), audience.normalise_recipe(row["recipe"])
+    try:
+        words = await audience.catalogue(client, settings, choices=False,
+                                         types={g["type"] for _s, _i, g in audience.groups(recipe)
+                                                if g.get("type") in audience.TYPES_BUILT})
+        await audience.ready(words, {"include": recipe["include"], "exclude": []})
+    except EspoError as exc:
+        raise _crm_failure(request, exc, "Could not read the CRM's fields")
+    label, stale = _brought_in_by(row, words, await _list_names(store))
+    said = {gi: label(gi) for gi in {g for g in keyed.values() if g}}
+    return audience_sql.Members(keyed, reach, {gi: s for gi, s in said.items() if s}), stale
+
+
+async def _members_direct(request: Request, settings: Settings, store, row: dict[str, Any],
+                          keyed: dict[str, Optional[int]], reach: dict[str, Any], *, detail: bool, q: str, sort: str,
+                          dir: str, offset: int, limit: int, tz: int) -> dict[str, Any]:
+    """A page of members read from the CRM's database (#141, task 5): every
+    column of the list sorts, filters and is searched, at any size. Without
+    ``detail`` (Edit list's own members) the columns are the name, the type
+    and the reach."""
+    cat, columns, _gone = await _columns(request, settings, row if detail else {
+        "kind": KIND_STATIC, "columns": ["name", "type", *_REACH_SORT]})
+    order = _sort_keys(sort, dir, columns)
+    by_id = {c.id: c for c in columns}
+    sent: dict[str, list[str]] = {}
+    for name, value in request.query_params.multi_items():
+        if name.startswith("f."):
+            sent.setdefault(name[2:], []).append(value)
+    if set(sent) - set(by_id):
+        raise HTTPException(status_code=400, detail=NO_SUCH_COLUMN)
+    who, stale = await _members_said(request, settings, store, row, cat, keyed, reach)
+    try:
+        filters = [audience_sql.column_filter(by_id[c], values) for c, values in sent.items()]
+        keys = await audience_sql.members_in_order(who, columns, sort=order, search=q, filters=filters,
+                                                   tz_minutes=_minutes_behind_utc(tz), settings=settings)
+        page = keys[offset: offset + limit]
+        cells = await audience_sql.member_cells(page, columns, settings=settings)
+    except AudienceError as exc:
+        raise _refused(exc)
+    out = []
+    for k in page:
+        t, rid = audience.split_key(k)
+        held = cells.get(k)
+        out.append({"key": k, "type": t, "id": rid, "missing": held is None, "reach": reach.get(k),
+                    "name": audience_sql.NOT_IN_CRM if held is None else held.get("name") or "",
+                    "broughtInBy": who.sentences.get(keyed.get(k) or 0), "broughtInByIndex": keyed.get(k),
+                    "cells": {c: _short(v) for c, v in (held or {}).items()}})
+    return {"members": out, "total": len(keys), "columns": [c.id for c in columns], "stale": stale}
+
+
+def _short(value: Any) -> Any:
+    """A very long text is cut for the grid, which shows two lines of it; the
+    export carries it whole."""
+    return value[:1000] + "…" if isinstance(value, str) and len(value) > 1000 else value
+
+
+@lists_router.get("/lists/{list_id}/members/choices")
+async def member_choices(list_id: str, request: Request) -> dict[str, Any]:
+    """What the filter panel cannot know from the columns alone: which have a
+    blank, the ranges of a number and the records of a link. Read once, after
+    the grid is drawn, so it never holds the page."""
+    _actor(request)
+    settings = get_settings()
+    _require_lists(settings)
+    store = _store(request)
+    row = await _list_or_404(store, list_id)
+    if not audience.direct_reads(settings):
+        return {"choices": {}}
+    _cat, columns, _gone = await _columns(request, settings, row)
+    keyed = _member_keys(row, await store.member_rows(list_id))
+    try:
+        return {"choices": await audience_sql.filter_choices(audience_sql.Members(keyed, {}, {}), columns,
+                                                             settings=settings)}
+    except AudienceError as exc:
+        raise _refused(exc)
+
+
 @lists_router.get("/lists/{list_id}/members")
 async def members(list_id: str, request: Request, offset: int = 0, limit: int = _MEMBERS_PAGE,
                   q: str = "", sort: str = "", dir: str = "asc",
                   channel: list[str] = Query(default=[]), group: list[int] = Query(default=[]),
-                  detail: bool = False) -> dict[str, Any]:
+                  detail: bool = False, tz: int = 0) -> dict[str, Any]:
     """The list's members, a page at a time: a static list's people, a
     dynamic list's last run. Search (``q``, by name) and sort by ``name``,
     ``type`` or ``broughtInBy``. The View page (§ 7e.14) adds ``channel``
@@ -622,7 +792,12 @@ async def members(list_id: str, request: Request, offset: int = 0, limit: int = 
     read as the user). ``channel`` and ``group`` may each be sent once or
     several times (#139, ruling FM2): a member is kept when it fits any of
     the values, "none" among them. ``total`` counts what the filters and the
-    search leave; ``all`` counts every member, for the grid's "x of y"."""
+    search leave; ``all`` counts every member, for the grid's "x of y".
+
+    With Campaign list query on (#141, task 5) the page is read from the CRM's
+    database instead: any column of the list sorts (``sort``) and filters
+    (``f.<column>``), ``q`` searches them all, and no size is refused. ``tz``
+    is the browser's offset, so a day is the member's own."""
     _user, user_client = _actor(request)
     settings = get_settings()
     _require_lists(settings)
@@ -648,6 +823,14 @@ async def members(list_id: str, request: Request, offset: int = 0, limit: int = 
     groups = {g for g in group if g}
     if groups:
         keyed = {k: g for k, g in keyed.items() if g in groups}
+    if audience.direct_reads(settings):
+        limit, offset = max(1, min(limit, 200)), max(0, offset)
+        got = await _members_direct(request, settings, store, row, keyed, reach, detail=detail, q=q, sort=sort,
+                                    dir=dir, offset=offset, limit=limit, tz=tz)
+        stale = got.pop("stale")
+        return {**got, "all": whole, "offset": offset, "limit": limit, "uncounted": uncounted,
+                "neverRun": row["kind"] == KIND_DYNAMIC and row.get("last_run_at") is None,
+                "changedSinceRun": stale and row.get("last_run_at") is not None}
     recipe = audience.normalise_recipe(row["recipe"]) if row["kind"] == KIND_DYNAMIC else audience.empty_recipe()
     cat = await _catalogue(request, settings, recipe)
     client = _api_client(settings, request)
@@ -720,15 +903,59 @@ def _csv_line(values: list[Any]) -> str:
     return csv_safe.line(values)
 
 
+def _export_cell(column: list_fields.Column, value: Any, tz: int) -> Any:
+    """A value as a spreadsheet takes it."""
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return "Yes" if value else "No"
+    if isinstance(value, list):
+        return ", ".join(value)
+    if column.format == "datetime":
+        # The CRM keeps UTC; the file says the member's own time, as the page does.
+        try:
+            return (datetime.fromisoformat(str(value)) - timedelta(minutes=tz)).strftime("%Y-%m-%d %H:%M")
+        except ValueError:
+            return value
+    return value
+
+
+async def _export_direct(request: Request, settings: Settings, store, row: dict[str, Any],
+                         tz: int) -> tuple[list[str], list[list[Any]]]:
+    """Exactly the list's columns in the list's order, every member, by type
+    and name (#141, task 5)."""
+    cat, columns, _gone = await _columns(request, settings, row)
+    member_rows = await store.member_rows(row["id"])
+    who, _stale = await _members_said(request, settings, store, row, cat, _member_keys(row, member_rows),
+                                      {r["target_key"]: r.get("reach") for r in member_rows})
+    try:
+        cells = await audience_sql.member_cells(who.keyed, columns, settings=settings)
+    except AudienceError as exc:
+        raise _refused(exc)
+
+    def name(key: str) -> str:
+        return cells[key].get("name") or "" if key in cells else audience_sql.NOT_IN_CRM
+
+    out = []
+    for key in sorted(who.keyed, key=lambda k: (audience.split_key(k)[0], name(k).lower())):
+        held = {**cells.get(key, {}), "name": name(key)}
+        out.append([_export_cell(c, who.app_value(c, key) if c.app else held.get(c.id), tz) for c in columns])
+    return [c.label for c in columns], out
+
+
 @lists_router.get("/lists/{list_id}/export")
-async def export_members(list_id: str, request: Request) -> StreamingResponse:
+async def export_members(list_id: str, request: Request, tz: int = 0) -> StreamingResponse:
     """The members as a CSV file: type, name, brought in by (dynamic), the
-    curated fields the recipe used, the CRM id — the leads export's shape."""
+    curated fields the recipe used, the CRM id — the leads export's shape.
+    With Campaign list query on, the list's own columns instead."""
     _actor(request)
     settings = get_settings()
     _require_lists(settings)
     store = _store(request)
     row = await _list_or_404(store, list_id)
+    if audience.direct_reads(settings):
+        header, lines = await _export_direct(request, settings, store, row, _minutes_behind_utc(tz))
+        return _csv_file(row, header, lines)
     keyed = _member_keys(row, await store.member_rows(list_id))
     if len(keyed) > EXPORT_CAP:
         raise HTTPException(status_code=400, detail=f"An export holds at most {EXPORT_CAP:,} members.")
@@ -745,13 +972,16 @@ async def export_members(list_id: str, request: Request) -> StreamingResponse:
         cols += [c for c in m["values"] if c not in cols]
     dynamic = row["kind"] == KIND_DYNAMIC
     header = ["Type", "Name"] + (["Brought in by"] if dynamic else []) + cols + ["CRM id"]
+    return _csv_file(row, header, ([audience.TYPES.get(m["type"], {}).get("one", m["type"]), m["name"]]
+                                   + ([label(keyed.get(m["key"])) or ""] if dynamic else [])
+                                   + [m["values"].get(c) for c in cols] + [m["id"]] for m in described))
 
+
+def _csv_file(row: dict[str, Any], header: list[str], lines: Iterable[list[Any]]) -> StreamingResponse:
     async def gen() -> AsyncIterator[str]:
         yield "﻿" + _csv_line(header)
-        for m in described:
-            yield _csv_line([audience.TYPES.get(m["type"], {}).get("one", m["type"]), m["name"]]
-                            + ([label(keyed.get(m["key"])) or ""] if dynamic else [])
-                            + [m["values"].get(c) for c in cols] + [m["id"]])
+        for line in lines:
+            yield _csv_line(line)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     safe = "".join(ch if ch.isalnum() else "-" for ch in row["name"]).strip("-")[:60] or "list"
     return StreamingResponse(gen(), media_type="text/csv; charset=utf-8",
@@ -982,6 +1212,10 @@ async def copy_list(list_id: str, body: CopyIn, request: Request) -> dict[str, A
         raise _refused(exc)
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not copy the list")
+    if row.get("columns") and audience.direct_reads(settings):
+        # The copy shows what the list shows (#141, LF10); a static list has no Brought in by.
+        new = await store.set_list_columns(
+            new["id"], [c for c in row["columns"] if c != list_fields.BROUGHT_IN], _who(user)) or new
     await _log(client, user, "Campaign List Created",
                f"Copied the {total} members of \"{row['name']}\" to the new static list \"{name}\"",
                details={"list": new["id"], "from": list_id, "members": total})
