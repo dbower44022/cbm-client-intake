@@ -14,7 +14,7 @@ forbids (see the assignedUserId lesson in assignments.service).
 
 from __future__ import annotations
 
-from core.session_kinds import is_ambassador
+from core.session_kinds import is_ambassador, where_mentoring
 from core import member_kinds
 
 from core import engagement_close as ENGAGEMENT_CLOSE
@@ -35,7 +35,7 @@ from assignments.service import (
     assigned_user_id,
     is_assigned_to,
 )
-from core import assignment_declines, inline_images, login_guard
+from core import assignment_declines, inline_images, login_guard, long_lists
 from core.config import get_settings
 from core.crm_upsert import (
     COMPANY_SELECT, conflicting_website, create_dropping_invalid, fill_company_website,
@@ -715,11 +715,14 @@ REFERRED_CLIENT_SELECT = (
     "name,engagementStatus,engagementStartDate,lastContactDate,"
     "mentorProfileName,mentorProfileId,"
     "primaryEngagementContactName,primaryEngagementContactId,"
-    "totalSessions,createdAt"
+    "createdAt"
 )
 
 
 def _referred_row(r: dict[str, Any]) -> dict[str, Any]:
+    """What the tab shows of a client and nothing else: the rows are read under
+    the organisation-wide key, so a field added here is shown to people who may
+    not read the client."""
     return {
         "id": r["id"],
         "name": r.get("name") or "(unnamed)",
@@ -730,53 +733,142 @@ def _referred_row(r: dict[str, Any]) -> dict[str, Any]:
         "mentorId": r.get("mentorProfileId"),
         "contactName": r.get("primaryEngagementContactName"),
         "contactId": r.get("primaryEngagementContactId"),
-        "totalSessions": r.get("totalSessions"),
-        "createdAt": r.get("createdAt"),
     }
 
 
+async def _all_related(
+    client: SessionClient, entity: str, record_id: str, link: str, select: str
+) -> list[dict[str, Any]]:
+    """Every record on a link, read a page at a time (a page over 200 is
+    refused by the CRM)."""
+    rows: list[dict[str, Any]] = []
+    while True:
+        data = await client.list_related(
+            entity, record_id, link, select=select, max_size=_PAGE,
+            **({"offset": len(rows)} if rows else {}))
+        page = data.get("list") or []
+        rows.extend(page)
+        if len(page) < _PAGE:
+            return rows
+
+
+async def _held_session_counts(
+    client: SessionClient, engagement_ids: list[str]
+) -> Optional[dict[str, int]]:
+    """Sessions held for each engagement: Completed, ambassador contacts left
+    out (``core/session_kinds.py``). None when they cannot be read, so the
+    page shows "—" and never a 0 that is not true."""
+    if not engagement_ids:
+        return {}
+    try:
+        rows = await long_lists.list_all(
+            client, SESSION, select="id,engagementId",
+            where=[{"type": "in", "attribute": "engagementId", "value": engagement_ids},
+                   {"type": "equals", "attribute": "status", "value": _SESSION_COMPLETED},
+                   where_mentoring()])
+    except EspoError as exc:
+        log.warning("could not count the sessions of %d referred clients: %s",
+                    len(engagement_ids), exc)
+        return None
+    counts = dict.fromkeys(engagement_ids, 0)
+    for r in rows:
+        if r.get("engagementId") in counts:
+            counts[r["engagementId"]] += 1
+    return counts
+
+
+async def _readable_engagements(
+    client: SessionClient, engagement_ids: list[str]
+) -> Optional[set[str]]:
+    """Which of these engagements the person's own access reaches. None when
+    the question could not be answered (never "none of them")."""
+    if not engagement_ids:
+        return set()
+    try:
+        rows = await long_lists.list_all(
+            client, ENGAGEMENT, select="id",
+            where=[{"type": "in", "attribute": "id", "value": engagement_ids}])
+    except EspoError as exc:
+        if _is_forbidden(exc):
+            return set()  # a role with no access to client records at all
+        log.warning("could not read which referred clients may be opened: %s", exc)
+        return None
+    return {r["id"] for r in rows if r.get("id")}
+
+
+async def referred_engagements(
+    cfg: DomainConfig, reader: SessionClient, parent_id: str, select: str
+) -> list[dict[str, Any]]:
+    """Every client engagement that names this partner as a referring partner,
+    on either link, each once, newest first, as ``reader`` sees them.
+
+    The one way of finding them: the Referred Clients tab and the partner's two
+    figures in Analytics (``analytics/records.py``) both call it, so they agree.
+    **No gate of its own**: a caller whose ``reader`` is the organisation-wide
+    key first passes the person's own read of the partner. ``select`` holds
+    ``createdAt``, which orders the rows."""
+    found = await _all_related(
+        reader, cfg.parent_entity, parent_id, cfg.referred_clients_link, select)
+    # The UNION with the many-to-many (prospect marketing ruling 30): a client
+    # a campaign credited to this partner. A CRM without the link answers 404
+    # and the single link is the whole answer; any other failure is raised,
+    # because a list cut short would pass for the whole one.
+    if cfg.referred_clients_many_link:
+        try:
+            found += await _all_related(
+                reader, cfg.parent_entity, parent_id, cfg.referred_clients_many_link, select)
+        except EspoError as exc:
+            if not is_not_found(exc):
+                raise
+            log.debug("%s of %s not readable: %s", cfg.referred_clients_many_link, parent_id, exc)
+    rows: dict[str, dict[str, Any]] = {}
+    for r in found:
+        if r.get("id"):
+            rows.setdefault(r["id"], r)
+    return sorted(rows.values(), key=lambda r: r.get("createdAt") or "", reverse=True)
+
+
 async def list_referred_clients(
-    cfg: DomainConfig, client: SessionClient, parent_id: str
-) -> dict[str, Any]:
-    """Client engagements that name this partner as a referring partner — the
-    single ``CEngagement.referringPartner`` AND the many-to-many
-    ``referringPartners`` (ruling 30) — read through the parent's reverse
-    links AS THE SIGNED-IN USER — the related read requires
-    read access to the parent, so it is the ACL gate, and the engagements are
-    ACL-filtered too. Sorted newest-first. Returns ``{"records": [...]}``.
+    cfg: DomainConfig, client: SessionClient, parent_id: str,
+    *, system: Optional[SessionClient] = None, opens_clients: bool = True,
+) -> Optional[dict[str, Any]]:
+    """Every client engagement that names this partner as a referring partner:
+    the single ``CEngagement.referringPartner`` AND the many-to-many
+    ``referringPartners`` (ruling 30), each once, newest first. None when the
+    CRM has no such partner.
+
+    **The person's own read of the partner is the gate, on every call.** Only
+    then is the list read with ``system``, the organisation-wide key (Doug's
+    ruling 150.2, 12-29-26): a partner's manager sees every client the partner
+    referred, with the tab's own columns and nothing else
+    (:func:`_referred_row`). Without ``system`` (a keyless deploy) the list is
+    what the person's own access reaches.
+
+    Seeing a client here opens nothing. Each row's ``canOpen`` says whether the
+    client's record would open for this person: ``opens_clients`` (they may use
+    Client Management) and their own read of the engagement. It is None when
+    that could not be read; the record page then decides.
 
     Only the partner domain sets ``referred_clients_link``; the endpoint isn't
     registered elsewhere, but guard anyway so a misconfig can't read the wrong
     link."""
     if not cfg.referred_clients_link:
         return {"records": []}
-    data = await client.list_related(
-        cfg.parent_entity,
-        parent_id,
-        cfg.referred_clients_link,
-        select=REFERRED_CLIENT_SELECT,
-        max_size=_PAGE,
-    )
-    rows = {r["id"]: r for r in data.get("list", []) if r.get("id")}
-    # The UNION with the many-to-many (prospect marketing ruling 30): a client
-    # a campaign credited to this partner, deduplicated by engagement. A CRM
-    # without the link (production until its Sunday slot) 404s it — then the
-    # single link is the whole answer.
-    if cfg.referred_clients_many_link:
-        try:
-            more = await client.list_related(
-                cfg.parent_entity, parent_id, cfg.referred_clients_many_link,
-                select=REFERRED_CLIENT_SELECT, max_size=_PAGE,
-            )
-        except EspoError as exc:
-            log.debug("%s of %s not readable: %s", cfg.referred_clients_many_link, parent_id, exc)
-            more = {}
-        for r in more.get("list", []):
-            if r.get("id"):
-                rows.setdefault(r["id"], r)
-    records = [_referred_row(r) for r in rows.values()]
-    records.sort(key=lambda x: (x.get("createdAt") or ""), reverse=True)
-    return {"records": records}
+    if not await client.get(cfg.parent_entity, parent_id, select="id"):
+        return None
+    reader = system or client
+    ordered = await referred_engagements(cfg, reader, parent_id, REFERRED_CLIENT_SELECT)
+    ids = [r["id"] for r in ordered]
+
+    async def openable() -> Optional[set[str]]:
+        return await _readable_engagements(client, ids) if opens_clients else set()
+
+    counts, mine = await asyncio.gather(_held_session_counts(reader, ids), openable())
+    return {"records": [{
+        **_referred_row(r),
+        "totalSessions": None if counts is None else counts[r["id"]],
+        "canOpen": None if mine is None else r["id"] in mine,
+    } for r in ordered]}
 
 
 async def _attach_sessions_near_now(

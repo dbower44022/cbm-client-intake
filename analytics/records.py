@@ -22,7 +22,10 @@ Record metrics never run under the org-wide API key and are never cached — the
 engine computes them AS THE VIEWING USER (``service.resolve_metric`` skips the
 cache whenever ``ctx.record`` is set), so EspoCRM's ACL bounds every number and
 one viewer's scope can never be served to another. They are cheap because they
-are bounded to one record's related set.
+are bounded to one record's related set. **One named exception** (Doug's ruling
+150.4, 12-29-26): *Clients referred* and *Referrals per month* on a partner
+count under the organisation-wide key once the viewer's own read of the partner
+has passed (:func:`_referred_dates`). No other metric may use that function.
 
 Every attribute filtered on below was verified live against crm-test
 (2026-07-28): ``CSession.engagementId`` / ``partnerSessionId`` /
@@ -37,6 +40,7 @@ The engagement→client / engagement→company links are also read live by
 from __future__ import annotations
 from core.session_kinds import is_ambassador, where_mentoring
 
+import asyncio
 from typing import Any, Optional
 
 from . import crm
@@ -292,33 +296,47 @@ async def _partner_referred_clients(ctx: MetricContext):
     rid = _rid(ctx)
     if not rid:
         return _no_record(SHAPE_SCALAR)
-    return scalar(len(await _referred_engagements(ctx, rid, "id")), unit="clients")
+    dates = await _referred_dates(ctx, rid)
+    if dates is None:
+        return unavailable(SHAPE_SCALAR, PARTNER_NOT_FOUND)
+    return scalar(len(dates), unit="clients")
 
 
-#: The reverse of ``CEngagement.referringPartners`` on the partner (prospect
-#: marketing ruling 30) — the many side of the referring-partner union.
-REFERRED_MANY_LINK = "referredEngagements"
+PARTNER_NOT_FOUND = "This partner could not be found."
 
 
-async def _referred_engagements(ctx: MetricContext, partner_id: str, select: str) -> list[dict]:
-    """Every engagement that names this partner as A referring partner: the
-    union of the single ``referringPartner`` link and the many-to-many
-    ``referringPartners`` a campaign fills at delivery (ruling 30),
-    deduplicated by engagement. A CRM without the many link (production until
-    its Sunday slot) 404s it and the single link is the whole answer."""
-    select = ",".join(dict.fromkeys(["id", *select.split(",")]))
-    rows = {r["id"]: r for r in await crm.sweep(
-        ctx.espo, ENGAGEMENT, select, where=[_eq("referringPartnerId", partner_id)],
-        order_by="createdAt", order="asc") if r.get("id")}
-    try:
-        more = await ctx.espo.list_related(PARTNER, partner_id, REFERRED_MANY_LINK,
-                                           select=select, max_size=200)
-    except Exception:  # noqa: BLE001 — no link, or no read: the single link alone
-        more = {}
-    for r in more.get("list", []) if isinstance(more, dict) else []:
-        if r.get("id"):
-            rows.setdefault(r["id"], r)
-    return sorted(rows.values(), key=lambda r: r.get("createdAt") or "")
+async def _referred_dates(ctx: MetricContext, partner_id: str) -> Optional[list[Optional[str]]]:
+    """When each client this partner referred was created, one entry a client;
+    None when the viewer's read finds no such partner.
+
+    **The named exception to "record metrics run as the viewer"** (Doug's
+    ruling 150.4, 12-29-26), for the partner's two referral figures only, so
+    that they agree with the Referred Clients tab. The viewer's own read of the
+    partner is the gate and is made here, whatever the caller has checked. Only
+    then are the engagements read with the organisation-wide key, by the tab's
+    own function, and only their dates leave this function: never a name or an
+    id. Both figures share one read a render (``ctx.shared``, which belongs to
+    one viewer's render and ends with it); nothing is cached. Without a key
+    (the dry-run deployment) the count is what the viewer's own access
+    reaches."""
+    key = ("records.referred", partner_id)
+    task = ctx.shared.get(key)
+    if task is None:
+        task = ctx.shared[key] = asyncio.ensure_future(_read_referred_dates(ctx, partner_id))
+    return await task
+
+
+async def _read_referred_dates(ctx: MetricContext, partner_id: str) -> Optional[list[Optional[str]]]:
+    from sessions.config import PARTNER as PARTNER_DOMAIN
+    from sessions.service import referred_engagements
+
+    from .router import _system_client
+
+    if not await ctx.espo.get(PARTNER, partner_id, select="id"):
+        return None
+    reader = _system_client(ctx.settings) or ctx.espo
+    found = await referred_engagements(PARTNER_DOMAIN, reader, partner_id, "id,createdAt")
+    return [r.get("createdAt") for r in found]
 
 
 @metric(
@@ -348,8 +366,10 @@ async def _partner_referrals_per_month(ctx: MetricContext):
     rid = _rid(ctx)
     if not rid:
         return _no_record(SHAPE_SERIES)
-    recs = await _referred_engagements(ctx, rid, "createdAt")
-    return _months(recs, "createdAt", ctx)
+    dates = await _referred_dates(ctx, rid)
+    if dates is None:
+        return unavailable(SHAPE_SERIES, PARTNER_NOT_FOUND)
+    return _months([{"createdAt": d} for d in dates], "createdAt", ctx)
 
 
 @metric(

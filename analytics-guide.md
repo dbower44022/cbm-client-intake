@@ -1,6 +1,6 @@
 # Analytics — User Guide
 
-Last Updated: 12-14-26 21:39 · Revision 1.13 — see the change log at the end.
+Last Updated: 12-31-26 13:45 · Revision 1.14 — see the change log at the end.
 
 A plain-language guide to the **Analytics** app for Cleveland Business Mentors
 staff. It covers viewing dashboards, building your own metrics, composing pages,
@@ -124,6 +124,8 @@ Three things to know:
   already open that record, and the numbers are calculated as *you* — so nothing
   appears that your CRM access wouldn't already show you. They're worked out
   fresh each time you open the tab, never cached.
+  One exception: a partner's *Clients referred* and *Referrals per month* count
+  every client the partner sent, though you may not be able to open them all.
 - **The starter dashboards are yours to change.** They behave like every other
   built-in: an analytics author can edit one, add their own metrics to it, or
   delete it entirely (§5.3).
@@ -448,6 +450,7 @@ build record is `prds/analytics-app-plan.md`.*
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.14 | 12-31-26 13:45 | Claude (Claude Code, coordinator) | A partner's two referral figures count every referred client (#150). |
 | 1.13 | 12-14-26 21:39 | Claude (Claude Code) | §5.1, §5.2, §9.4 and §9.5 follow the grid standard (v0.474.0): the libraries' toolbar and Filter panel, Deleted built-ins as a pop-up from the toolbar, the records list loading as you scroll with Export to Excel in the toolbar's Other Actions ▾; Show more stays on the home page. |
 | 1.12 | 12-13-26 22:18 | Claude (Claude Code) | §2: *Clients with no session in the last 30 days* leaves out a client assigned in the last 30 days. |
 | 1.11 | 12-13-26 21:53 | Claude (Claude Code) | §2, §5.2 and §8: the home page's two panels, Chapter Analytics (every member) and My Analytics (each member's own figures, a location of its own), who sees what on each, and the starter pages (Doug's rulings of 12-13-26). |

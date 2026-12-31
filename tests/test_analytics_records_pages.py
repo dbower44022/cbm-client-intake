@@ -101,6 +101,12 @@ class FakeEspo:
                 pass  # the fake links everything; the query shape is what matters
         return {"total": len(rows), "list": rows[offset:offset + max_size]}
 
+    async def list_related(self, entity, record_id, link, *, select=None, max_size=200, offset=0):
+        # A partner's two referring links, the ones the starter pages follow.
+        assert entity == "CPartnerProfile"
+        rows = [r for r in self.data["CEngagement"] if r.get("referringPartnerId") == record_id]
+        return {"list": rows if link == "engagements" else []}
+
     async def metadata(self, key):
         return {}
 

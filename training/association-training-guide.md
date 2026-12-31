@@ -1,8 +1,8 @@
 # Training sessions and demonstrations on the Association's system
 
-Last Updated: 12-22-26 13:09 · Revision 0.8 — change log at the end.
+Last Updated: 12-31-26 13:46 · Revision 0.9 — change log at the end.
 
-**Approved by Doug, 12-15-26 and 12-19-26; not yet published.** The screens were read on the training system on 12-22-26, signed in as each training person, and this revision corrects the lines that did not match. A line marked *To be confirmed at the live check* or *To be confirmed at the rehearsal* is still open. A line marked *To change when decision 150.2* (or *150.3*) *is settled* says what the screen shows today.
+**Approved by Doug, 12-15-26 and 12-19-26; not yet published.** The screens were read on the training system on 12-22-26, signed in as each training person, and this revision corrects the lines that did not match. A line marked *To be confirmed at the live check* or *To be confirmed at the rehearsal* is still open. A line marked *To change when decision 150.3 is settled* says what the screen shows today.
 
 ## 1. About this guide
 
@@ -560,7 +560,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Partner Manager, in the private window.
 - **Where:** `Cuyahoga Small Business Alliance`, the tab bar.
 - **Action:** click **Referred Clients**.
-- **The room should see:** `1 referred client` above the list, and one row, `Salt & Sable Catering — Mentoring`. *To change when decision 150.2 is settled: the training data credits this partner with three more, `Ashgrove Cabinetry`, `Brightline Bakehouse` and `Riverbend Cycles`, but the tab shows only the clients Partner Manager's own sign-in may read.*
+- **The room should see:** `4 referred clients` above the list, and four rows: `Ashgrove Cabinetry — Mentoring`, `Brightline Bakehouse — Mentoring`, `Riverbend Cycles — Mentoring` and `Salt & Sable Catering — Mentoring`. The list shows every client the partner sent, whoever mentors them; pressing a client that Partner Manager may not open shows a message that says so. *To be confirmed at the live check.*
 - **If not:** stop and note what shows.
 - **What it does:** shows the clients the partner sent.
 - **Say:** "This is how we show a partner what their referrals became."
@@ -1109,7 +1109,7 @@ Training walk-through; not submitted.
 - **Sign-in:** Partner Manager, in the private window.
 - **Where:** `Cuyahoga Small Business Alliance`, the tab bar.
 - **Action:** click **Referred Clients**.
-- **The room should see:** one client this partner sent, `Salt & Sable Catering — Mentoring`. *To change when decision 150.2 is settled: `Brightline Bakehouse`, named in the step before, is credited to this partner but does not show to Partner Manager.*
+- **The room should see:** the four clients this partner sent, `Brightline Bakehouse — Mentoring` among them; the others are `Ashgrove Cabinetry — Mentoring`, `Riverbend Cycles — Mentoring` and `Salt & Sable Catering — Mentoring`. *To be confirmed at the live check.*
 - **If not:** stop and note what shows.
 - **What it does:** shows the partner what its referrals became.
 - **Say:** "The partner sees what its referrals became."
@@ -1266,6 +1266,7 @@ If someone asks about an application off the journey's path, open it with the si
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.9 | 12-31-26 13:46 | Claude (Claude Code, helper 150-sitting-faults) | Topic 150: Partner Manager's Referred Clients shows all four clients Cuyahoga sent (5.5.4; 6.6 step 3). True on the training system once the release that carries it is live; read from the training data, not from the screen, and marked for the live check. |
 | 0.8 | 12-22-26 13:09 | Claude (Claude Code, helper 154-my-partners) | Topic 154: the Manager filter of the two lists, *My partners* (steps 5.5.6 to 5.5.8) and *My funders* (steps 5.6.4 to 5.6.6). True on the training system once the release that carries it is live. The two counts are read from the training scripts, not from the screen, and are marked for the live check. |
 | 0.7 | 12-22-26 10:29 | Claude (Claude Code, helper 138-guide-corrections) | Fitted to the repairs of topic 150 (commit `00cb4440`); true on the training system once their release is live. The refusal message names Platform, Training sandbox. Step 5.3.3a, the reload, is removed: Review Mentors is read again after an assignment, and Joe Mentor's Available reads 0 (5.3.4a). What the room sees today, marked to change with Doug's decisions: the assignment email opens empty (5.3.2c, Stop 3 step 6; 150.3), and Partner Manager sees one referred client (5.5.4, 6.6 step 3; 150.2). |
 | 0.6 | 12-22-26 10:26 | Claude (Claude Code, helper 138-guide-corrections) | Topic 138, corrected against the live check of 12-22-26 (`coordination/sittings/2026-12-22-day-report.md`, T-12-22-D2). The status line no longer says Draft; the baseline is `2026-12-22_044404`. Joe Mentor's Client Management lists eight clients, five Active, `Ashgrove Cabinetry` as co-mentor, and My clients shows six. The assignment is a drop-down, then Assign, then a confirmation (steps 5.3.2 to 5.3.2c; Stop 3 steps 3 to 7). New step 5.3.3a reloads the page; mentors never given a client sort last. Details comes before the client's contacts, which are on it (5.2.6, 5.2.7). The training courses open from the menu under the person's name. Mark Marketing's applications are under Marketing ▾. Nine of ten events show. The postcard campaign is three steps, its cards on Recipients (5.9.2 to 5.9.2b). Stop 1 gives the values the form needs before Next works (steps 2 to 8). `Marlow Pet Supply` reads eleven sessions Completed and one Scheduled. Sandbox address domain is in the Platform area. The Mentor Administration course is added to section 5.10. Confirmed lines lose their *To be confirmed* mark. Left as they were, still being diagnosed: Referred Clients (5.5.4, 6.6) and the assignment email's template wording (now 5.3.2c). |
