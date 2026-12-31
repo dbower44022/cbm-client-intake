@@ -1,30 +1,35 @@
 stage: 14
-name: Create the staff accounts
-version: "0.5"
-updated: "12-20-26 01:51"
+name: Bring in the staff
+version: "0.8"
+updated: "12-22-26 10:00"
 why: >-
-  Each member of the chapter's staff needs their own account to use the
-  applications, on the team that opens the pages their job needs. Only an
-  administrator can create an account. During setup the Association does this
-  from a list the chapter approves; afterwards the chapter's own technical person
-  can, with the administrator account step 14.3 gives them. Mentors are not created here: their accounts come from their
-  mentor records at the end of the records stage (step 15.9).
+  Each member of the chapter's staff needs their own sign-in, on the team that
+  opens the pages their job needs. Nobody is ever given an account by hand:
+  every member of staff registers on the chapter's member form, accepts the terms
+  and is reviewed. During setup the Association's support administrator reviews
+  the first registrations; afterwards the chapter's Mentor Administration Team
+  does. Mentors are not brought in here: they register on the volunteer form, and
+  their accounts are created at the end of the records stage (step 15.9).
 who: >-
-  The Association, from a list the chapter writes and approves.
+  The chapter's staff register; the Association reviews and approves them.
 time: >-
-  About an hour for a dozen staff, plus the time it takes everyone to sign in.
+  About five minutes for each person to register and ten minutes to approve each
+  one, plus the time it takes everyone to sign in.
 before_you_start:
   - The CRM is built, with its teams and roles (stage 9)
   - The applications are deployed (stage 11)
-  - Each member of staff has a mailbox on the chapter's domain (step 4.11)
+  - The applications create mailboxes and sign-ins (chosen in step 8.6, confirmed in step 11.18). Without this, nobody can be approved.
+  - The member form's choices are in the CRM (step 9.10)
+  - The applications send the emails for choosing a password (switched on in step 11.15, proved in step 11.16). Without this, nobody can set a password.
+  - "Work through the steps in this order: 14.1, then 14.3, then 14.2, then 14.4. Step 14.3 makes the account that step 14.2 signs in with."
 unlocks: >-
   Bringing in the chapter's records and creating the mentor accounts (stage 15).
-  The mentor administrator's account, created here, is what creates the mentor
+  The mentor administrator, brought in here, is the person who creates the mentor
   accounts.
 steps:
   - id: "14.1"
-    name: Agree which staff get an account and which team they are on
-    why: A person's team decides which pages they can open, so the list has to be right before any account exists.
+    name: Agree who the first staff are and which teams each is on
+    why: A person's team decides which pages they can open, and the reviewer needs to know whom to expect, because anyone can open the member form.
     who: both — the chapter writes the list; the Association checks it
     first: ["9.7"]
     needs: []
@@ -34,7 +39,7 @@ steps:
       - do: "Make a list with one line per member of staff, giving:"
         items:
           - Their full name.
-          - Their chapter email address, on the chapter's own domain.
+          - The personal email address they will register with.
           - Their team or teams, spelled exactly as below.
       - do: "Choose each person's teams from these seven, spelled exactly as written:"
         items:
@@ -46,68 +51,108 @@ steps:
           - Marketing Admin Team
           - Analytics Admin Team
       - do: Give each person the fewest teams that cover their work. A person with two jobs gets two teams.
-      - do: Leave mentors off the list.
-      - do: Have the chapter approve the list in writing.
-        see: A list of names, chapter email addresses and teams, with the chapter's approval.
+      - do: Put at least one person on the Mentor Administration Team. That team reviews every registration after setup.
+      - do: Leave mentors off the list. They register on the volunteer form.
+      - do: Leave the chapter's technical person off the list. Step 14.3 gives them an administrator account, which opens every page.
+      - do: Have the chapter approve the list in writing and send it to the Association.
+        see: A list of names, personal email addresses and teams, with the chapter's approval.
     done_when:
-      - "A list names every member of staff, with their email address and their team."
+      - "A list names every member of staff, with their email address and their teams."
+      - "At least one person on the list is on the Mentor Administration Team."
       - "The list is approved by the chapter."
     note: "Mentors are not on this list. Their accounts are created from their mentor records, at the end of the records stage (step 15.9)."
     check:
-      how: Every person on the list has a chapter email address and at least one team.
-      probe: The app checks each address is on the chapter's domain and each team name exists in the CRM.
+      how: Every person on the list has a personal email address and at least one team, and somebody is on the Mentor Administration Team.
+      probe: The app checks each team name exists in the CRM and that one person is on the Mentor Administration Team.
     goes_wrong: >-
-      A personal email address on the list. Members of the chapter are addressed at
-      their chapter address only. A personal address causes duplicate calendar
-      invitations and mail going to the wrong place.
+      Nobody on the Mentor Administration Team. The Association would then have to
+      review every registration the chapter ever receives. Also, each person on the
+      list takes one paid Google Workspace licence, so a long list raises the
+      chapter's monthly bill.
     later: The list is entered in the onboarding app.
-    status: done-for-real — with seven made-up people, one per team.
+    status: not-yet-tried — rewritten 12-22-26 for the member form (topic 130, ruling MR8). The older list, of people whose accounts were made by hand, was done for real with seven made-up people.
     source: 5-Methods-Form-Accounts-Checks.md#14.1
 
   - id: "14.2"
-    name: Create the staff accounts
-    why: Each person needs an ordinary account on the right team before they can use the applications.
-    who: central
-    first: ["14.1"]
+    name: Each member of staff registers, and the Association approves them
+    why: Registering is how a person accepts the terms, and approval is how they get their mailbox and their sign-in on the right teams.
+    who: both — each person registers; the Association's support administrator reviews and approves
+    first: ["9.10", "14.1", "14.3"]
     needs: [staff_list]
     produces: []
-    mode: automated
+    mode: guided
     actions:
-      - do: "Sign in to the CRM at https://CRM-ADDRESS as the Association's administrator, and open Administration, then Users."
-      - do: "For each person on the list, choose Create User and fill in:"
+      - do: "Sign in at https://APP-ADDRESS/ with the Association's support administrator account, made in step 14.3. The first time, choose Forgot your password?, enter that account's email address under both Username and Email address, and press Email me a reset link. Then set a password from the email that arrives."
+        see: The home page, with Mentor Administration, User Administration and System Settings among the applications. User Administration may be missing until the next action is done.
+      - do: "Open System Settings. On the Settings tab, find each of these by typing its name into Search settings, and switch on any that is off:"
         items:
-          - "User Name: their chapter email address"
-          - "Type: Regular. Never Admin."
-          - "First Name and Last Name: from the list"
-          - "Email: their chapter email address"
-          - "Teams: the teams from the list"
-          - "Default Team: their first team"
-          - "Roles: leave empty. Permissions come from the teams."
-        see: The user saved. These field labels are EspoCRM's standard ones and have not been checked on the chapter's version.
-      - do: "Set a password and send it to the person. EspoCRM's user screen offers to generate a password and email the person their sign-in details; use that option. Its exact label has not been checked."
-        see: The person receives an email with their user name and a sign-in link.
-      - do: "For a partner or funder manager, also open https://APP-ADDRESS/mentoradmin/, create a mentor profile for them, and fill in its CBM email field with exactly their user name before saving. The software then links the existing account instead of creating a second one."
-        see: The mentor profile linked to their existing account, with no second account created.
+          - "Provision mentor logins"
+          - "Verify mailbox exists (the chapter's abbreviation is in the middle of this name; searching for mailbox exists finds it)"
+          - "Create missing mailboxes, unless the chapter chose in step 8.6 to make its mailboxes by hand"
+          - "Hold repeat volunteer applications"
+          - "Member registration form"
+          - "User Administration"
+        see: Each one reading On.
+      - do: "Open https://APP-ADDRESS/member/ in the browser."
+        see: "The form Become a Member. If the page is not found, Member registration form is still off."
+      - do: "Send each person on the list the address https://APP-ADDRESS/member/ and ask them to register, telling them to:"
+        items:
+          - "Use the personal email address on the list, not a chapter address."
+          - "Choose what fits best under How would you like to help?"
+          - "Name the person at the chapter they have spoken to, in the box Tell us about yourself and who at the chapter you have spoken to."
+      - do: "Open Mentor Administration, and set the Type filter to Member."
+        see: Each person who has registered, with the status Candidate.
+      - do: "Check each name against the list, then open the record and check its personal email address. Leave anyone who is not on the list as a Candidate, and ask the chapter about them."
+      - do: "In the record of a person who is on the list, open the Status tab. If the record shows an Edit button and no Status tab, press Edit instead; the same choices are in the window that opens."
+        see: "The heading Permission teams, and under it the line These teams are given when this person is approved."
+      - do: "Under Permission teams, tick exactly the teams the list gives this person."
+      - do: "Press Save teams. This is a separate button from Save changes."
+        see: "Teams saved. They are given when this person is approved."
+      - do: "Set Status to Accepted-Provisional and press Save changes. If a message says This record is still incomplete because training is not confirmed, press Save anyway."
+        see: "A window named Setting up the member's email account. It lists each part as it finishes: the mailbox made at the person's chapter address, then the status set to Provisional."
+      - do: "Before closing that window, look for a temporary password. If one is shown, copy it: it is not shown again. Give it to the person privately, by telephone, with their new chapter address. If the window says the password was emailed, there is nothing to pass on."
+      - do: "Press Close."
+        see: The record again, with the status Provisional.
+      - do: "Ask the person to sign in at https://mail.google.com with their chapter address and the temporary password, and to choose their own password when Google asks."
+        see: The person confirms their chapter mailbox opens.
+      - do: "Set Status to Approved and press Save changes. If the record has an Edit button, press Edit first to reach Status. Press Save anyway if the same message about training appears."
+        see: "A window named Setting up the member's login, ending with a line that says the login was created in the teams you ticked. The line also says a welcome email was sent. The CRM sends that one, and it may not arrive."
+      - do: "Press Close."
+        see: The record again, with the status Approved.
+      - do: "Ask the person to set their password for the applications. They do not wait for the welcome email. At https://APP-ADDRESS/ they choose Forgot your password?, enter their chapter address under both Username and Email address, and press Email me a reset link."
+      - do: "The person opens the email in their chapter mailbox, follows Choose your password, and sets one. The link works once, for two hours."
+        see: The person signs in at https://APP-ADDRESS/ with their chapter address.
+      - do: "Do the same for the next person on the list, from checking their name."
     done_when: >-
-      Every person on the list has an account in the CRM on the right team.
+      Every person on the list has registered and is Approved, with a chapter
+      mailbox and a sign-in on their teams.
+    note: "A partner or funder manager needs nothing more. Their approved record is the one Partner Management and Funder Management offer when a manager is chosen. A member of staff who later wants to mentor fills in the volunteer form. Submission Admin holds it, and offers Add mentoring to the existing profile."
     check:
-      how: Each person signs in to the applications and sees a tile for each of their teams, and no others.
-      probe: The app reads each account's teams from the CRM and compares them with the list.
+      how: Each person signs in to the applications and sees the applications for each of their teams, and no other team's.
+      probe: The app reads each sign-in's teams from the CRM and compares them with the list.
+    if_not:
+      - "A message says This member was not approved and that no teams are chosen: tick their teams under Permission teams, press Save teams, then approve again."
+      - "A message says the teams you ticked are not saved yet: press Save teams, then approve again."
+      - "Permission teams shows Team assignment isn't configured on this server: Provision mentor logins is off. Switch it on in System Settings, then open the record again."
+      - "The window says the mailbox does not exist: the chapter makes its mailboxes by hand. Create it at exactly the address the window names, the way step 4.11 does, then save the same status again."
+      - "The window says the email account could not be created: the Google permission to create users is missing. Check step 10.3."
+      - "A person signs in and sees no applications: a team with no role attached gives its members no access. Check step 9.7 before blaming the account."
+      - "No email for choosing a password arrives: the page never says whether the address was right. Check that the chapter address was typed the same in both boxes, then the spam folder, then the settings in step 11.15."
+      - "Anything else: stop, and ask the Association before going on."
     goes_wrong: >-
-      Two known failures. A team with no role attached gives its members no access
-      at all; check step 9.7 before blaming the account. And a partner or funder
-      manager with no mentor profile cannot be chosen as a manager, because the
-      pages that choose one list mentor profiles, not accounts.
-    later: The onboarding app creates the accounts from the list.
-    status: done-for-real — seven accounts, each reporting exactly its one team on sign-in.
+      A person registering twice. The second registration is held in Submission
+      Admin, and no second record is made. Discard it there, and carry on with the
+      first. This works only while Hold repeat volunteer applications is on.
+    later: unchanged
+    status: not-yet-tried — rewritten 12-22-26 (topic 130, rulings MR4 to MR6 and MR8). The older step, which made each account by hand in the CRM, was done for real for seven accounts.
     source: 5-Methods-Form-Accounts-Checks.md#14.2
 
   - id: "14.3"
     name: Confirm the administrator accounts are the agreed ones
     why: The chapter holds ultimate authority over its own technology (Association ruling 1), so its own technical person needs an administrator account, and nobody else should hold one who is not on the agreed list.
     who: both — the Association makes the chapter's administrator account by script; the chapter's technical person sets its password
-    first: ["14.2", "2.4"]
-    needs: []
+    first: ["2.4"]
+    needs: [CRM_CONFIG_ADMINISTRATOR]
     produces: []
     mode: guided
     actions:
@@ -132,7 +177,7 @@ steps:
         items:
           - "uv run python scripts/accounts/make_admins.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml --admins ~/.config/cbm-admins/administrators-SHORT-LABEL.yaml --apply"
         see: "Each missing administrator reported made: type Admin, active, the chapter email address as user name and email, no team, no role and no password."
-      - do: "The chapter's technical person opens https://APP-ADDRESS/, chooses Forgot your password?, enters their chapter email address, and sets their own password from the email the CRM sends. Nobody else ever knows it."
+      - do: "The chapter's technical person opens https://APP-ADDRESS/, chooses Forgot your password?, enters their chapter email address under both Username and Email address, and presses Email me a reset link. They set their own password from the email that arrives. The applications send it (step 11.15). Nobody else ever knows the password."
         see: The technical person signs in to the applications with their new password.
       - do: "For each account the script listed as differs and not on the agreed list, ask the chapter whether it should be an administrator. The script never changes one. Change it to Regular in User Administration only if the chapter says so."
     done_when: >-
@@ -153,30 +198,45 @@ steps:
 
   - id: "14.4"
     name: Confirm every member of staff has signed in
-    why: An account nobody has used is an account with a password somebody else may still know.
+    why: A person who has not signed in may have missed the email for choosing their password.
     who: both — the chapter chases; the Association checks
     first: ["14.2"]
     needs: []
     produces: []
     mode: guided
     actions:
-      - do: "In the CRM, open Administration, then Auth Log. It records every sign-in by user name. The label is EspoCRM's standard one and has not been checked on the chapter's version."
-      - do: Tick off every person on the staff list who appears there with a successful sign-in.
+      - do: "Sign in at https://APP-ADDRESS/ with the Association's support administrator account, and open User Administration."
+        see: The list of accounts.
+      - do: "Open each person on the staff list. On the Details tab, under Sign-in and record, read Last access."
+        see: A date and time for a person who has signed in. It is empty for a person who has not.
+      - do: Tick off every person on the staff list who has a date there.
         see: Every person on the list ticked.
-      - do: "Chase anyone not ticked. Ask them to check their spam folder first. A person who lost their welcome email opens https://APP-ADDRESS/ and chooses Forgot your password?"
+      - do: "Chase anyone not ticked. Ask them to check the spam folder of their chapter mailbox first. To have the email sent again, they open https://APP-ADDRESS/, choose Forgot your password?, enter their chapter address under both Username and Email address, and press Email me a reset link."
     done_when: >-
       Each member of staff has signed in at least once and set their own password.
     check:
-      how: No account on the list has a blank last sign-in date.
+      how: No account on the list has an empty Last access.
       probe: The app reads each account's last sign-in date and lists anyone who has not signed in.
     goes_wrong: >-
-      The welcome email going to spam, because the chapter's sending address is new.
-      Ask each person to check spam before re-sending.
+      The email for choosing a password going to spam, because the chapter's sending
+      address is new. Ask each person to check spam before sending it again.
     later: The onboarding app shows the list.
-    status: done-for-real — for the seven test accounts; not tried for real people.
+    status: not-yet-tried — the check moved from the CRM's Auth Log to User Administration on 12-22-26. The older check was done for real for the seven test accounts.
     source: 5-Methods-Form-Accounts-Checks.md#14.4
 
 changes:
+  - version: "0.8"
+    date: "12-22-26 10:00"
+    change: >-
+      Nobody waits for the CRM's welcome email, which a new chapter's CRM may not be able to send. In steps 14.2, 14.3 and 14.4 each person chooses Forgot your password?, and the applications send the email (step 11.15).
+  - version: "0.7"
+    date: "12-22-26 09:57"
+    change: >-
+      Step 14.3 no longer waits for step 14.2, and step 14.2 waits for step 14.3, because step 14.3 makes the account that approves the staff. Step 14.2 also waits for step 9.10, and has the reader switch on Hold repeat volunteer applications, so nobody gets a second record.
+  - version: "0.6"
+    date: "12-22-26 09:53"
+    change: >-
+      No staff account is made by hand (topic 130, prds/130-member-registration-plan.md, ruling MR8). The stage is renamed from "Create the staff accounts" to "Bring in the staff". Step 14.1's list gives personal email addresses and names at least one person for the Mentor Administration Team. Step 14.2 is rewritten: each person registers on the member form, and the Association's support administrator chooses their teams and approves them in Mentor Administration, which makes the mailbox and the sign-in. Step 14.4 reads the last sign-in in User Administration, not in the CRM. Step 14.3 is unchanged.
   - version: "0.5"
     date: "12-20-26 01:51"
     change: >-

@@ -1,7 +1,7 @@
 # Stage 8 — Fill in the chapter information form
 
-**Version:** 0.21  
-**Last Updated:** 11-15-26 11:49  
+**Version:** 0.22  
+**Last Updated:** 12-22-26 09:57  
 **Generated from** `steps/stage-08.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -432,9 +432,9 @@ The chapter information form holds the roughly forty answers that differ from on
   - *If it is wrong:* Switched on without a working Zoom app, creating a webinar fails.
   - *Recommended:* no
 - **Create a Google mailbox automatically for each new mentor?** (`flags.google_create_mailbox`) — answered by the chapter; required.
-  - *What it is:* Whether the software creates a mentor's Google mailbox when their application is accepted. Each mailbox takes a paid Google licence.
+  - *What it is:* Whether the software creates a Google mailbox when a mentor's or a staff member's registration is accepted. Each mailbox takes a paid Google licence.
   - *Where to find it:* The chapter's own decision about licence costs.
-  - *If it is wrong:* Switched off, someone creates each mentor's mailbox by hand before the mentor can be given a CRM sign-in.
+  - *If it is wrong:* Switched off, someone creates each mentor's and staff member's mailbox by hand before that person can be given a CRM sign-in.
   - *Recommended:* yes
 - **Read and file email** (`flags.gmail_sync`) — answered by the Association; required.
   - *What it is:* The software reads the shared operations mailbox and mentors' mail, and files messages on the right records.
@@ -462,9 +462,9 @@ The chapter information form holds the roughly forty answers that differ from on
   - *If it is wrong:* Switched off, a mentor can be given a sign-in whose welcome email bounces.
   - *Recommended:* yes
 - **Create mentors' CRM sign-ins** (`flags.mentor_provision_users`) — answered by the Association; required.
-  - *What it is:* The software creates a CRM sign-in when a mentor is approved.
+  - *What it is:* The software creates a CRM sign-in when a mentor or a member of staff is approved.
   - *Where to find it:* On for every chapter.
-  - *If it is wrong:* Switched off, every mentor's sign-in is created by hand.
+  - *If it is wrong:* Switched off, no mentor and no member of staff can be given a sign-in. No sign-in is ever created by hand.
   - *Recommended:* yes
 - **Analytics pages** (`flags.analytics_enabled`) — answered by the Association; required.
   - *What it is:* The reporting dashboards in the applications.
@@ -675,6 +675,7 @@ The chapter information form holds the roughly forty answers that differ from on
 
 | Version | Date | Change |
 |---|---|---|
+| 0.22 | 12-22-26 09:57 | The explanations of two switches in step 8.6, creating mailboxes and creating sign-ins, now cover staff as well as mentors, and no longer say a sign-in is made by hand (topic 130). |
 | 0.21 | 11-15-26 11:49 | The check.auto key removed from every step (Integrations tab phase 10, ruling W4): the setup checklist it fed is replaced by the set-up wizard, whose screens carry their own checks. Nothing else reads it. No step of the guide changes. |
 | 0.20 | 11-15-26 11:22 | Step 8.5 carries EspoCRM's first set-up wizard screen (Integrations tab phase 9, plan § 10, rulings W1 to W6; screens approved by Doug 11-15-26). The key is not printed, so the guide's steps read exactly as before. |
 | 0.19 | 11-13-26 10:30 | Steps that belong to an integration carry the new keys integration and check.auto, read by the setup checklist on System Settings' Integrations tab (prds/integrations-tab-plan.md section 4, mapping approved by Doug 11-13-26). The rendered guide does not change. |

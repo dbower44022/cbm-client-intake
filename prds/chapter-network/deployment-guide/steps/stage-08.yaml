@@ -1,7 +1,7 @@
 stage: 8
 name: Fill in the chapter information form
-version: "0.21"
-updated: "11-15-26 11:49"
+version: "0.22"
+updated: "12-22-26 09:57"
 why: >-
   The chapter information form holds the roughly forty answers that differ from
   one chapter to the next: its name, its addresses, its Google details and its
@@ -548,9 +548,9 @@ steps:
         kind: bool
         required: true
         default: true
-        meaning: Whether the software creates a mentor's Google mailbox when their application is accepted. Each mailbox takes a paid Google licence.
+        meaning: Whether the software creates a Google mailbox when a mentor's or a staff member's registration is accepted. Each mailbox takes a paid Google licence.
         source: The chapter's own decision about licence costs.
-        wrong: Switched off, someone creates each mentor's mailbox by hand before the mentor can be given a CRM sign-in.
+        wrong: Switched off, someone creates each mentor's and staff member's mailbox by hand before that person can be given a CRM sign-in.
       - key: flags.gmail_sync
         label: Read and file email
         by: central
@@ -603,9 +603,9 @@ steps:
         kind: bool
         required: true
         default: true
-        meaning: The software creates a CRM sign-in when a mentor is approved.
+        meaning: The software creates a CRM sign-in when a mentor or a member of staff is approved.
         source: On for every chapter.
-        wrong: Switched off, every mentor's sign-in is created by hand.
+        wrong: Switched off, no mentor and no member of staff can be given a sign-in. No sign-in is ever created by hand.
       - key: flags.analytics_enabled
         label: Analytics pages
         by: central
@@ -824,6 +824,10 @@ steps:
     source: 5-Methods-Form-Accounts-Checks.md#8.10
 
 changes:
+  - version: "0.22"
+    date: "12-22-26 09:57"
+    change: >-
+      The explanations of two switches in step 8.6, creating mailboxes and creating sign-ins, now cover staff as well as mentors, and no longer say a sign-in is made by hand (topic 130).
   - version: "0.21"
     date: "11-15-26 11:49"
     change: >-

@@ -1,7 +1,7 @@
 stage: 17
 name: Check everything works before going live
-version: "0.6"
-updated: "11-07-26 15:21"
+version: "0.8"
+updated: "12-22-26 10:00"
 why: >-
   This stage proves the chapter's system works end to end before any real client
   uses it: each team reaches its own pages and nobody else's, and a public
@@ -25,32 +25,39 @@ steps:
     name: Create one ordinary test user per team
     why: Each team's permissions can only be proven by someone who holds that team and nothing else.
     who: central
-    first: ["14.2", "15.9"]
-    needs: []
+    first: ["9.7", "14.2"]
+    needs: [CRM_CONFIG_ADMINISTRATOR]
     produces: [test_users]
     mode: automated
     actions:
       - do: "In these steps, CRM-ADDRESS is the chapter's CRM address, APP-ADDRESS is the chapter's application address, and SHORT-LABEL is the chapter's short label, all from the chapter information form."
-      - do: "Sign in to CRM-ADDRESS as the Association's administrator. Open Administration, then Users, and create these six accounts. The exact labels on the create-user screen are not verified. Use these values:"
+      - do: "At the build computer, go to the client intake software's folder. Type the line below and press Enter:"
         items:
-          - "User name SHORT-LABEL.test.clientadmin, team Client Administration Team"
-          - "User name SHORT-LABEL.test.mentoradmin, team Mentor Administration Team"
-          - "User name SHORT-LABEL.test.partner, team Partner Management Team"
-          - "User name SHORT-LABEL.test.funder, team Sponsor Management Team"
-          - "User name SHORT-LABEL.test.marketing, team Marketing Admin Team"
-          - "User name SHORT-LABEL.test.analytics, team Analytics Admin Team"
-      - do: "For each of the six, also set:"
+          - "cd ~/Dropbox/Projects/cbm-client-intake"
+      - do: "See which accounts the script would make, without changing anything. Never make a test user in the CRM or in the applications. Type the line below and press Enter:"
         items:
-          - "Type: Regular, never Admin"
-          - "Exactly one team, the one named above"
-          - "Active: yes"
-          - "A password of 20 letters and digits, stored first in the chapter's vault under the user name"
-        see: Six accounts in the Users list, each with one team.
-      - do: "Create the seventh, the Mentor Team test user, through Mentor Administration so it is linked to a mentor record (step 15.9). Sign in to APP-ADDRESS/mentoradmin/ as a mentor administrator, add a mentor named Test Mentor SHORT-LABEL, fill in the required fields, set Accepting New Clients to yes, and set the status to Active. The exact label of the accepting field on screen is not verified."
-        see: The mentor marked Complete, with a login created. Its user name is set by the software from the mentor's name; write it down.
-      - do: "Accepting new clients matters: the Assign list in step 17.4 offers only mentors who are Active, accepting new clients and linked to a login. Without it the list is empty and step 17.4 looks broken."
-      - do: "If the chapter has Create missing mailboxes switched on, setting the status creates a real Google mailbox for the test mentor, which takes a paid licence. Write the address down; step 17.9 deletes it."
-      - do: Store the seventh account's password in the chapter's vault under its user name.
+          - "uv run python scripts/accounts/make_test_users.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml"
+        see:
+          - "SHORT-LABEL.test.clientadmin, on the Client Administration Team"
+          - "SHORT-LABEL.test.mentoradmin, on the Mentor Administration Team"
+          - "SHORT-LABEL.test.partner, on the Partner Management Team"
+          - "SHORT-LABEL.test.funder, on the Sponsor Management Team"
+          - "SHORT-LABEL.test.marketing, on the Marketing Admin Team"
+          - "SHORT-LABEL.test.analytics, on the Analytics Admin Team"
+          - "SHORT-LABEL.test.mentor, on the Mentor Team, with a contact and the mentor record Test Mentor SHORT-LABEL"
+      - do: "Make them. Type the line below and press Enter:"
+        items:
+          - "uv run python scripts/accounts/make_test_users.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml --apply"
+        see: "A last line beginning Done, with 0 failed. The mentor record is Active and accepting new clients, which step 17.4 needs. It has no chapter email address, so no Google mailbox is made and no licence is taken."
+      - do: "Copy the seven passwords from CHAPTER-ENV-FILE into the chapter's Operations vault, each under its user name. The script writes them to that file and never shows them. Their names in the file are:"
+        items:
+          - "TEST_CLIENTADMIN_PASS"
+          - "TEST_MENTORADMIN_PASS"
+          - "TEST_PARTNER_PASS"
+          - "TEST_FUNDER_PASS"
+          - "TEST_MARKETING_PASS"
+          - "TEST_ANALYTICS_PASS"
+          - "TEST_MENTOR_PASS"
     done_when: >-
       There is one non-administrator test account for each team.
     check:
@@ -59,8 +66,8 @@ steps:
     goes_wrong: >-
       Giving test users a second team "to make testing easier". The check then
       proves nothing about the single-team case real staff are in.
-    later: The onboarding app creates and later disables a standard set of test users.
-    status: done-for-real
+    later: The onboarding app runs the same script.
+    status: not-yet-tried — made a script 12-22-26 (topic 130). The older step, which made the accounts by hand, was done for real.
     source: 5-Methods-Form-Accounts-Checks.md#17.1
 
   - id: "17.2"
@@ -87,22 +94,23 @@ steps:
           - "APP-ADDRESS/events/api/session"
           - "APP-ADDRESS/setup/api/settings"
       - do: For the first test user, open a private browser window, sign in at APP-ADDRESS/, then open each of the twelve addresses in the same window. Write down for each whether it answered with information or refused. Close the window, and repeat for each of the other six test users.
-      - do: "Compare what you wrote with what each test user must be allowed. Every address not listed for a user must be refused:"
+      - do: "Compare what you wrote with what each test user must be allowed. Every address not listed must be refused:"
         items:
-          - "SHORT-LABEL.test.clientadmin: assignments only"
-          - "SHORT-LABEL.test.mentoradmin: mentoradmin only"
-          - "The Mentor Team test user: mentorprofile, mentorsessions, directory and myemail"
-          - "SHORT-LABEL.test.partner: partnersessions and myemail"
-          - "SHORT-LABEL.test.funder: sponsorsessions and myemail"
-          - "SHORT-LABEL.test.marketing: ops and events"
-          - "SHORT-LABEL.test.analytics: analytics only"
+          - "All seven: mentorprofile. My Profile opens for everyone who can sign in"
+          - "SHORT-LABEL.test.clientadmin: also assignments"
+          - "SHORT-LABEL.test.mentoradmin: also mentoradmin"
+          - "SHORT-LABEL.test.mentor: also mentorsessions, directory and myemail"
+          - "SHORT-LABEL.test.partner: also partnersessions and myemail"
+          - "SHORT-LABEL.test.funder: also sponsorsessions and myemail"
+          - "SHORT-LABEL.test.marketing: also ops and events"
+          - "SHORT-LABEL.test.analytics: also analytics"
           - "setup: refused for all seven"
-        see: "The same pattern as the trial chapter's record, prds/chapter-network/rehearsal-2026-08-31/nonadmin-gate-matrix.json, for the first eleven addresses. That record shows Not Found for the setup address, which is not the right answer; the next action says what is."
+        see: "The same pattern as the trial chapter's record, prds/chapter-network/rehearsal-2026-08-31/nonadmin-gate-matrix.json, for the first eleven addresses but one: that record is older, and shows mentorprofile refused for everyone except the mentor. It also shows Not Found for the setup address, which is not the right answer; the next action says what is."
       - do: "For the setup address, read the refusal. The right answer, when the settings page is switched on, is a refusal saying System Settings is restricted to administrators."
         see: That refusal, not "Not Found".
     done_when: >-
-      Every test user can open their own team's pages and is refused on every other
-      team's pages. Administrator accounts skip all permission checks, so this must
+      Every test user can open My Profile and their own team's pages, and is refused
+      on every other team's pages. Administrator accounts skip all permission checks, so this must
       be done as ordinary users.
     check:
       how: The pattern written down matches the list above for every test user.
@@ -162,7 +170,7 @@ steps:
     actions:
       - do: Sign in at APP-ADDRESS/ as SHORT-LABEL.test.clientadmin and open Client Administration at APP-ADDRESS/assignments/.
       - do: Find the row for Test Bakery DELETE-ME. Its status is Submitted.
-      - do: Use the row's Assign action and choose the Mentor Team test user's mentor, Test Mentor SHORT-LABEL.
+      - do: Use the row's Assign action and choose Test Mentor SHORT-LABEL.
         see:
           - The row showing Test Mentor SHORT-LABEL
           - The status Pending Acceptance
@@ -191,7 +199,7 @@ steps:
     produces: []
     mode: guided
     actions:
-      - do: In a new private browser window, sign in at APP-ADDRESS/ as the Mentor Team test user and open Client Management at APP-ADDRESS/mentorsessions/.
+      - do: In a new private browser window, sign in at APP-ADDRESS/ as SHORT-LABEL.test.mentor and open Client Management at APP-ADDRESS/mentorsessions/.
         see: Test Bakery DELETE-ME in the list, and it opens.
       - do: Open My Profile at APP-ADDRESS/mentorprofile/.
         see: Test Mentor SHORT-LABEL's own details.
@@ -296,7 +304,7 @@ steps:
     why: Test records left behind turn up in the chapter's reports and lists.
     who: central
     first: ["17.2", "17.3", "17.4", "17.5", "17.6", "17.7", "17.8"]
-    needs: [test_submission, test_users]
+    needs: [test_submission, test_users, CRM_CONFIG_ADMINISTRATOR]
     produces: []
     mode: automated
     actions:
@@ -307,17 +315,17 @@ steps:
           - "The contact Test Applicant DELETE-ME"
           - "The company Test Bakery DELETE-ME"
       - do: Leave the submission in Submission Admin, closed. It is the record that the path worked.
-      - do: "In the CRM, open Administration, then Users, and set each of the seven test users to inactive, so the check can be repeated after a later release:"
+      - do: "At the build computer, go to the client intake software's folder. Type the line below and press Enter:"
         items:
-          - SHORT-LABEL.test.clientadmin
-          - SHORT-LABEL.test.mentoradmin
-          - The Mentor Team test user
-          - SHORT-LABEL.test.partner
-          - SHORT-LABEL.test.funder
-          - SHORT-LABEL.test.marketing
-          - SHORT-LABEL.test.analytics
-      - do: In Mentor Administration, set Test Mentor SHORT-LABEL's status to Inactive.
-      - do: If step 17.1 created a Google mailbox for the test mentor, delete it in admin.google.com, so it stops taking a licence.
+          - "cd ~/Dropbox/Projects/cbm-client-intake"
+      - do: "See what switching off the seven test users would change. They are switched off, not deleted, so the check can be repeated after a later release. Type the line below and press Enter:"
+        items:
+          - "uv run python scripts/accounts/make_test_users.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml --deactivate"
+        see: "A line for each of the seven users, to be set inactive, and one for the mentor record Test Mentor SHORT-LABEL, to be set to Inactive."
+      - do: "Switch them off. Type the line below and press Enter:"
+        items:
+          - "uv run python scripts/accounts/make_test_users.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml --deactivate --apply"
+        see: "A last line reading Done: 8 change(s), 0 differing, 0 failed. To use them again after a later release, run the same line with --reactivate in place of --deactivate."
       - do: "Write in the chapter's handover notes: the date, the four records deleted, and the seven users set inactive."
     done_when:
       - "The test submissions created for this stage are gone or disabled."
@@ -335,6 +343,14 @@ steps:
     source: 5-Methods-Form-Accounts-Checks.md#17.9
 
 changes:
+  - version: "0.8"
+    date: "12-22-26 10:00"
+    change: >-
+      Step 17.2's list corrected: My Profile has no team requirement, so it opens for all seven test users. The other eleven addresses were checked against the applications' present team requirements and stand.
+  - version: "0.7"
+    date: "12-22-26 09:57"
+    change: >-
+      No test user is made by hand (topic 130). Step 17.1 makes the seven with scripts/accounts/make_test_users.py, dry run first, and the test mentor takes no Google mailbox. Step 17.9 switches them off with the same script, and its action that deleted a mailbox is gone. The Mentor Team test user is now named SHORT-LABEL.test.mentor throughout.
   - version: "0.6"
     date: "11-07-26 15:21"
     change: >-

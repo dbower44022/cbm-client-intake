@@ -1,7 +1,7 @@
 stage: 4
 name: Set up Google Workspace and the chapter's email
-version: "0.10"
-updated: "11-15-26 11:49"
+version: "0.11"
+updated: "12-22-26 09:53"
 why: >-
   Google Workspace is Google's paid service for an organization's email, calendars
   and documents. The software reads and sends the chapter's mail, creates calendar
@@ -551,8 +551,8 @@ steps:
     source: 8-Methods-Organization-Domains-Google.md#4.10
 
   - id: "4.11"
-    name: Create the staff mailboxes
-    why: Staff sign in and are addressed at their chapter address only, never a personal one.
+    name: Create the chapter officers' mailboxes
+    why: The officers who run Google Workspace need their chapter addresses now, before the applications exist. Everyone else's mailbox is made by the applications when that person is approved.
     who: chapter's administrator
     first: ["4.5"]
     needs: [primary_domain]
@@ -560,27 +560,32 @@ steps:
     mode: guided
     integration: [google_workspace]
     actions:
-      - do: "Sign in to https://admin.google.com. For each member of staff the chapter names now (the full list is confirmed later, in step 14.1), open Directory, then Users, and choose Add new user. Enter:"
+      - do: "Write down who needs a mailbox now. It is only these people, and only if they have no mailbox on the chapter's domain yet:"
+        items:
+          - "Each chapter officer who administers Google Workspace."
+          - "The chapter's technical person, whose administrator account (step 14.3) is set up through their chapter address."
+      - do: "Sign in to https://admin.google.com. For each person written down, open Directory, then Users, and choose Add new user. Enter:"
         items:
           - "First name: their first name"
           - "Last name: their last name"
           - "Primary email: FIRSTNAME.LASTNAME@EMAIL-DOMAIN"
           - "Secondary email: their personal address, used only to send them their sign-in details"
       - do: "Let Google generate a password, and choose the option that asks for a new password at the first sign-in. Send the sign-in details to the secondary email. The option wording has not been checked for this guide."
-      - do: "Do not create mentors' mailboxes here. The software creates each mentor's mailbox from their mentor record (step 15.9)."
+      - do: "Do not create any other mailbox here. The applications create the rest of the staff's mailboxes when each person is approved (step 14.2), and each mentor's from their mentor record (step 15.9)."
       - do: "Open Directory, then Users."
-        see: "Every member of staff listed, each with a licence."
+        see: "Each person written down listed, with a licence."
     done_when: >-
-      Every member of staff who will use the system has a mailbox on the chapter's
-      domain. Mentors' mailboxes are created later, from their mentor records (step
-      15.9).
+      Every chapter officer who administers Google Workspace, and the chapter's
+      technical person, has a mailbox on the chapter's domain. Every other mailbox is
+      created later, when the person is approved (steps 14.2 and 15.9).
     check:
-      how: Every name on the staff list (step 14.1) has a mailbox.
-      probe: Once stage 10 is done, the app compares the staff list with Google's directory.
+      how: Each person written down is listed under Directory, then Users, and nobody else's mailbox has been made by hand.
+      probe: Once stage 10 is done, the app checks each of these people in Google's directory.
     goes_wrong: >-
-      A mentor's mailbox created by hand. The software may then pick a different
-      address for that mentor. Also, a staff member's personal address used in the
-      software causes duplicate calendar invitations.
+      A mailbox made by hand for a mentor or another member of staff. The software may
+      then pick a different address for that person. An officer who also registers as
+      staff keeps the mailbox made here, as long as they register with the same first
+      and last name.
     later: unchanged
     status: not-yet-tried
     source: 8-Methods-Organization-Domains-Google.md#4.11
@@ -680,6 +685,10 @@ steps:
     source: 8-Methods-Organization-Domains-Google.md#4.14
 
 changes:
+  - version: "0.11"
+    date: "12-22-26 09:53"
+    change: >-
+      Step 4.11 narrowed from every member of staff to the chapter officers who administer Google Workspace and the chapter's technical person, and renamed from "Create the staff mailboxes" (topic 130, decision D8). Every other member of staff gets their mailbox from the applications when they are approved in step 14.2.
   - version: "0.10"
     date: "11-15-26 11:49"
     change: >-

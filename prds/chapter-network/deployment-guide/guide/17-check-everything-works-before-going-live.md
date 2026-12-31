@@ -1,7 +1,7 @@
 # Stage 17 — Check everything works before going live
 
-**Version:** 0.6  
-**Last Updated:** 11-07-26 15:21  
+**Version:** 0.8  
+**Last Updated:** 12-22-26 10:00  
 **Generated from** `steps/stage-17.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -42,31 +42,40 @@ This stage proves the chapter's system works end to end before any real client u
 
 **Finish first:**
 
-- step 14.2 Create the staff accounts
-- step 15.9 Create the mentor accounts
+- step 9.7 Apply the standard with one script
+- step 14.2 Each member of staff registers, and the Association approves them
+
+> This step has not yet been done on a real chapter. Follow it, and tell the Association anything that differs.
 
 **Do this:**
 
 1. In these steps, CRM-ADDRESS is the chapter's CRM address, APP-ADDRESS is the chapter's application address, and SHORT-LABEL is the chapter's short label, all from the chapter information form.
-2. Sign in to CRM-ADDRESS as the Association's administrator. Open Administration, then Users, and create these six accounts. The exact labels on the create-user screen are not verified. Use these values:
-   - User name SHORT-LABEL.test.clientadmin, team Client Administration Team
-   - User name SHORT-LABEL.test.mentoradmin, team Mentor Administration Team
-   - User name SHORT-LABEL.test.partner, team Partner Management Team
-   - User name SHORT-LABEL.test.funder, team Sponsor Management Team
-   - User name SHORT-LABEL.test.marketing, team Marketing Admin Team
-   - User name SHORT-LABEL.test.analytics, team Analytics Admin Team
-3. For each of the six, also set:
-   - Type: Regular, never Admin
-   - Exactly one team, the one named above
-   - Active: yes
-   - A password of 20 letters and digits, stored first in the chapter's vault under the user name
+2. At the build computer, go to the client intake software's folder. Type the line below and press Enter:
+   - cd ~/Dropbox/Projects/cbm-client-intake
+3. See which accounts the script would make, without changing anything. Never make a test user in the CRM or in the applications. Type the line below and press Enter:
+   - uv run python scripts/accounts/make_test_users.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml
 
-   *You should see:* Six accounts in the Users list, each with one team.
-4. Create the seventh, the Mentor Team test user, through Mentor Administration so it is linked to a mentor record (step 15.9). Sign in to APP-ADDRESS/mentoradmin/ as a mentor administrator, add a mentor named Test Mentor SHORT-LABEL, fill in the required fields, set Accepting New Clients to yes, and set the status to Active. The exact label of the accepting field on screen is not verified.
-   *You should see:* The mentor marked Complete, with a login created. Its user name is set by the software from the mentor's name; write it down.
-5. Accepting new clients matters: the Assign list in step 17.4 offers only mentors who are Active, accepting new clients and linked to a login. Without it the list is empty and step 17.4 looks broken.
-6. If the chapter has Create missing mailboxes switched on, setting the status creates a real Google mailbox for the test mentor, which takes a paid licence. Write the address down; step 17.9 deletes it.
-7. Store the seventh account's password in the chapter's vault under its user name.
+   *You should see:*
+
+   - SHORT-LABEL.test.clientadmin, on the Client Administration Team
+   - SHORT-LABEL.test.mentoradmin, on the Mentor Administration Team
+   - SHORT-LABEL.test.partner, on the Partner Management Team
+   - SHORT-LABEL.test.funder, on the Sponsor Management Team
+   - SHORT-LABEL.test.marketing, on the Marketing Admin Team
+   - SHORT-LABEL.test.analytics, on the Analytics Admin Team
+   - SHORT-LABEL.test.mentor, on the Mentor Team, with a contact and the mentor record Test Mentor SHORT-LABEL
+4. Make them. Type the line below and press Enter:
+   - uv run python scripts/accounts/make_test_users.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml --apply
+
+   *You should see:* A last line beginning Done, with 0 failed. The mentor record is Active and accepting new clients, which step 17.4 needs. It has no chapter email address, so no Google mailbox is made and no licence is taken.
+5. Copy the seven passwords from CHAPTER-ENV-FILE into the chapter's Operations vault, each under its user name. The script writes them to that file and never shows them. Their names in the file are:
+   - TEST_CLIENTADMIN_PASS
+   - TEST_MENTORADMIN_PASS
+   - TEST_PARTNER_PASS
+   - TEST_FUNDER_PASS
+   - TEST_MARKETING_PASS
+   - TEST_ANALYTICS_PASS
+   - TEST_MENTOR_PASS
 
 **Done when:** There is one non-administrator test account for each team.
 
@@ -104,21 +113,22 @@ This stage proves the chapter's system works end to end before any real client u
    - APP-ADDRESS/events/api/session
    - APP-ADDRESS/setup/api/settings
 2. For the first test user, open a private browser window, sign in at APP-ADDRESS/, then open each of the twelve addresses in the same window. Write down for each whether it answered with information or refused. Close the window, and repeat for each of the other six test users.
-3. Compare what you wrote with what each test user must be allowed. Every address not listed for a user must be refused:
-   - SHORT-LABEL.test.clientadmin: assignments only
-   - SHORT-LABEL.test.mentoradmin: mentoradmin only
-   - The Mentor Team test user: mentorprofile, mentorsessions, directory and myemail
-   - SHORT-LABEL.test.partner: partnersessions and myemail
-   - SHORT-LABEL.test.funder: sponsorsessions and myemail
-   - SHORT-LABEL.test.marketing: ops and events
-   - SHORT-LABEL.test.analytics: analytics only
+3. Compare what you wrote with what each test user must be allowed. Every address not listed must be refused:
+   - All seven: mentorprofile. My Profile opens for everyone who can sign in
+   - SHORT-LABEL.test.clientadmin: also assignments
+   - SHORT-LABEL.test.mentoradmin: also mentoradmin
+   - SHORT-LABEL.test.mentor: also mentorsessions, directory and myemail
+   - SHORT-LABEL.test.partner: also partnersessions and myemail
+   - SHORT-LABEL.test.funder: also sponsorsessions and myemail
+   - SHORT-LABEL.test.marketing: also ops and events
+   - SHORT-LABEL.test.analytics: also analytics
    - setup: refused for all seven
 
-   *You should see:* The same pattern as the trial chapter's record, prds/chapter-network/rehearsal-2026-08-31/nonadmin-gate-matrix.json, for the first eleven addresses. That record shows Not Found for the setup address, which is not the right answer; the next action says what is.
+   *You should see:* The same pattern as the trial chapter's record, prds/chapter-network/rehearsal-2026-08-31/nonadmin-gate-matrix.json, for the first eleven addresses but one: that record is older, and shows mentorprofile refused for everyone except the mentor. It also shows Not Found for the setup address, which is not the right answer; the next action says what is.
 4. For the setup address, read the refusal. The right answer, when the settings page is switched on, is a refusal saying System Settings is restricted to administrators.
    *You should see:* That refusal, not "Not Found".
 
-**Done when:** Every test user can open their own team's pages and is refused on every other team's pages. Administrator accounts skip all permission checks, so this must be done as ordinary users.
+**Done when:** Every test user can open My Profile and their own team's pages, and is refused on every other team's pages. Administrator accounts skip all permission checks, so this must be done as ordinary users.
 
 **How to check:** The pattern written down matches the list above for every test user.
 
@@ -177,7 +187,7 @@ This stage proves the chapter's system works end to end before any real client u
 
 1. Sign in at APP-ADDRESS/ as SHORT-LABEL.test.clientadmin and open Client Administration at APP-ADDRESS/assignments/.
 2. Find the row for Test Bakery DELETE-ME. Its status is Submitted.
-3. Use the row's Assign action and choose the Mentor Team test user's mentor, Test Mentor SHORT-LABEL.
+3. Use the row's Assign action and choose Test Mentor SHORT-LABEL.
    *You should see:*
 
    - The row showing Test Mentor SHORT-LABEL
@@ -207,7 +217,7 @@ This stage proves the chapter's system works end to end before any real client u
 
 **Do this:**
 
-1. In a new private browser window, sign in at APP-ADDRESS/ as the Mentor Team test user and open Client Management at APP-ADDRESS/mentorsessions/.
+1. In a new private browser window, sign in at APP-ADDRESS/ as SHORT-LABEL.test.mentor and open Client Management at APP-ADDRESS/mentorsessions/.
    *You should see:* Test Bakery DELETE-ME in the list, and it opens.
 2. Open My Profile at APP-ADDRESS/mentorprofile/.
    *You should see:* Test Mentor SHORT-LABEL's own details.
@@ -333,16 +343,16 @@ This stage proves the chapter's system works end to end before any real client u
    - The contact Test Applicant DELETE-ME
    - The company Test Bakery DELETE-ME
 2. Leave the submission in Submission Admin, closed. It is the record that the path worked.
-3. In the CRM, open Administration, then Users, and set each of the seven test users to inactive, so the check can be repeated after a later release:
-   - SHORT-LABEL.test.clientadmin
-   - SHORT-LABEL.test.mentoradmin
-   - The Mentor Team test user
-   - SHORT-LABEL.test.partner
-   - SHORT-LABEL.test.funder
-   - SHORT-LABEL.test.marketing
-   - SHORT-LABEL.test.analytics
-4. In Mentor Administration, set Test Mentor SHORT-LABEL's status to Inactive.
-5. If step 17.1 created a Google mailbox for the test mentor, delete it in admin.google.com, so it stops taking a licence.
+3. At the build computer, go to the client intake software's folder. Type the line below and press Enter:
+   - cd ~/Dropbox/Projects/cbm-client-intake
+4. See what switching off the seven test users would change. They are switched off, not deleted, so the check can be repeated after a later release. Type the line below and press Enter:
+   - uv run python scripts/accounts/make_test_users.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml --deactivate
+
+   *You should see:* A line for each of the seven users, to be set inactive, and one for the mentor record Test Mentor SHORT-LABEL, to be set to Inactive.
+5. Switch them off. Type the line below and press Enter:
+   - uv run python scripts/accounts/make_test_users.py --values prds/chapter-network/chapters/SHORT-LABEL-values.yaml --deactivate --apply
+
+   *You should see:* A last line reading Done: 8 change(s), 0 differing, 0 failed. To use them again after a later release, run the same line with --reactivate in place of --deactivate.
 6. Write in the chapter's handover notes: the date, the four records deleted, and the seven users set inactive.
 
 **Done when all of these are true:**
@@ -364,6 +374,8 @@ This stage proves the chapter's system works end to end before any real client u
 
 | Version | Date | Change |
 |---|---|---|
+| 0.8 | 12-22-26 10:00 | Step 17.2's list corrected: My Profile has no team requirement, so it opens for all seven test users. The other eleven addresses were checked against the applications' present team requirements and stand. |
+| 0.7 | 12-22-26 09:57 | No test user is made by hand (topic 130). Step 17.1 makes the seven with scripts/accounts/make_test_users.py, dry run first, and the test mentor takes no Google mailbox. Step 17.9 switches them off with the same script, and its action that deleted a mailbox is gone. The Mentor Team test user is now named SHORT-LABEL.test.mentor throughout. |
 | 0.6 | 11-07-26 15:21 | Corrected while the Business Mentors Association is set up as a chapter (plan association-setup-plan.md, approved by Doug 11-07-26): "the central support organization" is now "the Association", and "the central committee" is "the central technical committee". |
 | 0.5 | 09-23-26 20:40 | References to stage 9 follow its renumbering from twenty steps to nine (stage 9 version 0.11). |
 | 0.4 | 09-23-26 14:27 | The placeholder CHAPTER-SLUG (and SLUG) is now SHORT-LABEL, the form's own name for it (Doug, 09-23-26: slug is a terrible name for a user). The guide's index lists every shared placeholder. |

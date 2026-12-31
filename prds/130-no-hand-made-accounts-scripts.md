@@ -1,6 +1,6 @@
 # 130 — Scripts for the accounts that are not members
 
-Last Updated: 12-20-26 01:55 · Revision 0.2 — change log at the end.
+Last Updated: 12-22-26 09:57 · Revision 0.3 — change log at the end.
 
 ## Why this exists
 
@@ -105,7 +105,7 @@ Already scripted, and the patterns every task below follows: `scripts/rehearsal/
    - **Depends on:** 2, 3 and 4 (the guide names their exact commands and output).
    - **Switch:** none. Documentation.
    - **Changes to a chapter's system:** none.
-   - **Checks:** `render_deployment_guide.py --check` passes; the rendered steps 14.3, 17.1 and 17.9 read correctly on the rendered page, not only in the YAML; a search of `steps/` for "Create User", "Administration, then Users" used to create an account, and "add a mentor" finds only steps 14.1, 14.2 and 14.4.
+   - **Checks:** `render_deployment_guide.py --check` passes; the rendered steps 14.3, 17.1 and 17.9 read correctly on the rendered page, not only in the YAML; a search of the actions in `steps/` for "Create User", "Administration, then Users", "add a mentor", "create a test mentor" and "enter each one directly" finds nothing. Google Workspace users made in the admin console (stages 4 and 5) are mailboxes, not accounts on the CRM, and are allowed.
    - **Stop for Doug:** none; the release review.
 
 ## Deliberately left out
@@ -118,5 +118,6 @@ Already scripted, and the patterns every task below follows: `scripts/rehearsal/
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 12-22-26 09:57 | Claude (Claude Code, helper 130-guide-stage-14) | Task 5's search check reworded: after stage 14's rewrite for the member form, no step makes an account by hand, so the search finds nothing. |
 | 0.2 | 12-20-26 01:55 | Claude (Claude Code, helper 130-no-hand-made-accounts) | Doug's ruling 130.8 recorded in task 3: the agreed administrators are a private file off GitHub, one per chapter, never a values file; the values-file and placeholder entries withdrawn; the guide's steps 14.3 and 2.4 done in task 3. |
 | 0.1 | 12-18-26 01:05 | Claude (Claude Code) | First version, from Doug's ruling of 12-17-26 on topic 130. |

@@ -1,10 +1,10 @@
 # New Chapter Deployment Guide — How We Will Build It
 
 **Document:** The plan for writing the New Chapter Deployment Guide
-**Version:** 1.5
+**Version:** 1.6
 **Status:** Draft for review
 **Owner:** Doug Bower
-**Last Updated:** 11-11-26 23:06
+**Last Updated:** 12-22-26 09:57
 
 ---
 
@@ -224,9 +224,9 @@ publishes — the mentor directory and the events programme — into the chapter
 website, pointed at that chapter's own application, and allow that one website to
 display them.
 
-**14. Create the staff accounts.** Only an administrator can create staff
-accounts, so this is central support organization work. Mentors are not created
-here.
+**14. Bring in the staff.** Each member of staff registers on the chapter's member
+form, and the Association approves them. No account is made by hand. Mentors are not
+brought in here.
 
 **15. Bring in the chapter's records and create the mentor accounts.** Whatever
 client, mentor and company records the chapter already holds, loaded into the CRM
@@ -456,6 +456,7 @@ visible.
 
 | Version | Date | Change |
 |---|---|---|
+| 1.6 | 12-22-26 09:57 | Stage 14 renamed Bring in the staff: staff register on the member form and are approved, and no account is made by hand (topic 130). |
 | 1.5 | 11-11-26 23:06 | Open question "One domain name or two?" marked answered by Association ruling 76 (11-11-26); the question kept as first written. Stage 3's pointer corrected from section 10 to section 11. |
 | 1.4 | 09-19-26 00:10 | Stage 4: the choice of a centrally provided Google Workspace removed. Every chapter hosts its own (Doug, 09-18-26). |
 | 1.3 | 09-18-26 17:50 | The guide is now structured data with a generated readable guide, and the specification of a CRMBuilder onboarding app (Doug, 09-18-26). The information check is automated in the renderer. |

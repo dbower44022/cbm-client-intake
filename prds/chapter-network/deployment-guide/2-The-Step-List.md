@@ -1,10 +1,10 @@
 # New Chapter Deployment Guide — The Step List
 
 **Document:** The bare list of steps, with no methods yet
-**Version:** 0.31
+**Version:** 0.33
 **Status:** Draft for review
 **Owner:** Doug Bower
-**Last Updated:** 12-03-26 23:09
+**Last Updated:** 12-22-26 10:00
 
 ---
 
@@ -191,10 +191,10 @@ during the working week, not an unattended mailbox.
 Done when: the group exists at its own address and the administrator can add and
 remove members.
 
-**4.11 Create the staff mailboxes.**
-Done when: every member of staff who will use the system has a mailbox on the
-chapter's domain. Mentors' mailboxes are created later, from their mentor records
-(step 15.9).
+**4.11 Create the chapter officers' mailboxes.**
+Done when: every chapter officer who administers Google Workspace, and the chapter's
+technical person, has a mailbox on the chapter's domain. Every other mailbox is
+created later, when the person is approved (steps 14.2 and 15.9).
 
 **4.12 Require two-step sign-in.**
 Done when: two-step sign-in is enforced for every account, and recovery is possible
@@ -520,6 +520,7 @@ Done when:
 - The Client Assignment Role can read all users.
 - The applications' key answers a test request, and is in the vault.
 - The provisioning administrator signs in, and its password is in the vault.
+- The configuration administrator crm.config signs in, and its password is in the vault.
 - Every team carries a role.
 - The logo, the site address and the documentation tab are set.
 
@@ -529,6 +530,9 @@ Done when: the record exists, and the applications' key can read it.
 **9.9 Run the checking tool.**
 Done when: the checking tool reports that the CRM matches the standard, apart from
 differences that are written down with their reasons.
+
+**9.10 Add the member form's two choices to the CRM.**
+Done when: the CRM holds both choices for the member form.
 
 ---
 
@@ -634,8 +638,10 @@ Done when: a message sent to the shared operations mailbox appears in the
 application.
 
 **11.15 Confirm outgoing mail.**
-Done when: a message sent from a record arrives, and the sender shown is the
-chapter.
+Done when:
+
+- A message sent from a record arrives, and the sender shown is the chapter.
+- Sign-in emails from the application reads On.
 
 **11.16 Confirm the calendar.**
 Done when: a meeting created through the application appears on the calendar with
@@ -716,18 +722,20 @@ computer and on a phone.
 
 ---
 
-## Stage 14 — Create the staff accounts
+## Stage 14 — Bring in the staff
 
-**14.1 Agree which staff get an account and which team they are on.**
+**14.1 Agree who the first staff are and which teams each is on.**
 Done when:
 
-- A list names every member of staff, with their email address and their team.
+- A list names every member of staff, with their email address and their teams.
+- At least one person on the list is on the Mentor Administration Team.
 - The list is approved by the chapter.
 
 Note: Mentors are not on this list. Their accounts are created from their mentor records, at the end of the records stage (step 15.9).
 
-**14.2 Create the staff accounts.**
-Done when: every person on the list has an account in the CRM on the right team.
+**14.2 Each member of staff registers, and the Association approves them.**
+Done when: every person on the list has registered and is Approved, with a chapter
+mailbox and a sign-in on their teams.
 
 **14.3 Confirm the administrator accounts are the agreed ones.**
 Done when: the administrator accounts are the agreed ones: the chapter's own technical
@@ -771,7 +779,7 @@ with any difference explained.
 Done when: somebody who knows the old records has opened a sample in the CRM and
 confirmed they are right.
 
-**15.8 Enter every mentor the load did not bring in.**
+**15.8 Register every mentor the load did not bring in.**
 Done when: every current mentor has a mentor record in the CRM, with a linked
 contact. For a chapter starting with nothing, this is every mentor.
 
@@ -831,8 +839,8 @@ Note: People from one chapter do not keep standing access to a system another ch
 Done when: there is one non-administrator test account for each team.
 
 **17.2 Confirm each test user sees only what their team allows.**
-Done when: every test user can open their own team's pages and is refused on every
-other team's pages. Administrator accounts skip all permission checks, so this must
+Done when: every test user can open My Profile and their own team's pages, and is
+refused on every other team's pages. Administrator accounts skip all permission checks, so this must
 be done as ordinary users.
 
 **17.3 Submit the public application form.**
@@ -924,6 +932,8 @@ Done when: a date is booked to review how the first months have gone.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.33 | 12-22-26 10:00 | The finishing tests of steps 11.15 and 17.2 follow the guide: the applications send the emails for choosing a password, and My Profile opens for every test user. |
+| 0.32 | 12-22-26 09:57 | No account or member is made by hand (topic 130). Stage 14 is renamed Bring in the staff. Steps 4.11, 14.1, 14.2 and 15.8 are renamed, and the finishing tests of 4.11, 9.7, 14.1 and 14.2 follow the guide. Step 9.10 is added. |
 | 0.31 | 12-03-26 23:09 | Step 12.6 ruled: it stays the last step of stage 12 (Doug, 12-03-26); its proposal note removed. |
 | 0.30 | 11-16-26 23:58 | Step 6.9 added, Keep the server cache off the key pages (OPEN-ITEMS.md item 86): the Cloudways server cache kept the Association's key pages for about a week. |
 | 0.29 | 11-13-26 10:30 | Nine steps added for the outside services the applications use and no step set up: 5.13 Fathom, 5.14 Lob, 5.15 and 5.16 Twilio and its carrier registration, 5.17 Anthropic, 10.6 YouTube, and 11.19 to 11.21 for connecting Constant Contact, Lob's delivery webhook and the Twilio number's replies. They feed the setup checklist on System Settings' Integrations tab (mapping approved by Doug 11-13-26). No existing step number changed. |

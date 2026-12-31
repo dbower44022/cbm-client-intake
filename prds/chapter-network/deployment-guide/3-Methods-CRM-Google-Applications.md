@@ -3,10 +3,10 @@
 **Document:** The written-out steps for three stages — building the CRM system
 (stage 9), setting up the Google permissions (stage 10), and deploying the
 chapter's applications (stage 11)
-**Version:** 0.6
+**Version:** 0.7
 **Status:** Draft for review
 **Owner:** Doug Bower
-**Last Updated:** 11-09-26 22:32
+**Last Updated:** 12-22-26 10:00
 
 ---
 
@@ -1090,8 +1090,8 @@ switching this on, confirm no other deployment is reading the same address.
 
 ### 11.15 Confirm outgoing mail
 
-**Done when:** a message sent from a record arrives, and the sender shown is the
-chapter.
+**Done when:** a message sent from a record arrives, the sender shown is the chapter,
+and Sign-in emails from the application reads On.
 
 **Who:** central support organization.
 
@@ -1219,6 +1219,7 @@ clothes.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.7 | 12-22-26 10:00 | Step 11.15's finishing test follows the guide: the applications send the emails for choosing a password. |
 | 0.6 | 11-09-26 22:32 | Step 9.2's First: the chapter's tokens are in its vault and entered inside the deploy wizard (CRMBuilder PI-600, handoff of 11-09-26). |
 | 0.5 | 09-18-26 14:45 | Cloudflare written in (Doug, 09-18-26): step 9.2 uses CRMBuilder's wizard with the chapter's own tokens, step 9.5 becomes a check of the record the wizard writes, and step 11.10 is a DNS-only CNAME in the chapter's Cloudflare zone. |
 | 0.4 | 09-18-26 14:30 | Step 11.3: secrets will be read from the chapter's Proton Pass vault (Doug, 09-18-26). |

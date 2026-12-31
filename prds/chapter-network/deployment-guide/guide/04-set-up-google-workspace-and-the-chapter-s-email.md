@@ -1,7 +1,7 @@
 # Stage 4 — Set up Google Workspace and the chapter's email
 
-**Version:** 0.10  
-**Last Updated:** 11-15-26 11:49  
+**Version:** 0.11  
+**Last Updated:** 12-22-26 09:53  
 **Generated from** `steps/stage-04.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -32,7 +32,7 @@ Google Workspace is Google's paid service for an organization's email, calendars
 - 4.8 Create the alert sending mailbox
 - 4.9 Decide who receives the system's warning messages
 - 4.10 Create the members group
-- 4.11 Create the staff mailboxes
+- 4.11 Create the chapter officers' mailboxes
 - 4.12 Require two-step sign-in
 - 4.13 Apply for the nonprofit discount
 - 4.14 Move control of the registrar account to the chapter's administrators group
@@ -436,9 +436,9 @@ Google Workspace is Google's paid service for an organization's email, calendars
 
 ---
 
-## 4.11 Create the staff mailboxes
+## 4.11 Create the chapter officers' mailboxes
 
-**Why:** Staff sign in and are addressed at their chapter address only, never a personal one.
+**Why:** The officers who run Google Workspace need their chapter addresses now, before the applications exist. Everyone else's mailbox is made by the applications when that person is approved.
 
 **Who:** chapter's administrator
 
@@ -450,23 +450,26 @@ Google Workspace is Google's paid service for an organization's email, calendars
 
 **Do this:**
 
-1. Sign in to https://admin.google.com. For each member of staff the chapter names now (the full list is confirmed later, in step 14.1), open Directory, then Users, and choose Add new user. Enter:
+1. Write down who needs a mailbox now. It is only these people, and only if they have no mailbox on the chapter's domain yet:
+   - Each chapter officer who administers Google Workspace.
+   - The chapter's technical person, whose administrator account (step 14.3) is set up through their chapter address.
+2. Sign in to https://admin.google.com. For each person written down, open Directory, then Users, and choose Add new user. Enter:
    - First name: their first name
    - Last name: their last name
    - Primary email: FIRSTNAME.LASTNAME@EMAIL-DOMAIN
    - Secondary email: their personal address, used only to send them their sign-in details
-2. Let Google generate a password, and choose the option that asks for a new password at the first sign-in. Send the sign-in details to the secondary email. The option wording has not been checked for this guide.
-3. Do not create mentors' mailboxes here. The software creates each mentor's mailbox from their mentor record (step 15.9).
-4. Open Directory, then Users.
-   *You should see:* Every member of staff listed, each with a licence.
+3. Let Google generate a password, and choose the option that asks for a new password at the first sign-in. Send the sign-in details to the secondary email. The option wording has not been checked for this guide.
+4. Do not create any other mailbox here. The applications create the rest of the staff's mailboxes when each person is approved (step 14.2), and each mentor's from their mentor record (step 15.9).
+5. Open Directory, then Users.
+   *You should see:* Each person written down listed, with a licence.
 
-**Done when:** Every member of staff who will use the system has a mailbox on the chapter's domain. Mentors' mailboxes are created later, from their mentor records (step 15.9).
+**Done when:** Every chapter officer who administers Google Workspace, and the chapter's technical person, has a mailbox on the chapter's domain. Every other mailbox is created later, when the person is approved (steps 14.2 and 15.9).
 
-**How to check:** Every name on the staff list (step 14.1) has a mailbox.
+**How to check:** Each person written down is listed under Directory, then Users, and nobody else's mailbox has been made by hand.
 
 **If it didn't work:** Stop, and ask the Association before going on.
 
-**What usually goes wrong:** A mentor's mailbox created by hand. The software may then pick a different address for that mentor. Also, a staff member's personal address used in the software causes duplicate calendar invitations.
+**What usually goes wrong:** A mailbox made by hand for a mentor or another member of staff. The software may then pick a different address for that person. An officer who also registers as staff keeps the mailbox made here, as long as they register with the same first and last name.
 
 ---
 
@@ -484,7 +487,7 @@ Google Workspace is Google's paid service for an organization's email, calendars
 - step 4.8 Create the alert sending mailbox
 - step 4.9 Decide who receives the system's warning messages
 - step 4.10 Create the members group
-- step 4.11 Create the staff mailboxes
+- step 4.11 Create the chapter officers' mailboxes
 
 > This step has not yet been done on a real chapter. Follow it, and tell the Association anything that differs.
 
@@ -586,6 +589,7 @@ Google Workspace is Google's paid service for an organization's email, calendars
 
 | Version | Date | Change |
 |---|---|---|
+| 0.11 | 12-22-26 09:53 | Step 4.11 narrowed from every member of staff to the chapter officers who administer Google Workspace and the chapter's technical person, and renamed from "Create the staff mailboxes" (topic 130, decision D8). Every other member of staff gets their mailbox from the applications when they are approved in step 14.2. |
 | 0.10 | 11-15-26 11:49 | The check.auto key removed from every step (Integrations tab phase 10, ruling W4): the setup checklist it fed is replaced by the set-up wizard, whose screens carry their own checks. Nothing else reads it. No step of the guide changes. |
 | 0.9 | 11-15-26 11:22 | Steps 4.2, 4.7, 4.8, 4.9 and 4.10 carry Google Workspace's set-up wizard screens (Integrations tab phase 9, plan § 10, rulings W1 to W6; screens approved by Doug 11-15-26). The key is not printed, so the guide's steps read exactly as before. |
 | 0.8 | 11-13-26 10:30 | Steps that belong to an integration carry the new keys integration and check.auto, read by the setup checklist on System Settings' Integrations tab (prds/integrations-tab-plan.md section 4, mapping approved by Doug 11-13-26). The rendered guide does not change. |

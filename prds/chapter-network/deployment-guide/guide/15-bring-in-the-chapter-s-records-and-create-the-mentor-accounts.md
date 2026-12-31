@@ -1,7 +1,7 @@
 # Stage 15 — Bring in the chapter's records and create the mentor accounts
 
-**Version:** 0.6  
-**Last Updated:** 11-12-26 01:27  
+**Version:** 0.8  
+**Last Updated:** 12-22-26 10:00  
 **Generated from** `steps/stage-15.yaml` — do not edit this page; edit the YAML and re-render.
 
 ---
@@ -29,7 +29,7 @@ A chapter arrives with clients, companies, partners, funders and mentors it alre
 - 15.5 Resolve duplicates
 - 15.6 Do the real load
 - 15.7 Check a sample
-- 15.8 Enter every mentor the load did not bring in
+- 15.8 Register every mentor the load did not bring in
 - 15.9 Create the mentor accounts
 - 15.10 Confirm every mentor has signed in
 
@@ -285,25 +285,27 @@ A chapter arrives with clients, companies, partners, funders and mentors it alre
 
 ---
 
-## 15.8 Enter every mentor the load did not bring in
+## 15.8 Register every mentor the load did not bring in
 
-**Why:** A mentor's account is created from their mentor record, so every mentor needs one before step 15.9.
+**Why:** A mentor's account is created from their mentor record, so every mentor needs one before step 15.9. The volunteer form makes that record, and is how the mentor accepts the terms.
 
 **Who:** The chapter — the mentor administrator
 
 **Finish first:**
 
-- step 14.2 Create the staff accounts
+- step 14.2 Each member of staff registers, and the Association approves them
 - step 15.7 Check a sample
 
 > This step has not yet been done on a real chapter. Follow it, and tell the Association anything that differs.
 
 **Do this:**
 
-1. Open https://APP-ADDRESS/mentoradmin/ and search by surname for each mentor before entering anyone, so no mentor the load already brought in gets a second record.
-2. For a large group, send each mentor the public volunteer form at https://APP-ADDRESS/volunteer/. Each submission creates the contact and the mentor record, and records the mentor's agreement to the code of ethics.
-3. For a few mentors, enter each one directly in Mentor Administration, with their chapter email address in the CBM email field.
-   *You should see:* Every current mentor in the Mentor Administration list, each with a linked contact.
+1. Open https://APP-ADDRESS/mentoradmin/ and search by surname for each current mentor. Write down each one who is not there. Only those people register, so no mentor the load already brought in gets a second record.
+2. Send each mentor written down the public volunteer form at https://APP-ADDRESS/volunteer/, and ask them to fill it in themselves with their personal email address. Nobody enters a mentor for them, and there is no other way to add one.
+   *You should see:* Each one in the Mentor Administration list with the status Candidate and a linked contact. The form makes both, and records the mentor's agreement to the code of ethics.
+3. Only for a mentor who already has a mailbox on the chapter's domain: open their record in Mentor Administration, put that address in the chapter email box, and save.
+4. For a member of staff who is also a mentor: their volunteer form is held in Submission Admin, because they already have a record. Open it there, choose Profile, then Add mentoring to the existing profile. Then open their record in Mentor Administration, change Type to Mentor, and save.
+   *You should see:* One record for that person, with the type Mentor.
 
 **Done when:** Every current mentor has a mentor record in the CRM, with a linked contact. For a chapter starting with nothing, this is every mentor.
 
@@ -311,19 +313,19 @@ A chapter arrives with clients, companies, partners, funders and mentors it alre
 
 **If it didn't work:** Stop, and ask the Association before going on.
 
-**What usually goes wrong:** The same mentor entered twice, once by the load and once by hand. Assignments then go to the wrong one, and the mentor sees no clients.
+**What usually goes wrong:** A mentor the load brought in also fills in the form. Submission Admin holds the form, and no second record is made. Discard it there, after copying anything new onto the mentor's record. If one mentor does have two records, assignments go to the wrong one, and the mentor sees no clients.
 
 ---
 
 ## 15.9 Create the mentor accounts
 
-**Why:** Creating a mentor's account from their record links the two and sends the sign-in details, and an account made by hand turns into a duplicate.
+**Why:** Creating a mentor's account from their record links the two, and an account made by hand turns into a duplicate.
 
 **Who:** The chapter — the mentor administrator, with the Association present for the first few
 
 **Finish first:**
 
-- step 15.8 Enter every mentor the load did not bring in
+- step 15.8 Register every mentor the load did not bring in
 
 > This step has not yet been done on a real chapter. Follow it, and tell the Association anything that differs.
 
@@ -337,7 +339,8 @@ A chapter arrives with clients, companies, partners, funders and mentors it alre
    - The mentor's mailbox created, if Google is switched on
    - The mentor's CRM account created on the Mentor Team
    - The account linked to the mentor record
-   - The mentor emailed their sign-in details
+   - A last line that also says a welcome email was sent. The CRM sends that one, and it may not arrive
+3. Ask the mentor to set their password. They do not wait for the welcome email. At https://APP-ADDRESS/ they choose Forgot your password?, enter their chapter address under both Username and Email address, and press Email me a reset link. They set a password from the email that arrives in their chapter mailbox.
 
 **Done when:** Every current mentor has an account, created from their mentor record in Mentor Administration, and none was created by hand.
 
@@ -351,9 +354,9 @@ A chapter arrives with clients, companies, partners, funders and mentors it alre
 
 ## 15.10 Confirm every mentor has signed in
 
-**Why:** An account nobody has signed in to is a mentor who has not started, or a welcome email lost in spam.
+**Why:** An account nobody has signed in to is a mentor who has not started, or an email for choosing a password lost in spam.
 
-**Who:** The chapter — the mentor administrator chases; the Association checks
+**Who:** The chapter — the mentor administrator chases; an administrator checks
 
 **Finish first:**
 
@@ -363,18 +366,21 @@ A chapter arrives with clients, companies, partners, funders and mentors it alre
 
 **Do this:**
 
-1. In the CRM, open Administration, then Auth Log, as in step 14.4. The label has not been checked on the chapter's version.
-2. Tick off every mentor who appears there with a successful sign-in.
+1. Sign in at https://APP-ADDRESS/ with an administrator account, the Association's or the chapter's technical person's, and open User Administration.
+   *You should see:* The list of accounts.
+2. Open each mentor's account. On the Details tab, under Sign-in and record, read Last access.
+   *You should see:* A date and time for a mentor who has signed in. It is empty for a mentor who has not.
+3. Tick off every mentor who has a date there.
    *You should see:* Every mentor ticked.
-3. Chase anyone not ticked. Ask them to check their spam folder first. A mentor who lost the welcome email opens https://APP-ADDRESS/ and chooses Forgot your password?
+4. Chase anyone not ticked. Ask them to check their spam folder first. To have the email sent again, they open https://APP-ADDRESS/, choose Forgot your password?, enter their chapter address under both Username and Email address, and press Email me a reset link.
 
 **Done when:** Each mentor has signed in at least once and set their own password.
 
-**How to check:** No mentor's account has a blank last sign-in date.
+**How to check:** No mentor's account has an empty Last access.
 
 **If it didn't work:** Stop, and ask the Association before going on.
 
-**What usually goes wrong:** The welcome email lands in spam, because the chapter's sending address is new.
+**What usually goes wrong:** The email for choosing a password lands in spam, because the chapter's sending address is new.
 
 ---
 
@@ -382,6 +388,8 @@ A chapter arrives with clients, companies, partners, funders and mentors it alre
 
 | Version | Date | Change |
 |---|---|---|
+| 0.8 | 12-22-26 10:00 | Steps 15.9 and 15.10 no longer rely on the CRM's welcome email: each mentor chooses Forgot your password?, and the applications send the email (step 11.15). |
+| 0.7 | 12-22-26 09:57 | No mentor is entered by hand (topic 130). Step 15.8 is renamed from "Enter every mentor the load did not bring in": each of those mentors registers on the volunteer form, and a member of staff who also mentors keeps one record through Add mentoring to the existing profile. Step 15.10 reads the last sign-in in User Administration, not in the CRM. |
 | 0.6 | 11-12-26 01:27 | Step 15.4's warning no longer says the shared training system holds Cleveland's records. Under Association rulings 15 and 77 it is the Association's system, holding the invented training data loaded from crm-test's scripts on 11-12-26. |
 | 0.5 | 11-07-26 15:21 | Corrected while the Business Mentors Association is set up as a chapter (plan association-setup-plan.md, approved by Doug 11-07-26): "the central support organization" is now "the Association", and "the central committee" is "the central technical committee". |
 | 0.4 | 09-23-26 20:40 | References to stage 9 follow its renumbering from twenty steps to nine (stage 9 version 0.11). |
