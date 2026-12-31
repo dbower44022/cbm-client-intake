@@ -247,3 +247,75 @@ def test_the_sentence_never_shows_a_missing_fields_internal_name(app, monkeypatc
         _switch(monkeypatch, switch)
         assert app["client"].get(f"{API}/lists/{lid}").json()["sentences"]["include"] == [
             f"Leads where a {gone} contains Cuyahoga and a {gone} includes any of A and a {gone} within the last 5 days."]
+
+
+# --- Move (141.10) ----------------------------------------------------------------------
+
+#: A, then "any of" B and C, then "all of" D alone.
+MOVE = ("const [A,B,C,D] = ['a','b','c','d'].map(f => ({field: f, op: 'isTrue', value: null}));"
+        "const any = {any: [B, C]}, one = {all: [D]}, g = {kind: 'match', type: 'lead', tree: {all: [A, any, one]}};"
+        "const show = x => R.isSet(x) ? {[R.joinOf(x)]: R.itemsOf(x).map(show)} : x.field;")
+
+
+@pytest.mark.parametrize("move, after", [
+    ("R.moveTo(g, A, any, 0)", {"all": [{"any": ["a", "b", "c"]}, {"all": ["d"]}]}),
+    ("R.moveTo(g, A, any, 2)", {"all": [{"any": ["b", "c", "a"]}, {"all": ["d"]}]}),
+    ("R.moveTo(g, B, g.tree, 0)", {"all": ["b", "a", {"any": ["c"]}, {"all": ["d"]}]}),
+    ("R.moveTo(g, A, g.tree, 3)", {"all": [{"any": ["b", "c"]}, {"all": ["d"]}, "a"]}),
+    ("R.moveTo(g, C, any, 0)", {"all": ["a", {"any": ["c", "b"]}, {"all": ["d"]}]}),
+    # The last one out of a set: the empty set goes, and nothing else does.
+    ("R.moveTo(g, D, g.tree, 1)", {"all": ["a", "d", {"any": ["b", "c"]}]}),
+    ("R.moveTo(g, D, any, 1)", {"all": ["a", {"any": ["b", "d", "c"]}]}),
+])
+def test_a_move_changes_only_the_place_of_the_one_condition(move, after):
+    assert node(f"{MOVE} {move}; return show(g.tree);") == after
+
+
+def test_a_move_to_another_group_and_into_a_set_not_yet_filled():
+    out = node(MOVE + "const h = {kind: 'match', type: 'lead', tree: {all: [{any: [R.blank()]}]}};"
+               "R.moveTo(g, D, h.tree.all[0], 0); return [show(g.tree), show(h.tree)];")
+    assert out == [{"all": ["a", {"any": ["b", "c"]}]}, {"all": [{"any": ["d"]}]}]
+
+
+def test_the_places_offered_leave_out_the_ones_that_change_nothing():
+    assert node(MOVE + "const f = (s, x) => R.placesIn(s, x).map(p => p.here ? 'here' : p.set ? 'set' : p.at);"
+                "return [f(g.tree, A), f(g.tree, B), f(any, B), f(any, C), f(one, D), f({any: [R.blank()]}, A), f(g.tree, D)];") == [
+        ["here", "set", 2, "set", 3], [0, 1, "set", 2, "set", 3], ["here", 2], [0, "here"], ["here"], [0], [0, 1, "set", 2, "set"]]
+
+
+def test_every_place_offered_puts_the_condition_there_and_keeps_all_the_others():
+    """Each condition to each place offered: the others keep their own sets and order."""
+    assert node(MOVE + """
+      const bad = [], text = JSON.stringify(g);
+      const sets = t => [t].concat(...R.itemsOf(t).filter(R.isSet).map(sets));
+      const without = (x, f) => R.isSet(x) ? {[R.joinOf(x)]: R.itemsOf(x).map(y => without(y, f)).filter(y => y && (y.field || R.itemsOf(y).length))} : x.field === f ? null : x;
+      let n = 0;
+      for (const f of 'abcd') sets(g.tree).forEach((_, si) => {
+        const count = R.placesIn(sets(g.tree)[si], R.conditionsIn(g.tree).find(c => c.field === f)).filter(p => 'at' in p).length;
+        for (let i = 0; i < count; i++) {
+          const h = JSON.parse(text), cond = R.conditionsIn(h.tree).find(c => c.field === f), to = sets(h.tree)[si];
+          const before = JSON.stringify(h.tree), want = JSON.stringify(without(h.tree, f));
+          R.moveTo(h, cond, to, R.placesIn(to, cond).filter(p => 'at' in p)[i].at); n++;
+          if (JSON.stringify(h.tree) === before || JSON.stringify(without(h.tree, f)) !== want
+              || !R.itemsOf(to).includes(cond) || R.conditionsIn(h.tree).length !== 4) bad.push([f, si, i]);
+        }
+      });
+      return [n > 15, bad];""") == [True, []]
+
+
+def test_what_a_move_does_to_the_conditions_that_stay_is_known_before_it():
+    assert node(MOVE + """
+      const f = (g, x, to) => { const e = R.moveEffects(g, x, to); return [e.alone && show(e.alone), e.joined && show(e.joined)]; };
+      const lone = {any: [C]}, k = {type: 'lead', tree: {any: [A, {all: [B]}]}}, inner = k.tree.any[1];
+      const h = {type: 'lead', tree: {all: [A, lone]}};
+      return [f(g, B, g.tree), f(g, B, any), f(g, A, any), f(h, A, lone), f(k, B, k.tree), f(k, B, lone), f(k, A, inner),
+              f(g, D, {any: [R.blank()]})];""") == [
+        ["c", None], [None, None], [None, None], [None, "c"], [None, None], ["a", "c"], [{"all": ["b"]}, None], [None, None]]
+
+
+def test_a_group_that_cannot_take_the_condition_says_which_reason():
+    assert node(MOVE + """
+      const lead = n => ({type: 'lead', tree: {all: Array.from({length: n}, () => ({field: 'x'}))}});
+      return [R.moveStop(g, g), R.moveStop(g, lead(1)), R.moveStop(g, {type: 'contact', tree: {all: [A]}}),
+              R.moveStop(lead(1), g), R.moveStop(g, lead(R.MAX_CONDITIONS)), R.moveStop(lead(1), lead(1))];""") == [
+        "", "", "type", "last", "many", "last"]

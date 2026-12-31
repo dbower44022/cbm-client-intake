@@ -22,6 +22,88 @@
   function depthOf(set) {
     return 1 + itemsOf(set).reduce(function (deep, x) { return Math.max(deep, isSet(x) ? depthOf(x) : 0); }, 0);
   }
+  // Take a condition or a set out; a set left empty goes with it.
+  function takeOut(tree, from, item) {
+    var items = itemsOf(from);
+    items.splice(items.indexOf(item), 1);
+    (function sweep(set) {
+      var inside = itemsOf(set);
+      for (var i = inside.length - 1; i >= 0; i--) if (isSet(inside[i])) { sweep(inside[i]); if (!itemsOf(inside[i]).length) inside.splice(i, 1); }
+    })(tree);
+    if (!itemsOf(tree).length) itemsOf(tree).push(blank());
+  }
+
+  // --- moving a condition (141.10) --------------------------------------------------
+  // Where an item stands in a tree, as the positions down to it ([] for the
+  // tree itself); null when it is not there.
+  function pathOf(tree, item) {
+    if (tree === item) return [];
+    var items = isSet(tree) ? itemsOf(tree) : [];
+    for (var i = 0; i < items.length; i++) { var below = pathOf(items[i], item); if (below) return [i].concat(below); }
+    return null;
+  }
+  function parentOf(tree, item) {
+    if (!isSet(tree)) return null;
+    var items = itemsOf(tree);
+    if (items.indexOf(item) >= 0) return tree;
+    for (var i = 0; i < items.length; i++) { var up = parentOf(items[i], item); if (up) return up; }
+    return null;
+  }
+  // A set still holding only the empty condition it was made with.
+  function onlyBlank(set) { var items = itemsOf(set); return items.length === 1 && !isSet(items[0]) && !items[0].field; }
+  // Why a condition of the group ``g`` cannot go into the group ``to``; "" when it can.
+  function moveStop(g, to) {
+    if (to === g) return "";
+    if (to.type !== g.type) return "type";
+    if (conditionsIn(g.tree).length === 1) return "last";
+    return conditionsIn(to.tree).length >= MAX_CONDITIONS ? "many" : "";
+  }
+  // One set as the pop-up draws it, in order: {at}, a place the condition can
+  // go; {here}, where it is now; {set}, a set inside. The places right before
+  // and after the condition itself would change nothing and are left out; so is
+  // the second of the two beside a set that goes when the condition leaves it.
+  function placesIn(set, cond) {
+    var items = itemsOf(set), here = items.indexOf(cond), out = [];
+    if (here < 0 && onlyBlank(set)) return [{ at: 0, blank: true }];
+    function goes(x) { return isSet(x) && conditionsIn(x).length === 1 && conditionsIn(x)[0] === cond; }
+    for (var i = 0; i <= items.length; i++) {
+      if ((here < 0 || (i !== here && i !== here + 1)) && !(i && goes(items[i - 1]))) out.push({ at: i });
+      if (i === here) out.push({ here: true });
+      else if (i < items.length && isSet(items[i])) out.push({ set: items[i] });
+    }
+    return out;
+  }
+  // What the move does to the conditions that stay. ``alone``: the item left
+  // by itself in an "any of", which that set then needs. ``joined``: the item
+  // that was by itself in an "any of" and is then one of two.
+  function moveEffects(g, cond, to) {
+    var out = { alone: null, joined: null }, gone = cond, set = parentOf(g.tree, cond);
+    function blankOne(x) { return !isSet(x) && !x.field; }
+    // A set left empty goes too, so its own set is the one that loses an item.
+    while (set && set !== to && itemsOf(set).length === 1) { gone = set; set = parentOf(g.tree, set); }
+    if (set === to) return out;
+    if (set && joinOf(set) === "any" && itemsOf(set).length === 2) out.alone = itemsOf(set).filter(function (x) { return x !== gone; })[0];
+    if (joinOf(to) === "any" && itemsOf(to).length === 1) out.joined = itemsOf(to)[0];
+    if (out.alone && blankOne(out.alone)) out.alone = null;
+    if (out.joined && blankOne(out.joined)) out.joined = null;
+    return out;
+  }
+  // The move itself: the condition goes, as it is, before the item that now
+  // stands at ``at`` in the set ``to``. Nothing else is touched, but a set it
+  // leaves empty goes, and one holding only its empty condition is filled.
+  function moveTo(g, cond, to, at) {
+    var from = parentOf(g.tree, cond), items = itemsOf(to);
+    if (from === to) {
+      var was = items.indexOf(cond);
+      items.splice(was, 1);
+      items.splice(at > was ? at - 1 : at, 0, cond);
+      return;
+    }
+    if (onlyBlank(to)) items.length = 0;
+    items.splice(at, 0, cond);
+    takeOut(g.tree, from, cond);
+  }
+
   function copy(x) { return JSON.parse(JSON.stringify(x)); }
   // A group as saved -> as the builder holds it: always one tree. A group
   // saved as a plain list of conditions opens as one "all of".
@@ -204,7 +286,8 @@
 
   root.CBMListRules = {
     MAX_DEPTH: MAX_DEPTH, MAX_CONDITIONS: MAX_CONDITIONS, NO_VALUE: NO_VALUE, blank: blank, isSet: isSet, joinOf: joinOf, itemsOf: itemsOf,
-    setJoin: setJoin, conditionsIn: conditionsIn, depthOf: depthOf, openRecipe: openRecipe, closeRecipe: closeRecipe, closeGroup: closeGroup,
+    setJoin: setJoin, conditionsIn: conditionsIn, depthOf: depthOf, takeOut: takeOut,
+    pathOf: pathOf, parentOf: parentOf, moveStop: moveStop, placesIn: placesIn, moveEffects: moveEffects, moveTo: moveTo, openRecipe: openRecipe, closeRecipe: closeRecipe, closeGroup: closeGroup,
     missing: missing, always: always, fold: fold, wordsOf: wordsOf, lookup: lookup, steps: steps, pathWords: pathWords, manyLinks: manyLinks,
     search: search, browse: browse, typeWords: typeWords
   };
@@ -985,7 +1068,7 @@
     head.appendChild(el("span", "lv__muted", join === "all" ? "these must be true" : "these may be true: one is enough"));
     if (parent) {
       head.appendChild(el("span", "lv__grow"));
-      head.appendChild(smallButton("Remove set", key + "/drop", function () { takeOut(g, parent, set); onChange(); redraw(); },
+      head.appendChild(smallButton("Remove set", key + "/drop", function () { R.takeOut(g.tree, parent, set); onChange(); redraw(); },
                                    "Remove this set and the conditions in it"));
     }
     box.appendChild(head);
@@ -1015,16 +1098,117 @@
     notice("A group holds at most " + R.MAX_CONDITIONS + " conditions. Split it into two groups.", "warn");
     return true;
   }
-  // Take a condition or a set out; a set left empty goes with it.
-  function takeOut(g, from, item) {
-    var items = R.itemsOf(from);
-    items.splice(items.indexOf(item), 1);
-    (function sweep(set) {
-      var inside = R.itemsOf(set);
-      for (var i = inside.length - 1; i >= 0; i--) if (R.isSet(inside[i])) { sweep(inside[i]); if (!R.itemsOf(inside[i]).length) inside.splice(i, 1); }
-    })(g.tree);
-    if (!R.itemsOf(g.tree).length) R.itemsOf(g.tree).push(R.blank());
+
+  // --- Move (141.10): one condition to another place ---------------------------------
+  // The pop-up shows the list's groups and the sets in them, in the page's
+  // order. Every place is a button; a group that cannot take the condition
+  // says why, there and when pressed.
+
+  function valueWords(f, cond) {
+    if (R.NO_VALUE.indexOf(cond.op) >= 0) return "";
+    var link = f.field.family === "link", all;
+    if (link || (f.field.options || []).length) all = chosenOf(cond).map(function (v) {
+      return link ? st.names[f.field.target + ":" + v] || "a chosen record" : noTypeLabel(f.field, v);
+    });
+    else all = [].concat(cond.value == null ? [] : cond.value).map(String);
+    return all.slice(0, 3).join(" or ") + (all.length > 3 ? " or " + (all.length - 3) + " more" : "");
   }
+  function condWords(g, cond) {
+    var f = found(g.type, cond.field);
+    if (!f) return cond.field ? "A field that is no longer offered" : "A condition with no field yet";
+    var op = f.field.operators.filter(function (o) { return o.op === cond.op; })[0], value = valueWords(f, cond);
+    // "within the last N days" with its number in place.
+    if (op && value && /\bN days\b/.test(op.label)) return f.label + " " + op.label.replace("N days", value === "1" ? "1 day" : value + " days");
+    return f.label + (op ? " " + op.label : "") + (value ? " " + value : "");
+  }
+  function setWords(g, set) {
+    var items = R.itemsOf(set), more = items.length - 2;
+    return items.slice(0, 2).map(function (x) {
+      return R.isSet(x) ? "a set of " + plural(R.conditionsIn(x).length, "condition") : condWords(g, x);
+    }).join(R.joinOf(set) === "all" ? " and " : " or ") + (more > 0 ? ", and " + more + " more" : "");
+  }
+  function itemWords(g, x) {
+    if (R.isSet(x)) return "the set \"" + setWords(g, x) + "\"";
+    return found(g.type, x.field) ? condWords(g, x) : condWords(g, x).replace(/^A /, "a ");
+  }
+  function quoted(g, x) { return R.isSet(x) ? itemWords(g, x) : "\"" + condWords(g, x) + "\""; }
+  // The groups a condition can move among, each with the start of its controls' keys.
+  function moveGroups(g) {
+    if (g === st.edit.drawer.find) return [{ g: g, key: "find", name: "This search" }];
+    var out = [];
+    ["include", "exclude"].forEach(function (side) {
+      st.edit.recipe[side].forEach(function (x, i) {
+        if (x.kind === "match") out.push({ g: x, key: side + i, name: (side === "include" ? "Include" : "Leave out") + " group " + (i + 1) });
+      });
+    });
+    return out;
+  }
+  function stopWords(why, g) {
+    if (why === "type") return "This group looks at a different kind of record. A condition moves only between " + oneOf(g.type) +
+      " groups. Add a new condition to this group instead.";
+    if (why === "last") return "The group it is in would be left with no conditions. Add another condition there first.";
+    return "This group already holds " + R.MAX_CONDITIONS + " conditions, the most a group can hold.";
+  }
+
+  function openMove(g, cond, onChange, redraw) {
+    var pop = null, first = null, places = 0, body = el("div", "lv lv__move");
+    body.appendChild(el("p", "lv__movewhat", condWords(g, cond)));
+    body.appendChild(el("p", "lv__hint", "Choose where the condition goes. The order inside a set never changes who is on the list." +
+      (R.itemsOf(g.tree).indexOf(cond) < 0 && R.placesIn(R.parentOf(g.tree, cond), cond).length === 1 ? " It is the only condition in its set, so the empty set is removed." : "")));
+
+    function go(to, set, at) {
+      pop.close();
+      R.moveTo(g, cond, set, at);
+      onChange();
+      // The keyboard follows the condition to its new place.
+      var k = [to.key].concat(R.pathOf(to.g.tree, cond)).join("/") + "/move";
+      redraw(k);
+      var b = document.querySelector('[data-k="' + k + '"]');
+      if (!b) return;
+      b.scrollIntoView({ block: "nearest" });
+      text(b, "Moved ✓");
+      setTimeout(function () { text(b, "Move"); }, 2000);
+    }
+    function place(host, words, why, run) {
+      var li = el("li"), b = el("button", "lv__place"); b.type = "button";
+      b.appendChild(el("span", "lv__optname", words));
+      if (why) b.appendChild(el("span", "lv__optat", why));
+      b.addEventListener("click", why ? function () { pop.say(why); } : run);
+      if (!why && !first) first = b;
+      places += 1; li.appendChild(b); host.appendChild(li);
+    }
+    function setPlaces(host, to, set) {
+      var all = R.joinOf(set) === "all", items = R.itemsOf(set), fx = R.moveEffects(g, cond, set);
+      var name = all ? "All of these must be true" : "Any of these: one is enough", ul = el("ul", "lv__places");
+      host.appendChild(el("p", "lv__placeset", name));
+      if (fx.joined) host.appendChild(el("p", "lv__hint", "This set needs " + quoted(to.g, fx.joined) + " now. With a second condition beside it, either one is enough."));
+      if (fx.alone) host.appendChild(el("p", "lv__hint", "A move here leaves " + quoted(g, fx.alone) + " alone in an \"any of\" set. That set then needs it."));
+      ul.setAttribute("aria-label", name);
+      host.appendChild(ul);
+      R.placesIn(set, cond).forEach(function (p) {
+        if (p.here) ul.appendChild(el("li", "lv__placehere", condWords(g, cond) + " (here now)"));
+        else if (p.set) { var li = el("li", "lv__placein"); ul.appendChild(li); setPlaces(li, to, p.set); }
+        else place(ul, p.blank ? "In place of the empty condition" : p.at ? "After " + itemWords(to.g, items[p.at - 1]) : "First, before " + itemWords(to.g, items[0]),
+                   "", function () { go(to, set, p.at); });
+      });
+    }
+    moveGroups(g).forEach(function (to) {
+      var stop = R.moveStop(g, to.g), box = el("section", "lv__placegroup");
+      box.appendChild(el("h3", "lv__placeh", to.name + ": " + st.cat.types[to.g.type].label + (to.g === g && to.key !== "find" ? ", the group it is in" : "")));
+      body.appendChild(box);
+      if (!stop) { setPlaces(box, to, to.g.tree); return; }
+      // What stops a whole group is said once.
+      var ul = el("ul", "lv__places"); box.appendChild(ul);
+      place(ul, setWords(to.g, to.g.tree), stopWords(stop, g));
+    });
+    if (!places) {
+      notice("There is nowhere else to move this condition. Add another condition, or press + Set of conditions to make a set to move it into.", "warn");
+      return;
+    }
+    pop = popUp("Move a condition", body);
+    (first || body.querySelector("button")).focus();
+  }
+
   // Two conditions through the same link to many records are each met by any
   // one of those records, not by one record that meets both.
   function sharedManyNotes(g, items) {
@@ -1073,9 +1257,12 @@
       }, "Test for " + f.label), k + "/test"));
       line.appendChild(valueBox(g, f, cond, k + "/value", onChange));
     }
+    var move = smallButton("Move", k + "/move", function () { openMove(g, cond, onChange, redraw); }, "Move the condition" + (f ? " on " + f.label : ""));
+    move.setAttribute("aria-haspopup", "dialog");
+    line.appendChild(move);
     line.appendChild(smallButton("Remove", k + "/x", function () {
       if (R.conditionsIn(g.tree).length === 1) { notice(g === (st.edit && st.edit.drawer.find) ? "A search needs at least one condition." : "A group needs at least one condition. Use Remove group to take the whole group away.", "warn"); return; }
-      takeOut(g, set, cond); onChange(); redraw(k.replace(/\/\d+$/, "") + "/add");
+      R.takeOut(g.tree, set, cond); onChange(); redraw(k.replace(/\/\d+$/, "") + "/add");
     }, "Remove the condition" + (f ? " on " + f.label : "")));
     row.appendChild(line);
     if (f && R.manyLinks(f.links).length)

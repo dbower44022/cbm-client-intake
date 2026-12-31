@@ -230,6 +230,21 @@
 .lv__dlgnote { margin: 0 auto 0 0; }
 .lv__dlgbtns { display: flex; gap: .5rem; }
 
+/* --- Move: the places a condition can go, as the sets stand on the page ------------- */
+.lv__movewhat { margin: 0 0 .2rem; font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
+.lv__placeh { margin: 1.1rem 0 .4rem; font-size: 1rem; color: var(--cbm-navy, #173B60); }
+.lv__placeset { margin: 0 0 .3rem; font-size: 14px; font-weight: 700; color: var(--lv-muted); }
+.lv__move .lv__hint { margin: 0 0 .4rem; }
+.lv__places { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.lv__placein { border-left: 4px solid #9DBDE0; padding: .3rem 0 .3rem .8rem; min-width: 0; }
+/* Past the fifth set inwards the steps stop, so a deep place keeps its width. */
+.lv__placein .lv__placein .lv__placein .lv__placein .lv__placein { border-left: 0; padding-left: 0; }
+.lv__place { display: flex; flex-direction: column; gap: .1rem; width: 100%; box-sizing: border-box; min-height: 36px; justify-content: center; text-align: left; padding: .4rem .8rem; font: inherit; font-size: 14px; border: 0; border-radius: 6px; background: #D6E1EE; color: var(--cbm-navy, #173B60); cursor: pointer; }
+.lv__place:hover { background: #C3D3E5; }
+.lv__place .lv__optat { color: var(--lv-ink); }
+.lv__placehere { padding: .4rem .8rem; font-size: 14px; font-style: italic; color: var(--lv-muted); overflow-wrap: anywhere; }
+.lv__move :focus-visible { outline: 2px solid var(--cbm-navy, #173B60); outline-offset: 2px; }
+
 /* --- the list's own columns: what is on the list, and what can be added ------------ */
 .lv__columns { display: grid; grid-template-columns: minmax(24rem, 2fr) minmax(0, 3fr); gap: 1.25rem; height: 100%; min-height: 0; }
 .lv__colset, .lv__coladd { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
