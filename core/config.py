@@ -1221,10 +1221,23 @@ class Settings(BaseSettings):
     campaign_list_fields: str = ""
     # The fields a marketing list never offers (#141, ruling LF7), in the same
     # form: "contact: description; client: engagementClient.annualRevenueRange".
-    # A named field is withheld on its record however it is reached. Empty:
-    # nothing is withheld beyond what the database user cannot read. Read per
-    # request by campaigns/list_fields.py; checked against the CRM at /setup.
-    campaign_list_withheld_fields: str = ""
+    # A named field is withheld on its record however it is reached. The
+    # default is the sixteen Cleveland settled (141.19 and 141.21): what is
+    # written about a client, its sessions and its conversations, and staff's
+    # private notes on a mentor. A chapter's own saved value replaces all of
+    # it, and an empty one withholds nothing beyond what the database user
+    # cannot read. Read per request by campaigns/list_fields.py; checked
+    # against the CRM at /setup.
+    campaign_list_withheld_fields: str = (
+        "client: mentorProfile.clientPreferences, engagementNotes, "
+        "engagementSessions.sessionNotes, engagementSessions.nextSteps, "
+        "engagementSessions.sessionTranscription, engagementSessions.sessionAiSummary, "
+        "conversations.summary, conversations.actionItems, "
+        "conversations.communications.bodyCleaned, conversations.communications.snippet, "
+        "description, mentorProfile.mentorStatusNotes, mentorProfile.onboardingNotes, "
+        "mentorProfile.declinedReason, mentorProfile.rejectionReason, "
+        "mentorProfile.felonyConfiction"
+    )
     # --- The CRM's own database, read directly and read-only (#141,
     # prds/141-list-contact-fields-plan.md, rulings LF4 to LF6; core/crm_db.py).
     # The chapter CRM's MariaDB database, reached over the private network as

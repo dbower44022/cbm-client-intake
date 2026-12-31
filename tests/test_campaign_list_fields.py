@@ -387,7 +387,7 @@ def test_the_setting_is_declared_registered_placed_and_in_the_fixture(monkeypatc
 
     monkeypatch.delenv(KEY.upper(), raising=False)
     get_settings.cache_clear()
-    assert get_settings().campaign_list_withheld_fields == ""          # empty by default (LF7)
+    assert get_settings().campaign_list_withheld_fields == Settings.model_fields[KEY].default
     get_settings.cache_clear()
     assert KEY in Settings.model_fields and is_editable(KEY) and not is_secret(KEY)
     spec, fields = BY_KEY[KEY], BY_KEY["campaign_list_fields"]
@@ -401,6 +401,35 @@ def test_the_setting_is_declared_registered_placed_and_in_the_fixture(monkeypatc
     assert keys.index(KEY) == keys.index("campaign_list_fields") + 1     # registry order
     row = rows[keys.index(KEY)]
     assert row["help"] == spec.help and row["label"] == spec.label and row["secret"] is False
+
+
+def test_the_starting_value_is_the_sixteen_fields_cleveland_settled():
+    """141.19 and 141.21, copied from Cleveland's saved value."""
+    parsed = list_fields.parse_withheld(Settings.model_fields[KEY].default)
+    assert parsed == {"client": [
+        "mentorProfile.clientPreferences", "engagementNotes", "engagementSessions.sessionNotes",
+        "engagementSessions.nextSteps", "engagementSessions.sessionTranscription", "engagementSessions.sessionAiSummary",
+        "conversations.summary", "conversations.actionItems", "conversations.communications.bodyCleaned",
+        "conversations.communications.snippet", "description", "mentorProfile.mentorStatusNotes",
+        "mentorProfile.onboardingNotes", "mentorProfile.declinedReason", "mentorProfile.rejectionReason",
+        "mentorProfile.felonyConfiction"]}
+    assert all(list_fields._CRM_NAME.match(part) for name in parsed["client"] for part in name.split("."))
+
+
+@pytest.mark.parametrize("saved", ["lead: privateNote", ""])
+def test_a_chapters_own_saved_value_is_kept(saved, monkeypatch):
+    """A value saved at System Settings, an empty one too, replaces the starting value."""
+    from core import config
+
+    monkeypatch.delenv(KEY.upper(), raising=False)
+    config.apply_overrides({})
+    get_settings.cache_clear()
+    try:
+        config.apply_overrides({KEY: saved})
+        assert getattr(get_settings(), KEY) == saved
+    finally:
+        config.apply_overrides({})
+    assert getattr(get_settings(), KEY) == Settings.model_fields[KEY].default
 
 
 async def test_save_checks_the_setting_against_the_crm(monkeypatch):
