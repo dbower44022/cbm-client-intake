@@ -1,6 +1,8 @@
 # Prospect Marketing — build plan v0.2 (2026-10-14)
 
-Last Updated: 12-31-26 14:16 · Revision 0.75 — change log at the end.
+Last Updated: 12-31-26 16:17 · Revision 0.76 — change log at the end.
+
+**v0.76 (12-31-26 16:17): ruling 140, one lead entered by hand.** **+ New lead** on the Leads tab makes one lead through the import's own code. The plan, with every message: `prds/155-new-lead-by-hand-plan.md`. It adds to § 7e.4 (the Leads tab) and § 7e.7 (the import tool); nothing in either is replaced.
 
 **v0.75 (12-31-26 14:16): rulings 141 to 151 change what a list may use.** Where *Campaign list query* is on, a list reads the CRM's database, takes any stored field as a condition or a column, and nests its conditions. **§ 7c and § 7e describe the curated fields, which hold only where it is off.** Plan: `prds/141-list-contact-fields-plan.md`.
 
@@ -3310,6 +3312,7 @@ best-effort mirror.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.76 | 12-31-26 16:17 | Claude (Claude Code, finishing session 155) | Pointer at the top to `prds/155-new-lead-by-hand-plan.md` (ruling 140, #155). No section revised. |
 | 0.75 | 12-31-26 14:16 | Claude (Claude Code, finishing session 141) | Pointer at the top: rulings 141 to 151, marketing lists by any field (#141). |
 | 0.74 | 12-05-26 00:36 | Claude (Claude Code) | § 7d.6 D2: built (v0.392.0, v0.395.0) and live-passed on the Association's system 12-05-26. |
 | 0.73 | 11-04-26 12:36 | Claude (Claude Code) | § 7e.13 step M5: live-passed; ruling 133. |

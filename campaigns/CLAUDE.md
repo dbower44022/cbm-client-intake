@@ -1,6 +1,6 @@
 # campaigns/ — Marketing Management (was Campaign Management)
 
-Last Updated: 12-31-26 14:16 · Revision 1.31
+Last Updated: 12-31-26 16:17 · Revision 1.32
 
 Detail for Campaign Management (`/campaigns`, prospect marketing Phases 1 to 4 and the lead model): links, postcards, the landing page, imports, the Leads and Review grids, calls, texts, email, attribution and reporting.
 
@@ -659,10 +659,20 @@ On where `audience.direct_reads` holds: *Campaign list query* (`CAMPAIGN_LIST_QU
 
 On **Campaigns**, Event, Partner and Funder are declared by `field` (`relationIds`), so each offers "Not set" while a campaign has none, which is the ordinary case. On Leads and Review, the server turns "Not set" into an is-empty condition on Lead status and Lead Source (`campaigns/leads.py` `build_where`, `core/grid_filters.py`). A filter's declaration says what it is, never how it looks.
 
+## One lead entered by hand (#155, ruling 140)
+
+- **+ New lead on the Leads tab makes one lead through the import's own code** (`campaigns/hand_entry.py`; plan `prds/155-new-lead-by-hand-plan.md`, every message word for word). `imports.decide_row`, `create_lead` and `link_match` are the one copy both use; never add a rule for one way in. A test compares the two leads field by field. Two differences are allowed: the Batch is empty, and a Duplicate's note ends "when entered by hand" where an import's ends "at import" (Doug, 12-31-26).
+- **The button is there only where the CRM's Lead Source has "Entered by hand"** (`scripts/plans/lead-by-hand-option.json`). No setting. `IMPORT_SOURCES` never gains that choice, or the import would offer it.
+- **The question about a repeated name is the form's alone.** `name_key` ignores capitals, punctuation and a company ending. The page sends back the ids it showed, so a lead added since asks again.
+- **One token per opened form** (`lead_by_hand`, migration `0080`): two presses make one lead, and a claim left by a stopped server lapses after one minute.
+- **A new lead opens as a lead opens from the list,** in the same tab; **Open that lead**, in the question, takes a new tab, because the typed form would be lost. A Duplicate's message comes first and its Close opens the lead (Doug, 12-31-26).
+- **A postcard is promised only for a complete address** (Doug, 12-31-26): the list's Reach column and the lead's page both ask `cardAddress` in `app.js`, which counts street, city, state and ZIP code as `core/postal.Address.is_complete` does. Change the two together.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.32 | 12-31-26 16:17 | Claude (Claude Code, finishing session 155) | New section *One lead entered by hand* (#155, ruling 140), with the complete address a postcard needs. |
 | 1.31 | 12-31-26 14:16 | Claude (Claude Code, finishing session 141) | New section *Lists read from the CRM's database*; the curated list's sentence says where it still holds (#141, rulings 141 to 151). |
 | 1.30 | 12-31-26 13:40 | Claude (Claude Code, helper 141-list-contact-fields) | New sections *Moving a condition in Edit list* (141.10) and *The fields a marketing list never offers* (#141). |
 | 1.29 | 12-23-26 06:42 | Claude (Claude Code, helper 168-window-messages) | The CRM's labels arrive escaped; a list made a moment ago opens with no message (#168). |

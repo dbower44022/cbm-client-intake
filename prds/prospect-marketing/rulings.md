@@ -1,6 +1,6 @@
 # Prospect Marketing — rulings
 
-Last Updated: 12-31-26 14:16 · Revision 1.60 — change log at the end.
+Last Updated: 12-31-26 16:17 · Revision 1.61 — change log at the end.
 
 **This file is the binding record of the arc.** It holds, word for word,
 every decision Doug has made about prospect marketing and the Campaign
@@ -1508,6 +1508,12 @@ a list is and how it behaves.
      the newer list screens are switched off, are left as they were.
      (12-14-26)
 
+### Doug's ruling (12-22-26, on entering a lead by hand)
+
+Put as `prds/155-new-lead-by-hand-plan.md`, which Doug approved on 12-29-26 with its text for this ruling.
+
+140. **A marketer may enter one lead by hand.** Doug: "there is no way to add one business someone mentions in conversation." The **+ New lead** button on the Leads tab makes one lead, written as the signed-in person, with the Lead Source **Entered by hand** unless another is chosen. A business mentioned in conversation is an outside source, so ruling 41 holds. The lead follows the import's rules through the import's own code: a match with a known company or contact is saved as a Duplicate, never refused (rulings 12, 50, 85); no Company or Contact is made (ruling 43); with a website or an email it enters Qualified, on the judgement of the person who entered it, who is recorded as *Qualified by*; with neither it enters Unqualified (ruling 42). Only the business name is required. A business name the chapter already holds as a lead asks before a second is made. This settles the drafted last sentence of ruling 48: the other staff screens that create records still create no lead. It changes ruling 24: a person who wants help still comes through the website forms, but a business that is only mentioned may be entered by hand. It changes ruling 23 in the same way for one business a partner mentions; a partner's list is still a file. Standing cost: a lead entered with a website or an email counts as Qualified with no second person's review. (12-22-26)
+
 ### Doug's rulings (12-16-26, on marketing lists by any field)
 
 Made in the design session of open item 141, one question at a time. The
@@ -1695,6 +1701,7 @@ other source consumes a service before mentoring.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.61 | 12-31-26 16:17 | Claude (Claude Code, finishing session 155) | Ruling 140 inserted: a marketer may enter one lead by hand (#155; Doug's approval of 12-29-26). It settles the drafted last sentence of ruling 48 and changes rulings 23 and 24. Rulings 141 to 151 were recorded first, in revision 1.60; 140 was kept for this. |
 | 1.60 | 12-31-26 14:16 | Claude (Claude Code, finishing session 141) | Rulings 141 to 151 appended: marketing lists by any field (LF1 to LF11 of `prds/141-list-contact-fields-plan.md`, #141); 142 replaces 63 where *Campaign list query* is on. 140 is kept for #155. |
 | 1.59 | 12-14-26 03:02 | Claude (Claude Code) | Ruling 139 appended: the grid standard replaces the Calls tab's campaign picker and count line (ruling 116) and the Lists screens' search, chips, Columns, rows per page and pagers (ruling 132) with the one toolbar and Filter panel. |
 | 1.58 | 12-14-26 01:22 | Claude (Claude Code) | Ruling 138 appended: the grid standard (GS1 to GS11) replaces ruling 113's counts across the top and its short filter row on the Leads tab; Level and Replied are filters; the list scrolls. |

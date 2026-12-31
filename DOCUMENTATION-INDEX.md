@@ -1,6 +1,6 @@
 # Documentation index
 
-Last Updated: 12-29-26 13:27 · Revision 0.6 — change log at the end.
+Last Updated: 12-31-26 16:17 · Revision 0.7 — change log at the end.
 
 Every guide and runbook in this repository and what it covers. The rules about documentation (where status lives, the docs-site sync check, the plan documents, the CRM build handoffs) stay in the root `CLAUDE.md`, section *Documentation*.
 
@@ -30,6 +30,7 @@ Every guide and runbook in this repository and what it covers. The rules about d
 | `submission-email-flow.md` | Inbound info@ → queue and outbound respond-to-a-form lifecycles |
 | `submission-admin.md` | `/ops` work queue, resolution workflow, conversations |
 | `analytics-guide.md` / `ANALYTICS-SETUP.md` | Analytics user guide / activation runbook |
+| `marketing-management.md` | **Marketing Management**, for marketing staff: the Leads tab in brief and adding one lead by hand. The other tabs are still to be written. Draft, for Doug's review |
 | `event-administration.md` / `EVENTS-SETUP.md` | Events staff guide / activation + 20-min test script |
 | `ambassador-program-overview.md` / `ambassador-program.md` / `ambassador-activity-crm-handoff.md` | Ambassador Program: how it works (leaders, board) / user guide (members, program team, administrators) / its CRM build. Demo course: `training/ambassador-course/` |
 | `GDRIVE-DOCS-SETUP.md`, `GCAL-GOOGLE-SETUP.md`, `GMAIL-INTEGRATION-GUIDE.md` | Google integration activation runbooks. `GCAL-GOOGLE-SETUP.md` also covers session invitations (`SESSION_INVITATIONS`, #140): switching them on, what a member sees when a session's invitation is sent or updated, the transcript choice, and what to tell members |
@@ -48,6 +49,7 @@ Every guide and runbook in this repository and what it covers. The rules about d
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 12-31-26 16:17 | Claude (Claude Code, finishing session 155) | New row for `marketing-management.md` (topic 155, task 4). |
 | 0.6 | 12-29-26 13:27 | Claude (Claude Code, helper 164-reminder-guides) | New row for `home-reminders-guide.md` (topic 164). |
 | 0.5 | 12-29-26 13:26 | Claude (Claude Code, helper 164-reminder-guides) | `SYSTEM-SETTINGS-SETUP.md`'s description names its Reminders tab section (#164, task 6). |
 | 0.4 | 12-24-26 01:51 | Claude (Claude Code, helper 158-guide) | New row for `resources-guide.md` (topic 158, task 11). |

@@ -1,8 +1,8 @@
 # Plan · 155 — Enter one lead by hand in Marketing Management
 
-Last Updated: 12-22-26 13:13 · Revision 0.1 — change log at the end.
+Last Updated: 12-31-26 16:17 · Revision 0.2 — change log at the end.
 
-For Doug's approval. Nothing here is built. The request is in `coordination/kickoff/155-new-lead-by-hand.md`, in Doug's words of 12-22-26.
+Approved by Doug on 12-29-26, with its three recommendations and ruling 140; built, not yet released. The request is in `coordination/kickoff/155-new-lead-by-hand.md`, in Doug's words of 12-22-26.
 
 Each fact is marked **verified** (read in the code or the document named, on 12-22-26, at main `b2cc9d10`) or **inferred**. No live system was opened.
 
@@ -36,6 +36,15 @@ You asked for the Marketing Management user guide to be updated. **There is none
 - **C. No guide. The course and the release notes carry it.** Nothing extra to write. A marketer who has not taken the course has nowhere to look.
 
 **Recommended: A.** Its cost is a guide that is visibly unfinished until someone writes the rest.
+
+## Changed at Doug's look at the page, 12-31-26
+
+These four answers replace the words further down where they differ.
+
+1. **The new lead opens in the same tab,** as a lead now opens from the list (UI-30), not in one of its own. **Open that lead**, in the question about a repeated name, still opens a new tab.
+2. **For a Duplicate, the message comes first,** and its **Close** opens the lead's page.
+3. **A Duplicate's note says how it was found:** "(matched by website when entered by hand)". An import's note still ends "at import". With the Batch, this is the second difference between the two ways in.
+4. **A postcard is promised only for a complete address.** The Leads list and the lead's page said one could go as soon as there was a street. They now ask for the street, city, state and ZIP code, as the postcard's own selection does. This changes the lead's page, which this plan had left as it was.
 
 ## Where the request and today's code differ
 
@@ -349,4 +358,5 @@ Tasks 1 and 2 go in one release. The arc allows one session at a time in `prds/p
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-31-26 16:17 | Claude (Claude Code, finishing session 155) | Status line; Doug's four answers of 12-31-26 at his look at the page. |
 | 0.1 | 12-22-26 13:13 | Claude (Claude Code, helper 155-new-lead-plan) | First version, for Doug's approval. |
