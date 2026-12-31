@@ -5,6 +5,40 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.527.0] — 2026-12-31
+
+Members see: in Marketing Management, a **Move** button beside *Remove* on
+every condition of a marketing list. On a phone, Marketing Management's tabs
+stand on two lines, where the page used to scroll sideways. Only the marketing
+team opens it; no other member sees a change.
+
+- **#141, Move** (Doug, 141.10). In *Edit list*, Move opens a pop-up of the
+  places the condition can go: another place in its group, inside or outside a
+  set, or another group of the same record type. It says first what the move
+  does to the conditions that stay. Nothing is saved until **Save list**. The
+  button shows where *Campaign list query* is on, as it is at Cleveland and
+  the Association.
+- **#141, on a phone** the row of tabs wraps, and *Edit list* no longer grows
+  past the window. The Review tab is still too wide at 390 pixels, and so is
+  a list with sets twenty deep.
+- **#141, sixteen private fields** are the starting value of *Campaign list
+  withheld fields*: what is written about a client, its sessions and its
+  conversations, and staff's private notes on a mentor. A chapter's own saved
+  value still replaces all of it. Cleveland has its own, so nothing changes
+  there. No saved list at the Association uses one of the sixteen. The
+  setting's help text at System Settings says what it starts with.
+- **#141, the record**: rulings 141 to 151 of the prospect marketing arc, the
+  database connection in `DEPLOYMENT.md`, two rows of troubleshooting in
+  `SYSTEM-SETTINGS-SETUP.md`, and the page Doug followed for his check at
+  Cleveland on 12-31-26.
+- No migration and no new setting; one setting has a new starting value.
+- Checked: the full test suite on the assembled tree (10,423 passed); Move and
+  *Edit list* in a browser on a local copy with invented records, wide and
+  narrow. Doug tried the lists at Cleveland on 12-31-26 as a marketing member
+  who is not an administrator, before Move was there.
+- Owed: on the Association, a condition moved and the list saved, the tabs at
+  a phone's width, and the setting's help text read at System Settings.
+
 ## [0.526.1] — 2026-12-31
 
 Members see: new text in two practice courses in the Training center, The
