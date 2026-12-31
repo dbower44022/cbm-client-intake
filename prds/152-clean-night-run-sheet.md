@@ -1,6 +1,6 @@
 # 152 — one clean night: run sheet
 
-Last Updated: 12-29-26 15:22 · Revision 0.1 — change log at the end.
+Last Updated: 12-31-26 15:54 · Revision 0.2 — change log at the end.
 
 Topic 152-training-records, with 153.1 (the grant record types), `OPEN-ITEMS.md` #150 (8) and the training half of #176. Doug's answers of 12-29-26: 152.2 "accept all three"; 153.1 "yes, add them with the night of topic 152". The plan is `prds/152-training-records-plan.md`. The pattern is the second clean night (`prds/142-association-baseline/second-clean-night-run-sheet.md`), corrected from what that night really read.
 
@@ -27,9 +27,9 @@ Words used here. "The Association" is the Business Mentors Association, whose sy
 
 ## 2. What must be true first
 
-1. **The branch `feat/152-training-records` is merged and released**, and `~/Dropbox/Projects/cbm-client-intake` holds it, because every script runs from that folder. It changes scripts, their tests and training documents; members of Cleveland's production see nothing. Release it on the day of the night: the trainer's guide in it describes the new copy.
-2. **No other release is needed.** The Association runs 0.524.1, which has the Grants tab and the switch.
-3. **`fix/176-comentor-sessions` is not needed, and must not be pushed for this night.** Its push repairs Cleveland within minutes, and Cleveland has not been counted. Its seeder change alone (`b7de761a`) is on this branch; it uses only code already on `main`. The full branch still merges after this one without a conflict (checked 12-29-26).
+1. **Release 0.527.1, which carries topic 152's commits, is live**, and `~/Dropbox/Projects/cbm-client-intake` holds it, because every script runs from that folder. It changes scripts, their tests and training documents; members of Cleveland's production see nothing. Release it on the day of the night: the trainer's guide in it describes the new copy.
+2. **No other release is needed.** The Association runs 0.527.0 or later, which has the Grants tab and the switch.
+3. **`fix/176-comentor-sessions` is not needed, and must not be pushed for this night.** Its push repairs Cleveland within minutes, and Cleveland has not been counted. Its seeder change alone (`b7de761a`) is in release 0.527.1; it uses only code already on `main`. Since 0.526.0 the full branch conflicts with `main` in `sessions/service.py` and `sessions/CLAUDE.md` (checked 12-31-26), to be settled when it is released.
 4. **No push to `main` from step c2 to the end of step l6**, for the reason in section 1.
 5. Nobody else is on the Association's applications or CRM.
 6. The setting *Hold the nightly reset through* is empty. Step b2 reads it.
@@ -627,4 +627,5 @@ ssh -i ~/.ssh/crm-bma root@104.131.180.52 'tail -n 40 /var/log/cbm-sandbox-reset
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 12-31-26 15:54 | Claude (Claude Code, helper release-0.527.1) | Section 2, points 1 to 3 only: the releases 0.526.0 to 0.527.1. The dates still read for the night of 12-30-26, which was not used: section 1's table says how they move. Nothing run. |
 | 0.1 | 12-29-26 15:22 | Claude (Claude Code, helper 152-clean-night) | First version, for Doug's answers 152.2 and 153.1. Nothing run against the Association. |

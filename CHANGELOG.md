@@ -5,6 +5,42 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.527.1] — 2026-12-31
+
+Members see: in the Training center, one sentence of the Mentor Administration
+course (now 1.2), step 3.4: a new mentor's temporary password is emailed to
+their personal address, where it said the window shows it. Only members who
+may open Mentor Administration have that course; nobody has to take it again.
+The help assistant answers Mentor Administration questions from the corrected
+guide. A CRM administrator reads two reworded help texts about mentor
+mailboxes in System Settings, where the Integrations tab is on. No other
+member sees a change.
+
+- **#149, the guides** say what happens to a new mailbox's temporary password
+  with *Email a new mailbox's temporary password* on and with it off:
+  `mentor-administration.md`, with a new section on **Send a new temporary
+  password**, and stage 11 of the deployment guide (0.21). The standing rule
+  in the root `CLAUDE.md` is reworded. The switch is on at the Association
+  only. No application code changes.
+- **#152, scripts for the Association's training system**: the prepared
+  records of three training courses (`seed_course_records.py`), five more
+  training sign-ins, finished clients without a session ahead (#150), the
+  workshop kept ahead at each capture, and the grant record types' access for
+  one role (`migrate_grant_roles.py`, #153). The training scripts give a
+  co-mentor the client's sessions (#176); the nightly repair of #176 is not
+  in this release.
+- **#152, the clean night's run sheet and the trainer's guide** (0.13). The
+  guide's new counts hold from the clean copy that night makes. The night has
+  not been run, and the guide says so at its top.
+- **No script was run on any system for this release.** No migration and no
+  new setting.
+- Checked: the full test suite on the assembled tree (10,466 passed, 1
+  failed). The failure is a browser test of the header's Home button closing
+  its tab, which nothing here touches; its file passed three times on its own
+  afterwards. The full suite was not run again.
+- Owed: the clean night, on Doug's go; then the trainer's guide's counts read
+  on screen.
+
 ## [0.527.0] — 2026-12-31
 
 Members see: in Marketing Management, a **Move** button beside *Remove* on

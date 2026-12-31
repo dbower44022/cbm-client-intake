@@ -509,8 +509,12 @@ hand*). Rules other packages rely on:
 - **EspoCRM makes User creation admin-only**, so the login half runs as the
   dedicated admin service account (`ESPO_PROVISION_*`, via
   `core/admin_client.py`); staff stay non-admin.
-- **A mailbox create yields a temporary password a human must relay**, so no
-  sweep or background job ever creates one — sweeps report only.
+- **No sweep or background job ever creates a mailbox — sweeps report only.**
+  A mailbox is created only from the status window, which a person watches.
+  Its temporary password is emailed from the shared mailbox to the recovery
+  email held by Google and is never shown to staff, stored or logged (topic
+  149, TP1, TP2); staff recover a lost one with **Send a new temporary
+  password**, never by reading it.
 
 ### My Profile (was My Mentor Profile) — `/mentorprofile`
 
@@ -1254,7 +1258,7 @@ holds anything still owed.*
 push that had not happened, and a session shipped a feature to production on
 the strength of it.
 
-- **v0.527.0 (12-31-26) is live on every system `main` deploys**; the
+- **v0.527.1 (12-31-26) is live on every system `main` deploys**; the
   chapters, which track `release`, run release v0.461.0. What each release
   still owes is in `coordination/QUEUE.md` and `OPEN-ITEMS.md` (the
   Association's readiness is #131, the grid conversion #129).
