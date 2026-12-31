@@ -1,6 +1,6 @@
 # Training sessions and demonstrations on the Association's system
 
-Last Updated: 12-31-26 14:17 · Revision 0.11 — change log at the end.
+Last Updated: 12-31-26 14:23 · Revision 0.12 — change log at the end.
 
 **Approved by Doug, 12-15-26 and 12-19-26; not yet published.** The screens were read on the training system on 12-22-26, signed in as each training person, and most of them again on 12-23-26 and 12-31-26; the lines that did not match are corrected. A line marked *To be confirmed at the live check* or *To be confirmed at the rehearsal* is still open. A line marked *To change when decision 150.3 is settled* says what the screen shows today.
 
@@ -562,7 +562,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Partner Manager, in the private window.
 - **Where:** `Cuyahoga Small Business Alliance`, the tab bar.
 - **Action:** click **Referred Clients**.
-- **The room should see:** `4 referred clients` above the list, and four rows: `Ashgrove Cabinetry — Mentoring`, `Brightline Bakehouse — Mentoring`, `Riverbend Cycles — Mentoring` and `Salt & Sable Catering — Mentoring`. The list shows every client the partner sent, whoever mentors them; pressing a client that Partner Manager may not open shows a message that says so. *To be confirmed at the live check.*
+- **The room should see:** `4 referred clients` above the list, and four rows: `Ashgrove Cabinetry — Mentoring`, `Brightline Bakehouse — Mentoring`, `Riverbend Cycles — Mentoring` and `Salt & Sable Catering — Mentoring`. The list shows every client the partner sent, whoever mentors them; pressing a client that Partner Manager may not open shows a message that says so.
 - **If not:** stop and note what shows.
 - **What it does:** shows the clients the partner sent.
 - **Say:** "This is how we show a partner what their referrals became."
@@ -1111,7 +1111,7 @@ Training walk-through; not submitted.
 - **Sign-in:** Partner Manager, in the private window.
 - **Where:** `Cuyahoga Small Business Alliance`, the tab bar.
 - **Action:** click **Referred Clients**.
-- **The room should see:** the four clients this partner sent, `Brightline Bakehouse — Mentoring` among them; the others are `Ashgrove Cabinetry — Mentoring`, `Riverbend Cycles — Mentoring` and `Salt & Sable Catering — Mentoring`. *To be confirmed at the live check.*
+- **The room should see:** the four clients this partner sent, `Brightline Bakehouse — Mentoring` among them; the others are `Ashgrove Cabinetry — Mentoring`, `Riverbend Cycles — Mentoring` and `Salt & Sable Catering — Mentoring`.
 - **If not:** stop and note what shows.
 - **What it does:** shows the partner what its referrals became.
 - **Say:** "The partner sees what its referrals became."
@@ -1268,6 +1268,7 @@ If someone asks about an application off the journey's path, open it with the si
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.12 | 12-31-26 14:23 | Claude (Claude Code, tester sitting-12-31) | Topics 138 and 150: the four referred clients (5.5.4; 6.6 step 3) read on the training system at release 0.526.0, as Partner Manager. The words were right; only the *To be confirmed* marks are removed. |
 | 0.11 | 12-31-26 14:17 | Claude (Claude Code, tester sitting-12-31) | Topic 138, corrected from the readings of 12-23-26 and 12-31-26 (`coordination/sittings/2026-12-23-report.md`, `coordination/sittings/2026-12-31-report.md`). The refusal message begins "Not sent: " (section 3). Section 4 gives the addresses three more training people show. What to do when a remembered filter changes a list's count (section 2; 5.3.4, 5.8.1, 5.9.1, 6.9 step 1). Review & Submit's three boxes (6.2 step 8). Lines now confirmed lose their *To be confirmed* mark: the refusal (section 3), *My partners* (5.5.7), *My funders* (5.6.5) and the Mentor Administration course (5.10). |
 | 0.10 | 12-31-26 13:46 | Claude (Claude Code, helper 150-sitting-faults) | Topic 150: Partner Manager's Referred Clients shows all four clients Cuyahoga sent (5.5.4; 6.6 step 3). True on the training system once the release that carries it is live; read from the training data, not from the screen, and marked for the live check. |
 | 0.9 | 12-29-26 13:24 | Claude (Claude Code, helper 164-reminder-guides) | Step 5.2.5: the thread no longer shows in the home page's Reminders, which stopped listing emails (#164, ruling DR3). Read from the code, not from the screen. |
