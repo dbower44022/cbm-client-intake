@@ -34,6 +34,8 @@ from core.branding import abbr
 
 import asyncio
 import logging
+import re
+import unicodedata
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -70,7 +72,9 @@ from sessions.service import (
     INVITE_WITHOUT_INVITING,
     INVITE_WITHOUT_NOTIFYING,
     ORGANIZER_FIELD,
+    OTHERS_ENTRY_MARK,
     SESSION,
+    CalendarEntryRefused,
     SessionClient,
     cbm_member_email_map,
     resolve_user_mailbox,
@@ -668,6 +672,8 @@ ACTION_NOT_NOTIFIED = "notNotified"
 ACTION_NOT_INVITED = "notInvited"
 ACTION_CANCELLED = "cancelled"
 ACTION_FAILED = "failed"
+ACTION_TIED = "tied"                  # saved from an entry already there (#178)
+ACTION_OTHERS_ENTRY = "othersEntry"   # saved; the entry is another person's
 
 #: action -> (the action history's action type, the summary's opening words).
 ACTION_WORDS: dict[str, tuple[str, str]] = {
@@ -679,6 +685,11 @@ ACTION_WORDS: dict[str, tuple[str, str]] = {
                          "Session saved without an invitation"),
     ACTION_CANCELLED: ("Calendar Event Cancelled", "Session invitation cancelled"),
     ACTION_FAILED: ("Session Invitation Not Sent", "Session invitation not sent"),
+    ACTION_TIED: ("Session Tied to Calendar Entry",
+                  "Session tied to an entry already in Google Calendar, nothing sent"),
+    ACTION_OTHERS_ENTRY: ("Session Changed, Calendar Entry Not Changed",
+                          "Session changed; its calendar entry is another person's and was "
+                          "not changed"),
 }
 
 #: ``invitationNote`` is a varchar of this length in the CRM.
@@ -902,7 +913,7 @@ def _organizer_candidates(session: dict[str, Any], user_id: str) -> tuple[list[s
     alone when there is one; otherwise ``assignedUserId`` (the member who
     made the session, the rule the transcript job uses) and then the member
     saving now, where today's code looked. ``(ids, stored)``."""
-    stored = str(session.get(ORGANIZER_FIELD) or "").strip()
+    stored = service.calendar_owner(session)
     if stored:
         return [stored], True
     out: list[str] = []
@@ -1046,7 +1057,8 @@ async def _sync_invitations(ctx: _Ctx) -> dict[str, Any]:
     ctx.start = dict(service.invitation_summary(ctx.session))
     try:
         result = await _reconcile(ctx)
-        await _follow_transcript_choice(ctx, result)
+        if not service.is_others_entry(ctx.session):  # their meeting, their setting (#178)
+            await _follow_transcript_choice(ctx, result)
     except Exception as exc:  # noqa: BLE001 — never break the saved session
         log.warning("calendar sync failed for session %s: %s", ctx.session.get("id"), exc)
         from integrations.events import record_event
@@ -1222,6 +1234,9 @@ async def _reconcile(ctx: _Ctx) -> dict[str, Any]:
                 "error": ("Only a session whose status is Scheduled has an "
                           "invitation, so nothing was sent.")}
 
+    if event_id and service.is_others_entry(session):
+        return await _others_entry(ctx, event_id, relevant)
+
     if status == "Cancelled":
         if not event_id:
             return {"ok": True, "skipped": True}
@@ -1348,6 +1363,65 @@ async def _reconcile(ctx: _Ctx) -> dict[str, Any]:
         action = ACTION_UPDATED
     return {"ok": True, "eventId": event_id, "updated": True, "notified": send == "all",
             "action": action, "invited": invited, "notInvited": left}
+
+
+async def _others_entry(ctx: _Ctx, event_id: str, relevant: bool) -> dict[str, Any]:
+    """A save or a send of a session tied to an entry ANOTHER person organizes
+    (#178, ruling CW3): Google is asked to change nothing, ever, and nothing
+    is stored, so a cancelled session keeps the id and the entry raises no new
+    Reminder. The entry is read, best-effort, only to say whose it is.
+
+    ``notice`` says what the member should ask for. It is absent when the
+    entry already stands as the session does: moved to the same time, or
+    gone where the session is cancelled."""
+    session, status = ctx.session, ctx.session.get("status") or ""
+    cancelled = status == "Cancelled"
+    if not ctx.force and (
+            status not in ("Scheduled", "Cancelled") or not relevant
+            or (cancelled and "status" not in ctx.changes)):
+        return {"ok": True, "skipped": True, "othersEntry": True}
+    entry: Optional[dict[str, Any]] = None
+    gone = False
+    cal, _uid = await _organizer(ctx, event_id)
+    if not isinstance(cal, dict):
+        try:
+            entry = await cal.get_meeting(event_id)
+            gone = entry["cancelled"]
+        except CalendarError as exc:
+            gone = exc.kind == KIND_NOT_FOUND
+            log.info("session %s: another person's calendar entry not read: %s",
+                     session.get("id"), exc)
+    whose = "on another person's calendar"
+    if entry:
+        who = entry["organizer"]
+        saver = await _identity(ctx.client, ctx.user_id, acting_user_id=ctx.user_id,
+                                cache=ctx.identities)
+        name = who["name"] or next(
+            (d.get("name") for d in session.get("attendeeDetails") or []
+             if (d.get("email") or "").strip().lower() == who["email"]), "") or who["email"]
+        if who["email"] and who["email"] == saver["mailbox"]:
+            whose = ""   # a co-mentor or co-manager who organizes it is saving
+        elif name:
+            whose = f"on {name}'s calendar"
+    moved = bool(set(ctx.changes) & {"dateStart", "dateEnd"})
+    verb = "cancel" if cancelled else "move" if moved else "change"
+    result: dict[str, Any] = {"ok": True, "skipped": True, "othersEntry": True}
+    if whose:
+        notice = f"This meeting is {whose}. Ask them to {verb} it there."
+    else:
+        notice = f"This meeting is on your own Google Calendar. {verb.capitalize()} it there."
+    if ctx.force:
+        return {**result, "ok": False, "refused": True,
+                "error": f"Nothing was sent. {notice}"}
+    in_step = gone if cancelled else (
+        set(ctx.changes) & _RELEVANT <= {"dateStart", "dateEnd"} and moved
+        and not ctx.attendees_changed and entry is not None and not gone
+        and entry["start"] == session.get("dateStart")
+        and entry["end"] == session.get("dateEnd"))
+    if not in_step:
+        result["notice"] = notice
+    result["action"] = ACTION_OTHERS_ENTRY
+    return result
 
 
 def _description(text: str, session: dict[str, Any]) -> str:
@@ -1602,6 +1676,7 @@ async def invitation_preview(
                           actor_name=actor_name, cache=cache)
     mailbox = who["mailbox"] or ""
     problem = ""
+    others_entry = bool(event_id) and service.is_others_entry(stored)
     _sa, why = await _calendar_ready(settings, stored)
     if why:
         problem = why
@@ -1670,8 +1745,8 @@ async def invitation_preview(
 
     status = draft.get("status") or ""
     past = _starts_in_past(draft.get("dateStart"))
-    if problem and not event_id:
-        kind = "none"
+    if others_entry or (problem and not event_id):
+        kind = "none"  # another person's entry is never changed (#178)
     elif status == "Cancelled":
         kind = "cancel" if event_id else "none"
     elif status != "Scheduled":
@@ -1708,6 +1783,7 @@ async def invitation_preview(
         "changes": words,
         "changeItems": items,
         "transcript": transcript,
+        **({"othersEntry": True} if others_entry else {}),
     }
 
 
@@ -1828,4 +1904,209 @@ async def invitation_state(
         # On Google's event but not among the session's invitees now.
         "others": others,
         "repliesRead": replies is not None,
+    }
+
+
+# =============================================================================
+# A session saved from an entry already in Google Calendar (#178, task 1)
+# =============================================================================
+#
+# prds/178-calendar-meetings-without-a-session-plan.md, ruling CW3: the entry
+# the member typed is kept and the session is tied to it. Everything here
+# only READS Google, and only the signed-in member's own calendar. No entry's
+# title and no guest's address is ever logged.
+
+#: Google's event ids: letters, digits, "_" and "-". Anything else is no entry,
+#: and must not reach the address of a request to Google.
+_ENTRY_ID = re.compile(r"[A-Za-z0-9_-]{1,255}")  # 255: the CRM field's length
+
+_ENTRY_GONE = "This meeting is no longer in your Google Calendar."
+_ENTRY_TIED = "This meeting already has a session."
+_ENTRY_ALL_DAY = "This entry in your Google Calendar has no start time, so it cannot be a session."
+_ENTRY_REPEATING = ("This is a whole series of meetings in your Google Calendar. "
+                    "A session is made from one date of it.")
+
+
+async def read_entry(
+    settings: Any, client: SessionClient, user_id: str, entry_id: str,
+) -> tuple[dict[str, Any], str]:
+    """One entry of the signed-in member's own calendar that a session can be
+    tied to (``core.gcalendar.meeting``), and the member's mailbox, which
+    comes from ``user_id`` alone. :class:`CalendarEntryRefused` otherwise."""
+    entry_id = str(entry_id or "").strip()
+    if not _ENTRY_ID.fullmatch(entry_id):
+        raise CalendarEntryRefused("gone", _ENTRY_GONE)
+    fields = await client.metadata(f"entityDefs.{SESSION}.fields") or {}
+    if not service.invitation_fields_present(fields):
+        raise CalendarEntryRefused(
+            "unreadable", "This system cannot record a calendar entry on a session yet.")
+    sa_info, why = await _calendar_ready(
+        settings, {"googleCalendarEventIdFieldExists": CAL_FIELD in fields})
+    if sa_info is None:
+        raise CalendarEntryRefused("unreadable", why)
+    cal = await _client_for_user(settings, client, user_id, sa_info)
+    if isinstance(cal, dict):
+        raise CalendarEntryRefused("unreadable", (
+            "Your sign-in has no Google Calendar to read." if cal.get("sandbox") else
+            f"Your profile has no {abbr()} email address, so your Google Calendar "
+            f"cannot be read."))
+    try:
+        entry = await cal.get_meeting(entry_id)
+    except CalendarError as exc:
+        if exc.kind == KIND_NOT_FOUND:
+            raise CalendarEntryRefused("gone", _ENTRY_GONE) from exc
+        log.warning("calendar entry not read for user %s: %s", user_id, exc)
+        raise CalendarEntryRefused("unreadable", failure_in_words(exc)) from exc
+    if entry["cancelled"]:
+        raise CalendarEntryRefused("gone", _ENTRY_GONE)
+    if entry["repeats"]:
+        raise CalendarEntryRefused("repeating", _ENTRY_REPEATING)
+    if not entry["start"] or not entry["end"]:
+        raise CalendarEntryRefused("allDay", _ENTRY_ALL_DAY)
+    await _refuse_tied(entry_id)
+    return entry, cal.mailbox
+
+
+async def _refuse_tied(entry_id: str) -> None:
+    """Refuse an entry any session already holds. Read under the
+    organization-wide key, because a co-mentor's session may be hidden from
+    the member; only the id comes back. When it cannot be read the entry is
+    refused: a second session on one entry is worse than a wait."""
+    system = service.contacts_system()
+    try:
+        if system is None:
+            raise RuntimeError("no organization-wide client")
+        data = await system.list(
+            SESSION, where=[{"type": "equals", "attribute": CAL_FIELD, "value": entry_id}],
+            select="id", max_size=1)
+    except Exception as exc:  # noqa: BLE001 — said in words, nothing written
+        log.warning("sessions holding a calendar entry not read: %s", exc)
+        raise CalendarEntryRefused(
+            "unreadable", "It could not be checked whether this meeting already has a "
+                          "session.") from exc
+    if data.get("list"):
+        raise CalendarEntryRefused("tied", _ENTRY_TIED)
+
+
+def _is_own(entry: dict[str, Any], mailbox: str) -> bool:
+    who = entry["organizer"]
+    return who["self"] or (bool(mailbox) and who["email"] == mailbox)
+
+
+async def tie_values(
+    settings: Any, client: SessionClient, user_id: str, entry_id: str,
+) -> dict[str, str]:
+    """What a new session stores to be tied to the entry: its id, and whose
+    calendar holds it, marked when another person organizes it."""
+    entry, mailbox = await read_entry(settings, client, user_id, entry_id)
+    mark = "" if _is_own(entry, mailbox) else OTHERS_ENTRY_MARK
+    return {CAL_FIELD: str(entry_id).strip(), ORGANIZER_FIELD: mark + user_id}
+
+
+def tied_result(session: dict[str, Any], tie: dict[str, str]) -> dict[str, Any]:
+    """The save's ``calendar`` answer for a tied session. A tie the CRM did
+    not keep (a role's field rule drops a value and still answers 200) is
+    said, because the next change would then make a second event."""
+    if session.get("googleCalendarEventIdFieldExists") and any(
+            session.get(k) != v for k, v in tie.items()):
+        log.warning("session %s: the tie to its calendar entry was not stored", session.get("id"))
+        return {"ok": False, "failed": "tie", "passing": False, "error": (
+            "The session was saved, but its link to the meeting in your Google Calendar "
+            "was not kept. Nothing was sent. Report it from Help before you change the "
+            "session, because a change would send a second invitation.")}
+    out: dict[str, Any] = {
+        "ok": True, "tied": True, "eventId": tie[CAL_FIELD], "action": ACTION_TIED,
+        "fields": {"Calendar entry": {"from": None, "to": "Already in Google Calendar"}},
+    }
+    if service.is_others_entry(tie):
+        out["othersEntry"] = True
+    if session.get("invitation") is not None:
+        out["invitation"] = dict(session["invitation"])
+    return out
+
+
+def _words(text: Any) -> str:
+    """Text as lower-case words with no accents or punctuation, one space
+    before, between and after, so whole words can be looked for."""
+    plain = unicodedata.normalize("NFKD", str(text or "")).casefold()
+    plain = "".join(c for c in plain if not unicodedata.combining(c))
+    return " " + " ".join(re.findall(r"\w+", re.sub(r"['\u2019]", "", plain))) + " "
+
+
+def name_in_title(name: str, title: str) -> bool:
+    """Whether ``title`` holds ``name`` as whole words side by side, without
+    regard to capitals, accents or punctuation (ruling CW2)."""
+    wanted = _words(name)
+    return bool(wanted.strip()) and wanted in _words(title)
+
+
+async def describe_entry(
+    settings: Any, cfg: DomainConfig, client: SessionClient, user_id: str,
+    parent_id: str, entry_id: str,
+) -> dict[str, Any]:
+    """An entry of the member's own calendar, for a new session's form on one
+    record (#178). Reads only.
+
+    ``attendees`` are the Contact ids to tick: the member, the guests who are
+    active contacts of the record (at any address the CRM holds for them) and
+    the guests who are its members at their chapter address; with no contact
+    among the guests, the contacts whose first and last name the title holds.
+    ``guests`` lists everyone invited but the member, each with the
+    ``contactId`` it was matched to, or None."""
+    from core import contact_details
+
+    # The record is read first, as the member: that read is the gate.
+    contacts = await service.record_contacts(
+        cfg, client, parent_id, select="name,firstName,lastName,emailAddress")
+    entry, mailbox = await read_entry(settings, client, user_id, entry_id)
+    members = await cbm_member_email_map(client, cfg, parent_id, acting_user_id=user_id)
+    by_email = {email: cid for cid, email in members.items() if email}
+    addresses = {g["email"] for g in entry["guests"]}
+    matched: list[str] = []
+
+    def match(contact: dict[str, Any]) -> None:
+        held = {str(contact.get("emailAddress") or "").strip().lower()} | {
+            str((e or {}).get("emailAddress") or "").strip().lower()
+            for e in contact.get("emailAddressData") or []}
+        for address in held & addresses:
+            by_email.setdefault(address, str(contact["id"]))
+            if str(contact["id"]) not in matched:
+                matched.append(str(contact["id"]))
+
+    people = [c for c in contacts if str(c["id"]) not in members]
+    for c in people:
+        match(c)
+    for c in people:
+        # A list read gives the primary address only; the others cost a read
+        # each, made only while a guest is still unknown.
+        if str(c["id"]) in matched or addresses <= set(by_email):
+            continue
+        try:
+            match({**await contact_details.read_lists(client, c["id"]), "id": c["id"]})
+        except Exception as exc:  # noqa: BLE001 — the guest stays unticked
+            log.warning("contact %s addresses not read: %s", c["id"], exc)
+    matched_by = "guest" if matched else None
+    if not matched:
+        matched = [str(c["id"]) for c in people
+                   if c.get("firstName") and c.get("lastName")
+                   and name_in_title(f"{c['firstName']} {c['lastName']}", entry["title"])]
+        matched_by = "title" if matched else None
+    ticked = [cid for cid, email in members.items() if email == mailbox]
+    ticked += [cid for cid, email in members.items() if email in addresses]
+    own = _is_own(entry, mailbox)
+    return {
+        "entryId": str(entry_id).strip(),
+        "title": entry["title"],
+        "dateStart": entry["start"],
+        "dateEnd": entry["end"],
+        "minutes": _minutes(entry["start"], entry["end"]),
+        "timeZone": entry["timeZone"],
+        "meetingLink": entry["link"],
+        "location": entry["location"],
+        "othersEntry": not own,
+        "organizer": {"name": entry["organizer"]["name"], "email": entry["organizer"]["email"],
+                      "isYou": own},
+        "matchedBy": matched_by,
+        "attendees": list(dict.fromkeys(ticked + matched)),
+        "guests": [{**g, "contactId": by_email.get(g["email"])} for g in entry["guests"]],
     }

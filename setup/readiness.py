@@ -147,6 +147,17 @@ FEATURES: tuple[Feature, ...] = (
         crm_fields=(("CSession", "googleCalendarEventId"),),
     ),
     Feature(
+        key="calendar_reminders", name="Calendar meetings without a session",
+        flag="calendar_reminders", component="web",
+        requires=("gcal_events", "session_invitations", "home_v2", "home_reminder_rules",
+                  "member_settings"),
+        crm_fields=tuple(("CSession", f) for f in (
+            "googleCalendarEventId", "calendarOrganizerId", "invitationStatus",
+            "invitationSentAt", "invitationSentBy", "invitationNote", "invitationMessage",
+            "meetingTranscribed")),
+        note="Does nothing until every setting above is on and every field exists.",
+    ),
+    Feature(
         key="meet", name="Meet transcripts", flag="meet_transcripts", component="both",
         requires=("google_service_account_json",),
         crm_fields=(("CSession", "sessionTranscription"), ("CSession", "transcriptDocUrl")),
