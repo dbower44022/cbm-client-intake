@@ -1,6 +1,6 @@
 # The Ambassador Program — user guide
 
-Last Updated: 12-24-26 12:14 · Revision 1.5 — see change log at the end.
+Last Updated: 12-31-26 14:29 · Revision 1.6 — see change log at the end.
 
 How members log what they do to spread the word, and how the program team
 answers them. What the program is for and what the application does with
@@ -176,16 +176,22 @@ nothing is ever reported as done when it was not.
 
 ### The figures
 
-**Analytics → Ambassador Program**: active ambassadors, activities reported
-and by type, open follow-ups, contacts awaiting review, referrals made and
-applied, contacts recorded on known records, events represented at, people
-spoken to at events, and success stories. Most figures are kept for
-an hour; the page's own **Refresh** button works them out again.
+In **Ambassador Review**, press **Program figures** above the review list. The
+page shows eleven figures: active ambassadors, and by month; activities
+reported, and by type; open follow-ups; contacts awaiting review; referrals
+made and applied; contacts with known records; events represented at; people
+spoken to at events; and success stories.
 
-Since 12-13-26 only the Analytics team and administrators open Analytics.
-The program team no longer opens it for this page; ask a member of the
-Analytics team for the figures, or ask an administrator to add you to that
-team. The review list is unchanged.
+- **Time range** sets the period the figures cover. *Open follow-ups* and
+  *Contacts awaiting review* always count everything waiting now.
+- Most figures are kept for an hour; **Refresh** works them out again.
+- These figures are totals. None of them can list the records behind it; the
+  review list shows the reports that need you.
+- **← Back to the review list** returns to the list as you left it.
+
+If there is no **Program figures** button, your chapter has not switched it on:
+ask an administrator (Part 3). You do not need Analytics, which only the
+Analytics team and administrators open.
 
 ### A member's history
 
@@ -199,6 +205,10 @@ member made, read-only.
 - **Who logs, who answers:** System Settings → Team gates → *Ambassador
   Activity — members* (default Mentor Team) and *Ambassador Activity —
   program team* (default Marketing Admin Team).
+- **The program team's figures:** System Settings → *Figures in team
+  applications* shows the **Program figures** button in Ambassador Review. The
+  same setting shows **Feedback figures** in Mentor Administration and
+  Submission Admin, where feedback surveys are on.
 - **Other settings:** the email domains never matched to a company, the
   14-day correction window, and how often the worker retries a report that
   could not be recorded at once.
@@ -213,6 +223,7 @@ member made, read-only.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.6 | 12-31-26 14:29 | Claude (Claude Code, helper 124-courses-guides) | Written 12-22-26, merged with the later revisions at release 0.526.1. The figures: the program team reads them with **Program figures** in Ambassador Review, not in Analytics; the setting that shows the button is named in Part 3 (#124, Doug's rulings AA2, AA4 and AA5 of 12-19-26). |
 | 1.5 | 12-24-26 12:14 | Claude (Claude Code, coordinator) | A success story asks whether they agreed that it may be shared before it can be saved; **Not asked** is a full answer (Doug, 12-24-26). |
 | 1.4 | 12-24-26 11:07 | Claude (Claude Code, helper 172-ambassador-forms) | An event and a success story have a form of their own, and every success story waits on the review list until it is marked as seen (topic 172 item 3, Doug's option B, 12-24-26). |
 | 1.3 | 12-13-26 23:50 | Claude (Claude Code) | The ZIP code box is named **Zipcode** on screen, sits beside **Phone**, and what the number means is explained here (Doug's rulings of 12-13-26 23:07 and 23:41). |

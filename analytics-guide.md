@@ -1,6 +1,6 @@
 # Analytics — User Guide
 
-Last Updated: 12-31-26 13:45 · Revision 1.14 — see the change log at the end.
+Last Updated: 12-31-26 14:29 · Revision 1.15 — see the change log at the end.
 
 A plain-language guide to the **Analytics** app for Cleveland Business Mentors
 staff. It covers viewing dashboards, building your own metrics, composing pages,
@@ -16,7 +16,10 @@ and the record-level analytics that appear on a mentor's record.
 >
 > **No other team opens Analytics.** Since 12-13-26 the Mentor Administration,
 > Marketing Admin and Ambassador program teams no longer open it for the
-> **Feedback** and **Ambassador Program** pages. To give someone Analytics, an
+> **Feedback** and **Ambassador Program** pages. Where the chapter has switched
+> on *Figures in team applications*, those teams read the same pages in their
+> own application: **Feedback figures** in Mentor Administration and Submission
+> Admin, **Program figures** in Ambassador Review. To give someone Analytics, an
 > administrator adds them to the Analytics team. The Analytics tab on a record
 > and the dashboard on the home page are unchanged.
 
@@ -450,6 +453,7 @@ build record is `prds/analytics-app-plan.md`.*
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.15 | 12-31-26 14:29 | Claude (Claude Code, helper 124-courses-guides) | Written 12-22-26, merged with the later revisions at release 0.526.1. Who can use it: the Mentor Administration, Marketing Admin and Ambassador program teams read the Feedback and Ambassador Program pages in their own applications, where switched on (#124, Doug's rulings AA2 and AA4 of 12-19-26). |
 | 1.14 | 12-31-26 13:45 | Claude (Claude Code, coordinator) | A partner's two referral figures count every referred client (#150). |
 | 1.13 | 12-14-26 21:39 | Claude (Claude Code) | §5.1, §5.2, §9.4 and §9.5 follow the grid standard (v0.474.0): the libraries' toolbar and Filter panel, Deleted built-ins as a pop-up from the toolbar, the records list loading as you scroll with Export to Excel in the toolbar's Other Actions ▾; Show more stays on the home page. |
 | 1.12 | 12-13-26 22:18 | Claude (Claude Code) | §2: *Clients with no session in the last 30 days* leaves out a client assigned in the last 30 days. |

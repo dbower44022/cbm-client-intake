@@ -1,6 +1,6 @@
 # The Ambassador Program — how it works
 
-Last Updated: 12-24-26 11:07 · Revision 1.3 — see change log at the end.
+Last Updated: 12-31-26 14:29 · Revision 1.4 — see change log at the end.
 
 For the people who run the Ambassador Program and for the board. It says
 what the program is for, who does what, and what the application does with
@@ -121,9 +121,9 @@ one. The member's report then reads *Applied*, and the member is emailed.
 
 ## What is measured
 
-The Ambassador Program page in Analytics, for the Analytics team and
-administrators (since 12-13-26 the program team no longer opens Analytics
-for it):
+The program team reads these on the **Program figures** page in Ambassador
+Review, where the chapter has switched it on. The Analytics team and
+administrators read the same figures in Analytics:
 
 - active ambassadors, and active ambassadors by month;
 - activities reported, and activities by type;
@@ -143,11 +143,13 @@ member's activities on the member's record, read-only.
 - **Ambassador Activity** (`/ambassador/`): the member's page. It signs the
   member in on the page itself, so a phone bookmark goes straight to the form.
 - **Ambassador Review** (`/ambassador/review/`): the program team's list.
-- **Analytics → Ambassador Program**: the figures, for the Analytics team.
+- **Ambassador Review → Program figures**: the figures, for the program team.
+- **Analytics → Ambassador Program**: the same figures, for the Analytics team.
 - **Mentor Administration → a member → Ambassador**: one member's activities.
 
 Everything is switched on and off by one setting, *Ambassador Program*, in
-System Settings. Switching it off hides every screen; the records stay.
+System Settings. Switching it off hides every screen; the records stay. The
+**Program figures** button also needs *Figures in team applications*.
 
 ## Not in this version
 
@@ -163,6 +165,7 @@ Named so they are not lost, each a later phase if the program needs it:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 12-31-26 14:29 | Claude (Claude Code, helper 124-courses-guides) | Written 12-22-26, merged with the later revisions at release 0.526.1. What is measured and where it lives: the program team reads the figures with **Program figures** in Ambassador Review (#124, Doug's rulings AA2, AA4 and AA5 of 12-19-26). |
 | 1.3 | 12-24-26 11:07 | Claude (Claude Code, helper 172-ambassador-forms) | What happens to an event report and a success story, and their figures (topic 172 item 3). |
 | 1.2 | 12-13-26 23:05 | Claude (Claude Code) | The six activities: a post report names its social media platforms, and every other report may carry a ZIP code (Doug's rulings AP1 to AP8, 12-13-26). |
 | 1.1 | 12-13-26 21:14 | Claude (Claude Code) | What is measured: the page is for the Analytics team and administrators; the program team no longer opens Analytics for it (Doug's ruling of 12-13-26 (option C)). |

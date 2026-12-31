@@ -1,6 +1,6 @@
 # The Ambassador Program — demo
 
-Last Updated: 12-24-26 11:07 · Revision 0.5 — see change log at the end.
+Last Updated: 12-31-26 14:29 · Revision 0.6 — see change log at the end.
 
 A hands-on tour of the Ambassador Program for test users. You play both parts: first a member logging three activities, then the program team answering one of them. It runs on the Business Mentors Association's training system and takes about 25 minutes. What the program is for is in *The Ambassador Program — how it works*; the screens are explained in *The Ambassador Program — user guide*.
 
@@ -10,7 +10,7 @@ Every value to type is in its own box. Copy it and paste it rather than typing.
 
 ## For the trainer
 
-**Once, by an administrator** (in **System Settings** on the training system, the Settings tab), check that **Ambassador Program** and **Training courses** read On, and that **Training sign-ins** holds an entry for the role *Ambassador program team*. **For step 4.5**, check in **User Administration** that the *Ambassador program team* sign-in (Mark Marketing) is a member of the **Analytics Admin Team**: since 12-13-26 only that team opens Analytics, and without it step 4.5 and the section 4 checkpoint cannot be done.
+**Once, by an administrator** (in **System Settings** on the training system, the Settings tab), check that **Ambassador Program**, **Figures in team applications** and **Training courses** read On, and that **Training sign-ins** holds an entry for the role *Ambassador program team*. Steps 4.5 and 4.6 and the section 4 checkpoint need **Figures in team applications**: while it reads Off, Ambassador Review has no **Program figures** button.
 
 ## Before you start
 
@@ -230,9 +230,9 @@ Wants help with the lease for a second shop.
 
 ### 3.9 Sign the member out
 
-- **Where:** the top of the *Ambassador Activity* page.
-- **Action:** click **Sign out**.
-- **You should see:** the sign-in box again.
+- **Where:** the *Ambassador Activity* page, the menu under Joe Mentor's name at the top right.
+- **Action:** click **Sign Out**.
+- **You should see:** the sign-in page.
 - **If not:** stop and tell the trainer.
 - **What it does:** section 4 signs in as the program team in this same private window.
 
@@ -284,21 +284,16 @@ Called Sam; a lease review with a mentor is booked.
 
 ### 4.5 Read the figures
 
-- **Where:** the same private window, the address bar.
-- **Action:** paste the address below, press Enter, click *Ambassador Program* among the page buttons, then click the page's own **Refresh** button.
-
-```
-{{training_url}}/analytics/
-```
-
-- **You should see:** *Active ambassadors* at 1 or more, *Activities reported* counting every test user's reports, and *Activities by type* with a bar for *Referred someone*.
-- **If not:** stop and tell the trainer what the panels say. If the page says the account is not authorized to use Analytics, the sign-in is not on the Analytics team: tell the trainer that.
-- **What it does:** these figures show the program's reach. They are read in Analytics, which only the Analytics team opens. Figures are kept for an hour; **Refresh** works them out again.
+- **Where:** *Ambassador Review*, the buttons above the review list.
+- **Action:** click **Program figures**. When the figures show, click **Refresh**, to the right of **Time range**.
+- **You should see:** a page headed *Program figures*, with *Active ambassadors* at 1 or more, *Activities reported* counting every test user's reports, and *Activities by type* with a bar for *Referred someone*.
+- **If not:** if there is no **Program figures** button above the list, *Figures in team applications* is switched off: stop and tell the trainer that. For anything else, stop and tell the trainer what the panels say.
+- **What it does:** these figures show the program's reach, inside Ambassador Review. Figures are kept for an hour; **Refresh** works them out again. **← Back to the review list** returns to the list.
 
 ### 4.6 Sign the program team out
 
-- **Where:** the top right of the *Analytics* page.
-- **Action:** click **Sign out**.
+- **Where:** the *Program figures* page, the menu under Mark Marketing's name at the top right.
+- **Action:** click **Sign Out**.
 - **You should see:** the sign-in page.
 - **If not:** stop and tell the trainer.
 - **What it does:** section 5 signs in as the member again.
@@ -330,8 +325,8 @@ Called Sam; a lease review with a mentor is booked.
 
 ### 5.3 Sign out and close the private window
 
-- **Where:** the top of the *Ambassador Activity* page.
-- **Action:** click **Sign out**, then close the private window.
+- **Where:** the *Ambassador Activity* page, the menu under Joe Mentor's name at the top right.
+- **Action:** click **Sign Out**, then close the private window.
 - **You should see:** this course page, still signed in as you, in the normal window.
 - **If not:** stop and tell the trainer.
 - **What it does:** leaves the training sign-ins for the next test user.
@@ -342,6 +337,7 @@ Called Sam; a lease review with a mentor is booked.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 12-31-26 14:29 | Claude (Claude Code, helper 124-courses-guides) | Written 12-22-26, merged with the later revisions at release 0.526.1. Steps 4.5 and 4.6 use **Program figures** in Ambassador Review, not Analytics, which the program team cannot open (#124, Doug's ruling AA5 of 12-19-26). *For the trainer* checks the setting *Figures in team applications* in place of the Analytics team. Analytics leaves the course's applications. Steps 3.9 and 5.3 find **Sign Out** in the menu under the member's name, where the new header puts it. No step added or renumbered, so ticks are kept. Minor revision: still a draft. **Not yet run on the training system.** |
 | 0.5 | 12-24-26 11:07 | Claude (Claude Code, helper 172-ambassador-forms) | Step 3.8 changes the first report to *I invited someone to an event*: a success story now asks what happened and waits on the program team's list (topic 172 item 3). No step added or renumbered. Minor revision: still a draft. |
 | 0.4 | 12-13-26 23:05 | Claude (Claude Code) | Step 1.3 ticks a social media platform for the shared post, step 3.3 enters the referred person's ZIP code in the box **Zipcode**, and step 3.8 says what else a correction may change (Doug's rulings AP1 to AP8, 12-13-26). No step added or renumbered. Minor revision: still a draft. |
 | 0.3 | 12-13-26 21:14 | Claude (Claude Code) | Step 4.5 needs a sign-in on the Analytics team: only that team opens Analytics now. No step added or renumbered. Minor revision: still a draft. |
