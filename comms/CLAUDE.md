@@ -1,6 +1,6 @@
 # CLAUDE.md — email (`comms/`)
 
-Last Updated: 12-23-26 00:08 · Revision 0.3 — change log at the end.
+Last Updated: 12-31-26 14:09 · Revision 0.4 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the email subsystem's detail.
 
@@ -110,10 +110,21 @@ Where `CONTACT_DETAILS` is on and the CRM has the Contact Detail record type. Te
 - **An explicit include (Add emails) moves no date:** it matches the thread by force, so its recipients need not be contacts.
 - **Bring last contact dates up to date** (System Settings, Operations) does the same for email already stored, through the sync's own matching (`crm.build_scopes`, several managers at once). It moves only records whose newest email is on a later day, forward only, and its report lists each record's old and new date. It refuses to show a plan when a manager's records could not be read.
 
+## Review of email templates before release (#179)
+
+Behind `TEMPLATE_REVIEW` (off by default; plan `prds/179-review-email-templates-plan.md`). Off, the editor saves to the CRM as before.
+
+- **Every rule is in `comms/template_review.py`**, on the server; the page draws what it answers (`draft.why` holds each refusal in words). The stores hold no rule: `template_drafts.py` (drafts and their files) and `template_comments.py` (the Discussion).
+- **A draft is never in the CRM**, so no email window and no automatic email can find it. A test lists the only modules that may read the drafts.
+- **The Discussion (task 2).** Anyone who may open the editor may comment, mark a comment dealt with and open it again; commenting makes nobody an author. A comment is never edited and carries the version it was made on. **An approval sends the ids of the open comments it showed, and the server refuses it when another is open.** Comments stay after a release, under *Earlier reviews*, and are deleted with a discarded draft.
+- **Files from members.** What a picture or a file is comes from its own first bytes, never from a name or a type that was sent; anything but PNG, JPEG, GIF and PDF is served only as a download. Every route stands behind the editor's own check of the teams. A file the CRM holds is read as the member, and only when it is one of that draft's.
+- **The shared scripts** belong to no page, so the central system's tab (task 4) uses the same ones: `frontend/shared/discussion.js`, and `frontend/shared/picture.js`, which holds the drawing tool and `CBMPicture.capture`, the report form's method of picturing the page. The picture of a draft is made with the invented person, in a frame that may run nothing, and everything that could act is taken out of it first (`disarm`): the library copies what it draws into the page itself.
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.4 | 12-31-26 14:09 | Claude (Claude Code, helper 179-review-email-templates) | New section *Review of email templates before release* (#179, tasks 1 and 2). |
 | 0.3 | 12-23-26 00:08 | Claude (Claude Code, helper 164-contact-date) | New section *Email and the last contact date* (#164). |
 | 0.2 | 12-15-26 03:55 | Claude (Claude Code) | New section *Mail and a contact's details* (open item 136, task 7, v0.482.0). |
 | 0.1 | 12-15-26 00:37 | Claude (Claude Code) | Moved verbatim from the root `CLAUDE.md` (open item 133, Doug's choice of option A, 12-15-26), which had passed its limit of 80,000 characters. |

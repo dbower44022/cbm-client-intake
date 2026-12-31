@@ -12,7 +12,9 @@ While ``TEMPLATE_REVIEW`` is on (prds/179-review-email-templates-plan.md) the
 routes that write a wording to the CRM are refused, and the ``/drafts`` routes
 take their place. They hold no rule of their own: ``comms/template_review.py``
 decides everything, and is given the signed-in member, never a name or an id
-the page sent. Off, the ``/drafts`` routes answer 404.
+the page sent. Off, the ``/drafts`` routes answer 404. The Discussion's routes
+(a comment, its picture, a file attached to a draft) stand behind the same
+check, so the address of a picture is worth nothing to anyone else.
 
 Every create, save and delete is recorded in ``CActionLog`` (decision 9) by
 ``log_action`` alone: ``EmailTemplate`` has no stream to post a note on, and
@@ -25,8 +27,9 @@ from __future__ import annotations
 import logging
 from contextlib import contextmanager
 from typing import Any, Iterator
+from urllib.parse import quote
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -39,6 +42,7 @@ from core.espo import EspoError, forbidden_hint, is_forbidden, is_not_found, val
 
 from . import template_editor as service
 from . import template_review as review
+from .template_comments import comment_store
 from .template_drafts import draft_store
 
 router = APIRouter(prefix="/email-templates/api", tags=["email-templates"])
@@ -162,6 +166,18 @@ def _drafts() -> Any:
     return store
 
 
+def _talk() -> Any:
+    return comment_store(get_settings())     # there whenever :func:`_drafts` is
+
+
+async def _page(client: Any, store: Any, who: review.Person, **which: Any) -> dict:
+    """One template's page, with its Discussion."""
+    out = await review.page(client, store, who, get_settings(), **which)
+    out["discussion"] = await review.discussion(_talk(), draft_id=(out["draft"] or {}).get("id") or "",
+                                                template_id=out["id"])
+    return out
+
+
 def _reviewing(request: Request) -> tuple[dict, Any, Any, review.Person]:
     """The member, their CRM client, the drafts and who is acting."""
     user, client = _client(request)
@@ -195,8 +211,7 @@ async def _answer(request: Request, user: dict, client: Any, store: Any, who: re
     out: dict[str, Any] = {"closed": True}
     if draft or done.draft["template_id"]:
         try:
-            out = await review.page(client, store, who, get_settings(), draft=draft,
-                                    template_id=done.draft["template_id"] or "")
+            out = await _page(client, store, who, draft=draft, template_id=done.draft["template_id"] or "")
         except (EspoError, SQLAlchemyError, OSError) as exc:
             log.warning("the page could not be read after '%s': %s", done.action, exc)
             raise HTTPException(status_code=502, detail=(
@@ -246,6 +261,21 @@ class DraftChangesIn(AtVersion):
 
 class DraftFileIn(AtVersion, AttachmentIn):
     pass
+
+
+class ApproveIn(AtVersion):
+    """``shown``: the open comments the approval pop-up listed."""
+    shown: list[str] = []
+
+
+class CommentIn(AtVersion):
+    text: str = ""
+    pictureBase64: str = ""
+    pictureText: str = ""
+
+
+class DealtIn(BaseModel):
+    dealt: bool
 
 
 class ReturnIn(AtVersion):
@@ -323,8 +353,7 @@ async def read_template(template_id: str, request: Request) -> dict:
     settings = get_settings()
     if settings.template_review:
         with _in_words(request, "The template could not be opened"):
-            return await review.page(client, _drafts(), review.person(user, settings), settings,
-                                     template_id=template_id)
+            return await _page(client, _drafts(), review.person(user, settings), template_id=template_id)
     try:
         return await service.read_one(client, template_id)
     except EspoError as exc:
@@ -387,7 +416,7 @@ async def delete_template(template_id: str, request: Request) -> dict:
     if get_settings().template_review:
         # Best-effort: the template is gone. A draft left open says so itself.
         try:
-            done = await review.template_deleted(_drafts(), template_id)
+            done = await review.template_deleted(_drafts(), _talk(), template_id)
         except (HTTPException, service.EditorError, SQLAlchemyError, OSError) as exc:
             log.warning("the draft of deleted template %s stays open: %s", template_id, exc)
         else:
@@ -444,7 +473,7 @@ async def preview_template(template_id: str, body: PreviewIn, request: Request) 
 async def read_draft(draft_id: str, request: Request) -> dict:
     _, client, store, who = _reviewing(request)
     with _in_words(request, "The draft could not be opened"):
-        return await review.page(client, store, who, get_settings(), draft=await review.load(store, draft_id))
+        return await _page(client, store, who, draft=await review.load(store, draft_id))
 
 
 @router.post("/drafts")
@@ -499,10 +528,11 @@ async def take_back_draft(draft_id: str, body: AtVersion, request: Request) -> d
 
 
 @router.post("/drafts/{draft_id}/approve")
-async def approve_draft(draft_id: str, body: AtVersion, request: Request) -> dict:
+async def approve_draft(draft_id: str, body: ApproveIn, request: Request) -> dict:
     user, client, store, who = _reviewing(request)
     with _in_words(request, "The draft could not be approved"):
-        done = await review.approve(store, who, get_settings(), draft_id, version=body.version)
+        done = await review.approve(store, _talk(), who, get_settings(), draft_id, version=body.version,
+                                    shown=body.shown)
     return await _answer(request, user, client, store, who, done)
 
 
@@ -535,7 +565,7 @@ async def accept_crm_wording(draft_id: str, body: AcceptIn, request: Request) ->
 async def discard_draft(draft_id: str, request: Request, version: int = Query()) -> dict:
     user, client, store, who = _reviewing(request)
     with _in_words(request, "The draft could not be discarded"):
-        done = await review.discard(store, who, get_settings(), draft_id, version=version)
+        done = await review.discard(store, _talk(), who, get_settings(), draft_id, version=version)
     return await _answer(request, user, client, store, who, done)
 
 
@@ -544,3 +574,64 @@ async def preview_draft(draft_id: str, body: PreviewIn, request: Request) -> dic
     _, client, store, who = _reviewing(request)
     with _in_words(request, "The preview could not be made"):
         return await review.preview(client, store, who, draft_id, contact_id=body.contactId)
+
+
+# --- the Discussion beside a draft (task 2) -----------------------------------
+
+
+def _bytes(data: bytes, kind: str, name: str = "") -> Response:
+    """A member's file, served as what its own bytes say it is (``kind``), or
+    as a download no browser interprets."""
+    headers = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+    if name:
+        headers["Content-Disposition"] = f"{'inline' if kind else 'attachment'}; filename*=UTF-8''{quote(name, safe='')}"
+    return Response(data, media_type=kind or "application/octet-stream", headers=headers)
+
+
+@router.get("/drafts/{draft_id}/comments")
+async def list_comments(draft_id: str, request: Request) -> dict:
+    _, _, store, _ = _reviewing(request)
+    with _in_words(request, "The Discussion could not be read"):
+        draft = await review.load(store, draft_id)
+        return await review.discussion(_talk(), draft_id=draft_id, template_id=draft["template_id"] or "")
+
+
+@router.post("/drafts/{draft_id}/comments")
+async def add_comment(draft_id: str, body: CommentIn, request: Request) -> dict:
+    user, _, store, who = _reviewing(request)
+    with _in_words(request, "The comment could not be posted"):
+        done = await review.comment(store, _talk(), who, draft_id, version=body.version, text=body.text,
+                                    picture_base64=body.pictureBase64, picture_text=body.pictureText)
+    await _record(user, done)
+    with _in_words(request, "The comment was posted, but the Discussion could not be read again"):
+        return await review.discussion(_talk(), draft_id=draft_id, template_id=done.draft["template_id"] or "")
+
+
+@router.post("/comments/{comment_id}/dealt")
+async def deal_with_comment(comment_id: str, body: DealtIn, request: Request) -> dict:
+    """The Discussion as it stands on the draft the page has open: a comment
+    of an earlier review answers with the present draft's own."""
+    user, _, store, who = _reviewing(request)
+    with _in_words(request, "The comment could not be marked"):
+        done = await review.deal(store, _talk(), who, comment_id, dealt=body.dealt)
+    await _record(user, done)
+    with _in_words(request, "The comment was marked, but the Discussion could not be read again"):
+        template_id = done.draft["template_id"] or ""
+        draft = await store.open_for(template_id) if done.draft["closed_at"] is not None and template_id else done.draft
+        return await review.discussion(_talk(), draft_id=(draft or {}).get("id") or "", template_id=template_id)
+
+
+@router.get("/comments/{comment_id}/picture")
+async def comment_picture(comment_id: str, request: Request) -> Response:
+    _reviewing(request)
+    with _in_words(request, "The picture could not be opened"):
+        kind, data = await review.picture(_talk(), comment_id)
+    return _bytes(data, kind)
+
+
+@router.get("/drafts/{draft_id}/attachments/{attachment_id}")
+async def open_draft_file(draft_id: str, attachment_id: str, request: Request) -> Response:
+    _, client, store, _ = _reviewing(request)
+    with _in_words(request, "The file could not be opened"):
+        name, kind, data = await review.open_file(client, store, draft_id, attachment_id)
+    return _bytes(data, kind, name)

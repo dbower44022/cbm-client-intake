@@ -20,6 +20,12 @@ server. The page only draws what this module answers.
   the draft started from, the release stops and hands back both wordings
   (:class:`WordingChanged`).
 - ``named_templates()`` protects names here as it does in the editor.
+- The Discussion (task 2, ``comms/template_comments.py``): anyone who may open
+  the editor may comment on an open draft, with or without a picture, and may
+  mark a comment dealt with or open again. A comment is never edited, carries
+  the version it was made on, and makes nobody an author. An approval names
+  the open comments its page showed, so nobody approves past one they have not
+  seen. Comments are kept after a release and go with a discarded draft.
 
 Who approves: the Marketing Admin Team and CRM administrators (the plan), the
 team read from ``OPS_ALLOWED_TEAMS`` as ``feedback/config.py`` reads it.
@@ -29,8 +35,7 @@ the action log needs; the router writes the log.
 
 Preview of a draft: :func:`preview` says why it does not use the CRM.
 
-Left for the later tasks: a comment or a picture (task 2) names a draft's
-``id`` and ``version``; the Reminders (task 3) read ``submitted_*``,
+Left for the later tasks: the Reminders (task 3) read ``submitted_*``,
 ``approved_*`` and ``returned_*``; a shared template (task 5) adds its own
 columns to the draft.
 """
@@ -69,6 +74,14 @@ IN_USE = "In use"
 MAX_FILE = 10 * 1024 * 1024       # the page's own limit for one file
 MAX_FILES = 20 * 1024 * 1024      # what one email may carry
 MAX_COMMENT = 4000
+MAX_PICTURE = 1_500_000           # as the report form's (central/reports.py)
+MAX_PICTURE_TEXT = 1000
+
+#: What a file's first bytes say it is. Only these are ever served as what they
+#: are; anything else is a download the browser does not interpret.
+_KINDS = ((b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg"),
+          (b"GIF87a", "image/gif"), (b"GIF89a", "image/gif"), (b"%PDF-", "application/pdf"))
+PICTURE_KINDS = ("image/png", "image/jpeg")
 
 CONTENT = ("name", "subject", "body", "categoryId", "categoryName", "attachments")
 FIELD_WORDS = {"name": "Name", "subject": "Subject", "body": "Body",
@@ -612,9 +625,14 @@ async def take_back(store: Any, who: Person, settings: Settings, draft_id: str, 
     return _done(draft, got, "Template draft taken back", f"Took the draft of “{got['name']}” back from review")
 
 
-async def approve(store: Any, who: Person, settings: Settings, draft_id: str, *, version: int) -> Done:
+async def approve(store: Any, talk: Any, who: Person, settings: Settings, draft_id: str, *, version: int,
+                  shown: Sequence[str] = ()) -> Done:
+    """``shown``: the open comments the member was shown before approving."""
     draft = await _at(store, draft_id, version)
     _may_approve(draft, who, settings)
+    if any(not c["dealt_at"] and c["id"] not in shown for c in await talk.list(draft_id, "")):
+        raise EditorError("A comment on this draft is open that you have not been shown. Close this, read the "
+                          "Discussion, then press Approve again.", 409)
     got = await _change(store, draft, {"state": APPROVED, "approved_version": draft["version"], **_by("approved", who)})
     return _done(draft, got, "Template draft approved", f"Approved version {got['version']} of the draft of “{got['name']}”")
 
@@ -634,15 +652,16 @@ async def give_back(store: Any, who: Person, settings: Settings, draft_id: str, 
                  comment={"from": "", "to": comment})
 
 
-async def discard(store: Any, who: Person, settings: Settings, draft_id: str, *, version: int) -> Done:
+async def discard(store: Any, talk: Any, who: Person, settings: Settings, draft_id: str, *, version: int) -> Done:
     draft = await _at(store, draft_id, version)
     _may_discard(draft, who, settings)
     got = await _change(store, draft, {"state": DISCARDED, "closed_at": now()})
     await store.delete_files(draft_id)
+    await talk.delete_all(draft_id)
     return _done(draft, got, "Template draft discarded", f"Discarded the draft of “{got['name']}”")
 
 
-async def template_deleted(store: Any, template_id: str) -> Optional[Done]:
+async def template_deleted(store: Any, talk: Any, template_id: str) -> Optional[Done]:
     """The template was deleted (which needs no approval): its open draft goes
     with it, so nothing can release wording for a template that is gone."""
     draft = await store.open_for(template_id)
@@ -650,7 +669,130 @@ async def template_deleted(store: Any, template_id: str) -> Optional[Done]:
         return None
     got = await _change(store, draft, {"state": DISCARDED, "closed_at": now()})
     await store.delete_files(draft["id"])
+    await talk.delete_all(draft["id"])
     return _done(draft, got, "Template draft discarded", f"Discarded the draft of “{got['name']}” with its template")
+
+
+# --- the Discussion (task 2; RT2, RT3) ----------------------------------------
+
+
+def _kind(data: bytes) -> str:
+    return next((kind for start, kind in _KINDS if data.startswith(start)), "")
+
+
+def _comment(row: dict[str, Any]) -> dict[str, Any]:
+    return {"id": row["id"], "version": row["version"], "text": row["body"], "author": row["author_name"],
+            "at": _stamp(row["created_at"]), "picture": bool(row["picture_type"]), "pictureText": row["picture_text"] or "",
+            "dealt": bool(row["dealt_at"]), "dealtBy": row["dealt_by_name"] or "", "dealtAt": _stamp(row["dealt_at"])}
+
+
+async def discussion(talk: Any, *, draft_id: str = "", template_id: str = "") -> dict[str, Any]:
+    """The comments on the open draft, and those of the template's earlier
+    reviews, the latest review first."""
+    now_on, earlier = [], {}
+    for row in await talk.list(draft_id, template_id):
+        if row["draft_id"] == draft_id:
+            now_on.append(_comment(row))
+        else:
+            earlier.setdefault(row["released_at"], []).append(_comment(row))
+    return {"comments": now_on, "earlier": [{"releasedAt": _stamp(at), "comments": earlier[at]}
+                                            for at in sorted(earlier, reverse=True)]}
+
+
+def _picture(data_base64: str, text: str) -> dict[str, Any]:
+    """The picture's columns, or the words for why it is refused. What it is
+    comes from its own bytes, never from a name or a type that was sent."""
+    if len(data_base64) > MAX_PICTURE * 4 // 3 + 4:
+        data = b"\0" * (MAX_PICTURE + 1)         # too long already: not decoded
+    else:
+        try:
+            data = base64.b64decode(data_base64, validate=True)
+        except (binascii.Error, ValueError):
+            raise EditorError("The picture could not be read, so nothing was posted. Add it again.")
+    if len(data) > MAX_PICTURE:
+        raise EditorError(f"The picture is larger than {MAX_PICTURE / 1_000_000:g} MB, so nothing was posted. "
+                          "Use a picture of a smaller part of the screen.")
+    if _kind(data) not in PICTURE_KINDS:
+        raise EditorError("Only a PNG or JPEG picture can be added, so nothing was posted.")
+    if not text:
+        raise EditorError("Say in words what the picture shows, for anyone who cannot see it.")
+    if len(text) > MAX_PICTURE_TEXT:
+        raise EditorError(f"What the picture shows is longer than {MAX_PICTURE_TEXT:,} characters. Shorten it.")
+    return {"picture": data, "picture_type": _kind(data), "picture_text": text}
+
+
+async def comment(store: Any, talk: Any, who: Person, draft_id: str, *, version: int, text: str,
+                  picture_base64: str = "", picture_text: str = "") -> Done:
+    """A comment on the version the member was looking at, which may be an
+    earlier one than the draft has now."""
+    draft = await load(store, draft_id)
+    text = text.strip()
+    if not 1 <= version <= draft["version"]:
+        raise EditorError("This draft has no such version. Reload the page, then post your comment again.")
+    if not text and not picture_base64:
+        raise EditorError("Write a comment, or add a picture.")
+    if len(text) > MAX_COMMENT:
+        raise EditorError(f"The comment is longer than {MAX_COMMENT:,} characters. Shorten it.")
+    values = _picture(picture_base64, picture_text.strip()) if picture_base64 else {}
+    row = await talk.add(draft_id, {"version": version, "body": text, "author_id": who.id, "author_name": who.name, **values})
+    if row is None:
+        await load(store, draft_id)       # says in words how the draft closed
+        raise EditorError("This draft is closed. Go back to the list and open the template again.", 409)
+    said = {"comment": {"from": "", "to": text}, "picture": {"from": "", "to": row["picture_text"] or ""}}
+    return Done(draft, "Template draft comment added", f"Commented on version {version} of the draft of “{draft['name']}”",
+                {k: v for k, v in said.items() if v["to"]})
+
+
+async def _commented(store: Any, talk: Any, comment_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    row = await talk.get(comment_id)
+    draft = await store.get(row["draft_id"]) if row else None
+    if not row or not draft:
+        raise EditorError("This comment no longer exists. Reload the page.", 404)
+    return row, draft
+
+
+async def deal(store: Any, talk: Any, who: Person, comment_id: str, *, dealt: bool) -> Done:
+    """Mark a comment dealt with, or open again; after a release too."""
+    row, draft = await _commented(store, talk, comment_id)
+    if not await talk.set_dealt(comment_id, (who.id, who.name) if dealt else None):
+        return Done(draft)
+    words = ("Open", "Dealt with") if dealt else ("Dealt with", "Open")
+    said = row["body"] or row["picture_text"] or ""
+    return Done(draft, "Template draft comment dealt with" if dealt else "Template draft comment opened again",
+                f"{'Marked as dealt with' if dealt else 'Opened again'} a comment by {row['author_name']} on the draft of "
+                f"“{draft['name']}”: “{said[:80]}{'…' if len(said) > 80 else ''}”",
+                {"commentState": {"from": words[0], "to": words[1]}})
+
+
+async def picture(talk: Any, comment_id: str) -> tuple[str, bytes]:
+    got = await talk.picture(comment_id)
+    if got is None:
+        raise EditorError("This picture no longer exists. Reload the page.", 404)
+    return got
+
+
+async def open_file(client: Any, store: Any, draft_id: str, attachment_id: str) -> tuple[str, str, bytes]:
+    """A file attached to an open draft: its name, a type that is safe to
+    serve (``""``: only as a download) and its bytes. A file the CRM holds is
+    read as the member, and only if it is one of this draft's."""
+    draft = await load(store, draft_id)
+    a = next((a for a in content(draft)["attachments"] if attachment_id in (a.get("id"), a.get("file"))), None)
+    gone = EditorError("This file is no longer attached to the draft. Open the draft again.", 404)
+    if a is None:
+        raise gone
+    if a.get("file"):
+        f = (await store.files(draft_id)).get(a["file"])
+        if f is None:
+            raise gone
+        data = bytes(f["data"])
+    else:
+        try:
+            data, _ = await client.download_attachment(a["id"])
+        except EspoError as exc:
+            if is_not_found(exc):
+                raise EditorError(f"The file “{a['name']}” is no longer in the CRM.", 404)
+            raise
+    return a["name"], _kind(data), data
 
 
 # --- the release --------------------------------------------------------------

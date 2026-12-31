@@ -66,6 +66,17 @@
 .te__wording p { overflow-wrap: anywhere; }
 .te__comment { width: 100%; box-sizing: border-box; min-height: 8rem; font: inherit; padding: .4rem .55rem; border: 1px solid var(--cbm-c-blue-150-c9d3de, #c9d3de); border-radius: 4px; }
 @media (max-width: 700px) { .te__two { grid-template-columns: 1fr; } }
+/* The Discussion beside the draft: a third column where there is room, else
+   the full width below. */
+.te__talk.te__panel { padding: 0; overflow: hidden; }
+.te__form--talk > .te__talk { grid-column: 1 / -1; margin-top: 0; }
+@media (min-width: 901px) { .te__form--talk { grid-template-columns: minmax(min(24rem, 40%), 1fr) minmax(0, 2fr); } }
+@media (min-width: 1300px) {
+  .te__form--talk { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1.2fr); }
+  .te__form--talk > .te__talk { grid-column: auto; margin-top: 1rem; }
+}
+.te__att-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.te__opentalk { border: 1px solid var(--cbm-c-blue-150-d7dce2, #d7dce2); border-radius: 6px; padding: .7rem 1rem; }
 
 /* Pop-ups: every action opens one (Doug, 12-04-26); never the browser's confirm. */
 .te__dlg { border: 1px solid var(--cbm-c-blue-150-d7dce2, #d7dce2); border-radius: 8px; padding: 1.2rem 1.4rem; width: min(56rem, calc(94 * var(--cbm-vw, 1vw))); box-shadow: 0 12px 40px var(--cbm-c-black-a25, rgba(0,0,0,0.25)); }

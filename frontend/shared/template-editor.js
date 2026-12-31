@@ -14,7 +14,7 @@
  *
  * While templates are reviewed before release (TEMPLATE_REVIEW), Save makes a
  * draft and the page gains the review's actions: see "drafts and their
- * review" below. Off, nothing of it shows and a save goes to the CRM. */
+ * review" and "the Discussion" below. Off, nothing of it shows and a save goes to the CRM. */
 (function () {
   "use strict";
 
@@ -30,6 +30,7 @@
     baseBody: "",     // the body as the editor first held it
     review: false,    // templates are reviewed before release (TEMPLATE_REVIEW)
     page: null,       // while they are: the server's whole answer for the page
+    talk: null,       // the Discussion beside a draft (discussion.js)
   };
   var grid = null;
   var loadSeq = 0;        // a later read replaces an earlier one
@@ -273,6 +274,7 @@
     $("listView").hidden = false;
     state.tpl = null;
     state.page = null;
+    if (state.talk) state.talk.text("");
     var qs = new URLSearchParams(location.search); qs.delete("id"); qs.delete("draft");
     history.replaceState(null, "", "/shared/template-editor.html" + (qs.toString() ? "?" + qs.toString() : ""));
     loadList();
@@ -322,7 +324,14 @@
     if (!list.length) ul.appendChild(el("li", "te__muted", "No files attached."));
     list.forEach(function (a) {
       var li = el("li", "te__att");
-      li.appendChild(el("span", null, a.name));
+      li.appendChild(el("span", state.review ? "te__att-name" : null, a.name));
+      if (state.page && state.page.draft) {
+        var open = el("button", "cbm-button cbm-button--secondary te__sm", "Open");
+        open.type = "button";
+        open.setAttribute("aria-label", "Open " + a.name);
+        open.addEventListener("click", function () { openAttachment(a, open); });
+        li.appendChild(open);
+      }
       var rm = el("button", "cbm-button cbm-button--secondary te__sm", "Remove");
       rm.type = "button";
       rm.addEventListener("click", function () { removeAttachment(a, rm); });
@@ -383,7 +392,7 @@
   function newTemplate() {
     drawTemplate({ name: "", subject: "", categoryId: "", body: "", attachments: [],
                    protected: false, has: state.data && state.data.has }, true);
-    if (state.review) { state.page = null; drawReview(); }
+    if (state.review) { state.page = null; drawReview(); drawTalk(); }
     $("fName").focus();
   }
 
@@ -456,10 +465,13 @@
     }).finally(done);
   }
 
+  function commentTyped() { return !!(state.talk && state.talk.text().trim()); }
+
   function leave(then) {
-    if (!isDirty()) { then(); return; }
+    if (!isDirty() && !commentTyped()) { then(); return; }
     var m = modal("Leave without saving?");
-    m.p("Your changes to this template have not been saved.");
+    if (isDirty()) m.p("Your changes to this template have not been saved.");
+    if (commentTyped()) m.p("Your comment has not been posted.");
     m.button("Leave without saving", true, function () { m.close(); then(); });
     m.button("Stay here", false, m.close);
     m.dlg.showModal();
@@ -682,10 +694,11 @@
   // one, else the wording in use.
   function drawPage(p) {
     var d = p.draft;
+    state.page = p;
     drawTemplate(Object.assign({}, p, d ? { name: d.name, subject: d.subject, body: d.body, categoryId: d.categoryId,
       categoryName: d.categoryName, attachments: d.attachments } : {}), false);
-    state.page = p;
     drawReview();
+    drawTalk();
     pageAddress(p);
   }
   function pageAddress(p) {
@@ -698,7 +711,7 @@
   function keepTyped(p) {
     state.page = p;
     state.tpl.attachments = p.draft.attachments;
-    drawAttachments(); drawReview(); pageAddress(p);
+    drawAttachments(); drawReview(); drawTalk(); pageAddress(p);
   }
 
   function drawReview() {
@@ -816,7 +829,12 @@
       else notice("You have typed in this draft", "Go back to the list and leave without saving, then open the draft again. Saving would make you one of its authors, and you could no longer approve it.");
       return;
     }
+    if (commentTyped() && key !== "discard") {
+      notice("Post your comment first", "You have typed a comment that is not posted. Post it, or clear it, then try again.");
+      return;
+    }
     var m = modal(o.title);
+    if (o.wide) m.dlg.classList.add("te__dlg--wide");
     o.lines.forEach(function (t) { m.p(t); });
     if (o.fields) o.fields(m);
     var finished = false;
@@ -851,9 +869,31 @@
       label: "Send for review", done: "Sent", call: post("/send") });
   }
   function approveDraft() {
+    var d = state.page && state.page.draft;
+    if (!d || d.why.approve) { askApproval([]); return; }
+    // The comments as they are now, not as they were when the page opened.
+    var done = window.CBMBusy ? CBMBusy.start($("approveBtn")) : function () {};
+    api("GET", draftPath("/comments")).then(function (talk) {
+      state.talk.show(talk);
+      askApproval(talk.comments);
+    }).catch(function (err) {
+      if (err.status === 401) { showLogin(); return; }
+      notice("The Discussion could not be read", [err.message, "Nothing was approved."]);
+    }).finally(done);
+  }
+  function askApproval(comments) {
+    var open = comments.filter(function (c) { return !c.dealt; });
     act("approve", { cannot: "You cannot approve this draft", title: "Approve version " + versionNow() + " of " + named() + "?",
-      lines: ["The wording in use does not change until you or an author presses Release."],
-      label: "Approve", done: "Approved", call: post("/approve") });
+      lines: ["The wording in use does not change until you or an author presses Release."], wide: open.length > 0,
+      fields: function (m) {
+        if (!open.length) { m.p("No comment is open."); return; }
+        m.p(open.length === 1 ? "1 comment is still open. You may approve with it open."
+                              : open.length + " comments are still open. You may approve with them open.", "te__dlg-warn");
+        var ul = el("ul", "cbm-talk__list te__opentalk");
+        open.forEach(function (c) { ul.appendChild(CBMDiscussion.row(c, TALK)); });
+        m.body.appendChild(ul);
+      },
+      label: "Approve", done: "Approved", call: post("/approve", function () { return { shown: open.map(function (c) { return c.id; }) }; }) });
   }
   function returnDraft() {
     var box;
@@ -983,6 +1023,115 @@
     run(null);
   }
 
+  // --- the Discussion beside a draft (RT2, RT3) --------------------------------------------
+
+  function signedOut(err) {        // where leaving the page would lose what was typed
+    if (err.status !== 401) throw err;
+    throw new Error("Your sign-in has ended. Sign in again in another tab, then press the button again. What you typed is still here.");
+  }
+  var TALK = {
+    when: when,
+    pictureUrl: function (id) { return API + "/comments/" + encodeURIComponent(id) + "/picture"; },
+    post: function (text) { return api("POST", draftPath("/comments"), { version: state.page.draft.version, text: text }).catch(signedOut); },
+    deal: function (id, dealt) { return api("POST", "/comments/" + encodeURIComponent(id) + "/dealt", { dealt: dealt }).catch(signedOut); },
+    markUpLabel: "Mark up this template",
+    markUp: markUpDraft,
+    picture: addPicture,
+    tell: notice,
+  };
+  function drawTalk() {
+    var p = state.page, d = p && p.discussion, on = !!d && (!!p.draft || d.earlier.length > 0);
+    $("talk").hidden = !on;
+    document.querySelector(".te__form").classList.toggle("te__form--talk", on);
+    if (on) state.talk.show(d, !!p.draft);
+    if (!p || !p.draft) state.talk.text("");
+  }
+
+  // The drawing tool over a picture, posted on the version it was made of.
+  function drawOn(o) {
+    var id = state.page.draft.id;
+    state.talk.text("");           // the comment begun goes with the picture
+    return CBMPicture.markUp({ src: o.src, title: o.title, shows: o.shows, text: o.text, opener: o.opener,
+      post: function (got) {
+        return api("POST", "/drafts/" + encodeURIComponent(id) + "/comments", { version: o.version, text: got.text,
+          pictureBase64: got.dataUrl.split(",")[1], pictureText: got.description }).then(function (d) {
+          state.talk.show(d);
+          var last = d.comments[d.comments.length - 1];
+          if (last) state.talk.reveal(last.id);
+        }).catch(signedOut);
+      },
+      onClose: function (text, posted) { if (!posted) state.talk.text(text); },
+    }).catch(function (err) { state.talk.text(o.text); throw err; });
+  }
+
+  // The draft as last saved, filled with the invented person, as a picture.
+  function markUpDraft(text, btn) {
+    var d = state.page.draft;
+    function go() {
+      var done = window.CBMBusy ? CBMBusy.start(btn) : function () {}, version;
+      api("POST", draftPath("/preview"), { contactId: "" }).then(function (r) {
+        version = r.version;
+        return CBMPicture.ofHtml(function (doc) {
+          doc.body.style.cssText = "margin:0;padding:16px 20px;font:15px/1.5 Roboto,Arial,sans-serif;color:#111827;background:#fff;overflow-wrap:anywhere";
+          doc.body.innerHTML = r.bodyHtml;
+          var top = doc.createElement("div");
+          top.style.cssText = "border-bottom:1px solid #d7dce2;padding-bottom:10px;margin-bottom:14px";
+          [["Subject: ", r.subject || "(no subject)"], ["Attached: ", r.attachments.map(function (a) { return a.name; }).join(", ")]].forEach(function (f) {
+            if (!f[1]) return;
+            var line = doc.createElement("div"), k = doc.createElement("strong");
+            k.textContent = f[0]; line.appendChild(k); line.appendChild(doc.createTextNode(f[1])); top.appendChild(line);
+          });
+          doc.body.insertBefore(top, doc.body.firstChild);
+        });
+      }).then(function (src) {
+        if (!src) throw new Error("The picture of this draft is too large. Take a picture of the part you mean, then paste it here.");
+        return drawOn({ src: src, version: version, text: text, opener: btn, title: "Mark up " + named() + ", version " + version,
+          shows: "Version " + version + " of the draft " + named() });
+      }).catch(function (err) {
+        if (err.status === 401) { showLogin(); return; }
+        notice("The picture could not be made", err.message === "late"
+          ? "Making the picture took too long. Try again, or paste a picture made elsewhere." : err.message);
+      }).finally(done);
+    }
+    if (!isDirty()) { go(); return; }
+    var m = modal("Mark up version " + d.version + "?");
+    m.p("You have changes that are not saved. The picture shows version " + d.version + ", as last saved.");
+    m.button("Mark up version " + d.version, true, function () { m.close(); go(); });
+    m.button("Cancel", false, m.close);
+    m.dlg.showModal();
+  }
+
+  function addPicture(file, text, btn) {
+    var why = CBMPicture.refusal(file);
+    if (why) { notice("This picture cannot be added", why); return; }
+    var url = URL.createObjectURL(file), version = state.page.draft.version;
+    drawOn({ src: url, version: version, text: text, opener: btn, title: "Add a picture to the Discussion" })
+      .catch(function (err) { notice("This picture cannot be added", err.message); })
+      .finally(function () { URL.revokeObjectURL(url); });
+  }
+
+  // A file attached to the draft. The server says what is safe to show; the
+  // rest is saved to the computer.
+  function openAttachment(a, btn) {
+    var done = window.CBMBusy ? CBMBusy.start(btn) : function () {};
+    fetch(API + draftPath("/attachments/" + encodeURIComponent(a.file || a.id)), { credentials: "same-origin" }).then(function (resp) {
+      if (resp.status === 401) { showLogin(); return; }
+      if (!resp.ok) {
+        return resp.json().catch(function () { return {}; }).then(function (d) {
+          throw new Error(typeof d.detail === "string" ? d.detail : "The request failed (" + resp.status + ").");
+        });
+      }
+      var inline = /^inline/.test(resp.headers.get("Content-Disposition") || "");
+      return resp.blob().then(function (blob) {
+        var link = el("a"), url = URL.createObjectURL(blob);
+        link.href = url;
+        if (inline) { link.target = "_blank"; link.rel = "noopener"; } else link.download = a.name;
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      });
+    }).catch(function (err) { notice("“" + a.name + "” could not be opened", err.message); }).finally(done);
+  }
+
   // Switched on by the server's session answer, before the grid is made.
   function reviewOn() {
     state.review = true;
@@ -996,6 +1145,7 @@
                 { value: "returned", label: "Returned" }, { value: "approved", label: "Approved" }] });
     Array.prototype.forEach.call(document.querySelectorAll("[data-review]"), function (n) { n.hidden = false; });
     $("saveBtn").textContent = "Save draft";
+    state.talk = CBMDiscussion.create($("talk"), TALK);
     $("sendBtn").addEventListener("click", sendForReview);
     $("approveBtn").addEventListener("click", approveDraft);
     $("returnBtn").addEventListener("click", returnDraft);
@@ -1033,7 +1183,7 @@
       if ($("fName").readOnly && state.tpl) $("nameWhy").scrollIntoView({ block: "nearest" });
     });
     window.addEventListener("beforeunload", function (e) {
-      if (isDirty()) { e.preventDefault(); e.returnValue = ""; }
+      if (isDirty() || commentTyped()) { e.preventDefault(); e.returnValue = ""; }
     });
     wireMenu();
     if (window.CBMGrid) {

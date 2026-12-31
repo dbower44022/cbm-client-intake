@@ -1,17 +1,19 @@
 """A local copy of the email template editor with review before release
-(prds/179-review-email-templates-plan.md, task 1), for Doug's stop.
+(prds/179-review-email-templates-plan.md, tasks 1 and 2), for Doug's stops.
 
 The real page, the real routes (``comms/template_editor_router.py``) and the
 real rules (``comms/template_review.py``) over an invented CRM and drafts kept
 in memory. No CRM, no database, no sign-in: nothing here touches a live
 system. The templates stand in every state: a draft, in review, returned,
 approved, released, and one whose wording was changed in the CRM meanwhile.
+The Discussion has comments, open and dealt with, on the drafts in review and
+returned, and on the released template; mark up any draft yourself.
 
 Start it (from the repository root)::
 
     uv run python scripts/dev/template_review_preview.py
 
-then open http://localhost:9917/. The bar at the top of the editor says who
+then open http://localhost:9917/ (``--port`` chooses another). The bar at the top of the editor says who
 you are and changes it: Ana Author and Rey Reviewer are on the Marketing Admin
 Team, Sam Staff is not. ``/`` also has:
 
@@ -26,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import base64
 import copy
 import html as html_lib
 import json
@@ -49,7 +52,7 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 import comms.template_editor_router as routes  # noqa: E402
 import core.action_log  # noqa: E402
-from comms import template_drafts, template_review as review, templates  # noqa: E402
+from comms import template_comments, template_drafts, template_review as review, templates  # noqa: E402
 from core.branding import render_page  # noqa: E402
 from core.config import get_settings  # noqa: E402
 from core.espo import EspoError  # noqa: E402
@@ -61,6 +64,11 @@ PEOPLE = {
     "rey": {"userId": "u-rey", "userName": "rey.reviewer", "name": "Rey Reviewer", "teams": ["Marketing Admin Team"]},
     "sam": {"userId": "u-sam", "userName": "sam.staff", "name": "Sam Staff", "teams": ["Client Administration Team"]},
 }
+# What the invented CRM keeps as "First meeting checklist.pdf": one empty page.
+PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+       b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n"
+       b"4 0 obj<</Length 62>>stream\nBT /F1 18 Tf 40 120 Td (First meeting checklist, invented) Tj ET\nendstream endobj\n"
+       b"5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n")
 ROLES = {"ana": "Ana Author, who wrote the drafts", "rey": "Rey Reviewer, who approves or returns",
          "sam": "Sam Staff, who may write but not approve"}
 
@@ -74,6 +82,7 @@ class Crm:
 
     def __init__(self) -> None:
         self.files: dict[str, str] = {"a1": "First meeting checklist.pdf"}
+        self.data: dict[str, bytes] = {"a1": PDF}
         self.n = 0
         self.records: dict[str, dict[str, Any]] = {}
         for rid, name, subject, body, cat, atts in (
@@ -144,7 +153,11 @@ class Crm:
     async def upload_attachment(self, *, filename: str, **kw: Any) -> str:
         self.n += 1
         self.files[f"up{self.n}"] = filename
+        self.data[f"up{self.n}"] = base64.b64decode(kw["data_base64"])
         return f"up{self.n}"
+
+    async def download_attachment(self, attachment_id: str) -> tuple[bytes, str]:
+        return self.data[attachment_id], "application/octet-stream"
 
     async def email_template_prepare(self, template_id: str, **kw: Any) -> dict[str, Any]:
         r = self.records[template_id]
@@ -163,6 +176,8 @@ class Copy:
         self.crm, self.log = Crm(), []
         self.store = template_drafts.MemoryDraftStore()
         template_drafts.use(self.store)
+        self.talk = template_comments.MemoryCommentStore(self.store)
+        template_comments.use(self.talk)
         s = get_settings()
         ana, rey = review.person(PEOPLE["ana"], s), review.person(PEOPLE["rey"], s)
 
@@ -171,21 +186,31 @@ class Copy:
             done = await review.start(self.crm, self.store, ana, s, template_id=template_id, shown_mark=mark, fields=fields)
             return done.draft["id"]
 
+        async def say(d: str, who: review.Person, text: str, dealt: bool = False) -> None:
+            await review.comment(self.store, self.talk, who, d, version=1, text=text)
+            if dealt:
+                last = (await self.talk.list(d, ""))[-1]
+                await review.deal(self.store, self.talk, ana, last["id"], dealt=True)
+
         async def approved(template_id: str, **fields: Any) -> str:
             d = await draft(template_id, **fields)
             await review.send(self.store, ana, s, d, version=1)
-            await review.approve(self.store, rey, s, d, version=1)
+            await review.approve(self.store, self.talk, rey, s, d, version=1)
             return d
 
         await draft("t1", subject="Welcome, {Person.firstName}")
         d = await draft("t2", body="<p>Hello {Person.firstName},</p><p>Thank you for your time today. Here is what we agreed.</p>")
         await review.send(self.store, ana, s, d, version=1)
+        await say(d, rey, "Please name the next step, so the client knows who writes first.")
+        await say(d, rey, "“Thank you for your time today” is right for a first meeting too.", dealt=True)
         d = await draft("t3", subject="We need a few details to find your mentor")
         await review.send(self.store, ana, s, d, version=1)
         await review.give_back(self.store, rey, s, d, version=1,
                                comment="The subject is good.\nPlease say which details we need, and by when.")
+        await say(d, rey, "Which details? A short list would help.")
         await approved("t4", subject="Starting soon: [[eventName]]")
         d = await approved("t5", subject="Five questions about your mentor")
+        await say(d, rey, "Could we say how long it takes?")
         await review.release(self.crm, self.store, ana, s, d, version=1)
         await approved("t6", body="<p>Hello {Person.firstName},</p><p>I am {User.name}. I look forward to working with {Person.accountName}.</p>")
         self.crm.records["t6"].update(subject="Meet your new business mentor", modifiedAt=_stamp(), modifiedByName="Ada Admin")

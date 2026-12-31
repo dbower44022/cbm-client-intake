@@ -1,0 +1,37 @@
+/* The drawing tool and the large view of a picture (picture.js;
+   prds/179-review-email-templates-plan.md, task 2). */
+.cbm-pic__frame { position: fixed; left: -20000px; top: 0; height: 400px; border: 0; }
+.cbm-pic-dlg .cbm-dlg__body { display: flex; }
+.cbm-pic { flex: 1 1 auto; min-width: 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 320px; gap: 16px; }
+.cbm-pic__scroll { min-height: 0; overflow: auto; padding: 12px; border: 1px solid var(--cbm-c-blue-150-c7d6e8, #c7d6e8); border-radius: 6px; background: var(--cbm-c-blue-50-eef1f5, #eef1f5); }
+.cbm-pic__stage { position: relative; margin: 0 auto; box-shadow: 0 0 0 1px var(--cbm-c-blue-150-c7d6e8, #c7d6e8); }
+.cbm-pic__img { display: block; width: 100%; height: auto; user-select: none; }
+.cbm-pic__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* A finger scrolls the picture until a mark is to be drawn or is held. */
+.cbm-pic__svg.is-armed { cursor: crosshair; touch-action: none; }
+.cbm-pic__mark { cursor: move; touch-action: none; }
+.cbm-pic__mark:focus { outline: none; }
+.cbm-pic__chosen { fill: none; stroke: var(--cbm-c-blue-750-173b60, #173b60); pointer-events: none; }
+.cbm-pic__mark:focus-visible .cbm-pic__chosen { stroke-dasharray: none; }
+.cbm-pic__handle { fill: var(--cbm-c-white, #ffffff); stroke: var(--cbm-c-blue-750-173b60, #173b60); cursor: nwse-resize; }
+.cbm-pic__side { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 3px; }
+.cbm-pic__side > * { flex: none; }
+.cbm-pic__tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.cbm-pic .cbm-pic__tool[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--cbm-c-blue-750-173b60, #173b60); font-weight: 700; }
+.cbm-pic__field { display: flex; flex-direction: column; gap: 4px; }
+.cbm-pic__field[hidden] { display: none; }
+.cbm-pic__label { font-size: 13px; font-weight: 600; color: var(--cbm-c-blue-750-374151, #374151); }
+.cbm-pic__req, .cbm-pic__warn { font-size: 13px; font-weight: 600; color: var(--cbm-c-amber-750-7a4a00, #7a4a00); }
+.cbm-pic__input { font: inherit; font-size: 15px; padding: 7px 10px; border: 1px solid var(--cbm-c-blue-150-c7d6e8, #c7d6e8); border-radius: 6px; resize: vertical; width: 100%; box-sizing: border-box; }
+.cbm-pic__help, .cbm-pic__warn, .cbm-pic__said { margin: 0; line-height: 1.45; }
+.cbm-pic__help, .cbm-pic__said { font-size: 13px; color: var(--cbm-c-blue-650, #4b5563); }
+.cbm-pic__whole { display: block; max-width: 100%; height: auto; margin: 0 0 10px; border: 1px solid var(--cbm-c-blue-150-c7d6e8, #c7d6e8); border-radius: 6px; }
+/* Narrow: the marks' buttons, the picture in a box of its own, then the words. */
+@media (max-width: 900px) {
+  .cbm-pic { display: flex; flex-direction: column; min-height: min-content; }
+  .cbm-pic__scroll { flex: none; max-height: calc(50 * var(--cbm-vh, 1vh)); order: 1; }
+  .cbm-pic__side { display: contents; }
+  .cbm-pic__side > * { order: 2; }
+  .cbm-pic__tools { order: 0; }
+}
+@media (max-width: 700px) { .cbm-dlg--large.cbm-pic-dlg { width: 100%; height: calc(100 * var(--cbm-vh, 1vh)); border-radius: 0; } }

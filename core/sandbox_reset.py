@@ -274,6 +274,8 @@ KEEP_TABLES: frozenset[str] = frozenset(
         # a wording was changed outside the review.
         "email_template_draft",
         "email_template_draft_file",
+        # The comments and pictures on those drafts (task 2), kept with them.
+        "email_template_comment",
         # The central system's published courses as this chapter fetched
         # them (task 4): a copy of real courses, never training data.
         "course_copy",

@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="/shared/grid.css" />
   <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/shared/vendor/jodit/jodit.min.css" />
+  <link rel="stylesheet" href="/shared/discussion.css" />
+  <link rel="stylesheet" href="/shared/picture.css" />
   <link rel="stylesheet" href="/shared/template-editor.css" />
 </head>
 <body class="cbm-page">
@@ -115,6 +117,8 @@
             <div id="bodyHost"></div>
           </div>
         </section>
+        <!-- The Discussion beside a draft (TEMPLATE_REVIEW): /shared/discussion.js. -->
+        <section class="cbm-panel te__panel te__talk" id="talk" aria-label="Discussion" hidden></section>
       </div>
     </section>
 
@@ -139,6 +143,8 @@
   <script src="/shared/grid.js"></script>
   <script src="/shared/vendor/jodit/jodit.min.js"></script>
   <script src="/shared/richtext.js"></script>
+  <script src="/shared/picture.js"></script>
+  <script src="/shared/discussion.js"></script>
   <script src="/shared/template-editor.js"></script>
   <script src="/shared/footer.js"></script>
 </body>
