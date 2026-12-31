@@ -864,3 +864,35 @@ def test_what_the_crm_refuses_is_said_in_the_foot_and_the_button_needs_the_choic
     form.open().fill(businessName="Blue Heron Cafe")
     form.press("Add lead")
     form.says(hand_entry.MSG_NO_DATABASE)
+
+
+@needs_browser
+@pytest.mark.parametrize("boxes, card, tip, says", [
+    ({"street": "1234 Main St"}, False,
+     "The address is incomplete. A postcard needs a street, city, state and ZIP code.",
+     "How we can reach them: no phone or email yet. The address is incomplete, so no postcard can be sent."),
+    ({"city": "Lakewood", "phone": "2165550123"}, False,
+     "The address is incomplete. A postcard needs a street, city, state and ZIP code.",
+     "How we can reach them: a call to (216) 555-0123. The address is incomplete, so no postcard can be sent."),
+    ({"street": "1234 Main St", "city": "Lakewood", "state": "OH", "zip": "44107"}, True,
+     "A postcard can reach this address.", "How we can reach them: a postcard to 1234 Main St, Lakewood."),
+], ids=["street-only", "city-and-phone", "complete"])
+def test_a_postcard_is_promised_only_for_a_complete_address(copy, browser, boxes, card, tip, says):
+    """As the postcard's own selection counts it (Doug, 12-31-26)."""
+    page = browser.new_page()
+    page.goto(f"{copy}/campaigns/?ui=on&choice=on&db=on#prospects")
+    page.wait_for_selector("#prospectRows tr")
+    name, form = "Postcard Cafe " + "-".join(boxes), Form(page, "on").open()
+    typed = dict(boxes)
+    if "state" in typed:
+        page.select_option("#nl_state", typed.pop("state"))
+    form.fill(businessName=name, **typed)
+    form.press("Add lead")
+    page.wait_for_url("**/campaigns/lead/*", timeout=20000)
+    page.wait_for_function("w => document.getElementById('ld_reach').textContent === w", arg=says)
+    page.go_back()
+    cell = page.locator("#prospectRows tr", has_text=name).locator(".cm__reach span", has_text="Card")
+    cell.wait_for()
+    assert cell.get_attribute("title") == tip
+    assert ("cm__reach--off" in (cell.get_attribute("class") or "")) is not card
+    page.close()

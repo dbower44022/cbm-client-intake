@@ -1712,13 +1712,21 @@
     if (p.sideExit) { td.appendChild(el("span", "cm__level--stopped", " · " + p.sideExit)); }
     return td;
   }
+  // What a postcard needs, as the postcard's own selection counts it
+  // (core/postal.py, Address.is_complete): "" none, "part", "dead" or "ok".
+  function cardAddress(p) {
+    var parts = [p.mailingAddressStreet, p.mailingAddressCity, p.mailingAddressState, p.mailingAddressPostalCode].filter(Boolean).length;
+    if (p.addressStatus === "Dead") return "dead";
+    return parts === 4 ? "ok" : parts ? "part" : "";
+  }
   function reachCell(p) {
     var td = el("td"); var box = el("span", "cm__reach");
-    var card = !!(p.mailingAddressStreet && p.addressStatus !== "Dead");
+    var at = cardAddress(p), card = at === "ok";
     var phone = !!p.phone;
     var mailable = p.leadStatus === "Qualified" && (p.qualificationLevel === "Contactable" || p.qualificationLevel === "Referred");
     var email = !!p.email && mailable;
-    [["Card", card, card ? "A postcard can reach this address." : (p.addressStatus === "Dead" ? "The address is dead." : "No street address.")],
+    [["Card", card, card ? "A postcard can reach this address." : at === "dead" ? "The address is dead."
+      : at === "part" ? "The address is incomplete. A postcard needs a street, city, state and ZIP code." : "No street address."],
      ["Phone", phone, phone ? p.phone : "No phone number."],
      ["Email", email, !p.email ? "No email address." : (email ? p.email : "Has an email, but only a Contactable or Referred lead may be emailed personally.")]
     ].forEach(function (r) { var s = el("span", r[1] ? "" : "cm__reach--off", r[0]); s.title = r[2]; box.appendChild(s); });
@@ -2821,12 +2829,13 @@
   function factRow(host, label, node) { host.appendChild(el("dt", null, label)); host.appendChild(node); }
   function plain(v) { return el("dd", null, v == null || v === "" ? "—" : String(v)); }
   function reachSentence(p) {
-    var ways = [];
-    if (p.mailingAddressStreet && p.addressStatus !== "Dead") ways.push("a postcard to " + [p.mailingAddressStreet, p.mailingAddressCity].filter(Boolean).join(", "));
+    var ways = [], at = cardAddress(p), part = at === "part" ? " The address is incomplete, so no postcard can be sent." : "";
+    if (at === "ok") ways.push("a postcard to " + [p.mailingAddressStreet, p.mailingAddressCity].filter(Boolean).join(", "));
     if (p.phone) ways.push("a call to " + p.phone);
     var mailable = p.leadStatus === "Qualified" && (p.qualificationLevel === "Contactable" || p.qualificationLevel === "Referred");
     if (p.email) ways.push(mailable ? "a personal email to " + p.email : "an email to " + p.email + " once the lead is Contactable or Referred");
-    return ways.length ? "How we can reach them: " + ways.join("; ") + "." : "How we can reach them: no address, phone or email yet — the gaps below are where to put what you find.";
+    if (ways.length) return "How we can reach them: " + ways.join("; ") + "." + part;
+    return part ? "How we can reach them: no phone or email yet." + part : "How we can reach them: no address, phone or email yet — the gaps below are where to put what you find.";
   }
   async function renderLead() {
     var d = lead.data, p = d.prospect;
