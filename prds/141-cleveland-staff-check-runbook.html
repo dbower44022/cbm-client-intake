@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marketing lists staff check</title>
+<meta name="claude:search" content="A step-by-step runbook with a done box per step for trying the new marketing lists: build a test list, compare its count two ways, add a column, sort, filter, export and retire it. It has copy buttons, a progress count and a reset button.">
+<style>
+:root{--bg:#f3f5f8;--panel:#fff;--fg:#1c2733;--muted:#55616e;--line:#d3dae2;--navy:#17375e;--navy-soft:#d6e1ee;--fill:#e8eef6;--warn:#7a3e00;--warn-soft:#fff0dc;--ok-soft:#e4f1e8;--code:#eef2f6}
+@media (prefers-color-scheme:dark){:root{--bg:#11161c;--panel:#19212a;--fg:#e6ebf1;--muted:#a3b0bd;--line:#334050;--navy:#a9c8ee;--navy-soft:#24364b;--fill:#263648;--warn:#ffc27a;--warn-soft:#3b2a13;--ok-soft:#1d3325;--code:#222d39;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:64rem;margin:0 auto;padding:1.25rem 1rem 0}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .3rem}
+h2{font-size:1.2rem;margin:2.2rem 0 .3rem;color:var(--navy)}
+.meta,.why{color:var(--muted);margin:0 0 .8rem;max-width:75ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:0 0 8px 8px;padding:.55rem .8rem;display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center}
+#progress{font-weight:700;white-space:nowrap}
+.meter{flex:1;min-width:4rem;height:7px;background:var(--line);border-radius:4px;overflow:hidden}
+.meter span{display:block;height:100%;width:0;background:var(--navy)}
+#say{flex-basis:100%;font-size:.9rem}#say:empty{display:none}
+button{font-family:inherit;font-size:14px;font-weight:600;line-height:1;height:36px;padding:0 .9rem;border:0;border-radius:6px;background:var(--fill);color:var(--navy);cursor:pointer;white-space:nowrap}
+button:hover{background:var(--navy-soft)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.9rem 1rem;margin:.8rem 0}
+.box h3{margin:.2rem 0 .4rem;font-size:1.05rem;color:var(--navy)}
+.box li{margin:.3rem 0;max-width:78ch}.box p{margin:.4rem 0;max-width:78ch}
+.box ul,.box ol{padding-left:1.3rem;margin:.3rem 0}
+.caution{background:var(--warn-soft);border-color:var(--warn)}
+.caution h3{color:var(--warn)}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:.6rem 0;padding:.75rem .9rem}
+.head{display:flex;gap:.7rem;align-items:flex-start;font-weight:700;cursor:pointer}
+.head input{width:22px;height:22px;margin:.05rem 0 0;flex:none;accent-color:#17375e}
+.num{color:var(--navy);margin-right:.4rem}
+.done .detail{display:none}.done .head{color:var(--muted);font-weight:500}
+.done{padding:.45rem .9rem}
+.row{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:.1rem .8rem;margin:.5rem 0 0}
+.lbl{font-weight:700;color:var(--navy);font-size:.93rem}
+.row p{margin:0;max-width:78ch;overflow-wrap:anywhere}
+.warn{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:.55rem .75rem;margin:.6rem 0 0}
+.warn p{margin:.15rem 0;max-width:78ch;overflow-wrap:anywhere}
+.row ul{margin:.3rem 0;padding-left:1.2rem}.row li{margin:.2rem 0;overflow-wrap:anywhere}
+.what{color:var(--muted)}
+.field{margin:.15rem 0 .5rem}.field>span{display:block;font-size:.9rem;color:var(--muted)}
+.entry{display:flex;gap:.5rem;align-items:center}
+.entry code{flex:1;min-width:0;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:.4rem .6rem;font:15px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+.back{background:var(--ok-soft)}
+code.in{font:.92em ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:.05rem .3rem;border-radius:4px;overflow-wrap:anywhere}
+table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px solid var(--line);padding:.35rem .5rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.tail{height:100vh}
+@media (max-width:700px){.row{grid-template-columns:1fr}h1{font-size:1.35rem}}
+</style></head><body><div class="wrap">
+<h1>Try Cleveland's new marketing lists</h1>
+<p class="meta">Last Updated: 12-31-26 14:26 · Revision 0.1 · topic 141 · change log at the end</p>
+<div class="bar"><span id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button type="button" id="reset">Reset</button><div id="say" role="status"></div></div>
+<div class="box"><h3>What this does</h3>
+<p>You try the new marketing lists as an ordinary member of the marketing team. You build one test list, count the same leads another way, and put the list away. It takes about 15 minutes. No message is sent to anyone, and no real list changes.</p></div>
+<div class="box"><h3>Before you start</h3><ul>
+<li>You are at your desktop computer (host name doug-System-Product-Name), with Google Chrome open.</li>
+<li>You have the password of <code class="in">doug.bower@cbmentors.org</code> at Cleveland. This account is in the Marketing Admin Team and is not an administrator.</li>
+<li>You have somewhere to write down three numbers.</li>
+<li>“Tell me” on this page means: tell Claude in the terminal session for topic 141.</li></ul></div>
+<div id="steps"></div>
+<div class="box back"><h3>When every step is done</h3>
+<p>Copy the line below, paste it into Claude's terminal session for topic 141, fill in the three numbers and correct any answer that is wrong.</p>
+<div class="entry"><code id="final">141: list number ___ ; Cleveland ___ ; Lakewood ___ ; Client Preferences offered: no ; Session Notes offered: no ; sort, filter and file right: yes ; anything odd: none</code><button type="button" id="finalcopy" aria-label="Copy the line to send">Copy</button></div></div>
+<div class="box"><h3>Where the wording comes from</h3>
+<p>The steps were tried on a local copy with invented records. They were not tried on Cleveland's live system.</p></div>
+<div class="box"><h3>Change log</h3><table><tr><th>Rev</th><th>Date</th><th>Author</th><th>Change</th></tr>
+<tr><td>0.1</td><td>12-31-26 14:26</td><td>Claude (Claude Code, finishing session 141)</td><td>First version.</td></tr></table></div>
+<div class="tail"></div></div>
+<script>
+"use strict";
+var SECTIONS = [
+ {
+  "title": "1. Create the test list",
+  "why": "A new list, so that no real one changes.",
+  "steps": [
+   {
+    "title": "Open a private window",
+    "where": "Your desktop computer (host name doug-System-Product-Name), Google Chrome",
+    "action": "Press Ctrl+Shift+N. If a private window signed in as `doug.bower@cbmentors.org` is already open, use it.",
+    "see": "A dark Chrome window that says **Incognito**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Keeps this sign-in apart from your administrator one."
+   },
+   {
+    "title": "Open the Lists tab",
+    "where": "Google Chrome, the private window, the address bar",
+    "action": "Paste the address below and press Enter.",
+    "see": "The page **Marketing Management** with the tab **Lists** open, and your name, not the administrator's, at the top right.",
+    "no": "If a sign-in box shows, sign in with the username `doug.bower@cbmentors.org` and its password, then paste the address again. For anything else, stop and tell me what you see.",
+    "does": "Opens Cleveland's live system.",
+    "e": [
+     [
+      "Address",
+      "https://apps.clevelandbusinessmentors.org/campaigns/#lists"
+     ],
+     [
+      "Username, if a sign-in box shows",
+      "doug.bower@cbmentors.org"
+     ]
+    ]
+   },
+   {
+    "title": "Start a new list",
+    "where": "Google Chrome, the private window, Marketing Management, the **Lists** tab, top right",
+    "action": "Click **+ New list**.",
+    "see": "A pop-up titled **New list**, with **Dynamic** already chosen.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Opens the form for a new list."
+   },
+   {
+    "title": "Name it",
+    "where": "Google Chrome, the private window, the pop-up **New list**, the box **Name**",
+    "action": "Paste the text below into the box. Leave everything else as it is.",
+    "see": "The name in the box.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Names the list so that anyone can see it is a test.",
+    "e": [
+     [
+      "Name",
+      "Test 141 Cleveland"
+     ]
+    ]
+   },
+   {
+    "title": "Create it",
+    "where": "Google Chrome, the private window, the pop-up **New list**",
+    "action": "Click **Create**.",
+    "see": "The page **Edit list**, and the line “List created.” near the top.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Creates an empty list that nobody is on.",
+    "warn": [
+     "This adds one test list to Cleveland's live system. Nothing is sent to anyone.",
+     "To undo it: on the **Edit list** page, click **More ▾**, then **Delete**."
+    ]
+   }
+  ],
+  "report": "Nothing yet. Go on to the next section."
+ },
+ {
+  "title": "2. Look for two hidden fields",
+  "why": "Marketing staff must not be able to reach private mentoring notes. Stay on the Edit list page of Test 141 Cleveland.",
+  "steps": [
+   {
+    "title": "Look at clients",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, the card **Who is on it**, the second drop-down, which reads **Leads**",
+    "action": "Choose **Clients**.",
+    "see": "The drop-down reads **Clients**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Clients are where the private notes are."
+   },
+   {
+    "title": "Open the field list",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, the card **Who is on it**",
+    "action": "Click **Choose a field**.",
+    "see": "A pop-up titled **Choose a field**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Lists every detail that a condition may use."
+   },
+   {
+    "title": "Look for Client Preferences",
+    "where": "Google Chrome, the private window, the pop-up **Choose a field**, the box **Find a field**",
+    "action": "Paste the text below into the box and read the results.",
+    "see": "No result named **Client Preferences**. The page may say that no field matches.",
+    "no": "If a result has that exact name, write down the small grey line under it, and tell me at the end.",
+    "does": "Checks that this private field is hidden.",
+    "e": [
+     [
+      "Find a field",
+      "Client Preferences"
+     ]
+    ]
+   },
+   {
+    "title": "Look for Session Notes",
+    "where": "Google Chrome, the private window, the pop-up **Choose a field**, the box **Find a field**",
+    "action": "Empty the box, paste the text below and read the results.",
+    "see": "No result named **Session Notes**. Results with other names, such as **Notes**, are expected.",
+    "no": "If a result has that exact name, write down the small grey line under it, and tell me at the end.",
+    "does": "Checks that this private field is hidden.",
+    "e": [
+     [
+      "Find a field",
+      "Session Notes"
+     ]
+    ]
+   },
+   {
+    "title": "Close the field list",
+    "where": "Google Chrome, the private window, the pop-up **Choose a field**",
+    "action": "Click **Cancel**.",
+    "see": "The **Edit list** page again.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Leaves without choosing a field."
+   }
+  ],
+  "report": "Whether **Client Preferences** or **Session Notes** was offered."
+ },
+ {
+  "title": "3. Build the list",
+  "why": "Leads that are Unqualified or Qualified, and are in Cleveland or in Lakewood. The two cities go in an “any of” set. Stay on the Edit list page of Test 141 Cleveland.",
+  "steps": [
+   {
+    "title": "Look at leads",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, the card **Who is on it**, the second drop-down, which reads **Clients**",
+    "action": "Choose **Leads**.",
+    "see": "The drop-down reads **Leads**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "The list is made of leads."
+   },
+   {
+    "title": "Open the field list for the first condition",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, the card **Who is on it**",
+    "action": "Click **Choose a field**.",
+    "see": "A pop-up titled **Choose a field**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Lists every detail of a lead."
+   },
+   {
+    "title": "Find the field Lead status",
+    "where": "Google Chrome, the private window, the pop-up **Choose a field**, the box **Find a field**",
+    "action": "Paste the text below into the box, then click the first result named **Lead status**.",
+    "see": "The pop-up closes, and the condition reads **Lead Status**, **is one of**, with choices to tick.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Says which detail the condition looks at.",
+    "e": [
+     [
+      "Find a field",
+      "Lead status"
+     ]
+    ]
+   },
+   {
+    "title": "Tick Unqualified",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, the condition **Lead Status**",
+    "action": "Tick **Unqualified**.",
+    "see": "**Unqualified** is ticked.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Takes in unqualified leads."
+   },
+   {
+    "title": "Tick Qualified",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, the condition **Lead Status**",
+    "action": "Tick **Qualified**.",
+    "see": "**Unqualified** and **Qualified** are both ticked, and no other.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Takes in qualified leads too."
+   },
+   {
+    "title": "Add a set",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, under the condition **Lead Status**",
+    "action": "Click **+ Set of conditions**.",
+    "see": "An indented box headed **Any of**, “these may be true: one is enough”.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Makes a set in which one true condition is enough."
+   },
+   {
+    "title": "Open the field list for the first city",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, the indented box **Any of**",
+    "action": "Click **Choose a field**.",
+    "see": "A pop-up titled **Choose a field**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Chooses what the set looks at."
+   },
+   {
+    "title": "Find the field City",
+    "where": "Google Chrome, the private window, the pop-up **Choose a field**, the box **Find a field**",
+    "action": "Paste the text below into the box, then click the first result named **City**.",
+    "see": "The pop-up closes, and the condition in the indented box names the city.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Says which detail the condition looks at.",
+    "e": [
+     [
+      "Find a field",
+      "City"
+     ]
+    ]
+   },
+   {
+    "title": "Choose contains for the first city",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, the indented box **Any of**, the drop-down beside the city",
+    "action": "Choose **contains**.",
+    "see": "The drop-down reads **contains**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Compares in the same way as the Leads tab does."
+   },
+   {
+    "title": "Enter the first city",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, the indented box **Any of**, the empty box after **contains**",
+    "action": "Paste the text below.",
+    "see": "The box reads **Cleveland**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Takes in leads in Cleveland.",
+    "e": [
+     [
+      "City",
+      "Cleveland"
+     ]
+    ]
+   },
+   {
+    "title": "Add a second condition to the set",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, inside the indented box **Any of**",
+    "action": "Click the **+ Condition** button that is inside the indented box, not the one below it.",
+    "see": "The word **OR**, and a second condition reading **Choose a field**, both in the indented box.",
+    "no": "If the new condition is outside the indented box, click **Remove** beside it and click the **+ Condition** inside the box.",
+    "does": "Makes room for the second city."
+   },
+   {
+    "title": "Open the field list for the second city",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, the indented box **Any of**, under **OR**",
+    "action": "Click **Choose a field**.",
+    "see": "A pop-up titled **Choose a field**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Chooses what the condition looks at."
+   },
+   {
+    "title": "Find the field City",
+    "where": "Google Chrome, the private window, the pop-up **Choose a field**, the box **Find a field**",
+    "action": "Paste the text below into the box, then click the first result named **City**.",
+    "see": "The pop-up closes, and the second condition in the indented box names the city.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Says which detail the condition looks at.",
+    "e": [
+     [
+      "Find a field",
+      "City"
+     ]
+    ]
+   },
+   {
+    "title": "Choose contains for the second city",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, the indented box **Any of**, under **OR**, the drop-down beside the city",
+    "action": "Choose **contains**.",
+    "see": "The drop-down reads **contains**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Compares in the same way as the Leads tab does."
+   },
+   {
+    "title": "Enter the second city",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, the indented box **Any of**, under **OR**, the empty box after **contains**",
+    "action": "Paste the text below.",
+    "see": "The box reads **Lakewood**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Takes in leads in Lakewood too.",
+    "e": [
+     [
+      "City",
+      "Lakewood"
+     ]
+    ]
+   },
+   {
+    "title": "Save the list",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, the bar at the foot of the page",
+    "action": "Click **Save list**.",
+    "see": "Within about a minute, a line near the top naming **Test 141 Cleveland** and a number of people. The dark blue box shows the same number.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Saves the search and counts who is on it."
+   },
+   {
+    "title": "Write down the list's number",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, the dark blue box **Who it reaches now**",
+    "action": "Write down the number before the word **people**. Call it the list number.",
+    "see": "One number, such as 186 people.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "This is the first of three numbers to compare."
+   }
+  ],
+  "report": "The list number."
+ },
+ {
+  "title": "4. Count the same leads another way",
+  "why": "The Leads tab counts through the CRM itself, by a different route, so agreement means that the list is right.",
+  "steps": [
+   {
+    "title": "Open a private window",
+    "where": "Your desktop computer (host name doug-System-Product-Name), Google Chrome",
+    "action": "Press Ctrl+Shift+N. If a private window signed in as `doug.bower@cbmentors.org` is already open, use it.",
+    "see": "A dark Chrome window that says **Incognito**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Keeps this sign-in apart from your administrator one."
+   },
+   {
+    "title": "Open Marketing Management",
+    "where": "Google Chrome, the private window, the address bar",
+    "action": "Paste the address below and press Enter.",
+    "see": "The page **Marketing Management**, with the tabs **Leads**, **Lists** and others across the top.",
+    "no": "If a sign-in box shows, sign in with the username `doug.bower@cbmentors.org` and its password, then paste the address again. For anything else, stop and tell me what you see.",
+    "does": "Opens Cleveland's live system.",
+    "e": [
+     [
+      "Address",
+      "https://apps.clevelandbusinessmentors.org/campaigns/"
+     ],
+     [
+      "Username, if a sign-in box shows",
+      "doug.bower@cbmentors.org"
+     ]
+    ]
+   },
+   {
+    "title": "Open the Leads tab",
+    "where": "Google Chrome, the private window, Marketing Management, the row of tabs",
+    "action": "Click **Leads**.",
+    "see": "A table of leads, with a count such as 412 leads above it.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Shows every lead."
+   },
+   {
+    "title": "Clear the filters",
+    "where": "Google Chrome, the private window, Marketing Management, the **Leads** tab, the toolbar above the table",
+    "action": "Click the **Clear** button that is right beside **Filter**.",
+    "see": "The count no longer says “Filtered by”.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Starts from every lead."
+   },
+   {
+    "title": "Open the filters",
+    "where": "Google Chrome, the private window, Marketing Management, the **Leads** tab, the toolbar above the table",
+    "action": "Click **Filter**.",
+    "see": "A panel under the toolbar, with boxes such as **Lead status** and **ZIP or city**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Opens the choices."
+   },
+   {
+    "title": "Open Lead status",
+    "where": "Google Chrome, the private window, Marketing Management, the **Leads** tab, the filter panel, the box **Lead status**",
+    "action": "Click the box.",
+    "see": "A list of statuses to tick.",
+    "no": "If the statuses are already shown with tick boxes, continue.",
+    "does": "Opens the statuses."
+   },
+   {
+    "title": "Tick Unqualified in the filter",
+    "where": "Google Chrome, the private window, Marketing Management, the **Leads** tab, the filter panel, **Lead status**",
+    "action": "Tick **Unqualified**.",
+    "see": "**Unqualified** is ticked.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Keeps unqualified leads."
+   },
+   {
+    "title": "Tick Qualified in the filter",
+    "where": "Google Chrome, the private window, Marketing Management, the **Leads** tab, the filter panel, **Lead status**",
+    "action": "Tick **Qualified**.",
+    "see": "**Unqualified** and **Qualified** are both ticked, and no other.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Keeps qualified leads too."
+   },
+   {
+    "title": "Count Cleveland",
+    "where": "Google Chrome, the private window, Marketing Management, the **Leads** tab, the filter panel, the box **ZIP or city**",
+    "action": "Paste the text below, wait two seconds, and write down the count at the foot of the panel.",
+    "see": "A count such as 120 of 412 leads. Write down the first number.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "This is the second number: leads in Cleveland.",
+    "e": [
+     [
+      "ZIP or city",
+      "Cleveland"
+     ]
+    ]
+   },
+   {
+    "title": "Count Lakewood",
+    "where": "Google Chrome, the private window, Marketing Management, the **Leads** tab, the filter panel, the box **ZIP or city**",
+    "action": "Empty the box, paste the text below, wait two seconds, and write down the count at the foot of the panel.",
+    "see": "A count such as 66 of 412 leads. Write down the first number.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "This is the third number: leads in Lakewood.",
+    "e": [
+     [
+      "ZIP or city",
+      "Lakewood"
+     ]
+    ]
+   },
+   {
+    "title": "Clear the filters again",
+    "where": "Google Chrome, the private window, Marketing Management, the **Leads** tab, the foot of the filter panel",
+    "action": "Click **Clear**.",
+    "see": "The count shows every lead again.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Leaves the Leads tab as it was, because it remembers its filters."
+   }
+  ],
+  "report": "The Cleveland number and the Lakewood number. Added together, they should equal the list number."
+ },
+ {
+  "title": "5. Choose a column, sort, filter and export",
+  "why": "The columns, the sorting, the filter and the file are the other new parts.",
+  "steps": [
+   {
+    "title": "Open a private window",
+    "where": "Your desktop computer (host name doug-System-Product-Name), Google Chrome",
+    "action": "Press Ctrl+Shift+N. If a private window signed in as `doug.bower@cbmentors.org` is already open, use it.",
+    "see": "A dark Chrome window that says **Incognito**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Keeps this sign-in apart from your administrator one."
+   },
+   {
+    "title": "Open the Lists tab",
+    "where": "Google Chrome, the private window, the address bar",
+    "action": "Paste the address below and press Enter.",
+    "see": "The page **Marketing Management** with the tab **Lists** open.",
+    "no": "If a sign-in box shows, sign in with the username `doug.bower@cbmentors.org` and its password, then paste the address again. For anything else, stop and tell me what you see.",
+    "does": "Opens Cleveland's live system.",
+    "e": [
+     [
+      "Address",
+      "https://apps.clevelandbusinessmentors.org/campaigns/#lists"
+     ],
+     [
+      "Username, if a sign-in box shows",
+      "doug.bower@cbmentors.org"
+     ]
+    ]
+   },
+   {
+    "title": "Open the test list",
+    "where": "Google Chrome, the private window, Marketing Management, the **Lists** tab, the table",
+    "action": "Double-click the row **Test 141 Cleveland**.",
+    "see": "The page **Edit list**, with **Test 141 Cleveland** in the box **Name**.",
+    "no": "If the page does not open, click the row once and press Enter. If that does not open it either, stop and tell me what you see.",
+    "does": "Returns to the test list."
+   },
+   {
+    "title": "Open the columns",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, top right",
+    "action": "Click **Columns**.",
+    "see": "A pop-up titled **Columns of Test 141 Cleveland**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Shows the columns of this list."
+   },
+   {
+    "title": "Add Lead Source",
+    "where": "Google Chrome, the private window, the pop-up **Columns of Test 141 Cleveland**, the box **Find a field**",
+    "action": "Paste the text below, then click the first result named **Lead Source**.",
+    "see": "**Lead Source** is the last row on the left.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Adds a column to this list.",
+    "e": [
+     [
+      "Find a field",
+      "Lead Source"
+     ]
+    ]
+   },
+   {
+    "title": "Save the columns",
+    "where": "Google Chrome, the private window, the pop-up **Columns of Test 141 Cleveland**",
+    "action": "Click **Save columns**.",
+    "see": "The pop-up closes, and a line near the top begins “Columns saved.”",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Everyone who opens this list now sees the column."
+   },
+   {
+    "title": "Open the members",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, top right",
+    "action": "Click **View members ↗**.",
+    "see": "A new browser tab headed **Test 141 Cleveland**, with a table. **Lead Source** is one of its columns; scroll the table to the right to see it.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Shows who is on the list."
+   },
+   {
+    "title": "Sort by Lead Source",
+    "where": "Google Chrome, the private window, the tab **Test 141 Cleveland — members**, the table's heading row",
+    "action": "Click the heading **Lead Source**.",
+    "see": "A small arrow beside the heading, and the rows in order of Lead Source.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Checks sorting by an added column."
+   },
+   {
+    "title": "Open the filter",
+    "where": "Google Chrome, the private window, the tab **Test 141 Cleveland — members**, the toolbar above the table",
+    "action": "Click **Filter**.",
+    "see": "A panel that has **Lead Source** among its filters.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Checks that the added column can be filtered."
+   },
+   {
+    "title": "Filter by one Lead Source",
+    "where": "Google Chrome, the private window, the tab **Test 141 Cleveland — members**, the filter panel, **Lead Source**",
+    "action": "Tick any one choice. If **Lead Source** is a box that reads **Any**, click the box first to see its choices.",
+    "see": "Fewer members, and every row shows the Lead Source you ticked.",
+    "no": "If the table is empty, untick that choice and tick another. If every choice gives an empty table, tell me.",
+    "does": "Checks filtering by an added column."
+   },
+   {
+    "title": "Clear the filter",
+    "where": "Google Chrome, the private window, the tab **Test 141 Cleveland — members**, the foot of the filter panel",
+    "action": "Click **Clear**.",
+    "see": "The count of members equals the list number.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Shows every member again."
+   },
+   {
+    "title": "Export the list",
+    "where": "Google Chrome, the private window, the tab **Test 141 Cleveland — members**, top right",
+    "action": "Click **Export**.",
+    "see": "A file whose name begins **Test-141-Cleveland** downloads.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Makes a file of the list.",
+    "warn": [
+     "The file holds real people's details. It stays on your computer until you delete it."
+    ]
+   },
+   {
+    "title": "Open the file",
+    "where": "Google Chrome, the private window, the downloads button at the top right of the window",
+    "action": "Click the downloaded file.",
+    "see": "A spreadsheet with the same columns as the page, **Lead Source** among them.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Checks the export."
+   },
+   {
+    "title": "Delete the file",
+    "where": "Your desktop computer, the **Downloads** folder",
+    "action": "Delete the file whose name begins **Test-141-Cleveland**.",
+    "see": "The file is gone from the folder.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Removes real people's details from your computer.",
+    "warn": [
+     "This removes the downloaded file only. You can export it again while the list exists."
+    ]
+   }
+  ],
+  "report": "Whether sorting, the filter and the file were right."
+ },
+ {
+  "title": "6. Put the test list away",
+  "why": "So that nobody uses it for a campaign.",
+  "steps": [
+   {
+    "title": "Open a private window",
+    "where": "Your desktop computer (host name doug-System-Product-Name), Google Chrome",
+    "action": "Press Ctrl+Shift+N. If a private window signed in as `doug.bower@cbmentors.org` is already open, use it.",
+    "see": "A dark Chrome window that says **Incognito**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Keeps this sign-in apart from your administrator one."
+   },
+   {
+    "title": "Open the Lists tab",
+    "where": "Google Chrome, the private window, the address bar",
+    "action": "Paste the address below and press Enter.",
+    "see": "The page **Marketing Management** with the tab **Lists** open.",
+    "no": "If a sign-in box shows, sign in with the username `doug.bower@cbmentors.org` and its password, then paste the address again. For anything else, stop and tell me what you see.",
+    "does": "Opens Cleveland's live system.",
+    "e": [
+     [
+      "Address",
+      "https://apps.clevelandbusinessmentors.org/campaigns/#lists"
+     ],
+     [
+      "Username, if a sign-in box shows",
+      "doug.bower@cbmentors.org"
+     ]
+    ]
+   },
+   {
+    "title": "Open the test list again",
+    "where": "Google Chrome, the private window, Marketing Management, the **Lists** tab, the table",
+    "action": "Double-click the row **Test 141 Cleveland**.",
+    "see": "The page **Edit list**, with **Test 141 Cleveland** in the box **Name**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Returns to the test list."
+   },
+   {
+    "title": "Open the menu",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, top right",
+    "action": "Click **More ▾**.",
+    "see": "A short menu with **Retire** in it.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Shows what can be done with the list."
+   },
+   {
+    "title": "Choose Retire",
+    "where": "Google Chrome, the private window, Marketing Management, the **Edit list** page, the menu **More ▾**",
+    "action": "Click **Retire**.",
+    "see": "A pop-up titled **Retire the list**.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "Asks before it acts."
+   },
+   {
+    "title": "Confirm",
+    "where": "Google Chrome, the private window, the pop-up **Retire the list**",
+    "action": "Click **Retire**.",
+    "see": "A line that begins “This list is retired”.",
+    "no": "Stop and tell me exactly what you see.",
+    "does": "No campaign can choose the list any more.",
+    "warn": [
+     "This retires the test list only.",
+     "To undo it: on the **Edit list** page, click **More ▾**, then **Reactivate**."
+    ]
+   }
+  ],
+  "report": "Send me the lines in the green box below, filled in."
+ }
+];
+;(function () {
+  var KEY = "cbm-141-staff-check-0.1", done = {}, all = [], timer;
+  var $ = function (id) { return document.getElementById(id); };
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
+  // **label** is bold, `value` is code; everything else is plain text.
+  function rich(node, text) {
+    text.split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach(function (p) {
+      if (/^\*\*/.test(p)) node.appendChild(el("strong", null, p.slice(2, -2)));
+      else if (p.length > 2 && p[0] === "`") node.appendChild(el("code", "in", p.slice(1, -1)));
+      else if (p) node.appendChild(document.createTextNode(p));
+    });
+    return node;
+  }
+  function say(text, label, act) {
+    clearTimeout(timer); var s = $("say"); s.textContent = text;
+    if (label) { var b = el("button", null, label); b.type = "button"; b.style.marginLeft = ".6rem"; b.onclick = act; s.appendChild(b); }
+    else timer = setTimeout(function () { s.textContent = ""; margin(); }, 6000);
+    margin();
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(done)); }
+    catch (e) { say("This browser did not save your tick. Do not close or reload this page, or the ticks are lost."); }
+  }
+  function margin() {
+    var h = document.querySelector(".bar").offsetHeight + 8;
+    all.forEach(function (s) { s.row.style.scrollMarginTop = h + "px"; });
+  }
+  function paint() {
+    var n = 0;
+    all.forEach(function (s) { var d = !!done[s.id]; s.cb.checked = d; s.row.classList.toggle("done", d); if (d) n++; });
+    $("progress").textContent = n + " of " + all.length + " done";
+    $("meter").style.width = (100 * n / all.length) + "%";
+  }
+  function row(det, label, text, cls) {
+    var r = el("div", "row" + (cls ? " " + cls : "")); r.appendChild(el("div", "lbl", label));
+    var b = el("div"); if (text) b.appendChild(rich(el("p"), text)); r.appendChild(b); det.appendChild(r); return b;
+  }
+  function copy(b, code) {
+    var ok = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
+    var hand = function () {
+      var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      var good = false; try { good = document.execCommand("copy"); } catch (e) { good = false; }
+      if (good) { s.removeAllRanges(); ok(); } else say("This browser did not allow the copy. The text is selected: press Ctrl+C.");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code.textContent).then(ok, hand); else hand();
+  }
+  SECTIONS.forEach(function (sec, si) {
+    var root = $("steps"); root.appendChild(el("h2", null, sec.title)); root.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (s, i) {
+      var num = (si + 1) + "." + (i + 1), id = "s" + num, box = el("div", "step"); box.id = id;
+      var head = el("label", "head"), cb = el("input"); cb.type = "checkbox"; cb.setAttribute("aria-label", "Step " + num + " done");
+      var t = el("span"); t.appendChild(el("span", "num", num)); rich(t, s.title); head.appendChild(cb); head.appendChild(t);
+      var det = el("div", "detail");
+      row(det, "Where", s.where);
+      if (s.warn) { var w = el("div", "warn"); s.warn.forEach(function (x, k) { rich(w.appendChild(el("p")), (k ? "" : "**Warning.** ") + x); }); det.appendChild(w); }
+      var a = row(det, "Action", s.action);
+      (s.e || []).forEach(function (f) {
+        var d = el("div", "field"); d.appendChild(el("span", null, f[0])); var e = el("div", "entry"), c = el("code", null, f[1]), b = el("button", null, "Copy");
+        if (f[2]) { e.appendChild(c); d.appendChild(e); a.appendChild(d); return; } // typed by hand: no Copy button
+        b.type = "button"; b.setAttribute("aria-label", "Copy " + f[0]); b.onclick = function () { copy(b, c); }; e.appendChild(c); e.appendChild(b); d.appendChild(e); a.appendChild(d);
+      });
+      row(det, "You should see", s.see); row(det, "If not", s.no); row(det, "What it does", s.does, "what");
+      box.appendChild(head); box.appendChild(det); root.appendChild(box); all.push({ id: id, row: box, cb: cb });
+      cb.addEventListener("change", function () {
+        if (cb.checked) done[id] = 1; else delete done[id];
+        save(); paint(); margin();
+        if (!cb.checked) return;
+        var at = all.findIndex(function (x) { return x.id === id; });
+        var next = all.slice(at + 1).find(function (x) { return !done[x.id]; }) || all.find(function (x) { return !done[x.id]; });
+        if (next) next.row.scrollIntoView({ block: "start", behavior: "auto" }); else say("Every step is done.");
+      });
+    });
+    var back = el("div", "box back"); rich(back.appendChild(el("p")), "**Report back.** " + sec.report); root.appendChild(back);
+  });
+  $("finalcopy").onclick = function () { copy($("finalcopy"), $("final")); };
+  $("reset").addEventListener("click", function () {
+    var old = done; done = {}; save(); paint(); window.scrollTo(0, 0);
+    say("All ticks are cleared.", "Put them back", function () { done = old; save(); paint(); $("say").textContent = ""; margin(); });
+  });
+  window.addEventListener("resize", margin);
+  paint(); margin();
+})();
+</script></body></html>
