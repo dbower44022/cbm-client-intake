@@ -198,6 +198,15 @@ def build() -> FastAPI:
         html = render_page((ROOT / "campaigns/frontend/index.html").read_text(encoding="utf-8"), mk.pilot._settings(ui))
         return HTMLResponse(html.replace("<head>", '<head>\n  <base href="/campaigns/" />', 1), headers={"Cache-Control": "no-store"})
 
+    # The lead's own page reads these two as well; unanswered, it says "Not Found".
+    @app.get(API + "/prospects/partner-options")
+    def partner_options():
+        return {"options": []}
+
+    @app.get("/enrichment/api/lead/{lead_id}")
+    def lead_research(lead_id: str):
+        return {"available": False}
+
     app.add_api_route(API + "/prospects/imports", canned[API + "/prospects/imports"])
     # The leads are the application's own; the rest of the page stays canned.
     for route in router_mod.api_router.routes:
