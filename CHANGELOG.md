@@ -5,6 +5,40 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.526.1] — 2026-12-31
+
+Members see: new text in two practice courses in the Training center, The
+Ambassador Program (now 0.6) and Business Evaluation (now 0.12), both still
+drafts. Nobody has to take them again: ticks and completions are kept and
+neither is marked as changed. They no longer count as Analytics courses, so a
+member whose only application among theirs is Analytics no longer sees them.
+Help answers from the corrected guides.
+
+- **#124, the two courses** send the trainee to the figures where the team
+  works: **Program figures** in Ambassador Review and **Feedback figures** in
+  Mentor Administration, never Analytics, which those teams cannot open.
+  Every step of the Business Evaluation course now has all its lines (29 were
+  missing), so the course editor can publish it. No step is added, removed or
+  renumbered.
+- **#124, four guides** say the same: the two Ambassador guides, the
+  Analytics guide and the Business Evaluation guide. The buttons show only
+  where *Figures in team applications* is on.
+- **#130, a Yes to the felony question** (Doug, 130.10). *Add mentoring to
+  the existing profile* fills only empty answers, and the CRM's field starts
+  at No, so an applicant's Yes was left out. A Yes now replaces a No, never
+  the other way round, and no other answer on file is replaced. Submission
+  Admin says so in the pop-up and on the Details tab, and the action history
+  records the old and new values. The log line of this action now counts the
+  answers left out and no longer names them. Behind `MEMBER_REGISTRATION`.
+- **#138, the trainer's guide** for the Association's system is corrected
+  from the second and third readings of its screens.
+- No migration and no new setting.
+- Checked: the full test suite on the merged tree (10,408 passed); the pop-up
+  and the Details tab in a browser on a local copy, wide and narrow.
+- Owed: on the Association, the Business Evaluation course's step 8.3 and the
+  Ambassador course's steps 4.5 and 4.6 walked as written; a Yes over a No
+  added to a member's profile, where member registration is on.
+
 ## [0.526.0] — 2026-12-31
 
 Members see: in Partner Management, a partner's Referred Clients tab lists
