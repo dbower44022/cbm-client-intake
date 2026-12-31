@@ -763,7 +763,8 @@ def _lead_payload(row: dict[str, Any], plan: dict[str, Any], batch_name: str,
     redesign's fields and the switch is on) a Qualified row carries the level
     its facts earn (build plan § 7e.3) — computed here, so the import at volume
     makes no extra CRM call per row — and the template's referrer partner. With no
-    batch name (a lead entered by hand) the Batch field is left empty."""
+    batch name (a lead entered by hand) the Batch field is left empty, and a
+    Duplicate's note says "when entered by hand"."""
     source = plan["door"]
     status = entry_status_for(plan, row)
     now = _now_crm()
@@ -803,7 +804,7 @@ def _lead_payload(row: dict[str, Any], plan: dict[str, Any], batch_name: str,
         match = entry.get("match") or {}
         what = "the contact" if match.get("kind") == "contact" else "the company"
         payload["sideExitNote"] = (f"Duplicate of {what} {match.get('name') or match.get('id')} "
-                                   f"(matched by {match.get('by')} at import).")
+                                   f"(matched by {match.get('by')} {'at import' if batch_name else 'when entered by hand'}).")
     return {k: v for k, v in payload.items() if v is not None}
 
 

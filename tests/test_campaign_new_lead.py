@@ -213,7 +213,8 @@ FULL = {"businessName": "Riverside Bakery", "website": "https://riversidebakery.
 @pytest.mark.parametrize("known", [None, "company", "contact"])
 @pytest.mark.parametrize("source", [cfg.SOURCE_LIST, cfg.SOURCE_FILING])
 def test_the_same_row_through_the_import_and_the_form_is_the_same_lead(monkeypatch, known, source):
-    """There is one copy of the code: field by field, all but the Batch."""
+    """There is one copy of the code: field by field, all but the Batch, and
+    the last words of a Duplicate's note (Doug, 12-31-26)."""
     monkeypatch.setattr(imports, "_now_crm", lambda: "2026-12-30 09:00:00")
 
     def world():
@@ -241,6 +242,10 @@ def test_the_same_row_through_the_import_and_the_form_is_the_same_lead(monkeypat
     [imported] = leads_of(user)
 
     assert imported.pop("importBatch") and "importBatch" not in by_hand
+    if known:
+        assert by_hand["sideExitNote"].endswith(" when entered by hand).")
+        assert imported["sideExitNote"].endswith(" at import).")
+        by_hand["sideExitNote"] = by_hand["sideExitNote"].replace(" when entered by hand).", " at import).")
     drop = ("id", "createdAt")
     assert {k: v for k, v in by_hand.items() if k not in drop} == {k: v for k, v in imported.items() if k not in drop}
 
@@ -261,7 +266,8 @@ def test_a_match_is_saved_and_marked_duplicate(typed, by, kind):
     assert hand_entry.summary(done["answer"]) == (
         f"Entered the lead \"Riverside Bakery\" by hand (Duplicate of the {kind} {name}, by {by})")
     [lead] = leads_of(user)
-    assert lead["sideExit"] == cfg.EXIT_DUPLICATE and name in lead["sideExitNote"] and "importBatch" not in lead
+    assert lead["sideExit"] == cfg.EXIT_DUPLICATE and "importBatch" not in lead
+    assert lead["sideExitNote"] == f"Duplicate of the {kind} {name} (matched by {by} when entered by hand)."
     # As the signed-in person, and the link under the application's account.
     assert [e for e, _ in user.created] == [cfg.PROSPECT] and api.created == [] and user.updated == []
     links = [(cfg.PROSPECT, lead["id"], {"alreadyKnownCompanyId": "acc1"})] if kind == "company" else []
