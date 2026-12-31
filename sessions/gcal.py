@@ -201,6 +201,15 @@ async def _sync(
     event_id = session.get(CAL_FIELD) or ""
     relevant = is_new or bool(set(changes) & _RELEVANT) or attendees_changed
 
+    if event_id and (status == "Cancelled" or (status == "Scheduled" and relevant)):
+        # Google is about to be asked to change the event: never when it is
+        # another person's (#178). A session with no event id reads nothing.
+        others = await _others_entry_unmarked(
+            settings, cfg, client, user_id, session, changes, sa_info=sa_info,
+            is_new=is_new, parent_id=parent_id, calendar=calendar)
+        if others is not None:
+            return others
+
     if status == "Cancelled":
         if not event_id:
             return {"ok": True, "skipped": True}
@@ -1363,6 +1372,47 @@ async def _reconcile(ctx: _Ctx) -> dict[str, Any]:
         action = ACTION_UPDATED
     return {"ok": True, "eventId": event_id, "updated": True, "notified": send == "all",
             "action": action, "invited": invited, "notInvited": left}
+
+
+async def _others_entry_unmarked(
+    settings: Any, cfg: DomainConfig, client: SessionClient, user_id: str,
+    session: dict[str, Any], changes: dict[str, Any], *, sa_info: dict[str, Any],
+    is_new: bool, parent_id: Optional[str], calendar: Optional[CalendarClient],
+) -> Optional[dict[str, Any]]:
+    """The rule of :func:`_others_entry` where session invitations are not
+    present (``SESSION_INVITATIONS`` off), so the session was read without
+    :data:`ORGANIZER_FIELD`. That one field is read here, only for a session
+    that holds an event id and only when its event is about to be changed.
+    None = not another person's entry: the caller goes on as before.
+
+    A read that fails changes nothing at Google: whose entry it is, is not
+    known. Nothing is added to the action history, as for every save on this
+    path."""
+    fields = await client.metadata(f"entityDefs.{SESSION}.fields") or {}
+    if ORGANIZER_FIELD not in fields:
+        return None  # nothing can have been tied here
+    try:
+        rec = await client.get(SESSION, session["id"], select=ORGANIZER_FIELD)
+    except Exception as exc:  # noqa: BLE001 — the session itself is saved
+        log.warning("session %s: whose calendar entry it is was not read: %s",
+                    session.get("id"), exc)
+        return {"ok": False, "error": (
+            "it could not be checked whose calendar the event is on, so the event was "
+            "not changed — save again to retry")}
+    if not service.is_others_entry(rec):
+        return None
+    ctx = _Ctx(
+        settings=settings, cfg=cfg, client=client, user_id=user_id,
+        session={**session, ORGANIZER_FIELD: rec[ORGANIZER_FIELD]}, changes=changes,
+        sa_info=sa_info, attendees_changed=False, is_new=is_new, parent_id=parent_id,
+        calendar=calendar, invitation=None, message=None, before=None, actor_name="",
+        force=False)
+    # The page sends the attendees with every save on this path, so they are
+    # not taken as a change here: a save of the notes gives no notice.
+    result = await _others_entry(
+        ctx, session[CAL_FIELD], relevant=bool(set(changes) & _RELEVANT))
+    result.pop("action", None)
+    return result
 
 
 async def _others_entry(ctx: _Ctx, event_id: str, relevant: bool) -> dict[str, Any]:

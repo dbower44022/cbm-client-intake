@@ -264,6 +264,35 @@ async def test_another_persons_entry_is_never_changed(cfg, reminders, tie_on, go
         await _create(cfg, crm, calendar_entry=ENTRY)
 
 
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_another_persons_entry_is_safe_with_session_invitations_off(
+        cfg, tie_on, google, monkeypatch):
+    crm, _ = _world_for(cfg, monkeypatch)
+    sid = await _tied(cfg, crm, google, own=False)
+    monkeypatch.setenv("SESSION_INVITATIONS", "false")
+    get_settings.cache_clear()
+    before = dict(google.calendars[DANA][ENTRY])
+    notes = await _update(cfg, crm, sid, {"sessionNotes": "<p>n</p>"}, ["c1"])
+    assert "notice" not in notes["calendar"]
+    moved = await _update(cfg, crm, sid, {"dateStart": MOVED}, ["c1"], user="u2")
+    assert moved["dateStart"] == MOVED and moved["calendar"]["notice"] == (
+        "This meeting is on Ana Rivera's calendar. Ask them to move it there.")
+    real = crm.get
+
+    async def refused(entity, record_id, select=None):
+        if select == "calendarOrganizerId":
+            raise RuntimeError("the CRM is down")
+        return await real(entity, record_id, select)
+
+    monkeypatch.setattr(crm, "get", refused)      # not known whose: nothing is changed
+    assert (await _update(cfg, crm, sid, {"dateStart": START}))["calendar"]["ok"] is False
+    monkeypatch.setattr(crm, "get", real)
+    gone = await _update(cfg, crm, sid, {"status": "Cancelled"})
+    assert "cancel it there" in gone["calendar"]["notice"]
+    assert crm.records[("CSession", sid)]["googleCalendarEventId"] == ENTRY
+    assert google.writes() == [] and google.calendars[DANA][ENTRY] == before
+
+
 async def test_no_notice_where_the_other_person_already_did_it(tie_on, google, monkeypatch):
     crm, _ = _world_for(MENTOR, monkeypatch)
     sid = await _tied(MENTOR, crm, google, own=False)
