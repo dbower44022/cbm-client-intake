@@ -34,10 +34,9 @@ member sees a change.
   not been run, and the guide says so at its top.
 - **No script was run on any system for this release.** No migration and no
   new setting.
-- Checked: the full test suite on the assembled tree (10,466 passed, 1
-  failed). The failure is a browser test of the header's Home button closing
-  its tab, which nothing here touches; its file passed three times on its own
-  afterwards. The full suite was not run again.
+- Checked: the full test suite on the assembled tree (10,467 passed). In an
+  earlier run one browser test, of the header's Home button closing its tab,
+  failed once and then passed; nothing here touches it.
 - Owed: the clean night, on Doug's go; then the trainer's guide's counts read
   on screen.
 
