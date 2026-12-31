@@ -796,6 +796,38 @@ async def _readable_engagements(
     return {r["id"] for r in rows if r.get("id")}
 
 
+async def referred_engagements(
+    cfg: DomainConfig, reader: SessionClient, parent_id: str, select: str
+) -> list[dict[str, Any]]:
+    """Every client engagement that names this partner as a referring partner,
+    on either link, each once, newest first, as ``reader`` sees them.
+
+    The one way of finding them: the Referred Clients tab and the partner's two
+    figures in Analytics (``analytics/records.py``) both call it, so they agree.
+    **No gate of its own**: a caller whose ``reader`` is the organisation-wide
+    key first passes the person's own read of the partner. ``select`` holds
+    ``createdAt``, which orders the rows."""
+    found = await _all_related(
+        reader, cfg.parent_entity, parent_id, cfg.referred_clients_link, select)
+    # The UNION with the many-to-many (prospect marketing ruling 30): a client
+    # a campaign credited to this partner. A CRM without the link answers 404
+    # and the single link is the whole answer; any other failure is raised,
+    # because a list cut short would pass for the whole one.
+    if cfg.referred_clients_many_link:
+        try:
+            found += await _all_related(
+                reader, cfg.parent_entity, parent_id, cfg.referred_clients_many_link, select)
+        except EspoError as exc:
+            if not is_not_found(exc):
+                raise
+            log.debug("%s of %s not readable: %s", cfg.referred_clients_many_link, parent_id, exc)
+    rows: dict[str, dict[str, Any]] = {}
+    for r in found:
+        if r.get("id"):
+            rows.setdefault(r["id"], r)
+    return sorted(rows.values(), key=lambda r: r.get("createdAt") or "", reverse=True)
+
+
 async def list_referred_clients(
     cfg: DomainConfig, client: SessionClient, parent_id: str,
     *, system: Optional[SessionClient] = None, opens_clients: bool = True,
@@ -825,27 +857,7 @@ async def list_referred_clients(
     if not await client.get(cfg.parent_entity, parent_id, select="id"):
         return None
     reader = system or client
-    found = await _all_related(
-        reader, cfg.parent_entity, parent_id, cfg.referred_clients_link,
-        REFERRED_CLIENT_SELECT)
-    # The UNION with the many-to-many (prospect marketing ruling 30): a client
-    # a campaign credited to this partner. A CRM without the link answers 404
-    # and the single link is the whole answer; any other failure is raised,
-    # because a list cut short would pass for the whole one.
-    if cfg.referred_clients_many_link:
-        try:
-            found += await _all_related(
-                reader, cfg.parent_entity, parent_id, cfg.referred_clients_many_link,
-                REFERRED_CLIENT_SELECT)
-        except EspoError as exc:
-            if not is_not_found(exc):
-                raise
-            log.debug("%s of %s not readable: %s", cfg.referred_clients_many_link, parent_id, exc)
-    rows: dict[str, dict[str, Any]] = {}
-    for r in found:
-        if r.get("id"):
-            rows.setdefault(r["id"], r)
-    ordered = sorted(rows.values(), key=lambda r: r.get("createdAt") or "", reverse=True)
+    ordered = await referred_engagements(cfg, reader, parent_id, REFERRED_CLIENT_SELECT)
     ids = [r["id"] for r in ordered]
 
     async def openable() -> Optional[set[str]]:

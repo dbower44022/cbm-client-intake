@@ -1,6 +1,6 @@
 # analytics/ — the Analytics application
 
-Last Updated: 12-23-26 06:39 · Revision 1.13 — see the change log at the end.
+Last Updated: 12-31-26 13:44 · Revision 1.14 — see the change log at the end.
 
 Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; this file holds the package's own detail. User guide `analytics-guide.md`, runbook `ANALYTICS-SETUP.md`, design records `prds/analytics-app-plan.md`, `prds/ranking-metrics-plan.md` and `prds/analytics-upgrade-plan.md`.
 
@@ -72,6 +72,13 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 - **Every existing metric computes exactly as before**: `tests/test_analytics_builder_unchanged.py` compares the builder with the v0.411.0 copy in `tests/fixtures/analytics_builder_v0411.py`. A builder change that breaks it changed an existing metric.
 - **Trends saved before the upgrade keep the month**: an `interval` absent or `month` without `cumulative` runs the old `crm.bucket_by_month`.
 
+## A record's figures run as the viewer, with one exception
+
+- **Every figure on a record's Analytics tab is read as the signed-in person and never cached.** That is the rule for every new record metric.
+- **The one named exception is a partner's *Clients referred* and *Referrals per month*** (Doug's ruling 150.4, 12-29-26, #150; `records._referred_dates`). They count every client the partner referred, so they agree with Partner Management's Referred Clients tab. The person's own read of the partner is the gate, made inside the metric whatever the caller has checked; only then are the engagements read under the organisation-wide key, through the tab's own function (`sessions.service.referred_engagements`). Only creation dates leave `_referred_dates`, never a name or an id. The two figures share one read through `MetricContext.shared`, which ends with the render; nothing is cached. No other metric may use it: a test counts its callers.
+- **A failed read says so** and never shows a lower number, as on the tab. *Referrals per month* covers the page's date range, so its months add up to the whole list only when the range does.
+- Funders have no such figure: no engagement names a funder as its referrer.
+
 ## The action history
 
 - **An action-history row names no record** (`router._log_authoring`, the one writer: a saved or deleted metric or page, a baseline, a download, an agent's answer). A page, a metric and an agent's draft are not CRM records, and the CRM refuses a whole row whose `record` is not on its list. The key is in the row's `details.key`.
@@ -115,6 +122,7 @@ Loaded only when a session works in this folder. The root `CLAUDE.md` keeps the 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.14 | 12-31-26 13:44 | Claude (Claude Code, helper 150-sitting-faults) | New section *A record's figures run as the viewer, with one exception*: a partner's two referral figures count every referred client (#150, ruling 150.4). |
 | 1.13 | 12-23-26 06:39 | Claude (Claude Code, helper 168-figures-pages) | New section *The action history*: a row names no record; before, the CRM refused every one of them (#168). |
 | 1.12 | 12-19-26 10:48 | Claude (Claude Code, helper 124-hosted-engine) | Hosted pages: `hosts.py`, the `/hosted/` endpoints, `host` on the drill-down and downloads, `HOSTED_FIGURES`, `frontend/shared/hosted-page.js` (rulings AA1, AA2 and AA4, topic 124). |
 | 1.11 | 12-19-26 10:40 | Claude (Claude Code, helper 124-named-code-tables) | A figure written in code declares what its lines name (`MetricSpec.names`); `named.py` lets a mentor-naming table reach Mentor Administration teams, an event-naming one Event Administration teams, and a work list anyone who sees the page (rulings AA3 and AA7, topic 124). |

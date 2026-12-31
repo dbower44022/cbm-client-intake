@@ -532,24 +532,23 @@ async def test_analytics_partner_referrals_count_the_union_once():
 
     class Espo:
         def __init__(self):
-            self.rows = [
-                {"id": "e1", "referringPartnerId": "P1", "createdAt": "2026-01-05 10:00:00"},
-                {"id": "e2", "referringPartnerId": "P2", "createdAt": "2026-02-05 10:00:00"},
-            ]
-            self.many = [{"id": "e1", "createdAt": "2026-01-05 10:00:00"},
-                         {"id": "e3", "createdAt": "2026-03-05 10:00:00"}]
+            self.links = {
+                "engagements": [{"id": "e1", "createdAt": "2026-01-05 10:00:00"}],
+                "referredEngagements": [{"id": "e1", "createdAt": "2026-01-05 10:00:00"},
+                                        {"id": "e3", "createdAt": "2026-03-05 10:00:00"}]}
 
-        async def list(self, entity, *, where=None, select=None, max_size=50, offset=0, order_by=None, order=None):
-            rows = [r for r in self.rows if all(r.get(c["attribute"]) == c["value"] for c in where or [])]
-            return {"total": len(rows), "list": rows[offset:offset + max_size]}
+        async def get(self, entity, record_id, select=None):
+            assert (entity, record_id) == ("CPartnerProfile", "P1")
+            return {"id": record_id}
 
         async def list_related(self, entity, record_id, link, *, select=None, max_size=200):
-            assert (entity, record_id, link) == ("CPartnerProfile", "P1", "referredEngagements")
-            return {"list": list(self.many)}
+            assert (entity, record_id) == ("CPartnerProfile", "P1")
+            return {"list": list(self.links[link])}
 
-    ctx = MetricContext(settings=None, espo=Espo())
-    rows = await records._referred_engagements(ctx, "P1", "createdAt")
-    assert [r["id"] for r in rows] == ["e1", "e3"]
+    from core.config import Settings
+
+    ctx = MetricContext(settings=Settings(espo_dry_run=True), espo=Espo())
+    assert sorted(await records._referred_dates(ctx, "P1")) == ["2026-01-05 10:00:00", "2026-03-05 10:00:00"]
 
 
 # --- the Responses tab -----------------------------------------------------------------------

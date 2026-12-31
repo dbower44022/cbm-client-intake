@@ -1,6 +1,6 @@
 # sessions/ — Client, Partner and Funder Management
 
-Last Updated: 12-29-26 15:16 · Revision 1.46
+Last Updated: 12-31-26 13:44 · Revision 1.47
 
 Detail for the session engine behind Client Management (`/mentorsessions`), Partner Management (`/partnersessions`) and Funder Management (`/sponsorsessions`): the grids, every record tab, quick add, managers and co-mentors, and the traps of this package.
 
@@ -165,8 +165,10 @@ one shared frontend that derives its domain from the first segment of its URL.
   pressed. Sessions are those held (Completed, no Ambassador Contact),
   counted from `CSession`; one that cannot be counted reads "—". Both links
   are read a page at a time. Partner only: no engagement names a funder as its
-  referrer. The *Clients referred* figure on the partner's Analytics tab still
-  runs as the person, so it can be lower.
+  referrer. The partner's two figures in Analytics (*Clients referred*,
+  *Referrals per month*) find the clients with the same function,
+  `service.referred_engagements`, so they agree with the list (ruling 150.4;
+  `analytics/CLAUDE.md`). That function has no gate of its own.
 - **Who attended, by company** (v0.301.0,
   `prds/partner-attendance-report-plan.md`): the Events tab's *Who attended*
   panel, `events.reporting.sponsor_attendance` behind
@@ -735,6 +737,7 @@ The invitation rules under `SESSION_INVITATIONS` are above; these two bullets ar
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.47 | 12-31-26 13:44 | Claude (Claude Code, helper 150-sitting-faults) | `referred_engagements`: one way of finding a partner's clients, shared with the two Analytics figures (#150, ruling 150.4). |
 | 1.46 | 12-29-26 15:16 | Claude (Claude Code, helper 150-sitting-faults) | Referred Clients shows every client the partner referred, gated by the person's own read of the partner (#150, ruling 150.2). |
 | 1.45 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | The Resources tab (#158, task 8). |
 | 1.44 | 12-23-26 06:42 | Claude (Claude Code, helper 168-window-messages) | A window's message is in its own foot (#168). |
