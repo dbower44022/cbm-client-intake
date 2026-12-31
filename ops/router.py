@@ -1176,9 +1176,10 @@ async def _add_mentoring_plan(request: Request, submission_id: str):
 
 @router.get("/submissions/{submission_id}/add-mentoring")
 async def preview_add_mentoring(submission_id: str, request: Request) -> dict:
-    """What the action would leave out, for its pop-up. Changes nothing."""
+    """What the action would leave out or replace, for its pop-up. Changes nothing."""
     _, _, _, plan = await _add_mentoring_plan(request, submission_id)
-    return {"profileName": plan.profile.get("name") or "", "notAdded": plan.not_added}
+    return {"profileName": plan.profile.get("name") or "", "notAdded": plan.not_added,
+            "replaced": plan.replaced}
 
 
 @router.post("/submissions/{submission_id}/add-mentoring")
@@ -1204,6 +1205,10 @@ async def add_mentoring(submission_id: str, request: Request) -> dict:
         store, submission_id, kind=ACT_REDRIVEN, actor=user["userName"], actor_name=_actor(user),
         summary="mentor profile decision: the same person — mentoring is added to the "
                 "existing profile")
+    details = {"submissionId": submission_id, "notAdded": plan.not_added}
+    if plan.replaced_fields:    # the one answer that goes over a stored one (130.10)
+        details["fields"] = {name: {"from": plan.profile[name], "to": plan.profile_fill[name]}
+                             for name in plan.replaced_fields}
     await action_log.record_action(
         client,
         app=action_log.APP_SUBMISSION_ADMIN,
@@ -1214,7 +1219,7 @@ async def add_mentoring(submission_id: str, request: Request) -> dict:
         summary="Mentoring answers added from volunteer application " + submission_id[:8],
         actor_id=user.get("userId") or "",
         actor_name=_actor(user),
-        details={"submissionId": submission_id, "notAdded": plan.not_added},
+        details=details,
     )
     from core import receipts
     from datetime import datetime, timezone
@@ -1226,7 +1231,7 @@ async def add_mentoring(submission_id: str, request: Request) -> dict:
             "dispositionedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
         },
     )
-    return {"status": "requeued", "notAdded": plan.not_added}
+    return {"status": "requeued", "notAdded": plan.not_added, "replaced": plan.replaced}
 
 
 class DiscardIn(BaseModel):

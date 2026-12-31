@@ -1,6 +1,6 @@
 # ops/ — Submission Admin
 
-Last Updated: 12-22-26 09:47 · Revision 1.5
+Last Updated: 12-31-26 14:27 · Revision 1.6
 
 Detail for Submission Admin (`/ops`): the two status axes, coordination, held rows, close and discard, thread-anchored email, the info@ capture.
 
@@ -57,8 +57,11 @@ durable store. Staff reference: `submission-admin.md`.
   delivery is `forms/volunteer/orchestrator._add_mentoring`: empty fields
   only, no second profile or Contact, the type and status never written, the
   applied-to-mentor record saved. **An answer already on file is never
-  replaced or added to**; what is left out is on the result (`notAdded`) and
-  the Details tab. A member who came by `/member/` always has text in
+  replaced or added to**, with one exception (Doug, ruling 130.10,
+  12-31-26): a Yes to the felony question goes over a stored No, never the
+  reverse (`_PROFILE_TRUE_WINS`), and the action history records it with its
+  old and new values. What is left out (`notAdded`) and what went over a No
+  (`replaced`) are on the result, the pop-up and the Details tab. A member who came by `/member/` always has text in
   `mentoringWhyInterested`, so their new "why" is always left out.
   Local copy: `scripts/dev/add_mentoring_preview.py`. Tests:
   `tests/test_volunteer_add_mentoring.py`.
@@ -99,6 +102,7 @@ The Analytics Feedback page drawn inside Submission Admin (Doug's rulings AA2, A
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.6 | 12-31-26 14:27 | Claude (Claude Code, helper 130-felony-yes) | Add mentoring: a Yes to the felony question goes over a stored No (ruling 130.10). |
 | 1.5 | 12-22-26 09:47 | Claude (Claude Code, helper 130-add-mentoring) | Add mentoring to the existing profile (#130, task 3). |
 | 1.4 | 12-19-26 11:05 | Claude (Claude Code, helper 124-ops-figures) | Feedback figures: the Feedback page in Submission Admin (#124, task 5). |
 | 1.3 | 12-14-26 02:25 | Claude (Claude Code) | The queue and Other correspondence on the one grid toolbar; the count chips removed (grid standard, GS5 and GS8). |
