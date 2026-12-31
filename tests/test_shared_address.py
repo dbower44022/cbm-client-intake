@@ -64,6 +64,8 @@ ADDRESS_PAGES = [
     # The postcard landing page (prospect marketing § 4): its script is served
     # from /landing-assets, not beside the page.
     ROOT / "campaigns" / "landing_frontend" / "landing.html",
+    # The New lead form on the Leads tab (#155).
+    ROOT / "campaigns" / "frontend" / "index.html",
 ]
 
 
@@ -99,6 +101,7 @@ def test_module_loads_before_the_app_script(page):
     (ROOT / "forms" / "volunteer" / "frontend" / "app.js", "window.CBMAddress.attach({"),
     (ROOT / "forms" / "client_intake" / "frontend" / "app.js", "window.CBMAddress.attach({"),
     (ROOT / "campaigns" / "landing_frontend" / "landing.js", "window.CBMAddress.attach({"),
+    (ROOT / "campaigns" / "frontend" / "app.js", "window.CBMAddress.attach({"),
     # A contact's postal addresses (#136): the shared lists draw the form on
     # every page that shows them. Client, Partner and Funder Management's page
     # is sessions/frontend/index.html, already in ADDRESS_PAGES; a page that

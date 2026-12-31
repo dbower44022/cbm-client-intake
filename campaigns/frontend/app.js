@@ -106,6 +106,7 @@
   // --- modal ------------------------------------------------------------------------
   var modal = { onSave: null };
   function openModal(title, bodyNode, onSave, saveLabel) {
+    modalAnswer(); modal.guard = null; text($("modalCancel"), "Cancel");
     text($("modalTitle"), title);
     var body = $("modalBody"); body.innerHTML = ""; body.appendChild(bodyNode);
     text($("modalMsg"), ""); $("modalMsg").className = "cm__modal-msg";
@@ -115,10 +116,37 @@
     show($("modal"));
   }
   function closeModal() {
+    modalAnswer(); modal.guard = null;
     hide($("modal"));
     var cancelled = modal.onCancel;
     modal.onSave = null; modal.onCancel = null;
     if (cancelled) cancelled();
+  }
+  // Cancel, the × and Escape. A form that must not close just now (typing
+  // that would be lost, a save still running) sets modal.guard, which answers
+  // false and says why.
+  function cancelModal() {
+    if (modal.guard && modal.guard() === false) return;
+    closeModal();
+  }
+  // A question in the foot, in place of the buttons (UI-18): each action is
+  // [label, what it does]; the last button goes back to the form.
+  function modalQuestion(message, actions, back) {
+    modalAnswer();
+    var foot = $("modalSave").parentNode, box = el("div", "cm__modal-ask"); box.id = "modalAsk";
+    actions.forEach(function (a) {
+      var b = el("button", "cbm-button cbm-button--secondary", a[0]); b.type = "button";
+      b.addEventListener("click", a[1]); box.appendChild(b);
+    });
+    var keep = el("button", "cbm-button cbm-button--secondary", back); keep.type = "button";
+    keep.addEventListener("click", modalAnswer); box.appendChild(keep);
+    modalMsg(message); foot.classList.add("cm__modal-foot--ask"); foot.appendChild(box);
+    box.querySelector("button").focus();
+  }
+  function modalAnswer() {
+    var box = $("modalAsk");
+    if (!box) return;
+    box.parentNode.classList.remove("cm__modal-foot--ask"); box.remove(); modalMsg("");
   }
   // A yes-or-no, or a one-line answer, as a promise — the page's own dialog,
   // never the browser's. Resolves true / the typed text, or null on Cancel.
@@ -149,8 +177,11 @@
     });
   }
   function modalMsg(msg, kind) { var m = $("modalMsg"); m.textContent = msg || ""; m.className = "cm__modal-msg" + (kind ? " cm__modal-msg--" + kind : ""); }
-  $("modalClose").addEventListener("click", closeModal);
-  $("modalCancel").addEventListener("click", closeModal);
+  $("modalClose").addEventListener("click", cancelModal);
+  $("modalCancel").addEventListener("click", cancelModal);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && modal.guard && !$("modal").hidden) { e.preventDefault(); cancelModal(); }
+  });
   $("modalSave").addEventListener("click", async function () {
     if (!modal.onSave) return;
     try { await modal.onSave(); } catch (e) { modalMsg(e.message, "error"); }
@@ -1816,10 +1847,237 @@
       host: $("pf_bar"), noun: "lead|leads", server: true, filters: LEAD_FILTERS, actions: $("pf_actions"),
       search: { placeholder: "Search every column" },
       address: h.section === "prospects" ? leadsAddress(h.params) : {},
-      empty: "No leads yet. They arrive from the public forms and from imports.",
+      empty: "No leads yet. They arrive from the public forms and from imports" + (newLeadOn() ? ", or you can add one with + New lead." : "."),
       onChange: function () { clearSelection("pf"); loadGrid("pf"); },
     };
   }
+  // --- + New lead: one lead entered by hand (#155) --------------------------------------------
+  // The server makes the lead with the import's own code; the checks here only
+  // say sooner, box by box, what it would refuse. One form, two pop-ups: the
+  // shared one, or this page's own where the shared one is switched off.
+  var US_STATES = ["AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL",
+    "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH",
+    "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT",
+    "VA", "WA", "WV", "WI", "WY"];
+  // [name, label, longest, css width, the line under the box]
+  var NEW_LEAD_GROUPS = [
+    ["Business", [["businessName", "Business name", 255, "24rem"],
+                  ["website", "Website", 255, "24rem", "A website or an email makes the lead Qualified. With neither, it starts as Unqualified."],
+                  ["street", "Street", 255, "24rem"], ["city", "City", 100, "13rem"], ["state", "State", 0, "6rem"],
+                  ["zip", "ZIP code", 10, "13rem", "With a ZIP code, the name is also checked against the companies we know."]]],
+    ["Person", [["firstName", "First name", 100, "13rem"], ["lastName", "Last name", 100, "13rem"],
+                ["email", "Email", 255, "17rem"], ["phone", "Phone", 50, "13rem"]]],
+    ["Where it came from", [["source", "Lead Source", 0, "15rem"]]],
+  ];
+  var NEW_LEAD_CHECKS = {
+    businessName: function (v) { return v ? "" : "Enter the business name."; },
+    website: function (v) { return !v || (v.indexOf(".") >= 0 && !/\s/.test(v)) ? "" : "Enter a web address like example.org."; },
+    email: function (v) { return !v || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? "" : "Enter an email address like name@example.com."; },
+    zip: function (v) { return !v || /^\d{5}(-?\d{4})?$/.test(v) ? "" : "Enter a 5-digit ZIP code."; },
+  };
+  var NEW_LEAD_NO_ANSWER = "The CRM did not answer, so we cannot tell whether the lead was saved. Press Add lead again. If it was saved, you will be told it is already there.";
+  // The Lead Sources the form offers, of those the CRM has. The first is what
+  // puts the button on the page: without it there is no button.
+  function newLeadSources() {
+    var have = ((state.fields || {}).prospectOptions || {}).leadSource || [], offer = (state.session || {}).handSources || [];
+    return offer.length && have.indexOf(offer[0]) >= 0 ? offer.filter(function (s) { return have.indexOf(s) >= 0; }) : [];
+  }
+  function newLeadOn() { return newLeadSources().length > 0; }
+  function offerNewLead() {
+    $("newLeadBtn").hidden = !newLeadOn();
+    if (newLeadOn() && !window.CBMFormat) {      // the page has it already where the grids' switch is on
+      var s = el("script"); s.src = "/shared/format.js"; document.head.appendChild(s);
+    }
+  }
+  function shownDate(v) { return window.CBMFormat ? CBMFormat.date(v) : fmtDate(String(v || "").slice(0, 10)); }
+
+  function newLeadForm() {
+    var root = el("div", "cm__newlead"), boxes = {}, errs = {};
+    NEW_LEAD_GROUPS.forEach(function (group) {
+      var g = el("div", "cm__group"), row = el("div", "cm__nl-fields");
+      g.appendChild(el("h4", null, group[0])); g.appendChild(row); root.appendChild(g);
+      group[1].forEach(function (f) {
+        var name = f[0], wrap = el("div", "cm__field cm__nl-field"), lab = el("label", null, f[1]);
+        wrap.style.setProperty("--nl-width", f[3]);
+        lab.htmlFor = "nl_" + name;
+        if (name === "businessName") lab.appendChild(el("span", "cm__nl-required", " · Required"));
+        var box = el(name === "state" || name === "source" ? "select" : "input");
+        box.id = "nl_" + name;
+        if (box.tagName === "INPUT") { box.type = "text"; box.maxLength = f[2]; box.autocomplete = "off"; }
+        else {
+          if (name === "state") box.appendChild(el("option", null, "")).value = "";
+          (name === "state" ? US_STATES : newLeadSources()).forEach(function (o) { box.appendChild(el("option", null, o)).value = o; });
+        }
+        wrap.appendChild(lab); wrap.appendChild(box);
+        var says = [];
+        if (f[4]) { var help = el("span", "cm__help", f[4]); help.id = "nl_" + name + "_help"; wrap.appendChild(help); says.push(help.id); }
+        if (NEW_LEAD_CHECKS[name]) {
+          // Always there, so a message that appears never moves a button from under the pointer.
+          var err = errs[name] = el("span", "cm__nl-err"); err.id = "nl_" + name + "_err"; err.setAttribute("aria-live", "polite");
+          wrap.appendChild(err); says.push(err.id);
+          box.addEventListener("input", function () { if (err.textContent) check(name); });
+        }
+        if (name === "businessName") box.setAttribute("aria-required", "true");
+        if (says.length) box.setAttribute("aria-describedby", says.join(" "));
+        box.addEventListener("blur", function () { tidy(name); check(name); });
+        // The address keeps a line of its own.
+        if (name === "street") row.appendChild(el("span", "cm__nl-break"));
+        boxes[name] = box; row.appendChild(wrap);
+      });
+    });
+    var start = value(), detach = function () {};
+    if (window.CBMAddress) detach = window.CBMAddress.attach({ line1: boxes.street, city: boxes.city, state: boxes.state,
+      postalCode: boxes.zip, anchor: boxes.street.parentNode.parentNode, foldUnmapped: true });
+
+    function value() { var out = {}; Object.keys(boxes).forEach(function (k) { out[k] = boxes[k].value.trim(); }); return out; }
+    function tidy(name) {
+      var box = boxes[name], v = box.value.trim().replace(/\s+/g, " ");
+      if (name === "email") v = v.toLowerCase();
+      if (name === "phone" && window.CBMFormat) v = CBMFormat.phone(v);
+      if (box.tagName === "INPUT" && v !== box.value) box.value = v;
+    }
+    function mark(name, message) {
+      if (!errs[name]) return;
+      errs[name].textContent = message || "";
+      if (message) boxes[name].setAttribute("aria-invalid", "true"); else boxes[name].removeAttribute("aria-invalid");
+    }
+    function check(name) {
+      var message = NEW_LEAD_CHECKS[name] ? NEW_LEAD_CHECKS[name](boxes[name].value.trim()) : "";
+      mark(name, message);
+      return !message;
+    }
+    return {
+      root: root, value: value, detach: function () { detach(); },
+      first: function () { boxes.businessName.focus(); },
+      dirty: function () { var now = value(); return Object.keys(now).some(function (k) { return now[k] !== start[k]; }); },
+      // Every box checked. Answers what the foot says, or "" when all is well.
+      wrong: function () {
+        return this.refused(Object.keys(boxes).filter(function (k) { tidy(k); return !check(k); }));
+      },
+      mark: mark,
+      refused: function (names) {
+        if (!names.length) return "";
+        boxes[names[0]].scrollIntoView({ block: "center" }); boxes[names[0]].focus();
+        return names.length === 1 ? "One field needs attention." : names.length + " fields need attention.";
+      },
+    };
+  }
+
+  // The form's pop-up: say(message), ask(message, actions, back), back(),
+  // label(words on the main button), press(), close().
+  function newLeadPopup(form, save, leaving) {
+    if (window.CBMDialog) {
+      var d = CBMDialog.open({ title: "New lead", body: form.root, close: "Cancel", opener: $("newLeadBtn"),
+        actions: [{ label: "Add lead", main: true, run: function () { save(); return false; } }],
+        onCloseRequest: leaving, onClose: form.detach });
+      var main = function () { return d.el.querySelector(".cbm-dlg__btn--main"); };
+      return {
+        say: d.say, close: d.close, press: function () { main().click(); },
+        label: function (w) { if (main()) main().textContent = w; },
+        ask: function (message, actions, back) {
+          d.ask(message, actions.map(function (a) { return { label: a[0], run: function () { a[1](); return false; } }; }), back);
+        },
+        // While a question shows, the way back is its last button.
+        back: function () { if (!main()) d.el.querySelector(".cbm-dlg__btn--close").click(); },
+      };
+    }
+    openModal("New lead", form.root, async function () { save(); }, "Add lead");
+    modal.guard = function () { leaving(); return false; };
+    form.root.onkeydown = function (e) {
+      if (e.key !== "Enter" || e.isComposing || e.target.tagName !== "INPUT" || $("modalAsk")) return;
+      e.preventDefault(); $("modalSave").click();
+    };
+    return {
+      say: function (m) { modalMsg(m, "error"); }, press: function () { $("modalSave").click(); },
+      close: function () { form.detach(); closeModal(); $("newLeadBtn").focus(); },
+      label: function (w) { text($("modalSave"), w); }, ask: modalQuestion, back: modalAnswer,
+    };
+  }
+
+  function openNewLead() {
+    var form = newLeadForm(), saving = false, seen = [];
+    // Made once and sent with every press: two presses make one lead.
+    var token = window.crypto && crypto.randomUUID ? crypto.randomUUID()
+      : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    var popup = newLeadPopup(form, save, leaving);
+    form.first();
+
+    function stillSaving() { popup.say("Still saving. The lead will open in a moment."); }
+    function leaving() {
+      if (saving) { stillSaving(); return; }
+      if (!form.dirty()) { popup.close(); return; }
+      popup.back();
+      popup.ask("Discard your changes?", [["Discard changes", function () { popup.close(); }]], "Keep editing");
+    }
+    async function save() {
+      if (saving) { stillSaving(); return; }
+      var wrong = form.wrong();
+      popup.say(wrong);
+      if (wrong) return;
+      saving = true; popup.label("Saving…");
+      var typed = form.value(), done = null, failed = null;
+      try { done = await api("/prospects", { method: "POST", body: Object.assign({ token: token, seen: seen }, typed) }); }
+      catch (e) { failed = e; }
+      saving = false; popup.label("Add lead");
+      if (failed) refused(failed); else saved(typed, done);
+    }
+    function refused(e) {
+      var detail = (e.data || {}).detail;
+      if (detail && detail.sameName) { askAgain(detail.sameName); return; }
+      if (detail && detail.boxes) {
+        Object.keys(detail.boxes).forEach(function (k) { form.mark(k, detail.boxes[k]); });
+        popup.say(form.refused(Object.keys(detail.boxes)));
+        return;
+      }
+      // No answer at all, or one that is not this application's own words.
+      popup.say(typeof detail === "string" ? detail : NEW_LEAD_NO_ANSWER);
+    }
+    function askAgain(same) {
+      popup.back();
+      popup.ask(sameNameQuestion(same), [
+        // Always a new tab ("_blank"): in this one, what was typed would be lost.
+        ["Open that lead", function () { window.open(leadPath(same.newest.id), "_blank"); }],
+        [same.total > 1 ? "Add another lead" : "Add a second lead", function () { seen = same.ids; popup.back(); popup.press(); }],
+      ], "Keep editing");
+    }
+    function saved(typed, done) {
+      popup.close();
+      var m = done.match;
+      function reload() { leadsAllTotal = null; loadProspects(); }
+      // As a lead opens from the list: with the shared header it takes this
+      // tab's place, without it it has a tab of its own. A tab the browser
+      // blocked opens here.
+      function show() {
+        var tab = window.open(leadPath(done.id), "cbm-lead-" + done.id);
+        if (!tab) location.assign(leadPath(done.id)); else if (tab !== window && !m) reload();
+      }
+      if (!m) { show(); return; }
+      reload();
+      // The message first: the lead's page would cover it, or take its place.
+      tellLeads("Added, and marked Duplicate", typed.businessName + " matches the " + m.kind + " " + m.name + ", "
+        + (m.kind === "contact" ? "whom" : "which") + " we already know, by " + m.by
+        + ". The lead was saved, and no campaign will select it.", show);
+    }
+  }
+  function leadPath(id) { return "/campaigns/lead/" + encodeURIComponent(id); }
+  function sameNameQuestion(same) {
+    var n = same.newest, where = [n.city, n.zip].filter(Boolean).join(" ");
+    var facts = [n.stopped ? "is stopped (" + n.stopped + ")" : n.status ? "is " + n.status : "",
+                 n.source && n.source === newLeadSources()[0] ? "was entered by hand" : n.source ? "came from " + n.source : "",
+                 n.createdAt ? "was added on " + shownDate(n.createdAt) : ""].filter(Boolean);
+    var last = facts.pop(), it = last ? " It " + (facts.length ? facts.join(", ") + " and " : "") + last + "." : "";
+    return same.total > 1
+      ? same.total + " leads already have this name. The newest is " + n.name + (where ? ", " + where : "") + "." + it + " Add another lead with this name?"
+      : n.name + (where ? ", " + where + "," : "") + " is already a lead." + it + " Add a second lead with this name?";
+  }
+  // News the member must have, in a pop-up of its own.
+  function tellLeads(title, message, then) {
+    if (window.CBMDialog) { CBMDialog.message({ title: title, text: message }).then(then); return; }
+    openModal(title, el("p", null, message), null);
+    text($("modalCancel"), "Close"); $("modalCancel").focus();
+    modal.onCancel = then;
+  }
+
   // The Leads list's query: the filters that are on, and the search.
   function leadsQuery() {
     var g = grids.pf, bar = g.grid && g.grid.bar;
@@ -2425,6 +2683,7 @@
   function reviewBarRefresh() { var g = grids.rf; if (g.grid && g.grid.bar) g.grid.bar.refresh(); }
   function fillGridOptions() {
     var po = state.fields.prospectOptions;
+    offerNewLead();
     reviewBarRefresh();
     var bar = leadsBar();
     if (!bar) return;
@@ -3079,6 +3338,7 @@
   $("newCampaignBtn").addEventListener("click", openNewCampaign);
   $("refreshBtn").addEventListener("click", loadCampaigns);
   $("prospectRefreshBtn").addEventListener("click", loadProspects);
+  $("newLeadBtn").addEventListener("click", openNewLead);
   $("reviewRefreshBtn").addEventListener("click", loadReview);
   REVIEW_MODES.forEach(function (m) { if ($("rf_mode_" + m)) $("rf_mode_" + m).addEventListener("click", function () { setReviewMode(m); }); });
   $("importBtn2").addEventListener("click", openImport);

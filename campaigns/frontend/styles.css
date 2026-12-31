@@ -99,6 +99,22 @@ body { margin: 0; background: var(--cbm-bg, #f6f7f9); color: var(--cbm-text, #1e
 .cm__field label { font-weight: 500; }
 .cm__field--wide { grid-column: 1 / -1; }
 .cm__field .cm__help { color: var(--cbm-muted, #4b5a63); font-size: .82rem; }
+/* The New lead form (#155): boxes as wide as what they hold, packed across. */
+.cm__newlead { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; min-width: 0; }
+.cm__newlead .cm__group { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.cm__nl-fields { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: flex-start; }
+.cm__nl-break { flex-basis: 100%; height: 0; margin-top: -.5rem; }
+.cm__nl-field { width: var(--nl-width, 13rem); max-width: 100%; }
+.cm__nl-field input, .cm__nl-field select { width: 100%; box-sizing: border-box; min-height: 36px; }
+.cm__field .cm__nl-required { font-weight: 400; font-size: 13px; color: var(--cbm-muted, #4b5a63); }
+.cm__nl-field .cm__help { font-size: 13px; }
+.cm__nl-err { min-height: 1.35em; font-size: 13px; line-height: 1.35; font-weight: 600; color: var(--cbm-error, #8f1d1d); }
+.cm__nl-field [aria-invalid="true"] { border-color: var(--cbm-error, #8f1d1d); }
+/* A question in the page's own pop-up: the words above, its buttons below. */
+.cm__modal-foot--ask { flex-wrap: wrap; }
+.cm__modal-foot--ask .cm__modal-msg { flex: 1 1 100%; color: inherit; }
+.cm__modal-foot--ask > button { display: none; }
+.cm__modal-ask { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
 .cm__linkpick { display: grid; gap: .3rem; }
 .cm__linkpick-list { max-height: 11rem; overflow: auto; border: 1px solid var(--cbm-border, #e3e7eb); border-radius: 6px; padding: .3rem .5rem; display: grid; gap: .15rem; }
 .cm__linkpick-list label { display: flex; gap: .4rem; font-size: .9rem; }

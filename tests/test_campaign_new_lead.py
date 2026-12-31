@@ -605,3 +605,256 @@ def test_the_migration_up_and_down_and_the_token_on_a_real_table(scratch):
     assert not run(_sql(scratch, there))[0]["yes"]
     _alembic(scratch, "upgrade", "head")
     assert run(_sql(scratch, there))[0]["yes"]
+
+
+# --- the page, in a browser ------------------------------------------------------------------------------------------
+# Driven against scripts/dev/new_lead_preview.py, in a process of its own; each check runs with the shared pop-up
+# (popups) and with the page's own (plain).
+
+def _browser_installed() -> bool:
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            return Path(p.chromium.executable_path).exists()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+needs_browser = pytest.mark.skipif(not _browser_installed(), reason="Playwright's Chromium is not installed")
+
+
+@pytest.fixture(scope="module")
+def copy():
+    import time
+    import urllib.request
+
+    from tests.browser_pages import two_ports
+    port = two_ports()
+    proc = subprocess.Popen([sys.executable, str(ROOT / "scripts/dev/new_lead_preview.py"), "--port", str(port)],
+                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    base = f"http://127.0.0.1:{port}"
+    try:
+        for _ in range(600):
+            try:
+                urllib.request.urlopen(base + "/healthz", timeout=5)
+                break
+            except OSError:
+                assert proc.poll() is None, "the local copy stopped"
+                time.sleep(0.1)
+        yield base
+    finally:
+        proc.terminate()
+        proc.wait(10)
+
+
+@pytest.fixture(scope="module")
+def browser():
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        yield b
+        b.close()
+
+
+class Form:
+    """The New lead form on the page, whichever pop-up holds it."""
+
+    def __init__(self, page, ui):
+        self.page, self.ui = page, ui
+        shared = ui == "on"
+        self.box = page.locator("dialog.cbm-dlg[open]" if shared else "#modal .cm__modal")
+        self.foot = self.box.locator(".cbm-dlg__foot" if shared else ".cm__modal-foot")
+        self.note = self.box.locator(".cbm-dlg__note" if shared else "#modalMsg")
+
+    def open(self):
+        self.page.click("#newLeadBtn")
+        self.page.wait_for_selector("#nl_businessName")
+        return self
+
+    def fill(self, **boxes):
+        for name, value in boxes.items():
+            self.page.fill(f"#nl_{name}", value)
+
+    def press(self, label):
+        self.foot.get_by_role("button", name=label, exact=True).click()
+
+    def buttons(self):
+        return [t.strip() for t in self.foot.locator("button:visible").all_inner_texts()]
+
+    def says(self, words):
+        self.page.wait_for_function("([el, w]) => el && el.textContent.includes(w)",
+                                    arg=[self.note.element_handle(), words], timeout=15000)
+
+    def gone(self):
+        self.page.wait_for_selector("#nl_businessName", state="detached" if self.ui == "on" else "hidden", timeout=15000)
+
+
+@pytest.fixture(params=["on", "off"], ids=["popups", "plain"])
+def leads_tab(request, copy, browser):
+    context = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = context.new_page()
+    context.route("**/*", lambda route: route.fulfill(response=route.fetch())
+                  if route.request.url.startswith(copy) else route.abort())
+    page.errors = []
+    page.on("pageerror", lambda e: page.errors.append(str(e)))
+    page.goto(f"{copy}/campaigns/?ui={request.param}&choice=on&db=on#prospects")
+    page.wait_for_selector("#prospectRows tr")
+    yield page, Form(page, request.param), copy
+    assert page.errors == []
+    context.unroute_all(behavior="ignoreErrors")
+    context.close()
+
+
+def _made(base, name):
+    import urllib.request
+    with urllib.request.urlopen(base + "/new-lead-preview/state") as r:
+        state = json.load(r)
+    return [p for p in state["created"] if p["businessName"] == name]
+
+
+@needs_browser
+def test_the_form_says_what_is_wrong_and_asks_before_it_discards(leads_tab):
+    page, form, _ = leads_tab
+    actions = [b.strip() for b in page.locator("#pf_actions button:visible").all_inner_texts()]
+    assert actions == ["+ New lead", "Export", "Refresh"]
+    form.open()
+    assert page.evaluate("document.activeElement.id") == "nl_businessName"
+    assert form.buttons() == ["Add lead", "Cancel"] or form.ui == "off" and form.buttons() == ["Cancel", "Add lead"]
+    assert page.input_value("#nl_source") == "Entered by hand"
+    assert page.locator("#nl_source option").all_inner_texts() == ["Entered by hand", "State filing", "List", "Partner file"]
+    form.press("Add lead")
+    assert page.inner_text("#nl_businessName_err") == "Enter the business name."
+    form.says("One field needs attention.")
+    form.fill(website="n/a", email="Ana@", zip="4410", phone="216.555.0123")
+    page.press("#nl_phone", "Tab")
+    assert page.input_value("#nl_phone") == "(216) 555-0123"
+    form.press("Add lead")
+    form.says("4 fields need attention.")
+    assert page.inner_text("#nl_website_err") == "Enter a web address like example.org."
+    assert page.inner_text("#nl_email_err") == "Enter an email address like name@example.com."
+    assert page.inner_text("#nl_zip_err") == "Enter a 5-digit ZIP code."
+    assert page.evaluate("document.activeElement.id") == "nl_businessName"
+    page.keyboard.press("Escape")
+    form.says("Discard your changes?")
+    assert form.buttons() == ["Discard changes", "Keep editing"]
+    form.press("Keep editing")
+    assert page.input_value("#nl_zip") == "4410"
+    form.press("Cancel")
+    form.press("Discard changes")
+    form.gone()
+    form.open()
+    form.press("Cancel")                 # nothing typed: no question
+    form.gone()
+
+
+@needs_browser
+def test_a_pasted_address_fills_the_boxes_and_undo_puts_them_back(leads_tab):
+    page, form, _ = leads_tab
+    form.open()
+    page.eval_on_selector("#nl_street", """el => { el.focus(); const d = new DataTransfer();
+        d.setData("text", "1234 Main St Suite 200, Cleveland, OH 44113");
+        el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); }""")
+    got = [page.input_value(f"#nl_{n}") for n in ("street", "city", "state", "zip")]
+    assert got == ["1234 Main St, Suite 200", "Cleveland", "OH", "44113"]
+    page.click(".cbm-addrpaste__undo")
+    assert [page.input_value(f"#nl_{n}") for n in ("street", "city", "state", "zip")] == [""] * 4
+
+
+@needs_browser
+def test_two_presses_save_one_lead_and_its_page_opens(leads_tab):
+    page, form, base = leads_tab
+    name = f"Slow Cafe {form.ui}"
+    form.open()
+    form.fill(businessName=name, website="slow.example.com")
+    tabs = []
+    page.on("popup", tabs.append)
+    page.press("#nl_website", "Enter")
+    form.foot.get_by_role("button", name="Saving…").click()
+    form.says("Still saving. The lead will open in a moment.")
+    form.press("Cancel")
+    assert page.is_visible("#nl_businessName")
+    # As a lead opens from the list: in this tab with the shared header, in one of its own without it.
+    if form.ui == "on":
+        page.wait_for_url("**/campaigns/lead/*", timeout=20000)
+        lead = page
+    else:
+        form.gone()
+        page.wait_for_function("n => document.getElementById('prospectRows').textContent.includes(n)", arg=name)
+        [lead] = tabs
+        lead.wait_for_url("**/campaigns/lead/*")
+    lead.wait_for_function("(document.getElementById('ld_name') || {textContent: ''}).textContent.length > 0")
+    assert lead.inner_text("#ld_name") == name and "Entered by hand" in lead.inner_text("#ld_origin")
+    assert "Entered the lead" in lead.inner_text("#ld_activity")
+    assert len(_made(base, name)) == 1
+
+
+@needs_browser
+def test_a_repeated_name_asks_and_a_lost_answer_does_too(leads_tab):
+    page, form, base = leads_tab
+    form.open()
+    form.fill(businessName="Harbor street records inc", city="Euclid")
+    form.press("Add lead")
+    form.says("Harbor Street Records, Euclid 44123, is already a lead. It is stopped (Do Not Contact), came from "
+              "State filing and was added on Aug 20, 2026. Add a second lead with this name?")
+    assert form.buttons() == ["Open that lead", "Add a second lead", "Keep editing"]
+    with page.expect_popup() as tab:
+        form.press("Open that lead")
+    tab.value.wait_for_url("**/campaigns/lead/held000000000004")
+    tab.value.close()
+    form.press("Keep editing")
+    assert page.input_value("#nl_city") == "Euclid"
+    name = f"Lost Answer Cafe {form.ui}"
+    form.fill(businessName=name, city="")
+    form.press("Add lead")
+    form.says(hand_entry.MSG_NO_ANSWER)
+    form.press("Add lead")
+    form.says(f"{name} is already a lead. It is Unqualified, was entered by hand and was added on")
+    assert len(_made(base, name)) == 1
+    form.fill(businessName="salt & vine")
+    form.press("Keep editing")
+    form.press("Add lead")
+    form.says("already have this name. The newest is ")
+    form.press("Add another lead")
+    form.gone()
+    assert len(_made(base, "salt & vine")) >= 1
+
+
+@needs_browser
+@pytest.mark.parametrize("typed, words", [
+    ({"website": "marigoldpets.example.com"}, "matches the company Marigold Pet Grooming LLC, which we already know, by website."),
+    ({"email": "ana.ruiz@example.com"}, "matches the contact Ana Ruiz, whom we already know, by email.")])
+def test_a_duplicate_is_told_then_opens_and_a_blocked_tab_opens_here(leads_tab, typed, words):
+    page, form, _ = leads_tab
+    page.evaluate("window.open = () => null")
+    name = f"Pets {form.ui} {len(words)}"
+    form.open()
+    form.fill(businessName=name, **typed)
+    form.press("Add lead")
+    form.gone()
+    page.wait_for_function("w => document.body.innerText.includes(w)",
+                           arg=f"{name} {words} The lead was saved, and no campaign will select it.")
+    assert "Added, and marked Duplicate" in form.box.inner_text() and form.buttons() == ["Close"]
+    assert "/lead/" not in page.url
+    form.press("Close")
+    page.wait_for_url("**/campaigns/lead/*")
+
+
+@needs_browser
+def test_what_the_crm_refuses_is_said_in_the_foot_and_the_button_needs_the_choice(leads_tab):
+    page, form, base = leads_tab
+    form.open()
+    for name, words in (("Refused Cafe", "create access to CProspect"), ("Wrong Value Cafe", "The CRM rejected the value for")):
+        form.fill(businessName=name)
+        form.press("Add lead")
+        form.says(words)
+        assert page.input_value("#nl_businessName") == name
+    page.goto(f"{base}/campaigns/?choice=off#prospects")
+    page.reload()
+    page.wait_for_selector("#prospectRows tr")
+    assert not page.is_visible("#newLeadBtn") and page.is_visible("#pf_export")
+    page.goto(f"{base}/campaigns/?choice=on&db=off#prospects")
+    page.reload()
+    page.wait_for_selector("#prospectRows tr")
+    form.open().fill(businessName="Blue Heron Cafe")
+    form.press("Add lead")
+    form.says(hand_entry.MSG_NO_DATABASE)

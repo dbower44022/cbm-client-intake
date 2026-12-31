@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="/shared/splitpane.css" />
   <link rel="stylesheet" href="listview.css" />
   <link rel="stylesheet" href="/shared/datetime.css" />
+  <link rel="stylesheet" href="/shared/address-paste.css" />
   <!-- busy.js must load FIRST: it wraps fetch/XHR to give every button press
        immediate feedback (product-wide convention). -->
   <script src="/shared/busy.js"></script>
@@ -490,6 +491,8 @@
            supplies its own actions. -->
       <div id="pf_bar"></div>
       <div class="cm__actions" id="pf_actions">
+        <!-- Shown by app.js where the CRM has the Lead Source "Entered by hand". -->
+        <button type="button" class="cbm-button" id="newLeadBtn" hidden>+ New lead</button>
         <button type="button" class="cbm-button cbm-button--secondary" id="pf_export">Export</button>
         <button type="button" class="cbm-button cbm-button--secondary" id="prospectRefreshBtn">Refresh</button>
       </div>
@@ -836,6 +839,7 @@
   <script src="/shared/grid.js"></script>
   <!-- The shared date-and-time control: the Calls tab's Call again time. -->
   <script src="/shared/datetime.js"></script>
+  <script src="/shared/address-paste.js"></script>
   <script src="app.js"></script>
   <script src="/shared/template-door.js"></script>
   <!-- The Lists and Calls tabs keep their own scripts; both load after app.js
