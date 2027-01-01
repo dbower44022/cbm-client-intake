@@ -38,7 +38,10 @@ MEMBERS = credentials.TRAINING_SIGNINS
 
 CANNOT = ("The local copy has no email, calendar, documents or Zoom, no organisation-wide CRM key and no background worker. So it "
           "cannot show the delivery of a public form, the action history, partner and funder ties, Analytics' system figures, "
-          "provisioning, or anything sent or synchronised. It uses the switches of the training system, not the reporter's chapter.")
+          "provisioning, or anything sent or synchronised. It changes only records it made in the same run, so a fault that appears when "
+          "an existing record is saved, or when a user, an email, a stream note or a member's profile is made or changed, cannot be "
+          "shown. It uses the switches the training system has on, not those of the reporter's chapter, so a fault that needs another "
+          "switch on or off does not show.")
 
 #: The switches the training system has on, from scripts/local_association.sh.
 #: A version that does not know one ignores it.

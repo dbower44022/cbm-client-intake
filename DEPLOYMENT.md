@@ -627,6 +627,19 @@ The live steps, who does each and their undo: `prds/169-central-modes-plan.md`
 store the enrollment code or the token (Finger Lakes had an invalid one; fixed
 12-13-26).
 
+## The repair program on Doug's desktop computer (#170)
+
+The program that verifies and repairs reported defects (`scripts/defects/`, `prds/170-defect-resolution-plan.md`) does not run on App Platform. It runs on Doug's desktop computer, as the account `cbm-defects`, and asks a central system for work every five minutes. Nothing reaches it from outside.
+
+- **Setting it up, checking it and removing it** is one script, `scripts/defects/set_up.py`. Only Doug runs it, because it needs administrator rights; without a word after it, it only shows its steps. His page is `prds/170-defect-resolution-setup.html`; the trial's run sheet is `prds/170-defect-resolution-trial.md`.
+- **Where things are:** the program's own folder `/srv/cbm-defects` (its two keys in `.config/cbm-defects`, finished repairs in `work/hand-over`); the code, its packages and its browser in `/srv/cbm-defects-files`, which the program cannot change; the service `cbm-defects`, the firewall's `cbm-defects-firewall` and the timer `cbm-defects-addresses`.
+- **The words Doug uses,** each after `sudo python3 scripts/defects/set_up.py`: `start trial`, `start production`, `stop`, `check`, `update`, `remove`. Its log: `sudo journalctl -u cbm-defects`.
+- **After a release that changes `scripts/defects/` or the Python packages,** he runs `update`. The program never updates itself. Run `do` again when `set_up.py` itself changed.
+- **Two switches at the central system:** `DEFECT_VERIFICATION`, then `DEFECT_REPAIRS`. Either one off stops that work at once, whatever runs on the desktop computer. The program's key: `python -m central.bootstrap repair-key` in that system's console; a new one replaces the old.
+- **Money:** `DEFECT_MONTHLY_BUDGET` ($50), `DEFECT_VERIFY_CEILING` ($10) and `DEFECT_REPAIR_CEILING` ($20) at the central system, and a second limit on the workspace `bma-defects` in the Claude Console. At Anthropic's limit a run stops and says so. The model and its prices are in `scripts/defects/costs.py`; read them against Anthropic's price page before changing the model.
+- **The firewall's limit.** It opens the account's way to addresses, not to names. The central system's two addresses belong to Cloudflare and serve other sites as well, the Association's live application among them. Only the program's own list (`scripts/defects/reach.py`) tells those apart. What Claude writes never has a network at all.
+- **An approved repair** is released by the coordinator as any other fix: `GET /central/api/repairs/approved` names the commit, and the file in the hand-over folder holds it.
+
 ## The CRM database connection (marketing lists by any field, #141)
 
 Marketing lists can read the chapter CRM's own database, over DigitalOcean's private network, as a user that can only read. It is set up once for each chapter, and each step needs Doug's go. The order matters, and the steps are not repeated here: the method is `prds/141-crm-database-access-plan.md`, and the worked run sheet, with each step's check and undo, is `prds/141-cleveland-rollout.md`.

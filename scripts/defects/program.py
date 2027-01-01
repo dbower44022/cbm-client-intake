@@ -12,7 +12,7 @@ run from the program's own account (DR2); ``--check`` refuses an account that
 can do more than it should, and both other ways of starting check first.
 
 Everything a run makes is under ``~/cbm-defects/`` and is deleted when the run
-ends, but for a finished repair's branch.
+ends, but for a finished repair's branch. ``set_up.py`` makes the account.
 """
 
 from __future__ import annotations
@@ -197,7 +197,8 @@ def account_problems() -> list[str]:
     for g in sorted(groups & {"docker", "sudo", "admin", "wheel", "lxd", "libvirt", "disk", "adm"}):
         out.append(f"This account is in the group {g}.")
     for p in sorted(Path("/home").glob("*")):
-        if p != Path.home() and os.access(p, os.R_OK | os.X_OK):
+        # A folder of the system's own, such as a backup's, is nobody's home.
+        if p != Path.home() and p.stat().st_uid >= 1000 and os.access(p, os.R_OK | os.X_OK):
             out.append(f"This account can read {p}.")
     for name in (".ssh", ".git-credentials", ".config/gh", ".netrc", ".aws", ".config/doctl", ".docker/config.json"):
         if (Path.home() / name).exists():
@@ -236,12 +237,12 @@ def missing() -> list[str]:
     return out
 
 
-def build(base: str) -> Program:
+def build(base: str, branch: str = "main") -> Program:
     central_key, claude_key = keys.read(keys.CENTRAL), keys.read(keys.CLAUDE)
     HOME.mkdir(mode=0o711, parents=True, exist_ok=True)
     claude = anthropic.Anthropic(api_key=claude_key.reveal(), base_url=reach.CLAUDE, max_retries=0, timeout=900,
                                  http_client=reach.client(timeout=900))
-    return Program(Central(base, central_key, reach.client()), claude, Repo(HOME), reach.client(), HOME,
+    return Program(Central(base, central_key, reach.client()), claude, Repo(HOME, branch=branch), reach.client(), HOME,
                    keys.Scrubber(central_key, claude_key), credentials.credential_path())
 
 
@@ -252,6 +253,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     how.add_argument("--once", action="store_true", help="do one run, if one is waiting")
     how.add_argument("--loop", action="store_true", help="ask every five minutes")
     p.add_argument("--central", default=reach.CENTRALS[0], choices=reach.CENTRALS)
+    p.add_argument("--branch", default="main", help="main, or the trial's own branch")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -261,7 +263,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.check or wrong:
         print("Ready." if not wrong else "The program does not start until each line above is settled.")
         return 1 if wrong else 0
-    program = build(args.central)
+    program = build(args.central, args.branch)
     while True:
         try:
             print(f"{datetime.now():%m-%d-%y %H:%M} {program.once()}", flush=True)
