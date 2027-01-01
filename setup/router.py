@@ -21,7 +21,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, StringConstraints
 
 from assignments.auth import current_user
-from core import action_log
+from core import action_log, terms
 from core.config import get_settings
 from core.settings_registry import LOCKOUT_KEYS, VERIFIED_KEYS, spec_for
 from core import config as config_module
@@ -180,8 +180,10 @@ def _revert_deadline(key: str) -> Optional[datetime]:
 
 
 def _refuse_if_guarded(key: str, value: Any, settings: Any) -> None:
-    """The two "in use" refusals (rulings I5, I13), in the save path itself."""
-    why = integration_guard.refusal(key, value, settings, scoped_overrides())
+    """The refusals made in the save path itself: the two "in use" ones
+    (rulings I5, I13) and the terms page before its documents are set (#177, D9)."""
+    why = (integration_guard.refusal(key, value, settings, scoped_overrides())
+           or terms.switch_refusal(key, value, settings))
     if why:
         raise HTTPException(status_code=409, detail=why)
 

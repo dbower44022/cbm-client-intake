@@ -768,6 +768,7 @@
     if (sgWrap) { sgWrap.remove(); sgWrap = null; }
     sgShown = true;
     sgShownFor = nowId;
+    if (tm && tm.drop) tm.drop();   // the terms cover belongs to the person who has left
     var was = (sgMe && sgMe.name) || "another person";
     var css = [
       ".cbm-sg{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;",
@@ -898,6 +899,34 @@
       setTimeout(function () { try { ch.close(); } catch (_) {} resolve(seen); }, waitMs || 300);
     });
   }
+  // --- the terms at sign-in (TERMS_AT_SIGN_IN; core/terms.py, UI-19) --------
+  // While the switch is on, a staff answer says whether the person still has to
+  // accept the terms (X-CBM-Terms: required, or clear). "required" loads
+  // terms.js, which covers the page until they do. Staff pages only, and never
+  // the central services, which people of every chapter use. With the switch
+  // off no answer says anything, so nothing here acts.
+  var tmAsked = false;
+  var tm = window.CBMTerms = {
+    worked: false,     // this page was already in use before the terms were owed
+    missed: false,     // a read of this page's was refused: it has to load again
+    send: function (url, opts) { return tmFetch(url, opts); },   // below header.js: no sign-in pop-up
+  };
+  var tmFetch = null;
+  function tmNote(get, method, status) {
+    var says = get("X-CBM-Terms");
+    if (says === "required" && status === 409 && method === "GET") tm.missed = true;
+    if (says === "clear") { if (!tmAsked) tm.worked = true; return; }
+    if (says !== "required" || tmAsked || !sgStaffPage() || window.top !== window
+        || sgAppRoot() === "/central/") return;
+    tmAsked = true;
+    var s = document.createElement("script");
+    s.src = "/shared/terms.js";
+    // Not loaded: the next answer tries again. The server refuses meanwhile.
+    s.onerror = function () { s.remove(); tmAsked = false; };
+    document.head.appendChild(s);
+  }
+  tm.again = function () { tmAsked = false; };   // the cover is gone: watch again
+
   window.CBMSigninGuard = {
     me: function () { return sgMe; },
     otherTabs: sgOtherTabs,
@@ -953,6 +982,7 @@
         out.then(function (resp) {
           if (!resp || !resp.headers) return;
           sgNote(function (n) { return resp.headers.get(n); });
+          tmNote(function (n) { return resp.headers.get(n); }, method, resp.status);
           if (resp.status === 409) {
             var copy = resp.clone();
             sgRefused(409, function () { return copy.json(); });
@@ -961,6 +991,7 @@
       }
       return out;
     };
+    tmFetch = window.fetch.bind(window);
   }
 
   if (window.XMLHttpRequest) {
@@ -986,6 +1017,7 @@
       if (xhr._cbmPath) {
         xhr.addEventListener("load", function () {
           sgNote(function (n) { return xhr.getResponseHeader(n); });
+          tmNote(function (n) { return xhr.getResponseHeader(n); }, xhr._cbmMethod, xhr.status);
           sgRefused(xhr.status, function () {
             return new Promise(function (ok) { ok(JSON.parse(xhr.responseText || "null")); });
           });

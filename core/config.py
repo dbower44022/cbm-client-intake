@@ -1339,6 +1339,32 @@ class Settings(BaseSettings):
     # was opened for, and a request from a page opened for someone else is
     # refused (409) with a pop-up offering to reload. Read per request.
     signin_guard: bool = False
+    # --- The terms at sign-in (core/terms.py; prds/177-terms-at-first-sign-in-plan.md) ---
+    # A person with a sign-in and no recorded acceptance meets the terms page in
+    # front of every application until they accept. Read per request: off lets
+    # everyone through at once.
+    terms_at_sign_in: bool = False
+    # "Terms last changed on", YYYY-MM-DD or empty: anyone whose acceptance is
+    # earlier, or has no date, is asked once more at their next sign-in.
+    terms_changed_on: str = ""
+
+    @field_validator("terms_changed_on", mode="after")
+    @classmethod
+    def _terms_changed_on_is_a_date_or_empty(cls, value: str) -> str:
+        """Refuse what is not empty or a real date, as the nightly reset's hold
+        does. A day to come is refused where it is typed (core/settings_store)
+        and ignored by core/terms.py, never here: this runs on every load."""
+        import re
+        from datetime import date
+
+        text = (value or "").strip()
+        if text and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+            raise ValueError(
+                "write the date as YYYY-MM-DD, for example 2026-12-20, or leave it empty"
+            )
+        if text:
+            date.fromisoformat(text)  # raises ValueError for a date that does not exist
+        return text
     # --- Chapter News (prds/home-page-plan.md § 6; phase 5) ---
     # The News section on the new home page, past news and the Chapter News
     # page for publishers. Needs HOME_V2 for the home page's part, and the
