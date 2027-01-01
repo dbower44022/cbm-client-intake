@@ -129,14 +129,14 @@ def due(course: Course, completions: list[dict[str, Any]],
     """Whether the reminder shows for this course (the caller has already
     checked that the member can take it and that it is not hidden):
     ``{"due", "again", "change"}``. ``change`` is the current revision's
-    change log entry, given only when the course is due again."""
+    change log entry without its marks, given only when the course is due again."""
     if course.draft or current_completion(course, completions) or dismissed(course, dismissals):
         return {"due": False, "again": False, "change": ""}
     earlier = any(c["course_id"] == course.id and major_of(c["revision"]) < course.major
                   for c in completions) or any(
         d["course_id"] == course.id and int(d["major"]) < course.major for d in dismissals)
     return {"due": True, "again": earlier,
-            "change": course.changes.get(course.revision, "") if earlier else ""}
+            "change": render.plain(course.changes.get(course.revision, "")) if earlier else ""}
 
 
 def due_courses(user: dict[str, Any], settings: Settings, completions: list[dict[str, Any]],
@@ -218,7 +218,7 @@ def markers(course: Course, state: dict[str, Any], completions: list[dict[str, A
     new = bool(state["state"] == "not_started" and not earlier and age is not None
                and 0 <= age < int(new_days or 0))
     return {"draft": course.draft, "new": new, "updated": updated,
-            "change": course.changes.get(course.revision, "") if updated else ""}
+            "change": render.plain(course.changes.get(course.revision, "")) if updated else ""}
 
 
 REMINDER_WORDS = {"due": "Due", "again": "Due again", "off": "Off"}

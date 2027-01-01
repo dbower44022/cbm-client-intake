@@ -385,6 +385,7 @@
     cell.className = "assign-cell";
 
     var select = document.createElement("select");
+    select.setAttribute("aria-label", "Mentor for " + (eng.name || "this engagement"));
     select.appendChild(new Option("Select a mentor…", ""));
     mentors.forEach(function (m) {
       var label = m.name;

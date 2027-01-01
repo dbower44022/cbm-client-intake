@@ -1,6 +1,6 @@
 # Documentation index
 
-Last Updated: 12-31-26 16:17 · Revision 0.7 — change log at the end.
+Last Updated: 01-01-27 12:00 · Revision 0.8 — change log at the end.
 
 Every guide and runbook in this repository and what it covers. The rules about documentation (where status lives, the docs-site sync check, the plan documents, the CRM build handoffs) stay in the root `CLAUDE.md`, section *Documentation*.
 
@@ -26,6 +26,7 @@ Every guide and runbook in this repository and what it covers. The rules about d
 | `chapter-colours.md` | **Changing a chapter's colours**: the colour file, entering its address at `/setup`, where each of the four colours appears and what stays fixed, the check, the undo. Companion to deployment guide step 6.5 |
 | `birthday-greetings.md` | The portal birthday celebration, rules, and how to test it without touching data |
 | `email-management.md` | **Umbrella** email reference; links to the deep-dives |
+| `client-record.md` | **A client's record**, for mentors: where a phone number or an email address is shown, and how to correct it. Read by the help assistant. Draft for Doug's review |
 | `communications-tab.md` | The session tools' Communications tab |
 | `submission-email-flow.md` | Inbound info@ → queue and outbound respond-to-a-form lifecycles |
 | `submission-admin.md` | `/ops` work queue, resolution workflow, conversations |
@@ -49,6 +50,7 @@ Every guide and runbook in this repository and what it covers. The rules about d
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 01-01-27 12:00 | Claude (Claude Code, helper 175-180-small-faults) | New row for `client-record.md` (item 174). |
 | 0.7 | 12-31-26 16:17 | Claude (Claude Code, finishing session 155) | New row for `marketing-management.md` (topic 155, task 4). |
 | 0.6 | 12-29-26 13:27 | Claude (Claude Code, helper 164-reminder-guides) | New row for `home-reminders-guide.md` (topic 164). |
 | 0.5 | 12-29-26 13:26 | Claude (Claude Code, helper 164-reminder-guides) | `SYSTEM-SETTINGS-SETUP.md`'s description names its Reminders tab section (#164, task 6). |
