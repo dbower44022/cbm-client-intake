@@ -10,7 +10,8 @@ forgotten when it stops.
 
 The bar at the top changes who you are and plays the program: *Let the program
 work* takes the next waiting run through the program's own addresses' rules and
-answers it with an invented result. ``DEFECT_REPAIRS`` is on too. Start it from the repository root::
+answers it with an invented result. Repairs are given out here, although on a
+real system they wait for task 5's switch. Start it from the repository root::
 
     uv run python scripts/dev/defect_repairs_preview.py [--port 9170]
 """
@@ -20,6 +21,7 @@ import argparse
 import asyncio
 import base64
 import os
+import re
 import struct
 import sys
 import time
@@ -209,7 +211,7 @@ async def seed(chapters, people, held, defects) -> dict[str, dict]:
 
 
 def build():
-    os.environ.update(SESSION_SECRET="local-preview-only", CENTRAL_SERVICES="true", DEFECT_VERIFICATION="true", DEFECT_REPAIRS="true",
+    os.environ.update(SESSION_SECRET="local-preview-only", CENTRAL_SERVICES="true", DEFECT_VERIFICATION="true",
                       ORGANIZATION_NAME="Riverside Business Mentors", ORGANIZATION_ABBREVIATION="RBM",
                       UI_LOOK="true", UI_POPUPS="true", UI_HEADER="true", UI_GRIDS="true", FILTER_SEVERAL="true",
                       CENTRAL_ONLY="true", ESPO_DRY_RUN="true", DATABASE_URL="")
@@ -292,7 +294,7 @@ def build():
         strip = ("<div style='padding:.4rem 1.6rem;background:#fff;border-bottom:1px solid #d7dce2;font:14px system-ui'>Local copy. Become: "
                  + " · ".join(link("as/" + k, PEOPLE[k][3]) for k in PEOPLE) + " · " + link("work", "Let the program work")
                  + " · <a href='/central/dev/'>Start page</a></div>")
-        return Response(page.replace("<body>", "<body>" + strip, 1), media_type="text/html")
+        return Response(re.sub(r"<body[^>]*>", lambda m: m.group(0) + strip, page, count=1), media_type="text/html")
     return app
 
 
