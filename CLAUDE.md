@@ -269,16 +269,9 @@ on crm-test during the day is gone by morning**, so a live verification left
 half-finished overnight has to start again. The two halves are an hour apart, so
 **between 04:00 and 05:00 UTC app rows outlive the CRM records they point at** —
 a submission whose `CInformationRequest` has already been restored away is the
-normal case there, not a defect (see the 403-vs-404 gotcha). Pause a night with
-`touch /var/www/espocrm/.sandbox-hold` on the droplet (CRM half only — clear the
-worker flag too if the app-side data matters). **Attachment uploads failing on
-crm-test only** (`POST /Attachment` 500, *Permission denied for data/upload*)
-means the restored upload folder is owned by the wrong uid — the reset used to
-hard-code `1000:1000`; it must be the container's `www-data` (33)
-([[sandbox-reset-upload-ownership]]). What survives by design: the CRM
-team's Entity Manager work (it lives in files, and the reset rebuilds from it),
-the `/setup` overrides in `app_setting`, roles, teams, email templates and the
-integration credentials. Runbook: `SANDBOX-RESET.md`; the training data and its
+normal case there, not a defect (see the 403-vs-404 gotcha). Pausing a night,
+what survives a restore, and the cure for failing attachment uploads
+([[sandbox-reset-upload-ownership]]): `SANDBOX-RESET.md`; the training data and its
 showcase records: `training/training-guide.md` and `training/demo-records.md`.
 
 ## Commands
@@ -675,13 +668,9 @@ tab, the home page) are a separate matter, with their own rules.
 - System metrics compute under the **org-wide API key** (the team gate and
   per-panel visibility are the boundary). **Record-scoped metrics always run
   live as the user, never cached** — a shared per-record cache would leak scope.
-- Charts are **hand-rolled SVG/HTML** in `frontend/shared/charts.js` (Doug's
-  decision: no charting library).
 - **Every builder measure over Sessions leaves out Ambassador Contacts**
   (v0.393.0), not only rankings.
-- **A dashboard's `scope` IS its location**, one dashboard per record type,
-  enforced at save; the seven record views and *My home page*: detail
-  `analytics/CLAUDE.md` § *Dashboard locations*.
+- **Charts, and a dashboard's `scope`** (its location, one per record type): `analytics/CLAUDE.md`.
 
 ### System Settings — `/setup`
 
@@ -694,19 +683,13 @@ packages rely on:
   `core/settings_store.py` behind the same `get_settings()` every package
   calls. **Degrade to the overlay, never to the code default** — a database
   incident must not silently reconfigure the app.
-- **Every setting is editable unless a change is genuinely impossible** (Doug's
-  ruling 2026-08-28). The denylist is three keys — `DATABASE_URL`,
-  `APP_ENCRYPTION_KEY`, `RELEASE_TAG` — visible and read-only. Everything else
-  goes through the verified path (`setup/verify.py`). Secrets are editable but
-  never readable, stored encrypted, and refused without a cipher.
-- **Every setting is on the page, including restart-required ones** (Doug's
-  ruling 2026-08-28). `core/boot_overrides.load_at_boot` runs at the very top
-  of `create_app`, and `boot_overrides.state().snapshot` — not the live
-  `Settings` object — is what is in force for those keys.
+- **Every setting is on the page and editable unless a change is genuinely
+  impossible** (Doug's rulings 2026-08-28), restart-required ones and secrets
+  included; the three read-only keys, the verified path and the rule for a
+  restart-required key: `setup/CLAUDE.md`.
 - A new setting read per request needs no restart; read it per request when
   you can. `SETTINGS_OVERRIDES=false` is the env-only break-glass.
-- **The Integrations tab** (`INTEGRATIONS_TAB`, off by default; v0.321.0 to
-  v0.335.0): its rules are in `setup/CLAUDE.md`, its guide is
+- **The Integrations tab**: rules in `setup/CLAUDE.md`, guide
   `SYSTEM-SETTINGS-SETUP.md` § 8.
 
 ### Marketing Management (was Campaign Management) — `/campaigns`
@@ -756,13 +739,9 @@ guide `event-administration.md`; activation `EVENTS-SETUP.md`. **Detail:
 - **Zoom: public webinars use the CBM account** (Server-to-Server OAuth) — the
   explicit exception to the mentor-sessions "user-supplied links only" ruling.
   Ask which world you are in before applying either.
-- **Vocabulary trap**: in the public payload `topic` means the event TITLE; the
-  category rides as `category`. Aligning the names would blank every title.
-- **`wp-plugin/cbm-events/` holds the renderer and the site's own stylesheet,
-  copied verbatim** — keep it in sync, never restyle it, and never style a
-  contract class from our own sheets.
-- **Event counts on record tabs read under the org-wide key after the user's
-  own read gates the tab** — no team role reads `CEventRegistration`.
+- **The public payload's `topic`** (it means the event TITLE), the verbatim
+  copies in **`wp-plugin/cbm-events/`** (never restyled) and whose key reads
+  event counts on record tabs: `events/CLAUDE.md`.
 
 ### Business Evaluation — `/evaluation/{token}`
 
@@ -1264,9 +1243,7 @@ deployed and verified; `CHANGELOG.md` is the permanent record, `OPEN-ITEMS.md`
 holds anything still owed.*
 
 **Confirm what is pushed against the remote, never against this section.**
-`git log origin/main..main` is the answer. On 2026-08-20 this section claimed a
-push that had not happened, and a session shipped a feature to production on
-the strength of it.
+`git log origin/main..main` is the answer; this section has been wrong before.
 
 - **v0.530.0 (01-01-27) is live on every system `main` deploys**; the
   chapters, which track `release`, run release v0.461.0. What each release
