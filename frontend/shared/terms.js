@@ -126,9 +126,9 @@
 
   function draw(d) {
     card.textContent = "";
-    card.appendChild(title(d.changedOn ? "The terms have changed" : "Accept the terms to carry on"));
+    card.appendChild(title(d.changedOn ? "Our terms have been updated" : "Accept the terms to carry on"));
     card.appendChild(el("p", null, d.changedOn
-      ? d.organization + " changed its terms on " + dateText(d.changedOn)
+      ? d.organization + " have updated their terms on " + dateText(d.changedOn)
         + ". Read them again and accept them, and the page you opened will load."
       : "Everyone who signs in to " + d.organization + " accepts these three documents. "
         + "Read them and accept them, and the page you opened will load."));
