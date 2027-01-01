@@ -305,6 +305,8 @@ def test_only_the_review_and_its_editor_read_the_drafts():
                        "comms/template_editor_router.py", "comms/template_review_routes.py",
                        # It reads a draft's name and who sent it, and its email carries no word of it (task 3).
                        "comms/template_reminders.py",
+                       # It asks whether a draft is open before it puts the shared wording into use (task 5).
+                       "comms/template_sync.py",
                        # The central system's shared templates (task 4): it sends no email.
                        "central/templates/editor_router.py", "central/templates/library.py", "central/templates/service.py",
                        "central/templates/store.py", "core/config.py", "core/sandbox_reset.py",

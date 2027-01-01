@@ -66,6 +66,7 @@ TYPES: tuple[ReminderType, ...] = (
     ReminderType("report", "Report", "News on a report the member sent or follows."),
     ReminderType("review", "Review", "An email template's draft waiting for the member's review."),
     ReminderType("reviewed", "Template", "The member's own draft of an email template, approved or returned."),
+    ReminderType("wording", "New wording", "New shared wording of an email template the chapter has its own version of."),
     ReminderType("calls", "Calls", "A call campaign with calls to make, for the teams it names."),
     ReminderType("declined", "Declined", "A client whose assignment a mentor declined, for the Client "
                                          "Administration team."),
@@ -280,10 +281,10 @@ def _offered(key: str, settings: Any) -> bool:
     """Calendar is not on the tab while ``CALENDAR_REMINDERS``, or a setting
     it needs, is off (#178); nor are an email template's while templates are
     not reviewed (#179)."""
-    if key in ("review", "reviewed"):
+    if key in ("review", "reviewed", "wording"):
         from comms.template_reminders import in_use
 
-        return in_use(settings)
+        return bool(getattr(settings, "templates_from_central", False)) or (key != "wording" and in_use(settings))
     if key != "calendar":
         return True
     from sessions.service import calendar_tie_on

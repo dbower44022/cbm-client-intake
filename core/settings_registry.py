@@ -751,6 +751,14 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="While templates are reviewed before release, a draft must be approved by someone "
             "who did not write it. Off, the person who wrote a draft may release it without a "
             "review, or still send it for one."),
+    _s("templates_from_central", GROUP_FEATURES, "Email templates — from the central system", kind="bool",
+       component="both",
+       help="The network's shared email templates arrive in this CRM and stay up to date. A "
+            "template this chapter has its own wording of is never changed: the chapter is told "
+            "of new shared wording, compares the two, and keeps its own or takes the shared one. "
+            "Needs the connection to central services, and create, read and edit on Email "
+            "Templates for the applications' CRM account. Off, nothing more arrives, and what "
+            "was received stays in use."),
     _s("user_admin", GROUP_FEATURES, "User Administration", kind="bool",
        help="A page for CRM administrators only: every CRM user account, its teams, roles "
             "and what it may do in words, and the person behind it (mentor profile, "

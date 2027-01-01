@@ -1,6 +1,6 @@
 # CLAUDE.md — email (`comms/`)
 
-Last Updated: 01-01-27 12:34 · Revision 0.6 — change log at the end.
+Last Updated: 01-01-27 12:45 · Revision 0.7 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the email subsystem's detail.
 
@@ -119,6 +119,13 @@ Behind `TEMPLATE_REVIEW` (off by default; plan `prds/179-review-email-templates-
 - **The Discussion (task 2).** Anyone who may open the editor may comment, mark a comment dealt with and open it again; commenting makes nobody an author. A comment is never edited and carries the version it was made on. **An approval sends the ids of the open comments it showed, and the server refuses it when another is open.** Comments stay after a release, under *Earlier reviews*, and are deleted with a discarded draft.
 - **Files from members.** What a picture or a file is comes from its own first bytes, never from a name or a type that was sent; anything but PNG, JPEG, GIF and PDF is served only as a download. Every route stands behind the editor's own check of the teams. A file the CRM holds is read as the member, and only when it is one of that draft's.
 - **Telling people (task 3, RT7): `template_reminders.py`.** Everyone who may approve has a *Review* Reminder, worked out from the drafts themselves; the authors have a *Template* one once it is approved or returned. Only the people the author names as the draft is sent (`notify`) get an email, at the address `sender_mailbox` gives them; a training address is never written to, and an email that fails never stops the review. The email carries no word of the draft.
+- **`[[orgName]]` and `[[orgAbbr]]` are filled in `templates.parse_template`**, the one way any email takes a template (`fill_org`). Never ask the CRM to fill a template another way, and never send a template's stored text: `tests/test_template_org_name.py` lists every way, one test each, and fails on a new one.
+- **Shared templates in a chapter (task 5): `template_sync.py`** with the store `shared_templates.py`, behind `TEMPLATES_FROM_CENTRAL`. The worker's check-in with the central system writes each released template into the CRM under the applications' own key (the role needs the grants of `shared-templates-api-role-crm-handoff.md`).
+  - **A chapter's own wording is never overwritten.** Every write reads the CRM again first and compares it with the mark of what was written last; anything else is a *local version* from then on. Only a template with no text is filled in. Keep both halves: the mark leaves the category out, because each chapter sorts its own.
+  - **A member changes a shared template only as a local version** (`check_change`, the request's `local`), through the chapter's own review; `changed_here` records it at the release or the save. It is not deleted here: it would arrive again.
+  - New shared wording of a template with a local version is a *Wording* Reminder; the Marketing Admin Team keeps its own or uses the shared one.
+  - A failed check changes nothing in use. System Settings' central card says how the last one went.
+  - **`released_templates.json`** is the approved wording this release carries for a chapter with no connection; only `scripts/export_templates_from_central.py` writes it, at a release.
 - **The central system's shared templates go through the same code** (task 4, `central/templates/`): the rules here, the routes of `template_review_routes.py` (each place gives a `Desk`), the stores (`draft_tables`, `comment_table` make a second set of tables) and the page (`template-editor.js`, whose `HOST` holds what differs). A change to any of them changes both; run `tests/test_central_templates.py` too. What a rule reads from the settings comes from the object it is given, so a new one must be on `SharedRules` as well.
 - **The shared scripts** belong to no page, so the central system's tab uses the same ones: `frontend/shared/discussion.js`, and `frontend/shared/picture.js`, which holds the drawing tool and `CBMPicture.capture`, the report form's method of picturing the page. The picture of a draft is made with the invented person, in a frame that may run nothing, and everything that could act is taken out of it first (`disarm`): the library copies what it draws into the page itself.
 
@@ -126,6 +133,7 @@ Behind `TEMPLATE_REVIEW` (off by default; plan `prds/179-review-email-templates-
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 01-01-27 12:45 | Claude (Claude Code, helper 179-review-email-templates) | The chapter's name in every email, and shared templates in a chapter (#179, task 5). |
 | 0.6 | 01-01-27 12:34 | Claude (Claude Code, helper 179-review-email-templates) | The Reminders and the email of a review (#179, task 3). |
 | 0.5 | 01-01-27 12:15 | Claude (Claude Code, helper 179-review-email-templates) | *Review of email templates before release*: the central system's shared templates use the same code (#179, task 4). |
 | 0.4 | 12-31-26 14:09 | Claude (Claude Code, helper 179-review-email-templates) | New section *Review of email templates before release* (#179, tasks 1 and 2). |

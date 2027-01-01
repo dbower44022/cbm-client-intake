@@ -286,6 +286,11 @@ KEEP_TABLES: frozenset[str] = frozenset(
         "email_template_draft_file",
         # The comments and pictures on those drafts (task 2), kept with them.
         "email_template_comment",
+        # The shared templates as this chapter received them (task 5): where
+        # each is in the CRM, whose templates the CRM half keeps.
+        "shared_template",
+        "shared_template_file",
+        "shared_template_state",
         # The central system's published courses as this chapter fetched
         # them (task 4): a copy of real courses, never training data.
         "course_copy",

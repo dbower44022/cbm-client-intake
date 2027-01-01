@@ -1129,6 +1129,7 @@
     report: ["report update", "report updates"],
     review: ["email template to review", "email templates to review"],
     reviewed: ["email template decided on", "email templates decided on"],
+    wording: ["template with new shared wording", "templates with new shared wording"],
     calls: ["call campaign", "call campaigns"],
     declined: ["declined assignment", "declined assignments"],
     feedback: ["new feedback answer", "new feedback answers"],

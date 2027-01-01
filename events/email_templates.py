@@ -23,6 +23,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from comms.released_templates import wording
+
 
 def _p(text: str) -> str:
     return f"<p>{text}</p>"
@@ -134,6 +136,10 @@ TEMPLATES: list[dict[str, str]] = [
     },
 ]
 
+
+# The network's approved wording, where this release carries it (#179).
+for _t in TEMPLATES:
+    _t["subject"], _t["body"] = wording(_t["name"], _t["subject"], _t["body"])
 
 #: The nine names, in the order above (EventCancelled since 12-09-26).
 NAMES: tuple[str, ...] = tuple(t["name"] for t in TEMPLATES)

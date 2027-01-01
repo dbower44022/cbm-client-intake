@@ -553,6 +553,14 @@ class Settings(BaseSettings):
     # Whether a chapter's own templates need that approval (ruling RT5). Off,
     # an author may release a draft unreviewed. Read per request.
     template_approval_required: bool = True
+    # Shared email templates from the central system
+    # (prds/179-review-email-templates-plan.md, task 5; comms/template_sync.py):
+    # the worker puts each released one into this CRM and keeps it up to date,
+    # except where the chapter has its own version. Needs the connection to
+    # central services, a database, and create, read and edit on EmailTemplate
+    # for the applications' CRM account. Off by default, read per check-in and
+    # per request; off, nothing more arrives and what was received stays in use.
+    templates_from_central: bool = False
     # Server Administration (prds/server-admin-plan.md): the page at /servers/,
     # the agent's report endpoint and the worker's silence alarm and roll-up.
     # Off: all of it answers 404 and the worker skips it. Read per request.

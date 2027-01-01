@@ -14,7 +14,8 @@ from core.store import make_async_engine
 
 URL = os.environ.get("TEST_DATABASE_URL")
 VERSIONS = Path(__file__).resolve().parent.parent / "alembic/versions"
-NAMES = ("0081_email_template_drafts", "0082_template_comments", "0083_central_templates", "0084_template_notify")
+NAMES = ("0081_email_template_drafts", "0082_template_comments", "0083_central_templates", "0084_template_notify",
+         "0085_shared_templates")
 TEXT = "\n".join((VERSIONS / f"{n}.py").read_text() for n in NAMES)
 
 

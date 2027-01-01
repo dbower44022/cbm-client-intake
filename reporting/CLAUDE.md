@@ -34,7 +34,7 @@ Plan and rulings: `prds/central-services-plan.md`. The central role is
   - **A report goes to its stored `destination`**, a connection's id, set by
     `delivery.capture` and never changed; it waits for that one and never
     falls back. Rows from before revision 0078 go by the first.
-  - **Release notes and shared courses use the first only**: the second is
+  - **Release notes, shared courses and shared email templates use the first only**: the second is
     asked nothing outside `service.PRODUCTION_ENDPOINTS`.
   - `service.run_all` and `delivery.deliver_all` run both side by side; one
     failing or slow never stops the other. The worker and *Check now* call

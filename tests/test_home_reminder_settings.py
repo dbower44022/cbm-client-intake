@@ -166,7 +166,7 @@ def test_a_change_is_in_force_at_once_and_in_the_history(admin):
     assert got["inUse"] and not got["changed"] and got["problem"] is None
     # Calendar joins the tab with CALENDAR_REMINDERS (#178), the two of the
     # email templates with TEMPLATE_REVIEW (#179).
-    assert [t["key"] for t in got["types"]] == [t.key for t in rr.TYPES if t.key not in ("calendar", "review", "reviewed")]
+    assert [t["key"] for t in got["types"]] == [t.key for t in rr.TYPES if t.key not in ("calendar", "review", "reviewed", "wording")]
     assert len(got["contact"][0]["rules"]) == 2
     r = c.put("/setup/api/reminders/types/calls", json={"on": False})
     assert r.status_code == 200 and r.json()["changed"]

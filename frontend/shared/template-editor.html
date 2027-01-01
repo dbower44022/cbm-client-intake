@@ -80,11 +80,15 @@
               <li role="none" data-review hidden><button type="button" role="menuitem" id="inUseItem">Show the wording in use</button></li>
               <li role="none" data-review hidden><button type="button" role="menuitem" id="takeBackItem">Take back from review</button></li>
               <li role="none" data-review hidden><button type="button" role="menuitem" id="discardItem">Discard the draft</button></li>
+              <!-- Shown where shared templates arrive from the central system (TEMPLATES_FROM_CENTRAL). -->
+              <li role="none" data-central hidden><button type="button" role="menuitem" id="localItem">Make a local version</button></li>
+              <li role="none" data-central hidden><button type="button" role="menuitem" id="compareItem">Compare with the shared wording</button></li>
               <li role="none"><button type="button" role="menuitem" id="deleteItem">Delete</button></li>
             </ul>
           </div>
         </div>
       </div>
+      <div class="te__review" id="sharedLine" data-cbm-inline hidden></div>
       <div class="te__review" id="draftLine" data-cbm-inline hidden></div>
       <p class="form-error te__error" id="editError" role="alert" hidden></p>
       <div class="te__form">
@@ -108,7 +112,7 @@
             </p>
           </div>
           <div class="te__help">
-            <p><strong>Placeholders.</strong> One pair of curly brackets is filled by the CRM, for example <code>{Person.firstName}</code>. Two pairs of square brackets are filled by the event emails, for example <code>[[eventName]]</code>. Never use two pairs of curly brackets: the CRM erases them.</p>
+            <p><strong>Placeholders.</strong> One pair of curly brackets is filled by the CRM, for example <code>{Person.firstName}</code>. Two pairs of square brackets are filled by the application: <code>[[orgName]]</code> and <code>[[orgAbbr]]</code>, the chapter's name and its short form, in every email, and names such as <code>[[eventName]]</code> in the event emails. Never use two pairs of curly brackets: the CRM erases them.</p>
             <!-- Shown on the central system's Email templates tab. -->
             <p data-shared hidden><strong>The chapter's name.</strong> Every chapter sends this template. Write <code>[[orgName]]</code> for the chapter's name and <code>[[orgAbbr]]</code> for its short form. A draft that names a chapter in plain words cannot be released.</p>
             <p><strong>Pictures.</strong> A picture cannot go in the body, because recipients cannot see it. Attach the file instead.</p>

@@ -69,7 +69,9 @@ The kinds, most urgent first (answer 7):
    waits for the member's review (amber, after Question: someone waits on
    them), and the member's own draft once it is approved or returned (navy,
    after Report). Which they are is ``comms/template_reminders.py``, for the
-   chapter's own templates; :func:`template_items` only words the rows.
+   chapter's own templates and for the ones shared by the central system;
+   :func:`template_items` only words the rows. **New wording** (navy, after
+   them): a shared template the chapter has its own version of changed.
 10. **Course** (green): a training course due for the member (TR6,
    prds/training-app-plan.md § 5.3), last of all: training waits, clients
    do not. Whether a course is due is ``courses.service.due`` alone, never
@@ -111,7 +113,7 @@ from portal import reminder_rules
 
 #: Urgency, most urgent first (answer 7).
 RANK = {"nocontact": 0, "contact": 0, "partner": 0.1, "funder": 0.2, "overdue": 1, "notes": 2, "email": 3, "reportq": 3.5, "calendar": 3.7, "summary": 4,
-        "review": 3.6, "reviewed": 5.6,
+        "review": 3.6, "reviewed": 5.6, "wording": 5.7,
         "new": 5, "feedback": 5.2, "report": 5.5, "calls": 5.8, "declined": 5.9, "staff": 6, "course": 7}
 #: Each kind's chip colour and word (plan § 5.3). No contact's word is the
 #: day count, set per row.
@@ -131,6 +133,7 @@ CHIP = {
     "report": ("navy", "Report"),
     "review": ("amber", "Review"),
     "reviewed": ("navy", "Template"),
+    "wording": ("navy", "Wording"),
     "calls": ("navy", "Calls"),
     "declined": ("purple", "Declined"),
     "staff": ("purple", "Staff"),
@@ -544,7 +547,9 @@ def template_items(rows: Iterable[dict[str, Any]], now: datetime) -> list[dict[s
     for r in rows:
         what = "Shared email template" if r.get("shared") else "Email template"
         by = f" by {r['by']}" if r.get("by") else ""
-        if r["kind"] == "review":
+        if r["kind"] == "wording":
+            reason = "The network has new wording. Compare it with this chapter's own version"
+        elif r["kind"] == "review":
             reason = f"{what} to review, sent{by}"
         elif r["state"] == "approved":
             reason = f"{what} approved{by}. It can be released"

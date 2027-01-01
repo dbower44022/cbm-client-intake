@@ -44,6 +44,8 @@
     review: false,    // templates are reviewed before release (TEMPLATE_REVIEW)
     page: null,       // while they are: the server's whole answer for the page
     talk: null,       // the Discussion beside a draft (discussion.js)
+    fromCentral: false,   // shared templates arrive here (TEMPLATES_FROM_CENTRAL)
+    local: false,     // the member chose to make a local version of this one
   };
   var grid = null;
   var loadSeq = 0;        // a later read replaces an earlier one
@@ -197,6 +199,13 @@
     tr.appendChild(name);
     tr.appendChild(el("td", null, t.subject || "—"));
     tr.appendChild(el("td", null, t.categoryName || "—"));
+    if (state.fromCentral) {
+      var sh = el("td"), s = t.shared;
+      if (!s) sh.textContent = "—";
+      else if (s.compare) sh.appendChild(stateWord("outside", "New shared wording"));
+      else sh.textContent = s.local ? "Local version" : "Shared";
+      tr.appendChild(sh);
+    }
     if (state.review) {
       var draft = el("td");
       draft.appendChild(t.draft ? stateWord(t.draft.state, t.draft.stateLabel) : document.createTextNode("—"));
@@ -298,7 +307,7 @@
     state.tpl = null;
     state.page = null;
     if (state.talk) state.talk.text("");
-    var qs = new URLSearchParams(location.search); qs.delete("id"); qs.delete("draft");
+    var qs = new URLSearchParams(location.search); qs.delete("id"); qs.delete("draft"); qs.delete("compare");
     history.replaceState(null, "", HOST.page + (qs.toString() ? "?" + qs.toString() : ""));
     loadList();
   }
@@ -365,6 +374,7 @@
 
   function drawTemplate(t, isNew) {
     state.tpl = t; state.isNew = !!isNew;
+    drawShared(isNew ? null : t.shared);
     $("listView").hidden = true; hideMessage(); $("editView").hidden = false;
     $("editError").hidden = true;
     $("tName").textContent = isNew ? "New template" : t.name;
@@ -400,10 +410,11 @@
   }
 
   function openTemplate(id) {
+    state.local = false;
     var p = api("GET", "/templates/" + encodeURIComponent(id)).then(function (t) {
       if (state.review) { drawPage(t); return; }
       drawTemplate(t, false);
-      var qs = new URLSearchParams(location.search); qs.set("id", id);
+      var qs = new URLSearchParams(location.search); qs.set("id", id); qs.delete("compare");
       history.replaceState(null, "", HOST.page + "?" + qs.toString());
     }).catch(function (err) {
       if (err.status === 401) { showLogin(); return; }
@@ -413,6 +424,7 @@
   }
 
   function newTemplate() {
+    state.local = false;
     drawTemplate({ name: "", subject: "", categoryId: "", body: "", attachments: [],
                    protected: false, has: state.data && state.data.has }, true);
     if (state.review) { state.page = null; drawReview(); drawTalk(); }
@@ -462,6 +474,7 @@
     var v = fieldValues();
     if (!v.name) { showError("Give the template a name."); $("fName").focus(); return; }
     if (state.review) { saveDraft(v); return; }
+    if (!state.isNew && Object.keys(changesFrom(v)).length && follows()) { askLocal(save); return; }
     var btn = $("saveBtn");
     var done = window.CBMBusy ? CBMBusy.start(btn) : function () {};
     var call;
@@ -474,7 +487,7 @@
         notice("Nothing to save", "Nothing has changed since the last save.");
         return;
       }
-      call = api("PUT", "/templates/" + encodeURIComponent(t.id), { changes: changes });
+      call = api("PUT", "/templates/" + encodeURIComponent(t.id), { changes: changes, local: state.local });
     }
     call.then(function (t) {
       var wasNew = state.isNew;
@@ -567,7 +580,7 @@
       return;
     }
     function pick() { $("attachFile").value = ""; $("attachFile").click(); }
-    if (state.review) mayChange(pick); else pick();
+    if (state.review) mayChange(pick); else if (follows()) askLocal(pick); else pick();
   }
 
   function attach(file) {
@@ -580,10 +593,10 @@
     var done = window.CBMBusy ? CBMBusy.start(btn) : function () {};
     readFile(file).then(function (b64) {
       if (state.review) return attachToDraft(file, b64);
-      return api("POST", "/templates/" + encodeURIComponent(state.tpl.id) + "/attachments",
+      return api("POST", "/templates/" + encodeURIComponent(state.tpl.id) + "/attachments" + asLocal(),
                  { filename: file.name, contentType: file.type || "application/octet-stream", dataBase64: b64 });
     }).then(function (t) {
-      if (state.review) keepTyped(t); else { state.tpl.attachments = t.attachments; drawAttachments(); }
+      if (state.review) keepTyped(t); else filesChanged(t);
       saved(btn, "Attached");
     }).catch(function (err) {
       if (err.status === 401) { showLogin(); return; }
@@ -593,6 +606,7 @@
 
   function removeAttachment(a, btn) {
     if (state.review) { mayChange(function () { askRemove(a); }); return; }
+    if (follows()) { askLocal(function () { askRemove(a); }); return; }
     askRemove(a);
   }
 
@@ -605,10 +619,10 @@
       if (gone) { m.close(); return; }
       var done = window.CBMBusy ? CBMBusy.start(go) : function () {};
       (state.review ? removeFromDraft(a) :
-        api("DELETE", "/templates/" + encodeURIComponent(state.tpl.id) + "/attachments/" + encodeURIComponent(a.id)))
+        api("DELETE", "/templates/" + encodeURIComponent(state.tpl.id) + "/attachments/" + encodeURIComponent(a.id) + asLocal()))
         .then(function (t) {
           gone = true;
-          if (state.review) keepTyped(t); else { state.tpl.attachments = t.attachments; drawAttachments(); }
+          if (state.review) keepTyped(t); else filesChanged(t);
           savedThenClose(m, go, "Removed");
         })
         .catch(function (err) { if (err.status === 401) { showLogin(); return; } m.say(err.message, true); })
@@ -731,7 +745,7 @@
     pageAddress(p);
   }
   function pageAddress(p) {
-    var qs = new URLSearchParams(location.search); qs.delete("id"); qs.delete("draft");
+    var qs = new URLSearchParams(location.search); qs.delete("id"); qs.delete("draft"); qs.delete("compare");
     if (p.id) qs.set("id", p.id); else if (p.draft) qs.set("draft", p.draft.id);
     history.replaceState(null, "", HOST.page + "?" + qs.toString());
   }
@@ -788,7 +802,113 @@
     box.appendChild(ul);
   }
 
+  // --- a shared template in this chapter (TEMPLATES_FROM_CENTRAL; RT6) ---------------------
+  //
+  // It follows the network's wording until the chapter makes a local version,
+  // which goes through the chapter's own review like any change.
+
+  function follows() {
+    var s = state.tpl && state.tpl.shared;
+    return !!s && !s.local && !state.local && !(state.page && state.page.draft);
+  }
+  function asLocal() { return state.local ? "?local=true" : ""; }
+  function filesChanged(t) {
+    state.tpl.attachments = t.attachments; state.tpl.shared = t.shared;
+    drawAttachments(); drawShared(t.shared);
+  }
+
+  function drawShared(s) {
+    var box = $("sharedLine");
+    box.innerHTML = ""; box.hidden = !s;
+    if (!s) return;
+    function line(key, label, text) {
+      var q = el("p"); q.appendChild(stateWord(key, label)); q.appendChild(document.createTextNode(text)); box.appendChild(q);
+    }
+    if (!s.local) line("review", "Shared template", " · revision " + s.revision + " · The same wording in every chapter.");
+    else line("returned", "Local version", " · since " + when(s.since) + (s.by ? " · made by " + s.by : "") + " · This chapter uses its own wording of a shared template.");
+    if (s.compare) line("outside", "New shared wording", " · revision " + s.latest + " · To see both, choose Compare with the shared wording in Other actions.");
+    if (s.problem) line("outside", "Waiting", " · " + s.problem);
+  }
+
+  var LOCAL_LINES = ["This is a shared template. Its local version replaces it in this chapter only.",
+                     "The chapter then no longer receives the network's improvements by itself. It is told of each one, sees both wordings, and chooses."];
+  // Said once for each template opened, before the first change.
+  function askLocal(then, label) {
+    var m = modal("Make a local version of " + named() + "?");
+    LOCAL_LINES.forEach(function (t) { m.p(t); });
+    if (state.review) m.p("The shared wording stays in use until your draft is released.");
+    m.button(label || "Make a local version", true, function () { state.local = true; m.close(); then(); });
+    m.button("Cancel", false, m.close);
+    m.dlg.showModal();
+  }
+  function makeLocal() {
+    var s = state.tpl && state.tpl.shared;
+    if (!s) { notice("This is not a shared template", "It is this chapter's own already, so you can change it as it is."); return; }
+    if (s.local) { notice("This is a local version already", "Change it as it is. To see the shared wording beside it, choose Compare with the shared wording."); return; }
+    if (state.page && state.page.draft) { notice("This template has a draft", "The draft becomes the local version when it is released."); return; }
+    askLocal(function () {
+      if (!state.review) { $("fSubject").focus(); return; }
+      startDraft({}).then(keepTyped).catch(function (err) {
+        if (err.status === 401) { showLogin(); return; }
+        notice("The local version was not started", err.message);
+      });
+    });
+  }
+
+  function compareShared() {
+    var t = state.tpl, s = t && t.shared, id = t && ((state.page && state.page.id) || t.id);
+    if (!s) { notice("This is not a shared template", "There is no shared wording to compare it with."); return; }
+    if (!s.local) { notice("There is nothing to compare", "This chapter uses the shared wording."); return; }
+    if (isDirty() || commentTyped()) { notice("Save your changes first", "You have typed something that is not saved. Save it or leave it, then compare."); return; }
+    var done = window.CBMBusy ? CBMBusy.start($("otherBtn")) : function () {};
+    var at = "/templates/" + encodeURIComponent(id) + "/shared";
+    api("GET", at).then(function (b) {
+      var m = modal("Your version and the shared wording");
+      m.dlg.classList.add("te__dlg--wide");
+      m.p(b.compare ? "The network released new wording of this template. Until you choose, this chapter uses its own."
+                    : "This chapter uses its own wording.");
+      var two = el("div", "te__two");
+      two.appendChild(wordingBox("Ours, in use in this chapter", b.ours));
+      two.appendChild(wordingBox("Shared, revision " + b.revision, b.shared));
+      m.body.appendChild(two);
+      function choose(label, path, said, explain) {
+        var finished = false, b2 = m.button(label, path === "/keep", function () {
+          if (finished) { m.close(); return; }
+          m.say("");
+          var end = window.CBMBusy ? CBMBusy.start(b2) : function () {};
+          api("POST", at + path, { revision: b.revision, mark: b.ours.mark }).then(function () {
+            finished = true;
+            return openTemplate(id).then(function () { savedThenClose(m, b2, said); });
+          }).catch(function (err) {
+            if (err.status === 401) { showLogin(); return; }
+            m.say(err.message, true);
+          }).finally(end);
+        });
+        m.p(explain);
+      }
+      choose("Keep ours", "/keep", "Kept", "Keep ours: nothing changes. You are told again when the network releases another revision.");
+      choose("Use the shared one", "/use", "In use", "Use the shared one: it replaces your version in this chapter, and the template receives the network's improvements again. Your own wording is lost, so copy it first if you may want it.");
+      m.button("Close", false, m.close);
+      m.dlg.showModal();
+    }).catch(function (err) {
+      if (err.status === 401) { showLogin(); return; }
+      notice("The two wordings could not be compared", err.message);
+    }).finally(done);
+  }
+
+  function fromCentralOn() {
+    state.fromCentral = true;
+    var th = el("th", null, "Shared");
+    th.setAttribute("data-col", "shared"); th.setAttribute("data-sortable", "false");
+    th.title = "The CRM does not know which templates are shared";
+    heading("category").after(th);
+    each("[data-central]", function (n) { n.hidden = false; });
+    $("localItem").addEventListener("click", makeLocal);
+    $("compareItem").addEventListener("click", compareShared);
+  }
+
   function openDraft(id) {
+    state.local = false;
     return api("GET", "/drafts/" + encodeURIComponent(id)).then(drawPage).catch(function (err) {
       if (err.status === 401) { showLogin(); return; }
       notice("The draft could not be opened", err.message);
@@ -798,6 +918,7 @@
   // A change that costs something is said first: an approval ends, and a
   // reviewer who saves becomes an author.
   function mayChange(then) {
+    if (follows()) { askLocal(then); return; }
     var p = state.page, d = p && p.draft, lines = [];
     if (d && d.state === "approved") {
       lines.push("This draft is approved. A change cancels the approval, and the draft must be sent for review again.");
@@ -815,7 +936,7 @@
 
   function draftPath(rest) { return "/drafts/" + encodeURIComponent(state.page.draft.id) + (rest || ""); }
   function startDraft(fields) {
-    return api("POST", "/drafts", { templateId: (state.page && state.page.id) || "", mark: (state.page && state.page.mark) || "", fields: fields });
+    return api("POST", "/drafts", { templateId: (state.page && state.page.id) || "", mark: (state.page && state.page.mark) || "", fields: fields, local: state.local });
   }
 
   function saveDraft(v) {
@@ -1299,6 +1420,7 @@
       if ($("whoName")) $("whoName").textContent = who.name || who.userName;
       if (who.review) reviewOn();
       if (HOST.shared) sharedOn();
+      if (who.fromCentral) fromCentralOn();
     } catch (err) { failed(err); return; }
     wire();
     api("GET", "/categories").then(drawCategories).catch(function () { /* the filter stays "Any" */ });
@@ -1306,7 +1428,7 @@
     await loadList();
     params = new URLSearchParams(location.search);
     var id = params.get("id");
-    if (id) openTemplate(id);
+    if (id) openTemplate(id).then(function () { if (params.get("compare") && state.tpl) compareShared(); });
     else if (state.review && params.get("draft")) openDraft(params.get("draft"));
   }
 

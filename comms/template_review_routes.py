@@ -71,6 +71,10 @@ class Desk:
         to tell the author about it. Never raises."""
         raise NotImplementedError
 
+    async def check_start(self, seat: Seat, body: "DraftIn") -> None:
+        """Whether a draft may be started of this template; raises
+        ``EditorError`` in words."""
+
     async def release(self, seat: Seat, draft_id: str, version: int) -> review.Done:
         return await review.release(seat.client, seat.store, seat.who, seat.rules, draft_id, version=version)
 
@@ -125,6 +129,8 @@ class DraftIn(BaseModel):
     templateId: str = ""
     mark: str = ""
     fields: dict[str, Any] = {}
+    #: The member chose Make a local version of a shared template (RT6).
+    local: bool = False
 
 
 class AtVersion(BaseModel):
@@ -195,6 +201,7 @@ def add_routes(router: APIRouter, desk: Desk) -> None:
     async def start_draft(body: DraftIn, request: Request) -> dict:
         s = await desk.seat(request)
         with desk.in_words(request, "The draft could not be saved"):
+            await desk.check_start(s, body)
             done = await review.start(s.client, s.store, s.who, s.rules, template_id=body.templateId,
                                       shown_mark=body.mark, fields=body.fields)
         return await desk.answer(s, done)

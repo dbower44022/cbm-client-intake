@@ -41,10 +41,6 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-os.environ.update({"EMAIL_TEMPLATE_EDITOR": "true", "TEMPLATE_REVIEW": "true", "ESPO_DRY_RUN": "true",
-                   "DATABASE_URL": "", "ORGANIZATION_NAME": "Riverside Business Mentors",
-                   "ORGANIZATION_ABBREVIATION": "RBM"})
-
 import uvicorn  # noqa: E402
 from fastapi import FastAPI, Request  # noqa: E402
 from fastapi.responses import HTMLResponse, RedirectResponse  # noqa: E402
@@ -219,6 +215,11 @@ class Copy:
 
 
 def build() -> FastAPI:
+    # Here, not at the import: tests and other local copies take the CRM above.
+    os.environ.update({"EMAIL_TEMPLATE_EDITOR": "true", "TEMPLATE_REVIEW": "true", "ESPO_DRY_RUN": "true",
+                       "DATABASE_URL": "", "ORGANIZATION_NAME": "Riverside Business Mentors",
+                       "ORGANIZATION_ABBREVIATION": "RBM"})
+    get_settings.cache_clear()
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     here = Copy()
     asyncio.run(here.start())

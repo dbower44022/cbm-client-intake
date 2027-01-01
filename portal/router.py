@@ -1323,7 +1323,7 @@ async def home_needs(request: Request) -> dict:
     async def templates() -> None:
         # RT7 (#179): drafts of email templates waiting for this member, and
         # their own once decided.
-        if not shows("review", "reviewed"):
+        if not shows("review", "reviewed", "wording"):
             return
         try:
             from comms import template_reminders
@@ -1458,7 +1458,7 @@ async def _not_dismissed(request: Request, settings: Settings, user: dict[str, A
 #: The kinds of key ``portal/reminder_store.py`` keeps: a whitelist, so the
 #: table holds only what the Reminders read back.
 _OWN_REMINDERS = frozenset({"contact", "overdue", "notes", "new", "calls", "declined", "staff", "calendar",
-                            "review", "reviewed"})
+                            "review", "reviewed", "wording"})
 _REMINDER_KEY = re.compile(r"^([a-z]+):[\x21-\x7e][\x20-\x7e]{0,185}$")
 _RELOAD = "This reminder cannot be dismissed. Reload the page."
 _NO_DATABASE = ("Reminders cannot be dismissed on this application: it has no database. "

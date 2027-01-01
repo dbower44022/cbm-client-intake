@@ -75,7 +75,7 @@ Plan and rulings: `prds/164-dismiss-reminders-plan.md`. Off, Reminders are as be
 
 ## The Reminders of an email template's review (#179)
 
-Kinds `review` and `reviewed`, for the members who may approve and for a draft's authors. Which they are is `comms/template_reminders.py` alone; `needs.template_items` words the rows. A key names the one sending or decision, so a draft sent again is a new Reminder. Both types are on the Reminders tab only while `TEMPLATE_REVIEW` is on (`reminder_rules._offered`).
+Kinds `review` and `reviewed`, for the members who may approve and for a draft's authors, and `wording`, for new shared wording of a template the chapter has its own version of. Which they are is `comms/template_reminders.py` alone, the central system's among them (kept by its check-in, so the home page never asks the central system); `needs.template_items` words the rows. A key names the one sending or decision, so a draft sent again is a new Reminder. The types are on the Reminders tab only while `TEMPLATE_REVIEW` or `TEMPLATES_FROM_CENTRAL` is on (`reminder_rules._offered`).
 
 ## The Calendar Reminder (`CALENDAR_REMINDERS`, #178)
 

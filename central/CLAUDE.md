@@ -361,7 +361,8 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   carries), `email_templates_local` (the chapter's whole list of local versions,
   by id and date, never the wording) and `email_template_reviews` (who in that
   chapter a review waits for; the central system sends no email). The sign-in
-  link takes `&draft=<id>` and opens that draft. The starting templates
+  link takes `&draft=<id>` and opens that draft. Whom an author names to be emailed is told
+  there as `named`; the chapter's side is `comms/template_sync.py`. The starting templates
   (`starting.py`) are put in review once by
   `scripts/import_templates_to_central.py`, dry run first. Every action is in the
   central history, category *Email templates*. Local copy:

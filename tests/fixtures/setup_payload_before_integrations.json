@@ -1279,6 +1279,20 @@
     },
     {
      "choices": [],
+     "component": "both",
+     "editable": true,
+     "group": "Features",
+     "help": "The network's shared email templates arrive in this CRM and stay up to date. A template this chapter has its own wording of is never changed: the chapter is told of new shared wording, compares the two, and keeps its own or takes the shared one. Needs the connection to central services, and create, read and edit on Email Templates for the applications' CRM account. Off, nothing more arrives, and what was received stays in use.",
+     "key": "templates_from_central",
+     "kind": "bool",
+     "label": "Email templates \u2014 from the central system",
+     "restart": false,
+     "scopable": false,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "web",
      "editable": true,
      "group": "Features",

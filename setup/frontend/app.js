@@ -1299,6 +1299,7 @@
       ? "The central system last heard from this application on " + esc(localTime(c.heardAt)) + "."
       : "The central system has not heard from this application yet.") + "</p>");
     if (c.attemptAt) lines.push('<p class="su__mailing-line su__muted">Last attempt: ' + esc(localTime(c.attemptAt)) + ".</p>");
+    if (c.templates) lines.push('<p class="su__mailing-line">' + esc(c.templates) + "</p>");
     // Phase 3: where Help's report buttons go, and what waits to be sent.
     if (c.on && !production) lines.push('<p class="su__mailing-line">' + (c.reportsOn
       ? "Help's Report a defect and Request an enhancement send reports to central services."

@@ -442,6 +442,12 @@ async def central_block(settings: Settings, link: Any = None) -> dict[str, Any]:
     from reporting.store import FIRST, PRODUCTION
 
     block = await _connection_block(settings, FIRST, link)
+    try:
+        from comms import template_sync
+
+        block["templates"] = await template_sync.status(settings)
+    except Exception as exc:  # noqa: BLE001 — best effort, never an error page
+        log.debug("readiness: shared email templates unreadable: %s", exc)
     production = await _connection_block(settings, PRODUCTION)
     if reporting.switched_on(settings, PRODUCTION) or production["reportsWaiting"]:
         block["production"] = production

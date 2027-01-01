@@ -70,15 +70,21 @@ def rows_of(drafts: Iterable[dict[str, Any]], who: review.Person) -> list[dict[s
 
 
 def in_use(settings: Settings) -> bool:
-    return bool(settings.email_template_editor and settings.template_review)
+    return bool(getattr(settings, "email_template_editor", False) and getattr(settings, "template_review", False))
 
 
 async def rows(settings: Settings, user: dict[str, Any]) -> list[dict[str, Any]]:
-    """This member's Reminders about the chapter's own templates."""
+    """This member's Reminders: about the chapter's own templates, and about
+    the shared ones (``template_sync.reminders``)."""
     from .template_editor_router import allowed
 
-    store = draft_store(settings) if in_use(settings) and allowed(user, settings) else None
-    return rows_of(await store.open_all(), review.person(user, settings)) if store is not None else []
+    from .template_sync import reminders as shared
+
+    editor = allowed(user, settings)
+    who = review.person(user, settings)
+    store = draft_store(settings) if in_use(settings) and editor else None
+    own = rows_of(await store.open_all(), who) if store is not None else []
+    return own + await shared(settings, user, chooses=editor and who.reviewer)
 
 
 # --- the people an author may name --------------------------------------------
