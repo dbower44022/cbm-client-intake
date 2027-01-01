@@ -1,6 +1,6 @@
 # CLAUDE.md — the portal and the home page (`portal/`)
 
-Last Updated: 12-27-26 15:05 · Revision 0.10 — change log at the end.
+Last Updated: 01-01-27 12:10 · Revision 0.11 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the new home page's detail; sign-in and the team gates stay in the root file.
 
@@ -73,6 +73,17 @@ Plan and rulings: `prds/164-dismiss-reminders-plan.md`. Off, Reminders are as be
 - **What cannot be read is shown**, never hidden.
 - Local copy: `scripts/dev/home_page_preview.py`, `&rules=1`.
 
+## The Calendar Reminder (`CALENDAR_REMINDERS`, #178)
+
+Plan and rulings CW1 to CW5: `prds/178-calendar-meetings-without-a-session-plan.md`. A coming meeting in the member's own Google Calendar with one of their clients, partners or funders, and no session.
+
+- **`portal/calendar_meetings.py` holds the matching rules, the words (`BY_GUEST`, `BY_TITLE`) and the read.** Its address is `GET /api/portal/home/needs/calendar`, never part of `home_needs`, so Reminders never waits for Google. 404 unless `sessions.service.calendar_tie_on`.
+- **Privacy.** The member's choice (`calendar.reminders`) is read first; off, unreadable or no database means the calendar is not opened. An entry that matches nobody is never stored, logged or named to the CRM: an address of a request reaches a log, so no guest's address, title or unmatched id goes into a CRM query. Log counts only, and of a failure only its type. A dismissal stores the series id and logs the word "calendar".
+- **Kept at most ten minutes in this process, and only what matched.** Each read still asks the sessions again, so a row goes as soon as its session is saved. An answer with something unread is not kept.
+- **A row opens the tied form** (`sessions/CLAUDE.md`, `fromCalendar`). Never offer a row that may already have a session: where the sessions cannot be read, there are no rows.
+- **On the page** `placeCalendar` in `home.js` puts the rows after the kinds the answer names in `after`, and reads them again when the member comes back to the tab.
+- Local copy of the whole path: `scripts/dev/calendar_reminders_preview.py`, page `/start`.
+
 ## Tabs, links and the older home page (moved from the root `CLAUDE.md`, 12-18-26)
 
 - The home page opens each application in a **stable named browser tab**, so
@@ -88,6 +99,7 @@ Plan and rulings: `prds/164-dismiss-reminders-plan.md`. Off, Reminders are as be
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.11 | 01-01-27 12:10 | Claude (Claude Code, helper 178) | New section *The Calendar Reminder* (#178, task 3). |
 | 0.10 | 12-27-26 15:05 | Claude (Claude Code, coordinator) | My clients is read again when the member comes back to the page (#169, report 17B69304). |
 | 0.9 | 12-24-26 11:11 | Claude (Claude Code, helper 172-news-read) | Opening a Chapter News item counts as reading it (Doug, 12-24-26, #172). |
 | 0.8 | 12-24-26 10:26 | Claude (Claude Code, helper 172-cleveland-reports) | Home never closes a tab with no home page to go to; an unread item is cleared from Past news too (#172). |

@@ -1688,6 +1688,50 @@ def invitations_switch_on() -> bool:
     return bool(getattr(get_settings(), "session_invitations", False))
 
 
+# --- a session tied to an entry already in Google Calendar (#178) -------------
+#
+# prds/178-calendar-meetings-without-a-session-plan.md, rulings CW1 to CW5. The
+# entry's id goes in CAL_FIELD and ORGANIZER_FIELD says whose calendar holds
+# it, with INV_STATUS_FIELD blank until a first update is sent. An entry that
+# ANOTHER person organizes is marked in ORGANIZER_FIELD: OTHERS_ENTRY_MARK and
+# then the user id of the member who tied it, on whose calendar it can be read.
+# The mark fits the field (varchar 24), needs no new field, and is what keeps
+# the application from ever changing that entry, whatever the switches say.
+OTHERS_ENTRY_MARK = "other:"
+
+#: What CALENDAR_REMINDERS cannot work without (the plan's "Where it is on").
+CALENDAR_TIE_NEEDS = (
+    "gcal_events", "session_invitations", "home_v2", "home_reminder_rules", "member_settings")
+
+
+def calendar_tie_on() -> bool:
+    """``CALENDAR_REMINDERS`` and every setting it needs, read on every call."""
+    settings = get_settings()
+    return all(getattr(settings, key, False)
+               for key in ("calendar_reminders", *CALENDAR_TIE_NEEDS))
+
+
+def is_others_entry(session: dict[str, Any]) -> bool:
+    """Whether the session's calendar entry is organized by another person."""
+    return str(session.get(ORGANIZER_FIELD) or "").startswith(OTHERS_ENTRY_MARK)
+
+
+def calendar_owner(session: dict[str, Any]) -> str:
+    """The user id of the member on whose calendar the session's entry is
+    read, without the mark; "" when none is stored."""
+    return str(session.get(ORGANIZER_FIELD) or "").strip().removeprefix(OTHERS_ENTRY_MARK)
+
+
+class CalendarEntryRefused(Exception):
+    """A calendar entry a session cannot be saved from, in words. ``code`` is
+    ``gone``, ``tied``, ``allDay``, ``repeating`` or ``unreadable``. Nothing
+    has been written when it is raised."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
 def invitation_fields_present(fields: Any) -> bool:
     """Whether the CRM's ``entityDefs.CSession.fields`` holds all seven
     invitation fields. Fewer than seven is the same as none."""
@@ -1702,16 +1746,19 @@ def invitation_summary(rec: dict[str, Any]) -> dict[str, Any]:
         v = rec.get(name)
         return v if v not in ("", None) else None
 
-    return {
+    summary = {
         "status": val(INV_STATUS_FIELD),
         "sentAt": val(INV_SENT_AT_FIELD),
         "sentBy": val(INV_SENT_BY_FIELD),
         "note": val(INV_NOTE_FIELD),
         "message": val(INV_MESSAGE_FIELD),
-        "organizerId": val(ORGANIZER_FIELD),
+        "organizerId": calendar_owner(rec) or None,
         "transcribed": val(TRANSCRIBED_FIELD),
         "hasEvent": bool(rec.get(CAL_FIELD)),
     }
+    if is_others_entry(rec):  # only then, so any other session reads as before (#178)
+        summary["othersEntry"] = True
+    return summary
 
 
 def check_invitation_choice(choice: Optional[str]) -> Optional[str]:
@@ -2530,8 +2577,17 @@ async def create_session(
     invitation_message: Optional[str] = None,
     actor_name: str = "",
     meeting_transcribed: Optional[bool] = None,
+    calendar_entry: Optional[str] = None,
 ) -> dict[str, Any]:
     """Create a ``CSession`` linked to ``parent_id`` and return it (with id).
+
+    ``calendar_entry`` is the id of an entry already in the member's own
+    Google Calendar (#178, ruling CW3). The entry is read again as the member
+    and :class:`CalendarEntryRefused` is raised, before anything is written,
+    when it cannot be used. The session is then created with the entry's id
+    and organizer in place, and Google is asked to change nothing and to send
+    nothing, whatever ``invitation`` says. Ignored where
+    :func:`calendar_tie_on` is false.
 
     ``invitation`` / ``invitation_message`` / ``actor_name`` belong to session
     invitations (#140) and are used only when that feature is present on the
@@ -2564,6 +2620,11 @@ async def create_session(
     payload[cfg.session_parent_fk] = parent_id
     payload.setdefault("sessionType", cfg.default_session_type)
     payload.setdefault("status", "Scheduled")  # CRM status vocabulary: Scheduled/Completed/Cancelled/No Show
+    tie: Optional[dict[str, str]] = None
+    if calendar_entry and owner_user_id and settings is not None and calendar_tie_on():
+        from sessions import gcal  # lazy — gcal imports this module
+
+        tie = await gcal.tie_values(settings, client, owner_user_id, calendar_entry)
     if owner_user_id:
         payload.setdefault("assignedUserId", owner_user_id)
         team = await _engagement_mentor_user_ids(cfg, client, parent_id)
@@ -2572,6 +2633,8 @@ async def create_session(
             [owner_user_id] + [u for u in team if u != owner_user_id],
         )
     await _sanitize_enum_payload(client, payload)
+    if tie:
+        payload.update(tie)
     created = await client.create(SESSION, payload)
     # A new partner or funder session carries every manager of its parent
     # (#111, MANAGER_OWN_ACCESS; best-effort, under the org-wide key — the
@@ -2649,7 +2712,11 @@ async def create_session(
     no_event = skip_calendar or invitation in (
         INVITE_WITHOUT_INVITING, INVITE_WITHOUT_NOTIFYING)
     declined = {"ok": True, "skipped": True, "declined": True}
-    if no_event and not inv_on:
+    if tie:
+        from sessions import gcal  # lazy — gcal imports this module
+
+        session["calendar"] = gcal.tied_result(session, tie)
+    elif no_event and not inv_on:
         session["calendar"] = declined
     elif settings is not None and owner_user_id:
         from sessions import gcal  # lazy — gcal imports this module

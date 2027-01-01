@@ -1,6 +1,6 @@
 # My settings — user guide
 
-Last Updated: 12-29-26 13:26 · Revision 0.5 (draft for Doug's review) — see change log at the end.
+Last Updated: 01-01-27 12:10 · Revision 0.6 (draft for Doug's review) — see change log at the end.
 
 My settings is where any signed-in member changes their own choices in the
 applications. Part 1 is for members. Part 2 is for administrators. The
@@ -49,6 +49,20 @@ choose **My Profile** in the menu under your name.
   row in the home page's Reminders. Click **Remind me again** to bring its
   reminder back.
 
+### Google Calendar
+
+This section shows only where your chapter has switched it on, and only if you can open Client, Partner or Funder Management.
+
+Your home page can remind you of a meeting you typed into Google Calendar and have not recorded as a session. The reminder is marked **Calendar** in the **Reminders** panel, and it says that the meeting is in your Google Calendar.
+
+**What is looked at.** Your own main Google Calendar, for the next 14 days. Your chapter can choose another number of days. Each time, the application looks for a meeting with one of your clients, partners or funders: a guest who is one of their contacts, or a title that holds the company's name or a contact's first and last name.
+
+**What is not kept.** An entry that matches none of your clients, partners or funders is not stored, and nobody sees it. An entry that does match is remembered for ten minutes at most, so that your home page opens quickly. Only you see these reminders. An entry's title is saved only when you save the meeting as a session.
+
+**How to stop it.** Untick **Remind me of meetings in my Google Calendar that have no session.** The page says *Saved. Your Google Calendar will not be looked at.* From then on your calendar is not opened for these reminders. Sessions you already saved stay as they are. Tick the box to start again.
+
+The time picker on a session's form still shades the times you are busy, and a session's invitation is still placed in your calendar. This choice does not change either of them.
+
 ### Home page
 
 **Panels shown on your home page** lists each panel of your home page with
@@ -85,6 +99,7 @@ its team. A CRM administrator is told that every application is open.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 01-01-27 12:10 | Claude (Claude Code, helper 178) | New section *Google Calendar*: what is looked at, what is not kept, how to stop it (#178, ruling CW1). Draft for Doug's review. |
 | 0.5 | 12-29-26 13:26 | Claude (Claude Code, helper 164-reminder-guides) | Training reminders you turned off also lists a course dismissed from the home page's Reminders (#164, ruling DR16). |
 | 0.4 | 12-13-26 22:52 | Claude (Claude Code) | My details is a link to My Profile, the one place a member's name, phone and photo are changed (Doug, 12-13-26; `prds/my-profile-plan.md`, MP4). |
 | 0.3 | 12-13-26 22:04 | Claude (Claude Code) | Home page: the list of panels with a tick for shown (Doug, 12-13-26). |

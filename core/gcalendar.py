@@ -402,6 +402,41 @@ class CalendarClient:
                 break
         return items
 
+    async def get_meeting(self, event_id: str) -> dict[str, Any]:
+        """One entry of the member's own primary calendar as :func:`meeting`
+        puts it (#178). Read-only."""
+        return meeting(await self._request(
+            "GET", f"/calendars/primary/events/{event_id}",
+            params={"fields": _MEETING_FIELDS},
+        ))
+
+    async def list_meetings(self, time_min: str, time_max: str) -> list[dict[str, Any]]:
+        """Every entry of the member's own primary calendar overlapping
+        ``[time_min, time_max)`` (RFC3339 ``Z`` stamps), recurrences expanded,
+        each as :func:`meeting` puts it: guests' addresses, organizer, place,
+        link and series id included (#178). :meth:`list_events` stays the time
+        picker's read and asks for none of those. Nothing is left out here;
+        the caller decides which entries count. Never log what this returns."""
+        items: list[dict[str, Any]] = []
+        page: Optional[str] = None
+        for _ in range(4):
+            params: dict[str, Any] = {
+                "singleEvents": "true",
+                "orderBy": "startTime",
+                "timeMin": time_min,
+                "timeMax": time_max,
+                "maxResults": 250,
+                "fields": f"items({_MEETING_FIELDS}),nextPageToken",
+            }
+            if page:
+                params["pageToken"] = page
+            data = await self._request("GET", "/calendars/primary/events", params=params)
+            items.extend(meeting(e) for e in data.get("items") or [])
+            page = data.get("nextPageToken")
+            if not page:
+                break
+        return items
+
     async def delete_event(self, event_id: str, *, send_updates: str = "all") -> None:
         """Cancel an event (attendees get the cancellation email unless
         ``send_updates="none"`` — used when rolling back a never-invited
@@ -552,6 +587,78 @@ def attendee_replies(event: dict[str, Any]) -> dict[str, str]:
         if email:
             out[email] = REPLY_WORDS.get(str(a.get("responseStatus") or ""), REPLY_NONE)
     return out
+
+
+#: What :meth:`CalendarClient.get_meeting` and ``list_meetings`` ask for.
+_MEETING_FIELDS = (
+    "id,status,transparency,summary,location,start,end,recurrence,recurringEventId,"
+    "hangoutLink,conferenceData(entryPoints(entryPointType,uri)),"
+    "organizer(email,displayName,self),"
+    "attendees(email,displayName,self,organizer,resource,responseStatus)"
+)
+
+
+def meeting(event: dict[str, Any]) -> dict[str, Any]:
+    """One Google event in the application's words (#178). Pure.
+
+    ``start`` and ``end`` are the CRM's UTC stamps, None for an all-day entry
+    or a time that cannot be read; ``startLocal`` is Google's own start, with
+    its offset, and ``timeZone`` the entry's zone. ``organizer`` is
+    ``{email, name, self}``; ``self`` is true only when Google says the entry
+    is the member's own, so a missing organizer reads as somebody else's.
+    ``guests`` are the invited people other than the member, the organizer
+    included where Google lists one, rooms left out: ``{email, name}``."""
+    event = event or {}
+    start, end = event.get("start") or {}, event.get("end") or {}
+
+    def stamp(when: dict[str, Any]) -> Optional[str]:
+        try:
+            return _utc_stamp(when["dateTime"])
+        except (KeyError, TypeError, ValueError, AttributeError):
+            return None
+
+    people = [a for a in event.get("attendees") or [] if isinstance(a, dict)]
+
+    def person(a: dict[str, Any]) -> dict[str, str]:
+        return {"email": str(a.get("email") or "").strip().lower(),
+                "name": str(a.get("displayName") or "").strip()}
+
+    guests: list[dict[str, str]] = []
+    for a in people:
+        p = person(a)
+        if (p["email"] and not a.get("self") and not a.get("resource")
+                and p["email"] not in {g["email"] for g in guests}):
+            guests.append(p)
+    organizer = event.get("organizer") or {}
+    who = person(organizer)
+    if not who["name"]:
+        who["name"] = next((g["name"] for g in guests if g["email"] == who["email"]), "")
+    place = str(event.get("location") or "").strip()
+    return {
+        "id": str(event.get("id") or ""),
+        "seriesId": str(event.get("recurringEventId") or ""),
+        "repeats": bool(event.get("recurrence")),   # the series itself, not one date
+        "title": str(event.get("summary") or "").strip(),
+        "start": stamp(start),
+        "end": stamp(end),
+        "startLocal": start.get("dateTime") or None,
+        "timeZone": str(start.get("timeZone") or ""),
+        "allDay": bool(start.get("date")) and not start.get("dateTime"),
+        "cancelled": event.get("status") == "cancelled",
+        "free": event.get("transparency") == "transparent",
+        "declined": any(a.get("self") and a.get("responseStatus") == "declined" for a in people),
+        "location": place,
+        "link": meet_link(event) or _first_link(place),
+        "organizer": {**who, "self": bool(organizer.get("self"))},
+        "guests": guests,
+    }
+
+
+def _first_link(text: str) -> str:
+    """The first web address in an entry's place, where many people put the
+    link of their meeting; "" when there is none."""
+    return next((w.strip("<>(),;") for w in text.split()
+                 if w.strip("<>(),;").lower().startswith("https://")), "")
 
 
 def meet_link(event: dict[str, Any]) -> str:
