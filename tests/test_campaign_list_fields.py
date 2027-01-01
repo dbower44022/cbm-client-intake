@@ -73,6 +73,28 @@ async def test_a_label_the_crm_keeps_escaped_is_read_as_plain_text_once():
     assert (await audience._labels(Asked(), "Contact"))["cFunnelStage"] == "R&D <stage> &#039;"
 
 
+async def test_two_links_with_one_label_to_one_record_are_told_apart():
+    """A company's two links to Partner Profile read alike in the builder (#180)."""
+    crm = FakeCrm()
+    links = crm.defs["Account"]["links"]
+    links["first"] = {"type": "hasMany", "entity": "CPartnerProfile", "foreign": "partnerCompany"}
+    links["second"] = {"type": "hasMany", "entity": "CPartnerProfile", "foreign": "hostCompany"}
+    crm.defs["CPartnerProfile"]["links"]["hostCompany"] = {"type": "belongsTo", "entity": "Account", "foreign": "second"}
+    words = crm.words["Account"]["links"]
+    words["first"] = words["second"] = "Partner Profile"
+    crm.words["CPartnerProfile"] = {"links": {"partnerCompany": "Partner Company", "hostCompany": "Host Company"}}
+    async def labels():
+        rec = await _cat(crm=crm).record("Account")
+        return rec.links["first"].label, rec.links["second"].label, rec.links["contacts"].label
+    assert await labels() == ("Partner Profile (as Partner Company)", "Partner Profile (as Host Company)", "Contacts")
+    # The far ends read alike too: how many there are, and last the link's own name.
+    crm.words["CPartnerProfile"]["links"]["hostCompany"] = "Partner Company"
+    first, second, _ = await labels()
+    assert (first, second) == ("Partner Profile (First)", "Partner Profile (Second)")
+    links["second"].update(type="belongsTo")
+    assert (await labels())[:2] == ("Partner Profile (several)", "Partner Profile (one)")
+
+
 async def test_every_stored_field_type_is_offered_with_where_it_is_kept():
     rec = await _cat().record("CProspect")
     assert rec.table == "c_prospect" and rec.label == "Lead"

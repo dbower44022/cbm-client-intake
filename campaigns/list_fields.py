@@ -629,10 +629,29 @@ class Catalogue:
             hop = await self._hop(entity, table, name, d)
             if hop is not None:
                 links[name] = hop
+        await self._name_twins(links, raw_links)
         rec = Record(entity=entity, label=await self._record_label(entity), table=table,
                      fields=fields, links=links, hidden=hidden)
         self._records[entity] = rec
         return rec
+
+    async def _name_twins(self, links: dict[str, Hop], raw_links: dict[str, Any]) -> None:
+        """Links of one record with one label and one record at their end (a
+        company's two to Partner Profile, #180) say which is which: what this
+        record is called at the far end, else one or several, else the link's name."""
+        groups: dict[tuple[str, str], list[str]] = {}
+        for name, hop in links.items():
+            groups.setdefault((hop.label.casefold(), hop.target), []).append(name)
+        for names in (g for g in groups.values() if len(g) > 1):
+            far = []
+            for name in names:
+                back = raw_links[name].get("foreign")
+                known = isinstance(back, str) and back in await self.raw_links(links[name].target)
+                far.append("as " + await self._label(links[name].target, back, link=True) if known else "")
+            ways = (far, ["several" if links[n].many else "one" for n in names], [audience._humanize(n) for n in names])
+            marks = next((w for w in ways if all(w) and len({x.casefold() for x in w}) == len(w)), ways[-1])
+            for name, mark in zip(names, marks):
+                links[name] = replace(links[name], label=f"{links[name].label} ({mark})")
 
     async def _options(self, d: dict[str, Any]) -> tuple[str, ...]:
         options = d.get("options")
