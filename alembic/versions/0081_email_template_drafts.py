@@ -5,16 +5,16 @@
 discarded; at most one open draft per template. ``email_template_draft_file``:
 the files added to an open draft, which the CRM is given at the release.
 
-Revision id: 0080_email_template_drafts
-Revises: 0079_list_columns
+Revision id: 0081_email_template_drafts
+Revises: 0080_lead_by_hand
 """
 
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
-revision = "0080_email_template_drafts"
-down_revision = "0079_list_columns"
+revision = "0081_email_template_drafts"
+down_revision = "0080_lead_by_hand"
 branch_labels = None
 depends_on = None
 

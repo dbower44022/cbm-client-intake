@@ -18,8 +18,8 @@ from core.store import make_async_engine
 
 _URL = os.environ.get("TEST_DATABASE_URL")
 VERSIONS = Path(__file__).resolve().parent.parent / "alembic/versions"
-MIGRATION = VERSIONS / "0080_email_template_drafts.py"
-COMMENTS = VERSIONS / "0081_template_comments.py"
+MIGRATION = VERSIONS / "0081_email_template_drafts.py"
+COMMENTS = VERSIONS / "0082_template_comments.py"
 
 
 def _migration(path=MIGRATION):
@@ -67,7 +67,7 @@ def _row(**more):
 
 def test_the_migration_follows_the_head_and_matches_the_model():
     mod = _migration()
-    assert mod.down_revision == "0079_list_columns" and len(mod.revision) <= 32
+    assert mod.down_revision == "0080_lead_by_hand" and len(mod.revision) <= 32
     text = MIGRATION.read_text()
     for table in (td.email_template_draft, td.email_template_draft_file):
         for c in table.columns:

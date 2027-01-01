@@ -4,15 +4,15 @@
 ``email_template_comment``: one row per comment on a draft, with its marked-up
 picture if it has one, kept after the draft is released.
 
-Revision id: 0081_template_comments
-Revises: 0080_email_template_drafts
+Revision id: 0082_template_comments
+Revises: 0081_email_template_drafts
 """
 
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0081_template_comments"
-down_revision = "0080_email_template_drafts"
+revision = "0082_template_comments"
+down_revision = "0081_email_template_drafts"
 branch_labels = None
 depends_on = None
 
