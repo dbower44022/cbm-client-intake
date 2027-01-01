@@ -48,7 +48,7 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 @media (max-width:700px){.row{grid-template-columns:1fr}h1{font-size:1.35rem}}
 </style></head><body><div class="wrap">
 <h1>Set up the practice mailbox for the courses</h1>
-<p class="meta">Last Updated: 01-01-27 16:47 · Revision 0.3 · topic 156 · change log at the end</p>
+<p class="meta">Last Updated: 01-01-27 17:03 · Revision 0.4 · topic 156 · change log at the end</p>
 <div class="bar"><span id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button type="button" id="reset">Reset</button><div id="say" role="status"></div></div>
 <div class="box"><h3>What this does</h3>
 <p>When you finish, every address ending <code class="in">@training.mentorsassociation.org</code> lands in one Google mailbox, and trainees read and answer it on the page <strong>Practice Mailbox</strong>, with the training sign-in they already have.</p>
@@ -64,8 +64,10 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 <p>The Association's own mail uses <code class="in">mentorsassociation.org</code>. Every line and every rule you add here holds the word <code class="in">training</code>. If a screen offers to change or remove anything without that word, stop and tell me.</p></div>
 <div class="box"><h3>What happened when it was worked, 01-01-27</h3>
 <p>Claude worked sections 1 to 4 and filled in the form of section 5. Google proved the new name by itself, because <code class="in">mentorsassociation.org</code> is proven already. So the steps in section 2 after <strong>Add domain &amp; start verification</strong>, line 1 of 4 in section 3, and the first two steps of section 4 were not needed.</p></div>
+<div class="box caution"><h3>Changed by Doug, 01-01-27: no new mailbox</h3>
+<p>Doug decided to go on without making a practice mailbox. <strong>Do not work section 5</strong>: no user is made and nothing is bought. The rule of section 6 is made, and sends the mail to <code class="in">tess.tester@mentorsassociation.org</code>, which exists already. Sections 7 and 8 wait for a change to the Practice Mailbox page, and their values are not yet rewritten.</p></div>
 <div class="box"><h3>Labels I could not check</h3>
-<p>I read Google's and Cloudflare's help pages on 01-01-27. Sections 1 to 4 are now corrected from the screens. Sections 5 and 6 are corrected as far as their first forms, and sections 7 and 8 have not been worked. Where a help page does not give a label, the step says “label not checked”. There, pick the button with the same meaning.</p></div>
+<p>I read Google's and Cloudflare's help pages on 01-01-27. Sections 1 to 4 are now corrected from the screens. Section 6 is corrected from the screens too, and sections 7 and 8 have not been worked. Where a help page does not give a label, the step says “label not checked”. There, pick the button with the same meaning.</p></div>
 <div class="box"><h3>Who does what</h3>
 <p>Claude works the steps in Doug's Chrome. Doug does these:</p><ul id="hisList"></ul>
 <p>Claude presses these, after Doug has said yes to each:</p><ul id="yesList"></ul>
@@ -87,6 +89,7 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 <li>System Settings and the page itself: the application's code.</li></ul>
 <p>Left out on purpose: the signing key for outgoing mail (DKIM). Google lets it be made only 24 to 72 hours after Gmail is switched on, and practice mail goes to the Association's own mailbox, which does not need it.</p></div>
 <div class="box"><h3>Change log</h3><table><tr><th>Rev</th><th>Date</th><th>Author</th><th>Change</th></tr>
+<tr><td>0.4</td><td>01-01-27 17:03</td><td>Claude (Claude Code, helper 156-marketing-courses)</td><td>Doug's decision: no practice mailbox is made, so section 5 is not worked. Section 6 worked, with tess.tester@mentorsassociation.org as the recipient, and its labels corrected.</td></tr>
 <tr><td>0.3</td><td>01-01-27 16:47</td><td>Claude (Claude Code, helper 156-marketing-courses)</td><td>Sections 1 to 4 worked in Doug's Chrome, and their labels corrected from the screens. Section 5 corrected as far as the button Continue, which was not pressed. The form of section 6 was opened and cancelled: Pattern match and the choice for non-recognized addresses are there.</td></tr>
 <tr><td>0.2</td><td>01-01-27 16:39</td><td>Claude (Claude Code, helper 156-marketing-courses)</td><td>The Admin console address names the Association's account: the plain address opened doug.bower@cbmentors.org in Doug's Chrome. The price is now as read on the console. No step has been worked yet.</td></tr>
 <tr><td>0.1</td><td>01-01-27 13:29</td><td>Claude (Claude Code, helper 156-practice-mailbox)</td><td>First version, with the list of who does what. Not yet run by anyone. It replaces the Fastmail runbook, which was never published.</td></tr></table></div>
@@ -207,7 +210,7 @@ var SECTIONS = [
     see: "**Gmail is activated!** Afterwards **Email setup status** reads **Complete** for MX and SPF. DKIM reads **Missing**, on purpose.", no: "If it does not find the line, wait an hour and try again. After a day, stop and tell me.", does: "Makes Google accept mail for the training domain." })
  ], report: "Send me: “section 4 done”, or the words Google shows if it is still waiting." },
 
-{ title: "5. In Google: make the one mailbox", why: "This is the section that costs money: $8.40 a month from step 5.6.", steps: [ google("Go back to"),
+{ title: "5. Not to be worked: make the one mailbox", why: "Doug decided on 01-01-27 to go on without this mailbox. This is the section that costs money: $8.40 a month from step 5.6.", steps: [ google("Go back to"),
   st("Open the list of users", G + ", the menu at the top left", "Click **Directory**, then **Users**.", {
     see: "A list that holds `doug.bower@mentorsassociation.org` and `info@mentorsassociation.org`.", no: STOP, does: "Opens the list of the Association's mailboxes." }),
   st("Click **Add new user**", G + ", **Directory**, **Users**", "Click **Add new user**.", { see: "The page **Add new users**, with three empty rows.", no: STOP, does: "Starts a new mailbox. Nothing is bought yet." }),
@@ -231,18 +234,18 @@ var SECTIONS = [
     warn: ["If a rule is there already, do not change it. Stop and tell me what it says before you go on."],
     see: "A box **Add setting**, with **Specify envelope recipients to match**.", no: STOP, does: "Starts one rule." }),
   st("Say which addresses it is for", G + ", **Default routing**, the box **Add setting**, **Specify envelope recipients to match**", "Choose **Pattern match**, and paste the pattern below into its box.", {
-    e: [["Pattern", "^.*@training\\.mentorsassociation\\.org$"]],
+    e: [["Regexp", "^.*@training\\.mentorsassociation\\.org$"]],
     warn: ["Never choose **All recipients**. That would also catch mail to the Association's own addresses."],
     see: "**Pattern match**, and the pattern with the word `training` in it.", no: STOP, does: "Limits the rule to the training addresses." }),
   st("Choose **Modify message**", G + ", **Default routing**, the box **Add setting**, **If the envelope recipient matches the above, do the following**", "Choose **Modify message**. Do not choose **Reject message**.", {
     see: "A list of choices that holds **Change envelope recipient**.", no: STOP, does: "Lets the rule send mail on." }),
-  st("Choose where the mail goes", G + ", **Default routing**, the box **Add setting**, **Envelope recipient**" + NC, "Tick **Change envelope recipient**, choose **Replace recipient**, and paste the address below into its box.", {
-    e: [["Replace recipient", "practice@training.mentorsassociation.org"]], see: "`practice@training.mentorsassociation.org` in the box, and no other choice ticked.", no: STOP, does: "Delivers the mail to the one mailbox. The address it was written to stays on the email, which is how each trainee finds their own." }),
+  st("Choose where the mail goes", G + ", **Default routing**, the box **Add setting**, **Envelope recipient**", "Tick **Change envelope recipient**, choose **Replace recipient**, and paste the address below into its box.", {
+    e: [["Replace recipient", "tess.tester@mentorsassociation.org"]], see: "`tess.tester@mentorsassociation.org` in the box, and no other choice ticked.", no: STOP, does: "Delivers the mail to the one mailbox. The address it was written to stays on the email, which is how each trainee finds their own." }),
   st("Limit it to unknown addresses", G + ", **Default routing**, the box **Add setting**, **Options**", "Choose **Perform this action only on non-recognized addresses**.", {
     see: "That choice selected.", no: STOP, does: "Leaves every real mailbox alone." }),
   st("Click **Save**", G + ", **Default routing**, the box **Add setting**", "Click **Save**.", { yes: "It changes where mail to unknown training addresses goes.",
-    warn: ["This changes where mail to unknown training addresses goes, and nothing else. To undo it: in **Default routing**, delete this one rule" + NC + "."],
-    see: "One rule in the list, with the pattern that holds `training`.", no: STOP, does: "Puts the rule in force. Google says it can take up to 24 hours, and is usually quicker." })
+    warn: ["This changes where mail to unknown training addresses goes, and nothing else. To undo it: in **Default routing**, click **Delete** in the row of this one rule."],
+    see: "**Default routing settings updated**, and one rule in the list: **Enabled**, with the pattern that holds `training`.", no: STOP, does: "Puts the rule in force. Google says it can take up to 24 hours, and is usually quicker." })
  ], report: "Nothing to send. Go on to section 7." },
 
 { title: "7. In System Settings: switch the page on", why: "Two settings. Until both are saved, the page does not exist.", steps: [
