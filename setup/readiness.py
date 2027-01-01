@@ -65,8 +65,10 @@ FEATURES: tuple[Feature, ...] = (
         component="web", requires=("espo_provision_username", "espo_provision_password"),
         crm_fields=(("User", "cTermsAcceptedOn"), ("Contact", "cTermsAcceptedOn")),
         note="Until every check here passes, nobody is shown the page and everyone goes "
-             "straight in. The CRM fields come from crm-plans/terms-accepted.json. The "
-             "provisioning account records each acceptance on the person's sign-in.",
+             "straight in. The same holds while either CRM field is Read-only, or the "
+             "provisioning account is not an administrator. The fields come from "
+             "crm-plans/terms-accepted.json; the account records each acceptance on the "
+             "person's sign-in.",
     ),
     Feature(
         key="form_framing", name="Forms in website frames", flag="form_framing", component="web",

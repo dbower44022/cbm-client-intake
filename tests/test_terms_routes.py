@@ -143,6 +143,18 @@ def test_every_let_through_route_answers_a_person_who_owes_the_terms(everything)
         assert known in asked, known
 
 
+def test_a_slash_at_the_end_changes_nothing(everything):
+    for _, _, path, _ in everything.routes:
+        if path != "/":
+            assert terms.lets_through(path) == terms.lets_through(path.rstrip("/") + "/"), path
+    client = _client(everything.app)
+    client.post("/testonly/login")
+    for path in ("/api/volunteer/intake/", "/api/member/intake/", "/api/portal/terms/", "/api/portal/me/"):
+        assert client.post(path, json={}).status_code != 409
+    assert client.get("/mentoradmin/api/mentors/").status_code == 409
+    assert client.get("/reporting/open/").headers["location"] == "/"
+
+
 def test_every_line_of_the_list_is_needed(everything):
     paths = {path for _, _, path, _ in everything.routes}
     idle = [pattern for pattern, _ in terms.LET_THROUGH

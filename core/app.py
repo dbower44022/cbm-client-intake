@@ -895,7 +895,7 @@ def create_app(
             if (not terms.lets_through(path) and terms.owes(settings, user)
                     and not terms.may_change_settings(user, path)):
                 log.info("terms: refused %s %s for %s", request.method, path, (user or {}).get("userName"))
-                if path in terms.STAFF_PAGES:
+                if "/api/" not in path:
                     return RedirectResponse("/", status_code=303)
                 return JSONResponse(status_code=409, content=terms.refusal(),
                                     headers={terms.HEADER: terms.says(settings, user)})

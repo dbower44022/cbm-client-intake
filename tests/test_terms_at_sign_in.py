@@ -234,6 +234,8 @@ def _broken(name):
         crm.slow = 1
     elif name == "no field":
         crm.fields["User"] = {}
+    elif name == "no field on the Contact":
+        crm.fields["Contact"] = {}
     elif name == "read-only field":
         crm.fields["User"] = {F: {"type": "date", "readOnly": True}}
     elif name == "the account cannot write":
@@ -245,7 +247,7 @@ def _broken(name):
     return crm
 
 
-@pytest.mark.parametrize("fault", ["down", "slow", "no field", "read-only field", "the account cannot sign in",
+@pytest.mark.parametrize("fault", ["down", "slow", "no field", "no field on the Contact", "read-only field", "the account cannot sign in",
                                    "the account cannot write",
                                    "the person is not there"])
 def test_a_fault_lets_the_person_in_and_asks_again_at_the_next_re_read(world, monkeypatch, fault):
@@ -465,9 +467,9 @@ def test_their_other_records_failing_never_stops_them_nor_asks_again(world, refu
     assert world.try_it() == 200
 
 
-def test_a_crm_without_the_contact_s_date_still_takes_the_consents(world):
-    world.crm.fields["Contact"] = {}
+def test_a_crm_that_loses_the_contact_s_date_still_takes_the_consents(world):
     world.sign_in()
+    world.crm.fields["Contact"] = {}
     world.accept()
     assert dict(world.crm.writes)["Contact"] == ON
 

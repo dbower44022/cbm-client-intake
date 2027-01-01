@@ -323,8 +323,9 @@ async def _ask(settings: Any, user_id: str) -> Standing:
     # record their answer.
     if ((await admin.app_user()).get("user") or {}).get("type") not in ("admin", "super-admin"):
         raise CannotSay("the provisioning account is not an administrator, so it could not record the answer")
-    if not await field_ready(admin, "User"):
-        raise CannotSay(f"User.{FIELD} is missing or Read-only")
+    for entity in ("User", "Contact"):      # as Feature readiness promises: both, or nobody is asked
+        if not await field_ready(admin, entity):
+            raise CannotSay(f"{entity}.{FIELD} is missing or Read-only")
     user = await admin.get("User", user_id, select=_USER)
     since = changed_on(settings)
     found = standing(user, None, since)
@@ -404,10 +405,11 @@ HEADER = "X-CBM-Terms"
 
 
 def lets_through(path: str) -> bool:
-    if path in STAFF_PAGES:
+    bare = path.rstrip("/")                 # with a slash at the end, an address is the same address
+    if bare in STAFF_PAGES:
         return False
     return ("/api/" not in path or signin_guard.changes_signin(path)
-            or any(p.search(path) for p in _LET_THROUGH))
+            or any(p.search(path) or p.search(bare) for p in _LET_THROUGH))
 
 
 def may_change_settings(user: Optional[dict[str, Any]], path: str = "/setup/api/") -> bool:
