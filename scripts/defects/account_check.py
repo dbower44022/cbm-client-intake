@@ -20,6 +20,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.defects import keys, program, reach, sandbox, set_up  # noqa: E402
+from scripts.defects.local_copy import MEMBERS  # noqa: E402
 from scripts.tester import credentials  # noqa: E402
 
 OPEN = ("central.businessmentorsassociation.org", "crm.businessmentorsassociation.org", "api.anthropic.com", "github.com")
@@ -135,7 +136,7 @@ def checks(person: str) -> list[tuple[str, Callable[[], bool]]]:
         ("closed spaces work, and have no network", _closed_space),
         ("its two keys and its passwords are its own, and private", lambda: all(
             _private(p) for p in (keys.FOLDER / keys.CENTRAL, keys.FOLDER / keys.CLAUDE, credentials.credential_path()))),
-        ("it holds the six training members' passwords and no other", lambda: set(credentials.signins()) == set(credentials.TRAINING_SIGNINS)),
+        ("it holds the six training members' passwords and no other", lambda: set(credentials.signins()) == set(MEMBERS)),
     ]
 
 

@@ -34,7 +34,9 @@ from .repo import Tree
 from .tools import ToolRefusal
 
 PAGE = "http://localhost:8000"
-MEMBERS = credentials.TRAINING_SIGNINS
+#: The six it signs in as. Never Tom Gold: he has no acceptance on purpose and
+#: meets the terms page (#177), so the program holds no password of his.
+MEMBERS = tuple(m for m in credentials.TRAINING_SIGNINS if m != "tom.gold@bma.test")
 
 CANNOT = ("The local copy has no email, calendar, documents or Zoom, no organisation-wide CRM key and no background worker. So it "
           "cannot show the delivery of a public form, the action history, partner and funder ties, Analytics' system figures, "

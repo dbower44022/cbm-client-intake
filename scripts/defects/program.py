@@ -39,7 +39,7 @@ from scripts.defects import verify as verifying  # noqa: E402
 from scripts.defects.central import Central, CentralError, LeaseLost  # noqa: E402
 from scripts.defects.claude import Ending, Talk  # noqa: E402
 from scripts.defects.crm_gate import Gate  # noqa: E402
-from scripts.defects.local_copy import Copies  # noqa: E402
+from scripts.defects.local_copy import MEMBERS, Copies  # noqa: E402
 from scripts.defects.repo import GitError, Repo  # noqa: E402
 from scripts.defects.tools import Code, Screen, Toolbox  # noqa: E402
 from scripts.tester import credentials  # noqa: E402
@@ -241,7 +241,7 @@ def missing() -> list[str]:
         except keys.KeyProblem as exc:
             out.append(str(exc))
     try:
-        absent = set(credentials.TRAINING_SIGNINS) - set(credentials.signins())
+        absent = set(MEMBERS) - set(credentials.signins())
         out += [f"No password is stored for {n}." for n in sorted(absent)]
     except credentials.CredentialError as exc:
         out.append(str(exc))

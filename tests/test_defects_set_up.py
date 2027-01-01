@@ -410,6 +410,7 @@ def test_the_program_starts_by_its_own_command_for_the_system_named():
 
 def test_the_two_lists_of_the_same_things_agree():
     """set_up.py runs before anything is installed, so it has its own."""
+    assert len(MEMBERS) == 6 and "tom.gold@bma.test" not in MEMBERS     # a new tester's sign-in is not the program's (#177)
     assert set(set_up.CENTRALS.values()) == set(reach.CENTRALS) and set_up.MEMBERS == MEMBERS and set_up.CODE == reach.CODE
     hosts = {u.split("/")[2] for u in (*reach.CENTRALS, reach.CRM, reach.CLAUDE, reach.CODE)}
     assert TRIAL.match(set_up.BRANCHES["trial"]) and set_up.BRANCHES["production"] == "main"
