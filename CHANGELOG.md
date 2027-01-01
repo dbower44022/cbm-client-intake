@@ -66,9 +66,9 @@ email and no invitation for any of this.
   in Client Administration. Left: the CRM's receipt choice (1).
 - One new setting, `CALENDAR_REMINDERS`, off. No migration, and no change to
   any CRM's fields or roles. 0.528.1 was assembled and never published.
-- Checked: the full test suite on the assembled tree (@@). The session repair
-  has written to made-up records only. Nothing of #178 has been run against a
-  real Google calendar.
+- Checked: the full test suite on the assembled tree (10,834 passed, 92
+  skipped). The session repair has written to made-up records only. Nothing of
+  #178 is recorded as run against a real Google calendar.
 - Owed: after the release, the worker's line *assignment stamp reconciliation
   done* on both systems (Cleveland: `sessionsHealed` 36 at most), then the
   audit's dry run with no session missing anyone; the next Resources backup
