@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice Mailbox Runbook</title>
+<meta name="claude:search" content="A step-by-step runbook with a done box per step: add the training mail domain to the Association's Google Workspace, its four lines in Cloudflare, one mailbox, the rule that sends every unknown training address to it, and the two settings of the Practice Mailbox page. It has copy buttons, a progress count and a reset button.">
+<style>
+:root{--bg:#f3f5f8;--panel:#fff;--fg:#1c2733;--muted:#55616e;--line:#d3dae2;--navy:#17375e;--navy-soft:#d6e1ee;--fill:#e8eef6;--warn:#7a3e00;--warn-soft:#fff0dc;--ok-soft:#e4f1e8;--code:#eef2f6}
+@media (prefers-color-scheme:dark){:root{--bg:#11161c;--panel:#19212a;--fg:#e6ebf1;--muted:#a3b0bd;--line:#334050;--navy:#a9c8ee;--navy-soft:#24364b;--fill:#263648;--warn:#ffc27a;--warn-soft:#3b2a13;--ok-soft:#1d3325;--code:#222d39;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:64rem;margin:0 auto;padding:1.25rem 1rem 0}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .3rem}
+h2{font-size:1.2rem;margin:2.2rem 0 .3rem;color:var(--navy)}
+.meta,.why{color:var(--muted);margin:0 0 .8rem;max-width:75ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:0 0 8px 8px;padding:.55rem .8rem;display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center}
+#progress{font-weight:700;white-space:nowrap}
+.meter{flex:1;min-width:4rem;height:7px;background:var(--line);border-radius:4px;overflow:hidden}
+.meter span{display:block;height:100%;width:0;background:var(--navy)}
+#say{flex-basis:100%;font-size:.9rem}#say:empty{display:none}
+button{font-family:inherit;font-size:14px;font-weight:600;line-height:1;height:36px;padding:0 .9rem;border:0;border-radius:6px;background:var(--fill);color:var(--navy);cursor:pointer;white-space:nowrap}
+button:hover{background:var(--navy-soft)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.9rem 1rem;margin:.8rem 0}
+.box h3{margin:.2rem 0 .4rem;font-size:1.05rem;color:var(--navy)}
+.box li{margin:.3rem 0;max-width:78ch}.box p{margin:.4rem 0;max-width:78ch}
+.box ul,.box ol{padding-left:1.3rem;margin:.3rem 0}
+.caution{background:var(--warn-soft);border-color:var(--warn)}
+.caution h3{color:var(--warn)}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:.6rem 0;padding:.75rem .9rem}
+.head{display:flex;gap:.7rem;align-items:flex-start;font-weight:700;cursor:pointer}
+.head input{width:22px;height:22px;margin:.05rem 0 0;flex:none;accent-color:#17375e}
+.num{color:var(--navy);margin-right:.4rem}
+.done .detail{display:none}.done .head{color:var(--muted);font-weight:500}
+.done{padding:.45rem .9rem}
+.row{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:.1rem .8rem;margin:.5rem 0 0}
+.lbl{font-weight:700;color:var(--navy);font-size:.93rem}
+.row p{margin:0;max-width:78ch;overflow-wrap:anywhere}
+.warn{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:.55rem .75rem;margin:.6rem 0 0}
+.warn p{margin:.15rem 0;max-width:78ch;overflow-wrap:anywhere}
+.row ul{margin:.3rem 0;padding-left:1.2rem}.row li{margin:.2rem 0;overflow-wrap:anywhere}
+.what{color:var(--muted)}
+.field{margin:.15rem 0 .5rem}.field>span{display:block;font-size:.9rem;color:var(--muted)}
+.entry{display:flex;gap:.5rem;align-items:center}
+.entry code{flex:1;min-width:0;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:.4rem .6rem;font:15px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+.back{background:var(--ok-soft)}
+code.in{font:.92em ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:.05rem .3rem;border-radius:4px;overflow-wrap:anywhere}
+table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px solid var(--line);padding:.35rem .5rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.tail{height:100vh}
+@media (max-width:700px){.row{grid-template-columns:1fr}h1{font-size:1.35rem}}
+</style></head><body><div class="wrap">
+<h1>Set up the practice mailbox for the courses</h1>
+<p class="meta">Last Updated: 01-01-27 13:06 · Revision 0.1 · topic 156 · change log at the end</p>
+<div class="bar"><span id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button type="button" id="reset">Reset</button><div id="say" role="status"></div></div>
+<div class="box"><h3>What this does</h3>
+<p>When you finish, every address ending <code class="in">@training.mentorsassociation.org</code> lands in one Google mailbox, and trainees read and answer it on the page <strong>Practice Mailbox</strong>, with the training sign-in they already have.</p>
+<p>It takes about 45 minutes of your time. Google may then need up to 24 hours before mail arrives.</p></div>
+<div class="box caution"><h3>What costs money</h3>
+<p>One step: 5.6, which makes the mailbox. It adds $8.40 a month to the Association's Google bill, plus any tax, until the mailbox is deleted. $8.40 is the rate recorded for the Association on 11-08-26. Nothing else on this page costs anything.</p></div>
+<div class="box"><h3>Before you start</h3><ul>
+<li>You are at your desktop computer (host name doug-System-Product-Name), with Google Chrome open in an ordinary window. No terminal is used.</li>
+<li>Your password manager is open. It holds your sign-ins to Google as <code class="in">doug.bower@mentorsassociation.org</code> and to Cloudflare as <code class="in">admin@mentorsassociation.org</code>.</li>
+<li>Claude has told you that the release with the Practice Mailbox page is live on the Association's applications.</li>
+<li>“Tell me” on this page means: tell Claude in the terminal session.</li></ul></div>
+<div class="box caution"><h3>The one thing to watch</h3>
+<p>The Association's own mail uses <code class="in">mentorsassociation.org</code>. Every line and every rule you add here holds the word <code class="in">training</code>. If a screen offers to change or remove anything without that word, stop and tell me.</p></div>
+<div class="box"><h3>Labels I could not check</h3>
+<p>I read Google's and Cloudflare's help pages on 01-01-27. I did not see the screens themselves. Where a help page does not give a label, the step says “label not checked”. There, pick the button with the same meaning.</p></div>
+<div id="steps"></div>
+<div class="box back"><h3>When every step is done</h3>
+<p>Send me this line.</p>
+<div class="entry"><code id="final">156: the practice mailbox is set up, and both tests in section 8 worked.</code><button type="button" id="finalcopy" aria-label="Copy the line to send">Copy</button></div>
+<p>Claude then checks that your practice email became a request in Submission Admin from Riley Asker DB.</p></div>
+<div class="box"><h3>Where the labels and values come from</h3><ul>
+<li>Adding the domain: <a href="https://knowledge.workspace.google.com/admin/domains/add-a-user-alias-domain-or-secondary-domain">Google, Add a user alias domain or secondary domain</a></li>
+<li>Proving the domain is ours: <a href="https://knowledge.workspace.google.com/admin/domains/verify-your-domain-with-a-txt-record">Google, Verify your domain with a TXT record</a></li>
+<li>The mail line: <a href="https://knowledge.workspace.google.com/admin/domains/set-up-mx-records-for-google-workspace">Google, Set up MX records</a></li>
+<li>The sender line: <a href="https://knowledge.workspace.google.com/admin/security/set-up-spf">Google, Set up SPF</a></li>
+<li>The mailbox and its cost rule: <a href="https://knowledge.workspace.google.com/admin/users/add-an-account-for-a-new-user">Google, Add an account for a new user</a></li>
+<li>The rule for unknown addresses: <a href="https://knowledge.workspace.google.com/admin/gmail/advanced/set-up-default-routing-for-your-organization">Google, Set up default routing</a></li>
+<li>Adding and deleting a line: <a href="https://developers.cloudflare.com/dns/manage-dns-records/how-to/create-dns-records/">Cloudflare, Create DNS records</a></li>
+<li>The Association's present lines: public lookups, 01-01-27.</li>
+<li>System Settings and the page itself: the application's code.</li></ul>
+<p>Left out on purpose: the signing key for outgoing mail (DKIM). Google lets it be made only 24 to 72 hours after Gmail is switched on, and practice mail goes to the Association's own mailbox, which does not need it.</p></div>
+<div class="box"><h3>Change log</h3><table><tr><th>Rev</th><th>Date</th><th>Author</th><th>Change</th></tr>
+<tr><td>0.1</td><td>01-01-27 13:06</td><td>Claude (Claude Code, helper 156-practice-mailbox)</td><td>First version. Not yet run by anyone. It replaces the Fastmail runbook, which was never published.</td></tr></table></div>
+<div class="tail"></div></div>
+<script>
+"use strict";
+
+var STOP = "Stop and tell me exactly what you see.";
+var NC = " (label not checked)";
+var DOM = "training.mentorsassociation.org";
+var G = "Google Chrome, the Google Admin tab";
+var CFW = "Google Chrome, the Cloudflare tab, `mentorsassociation.org`, **DNS**, **Records**";
+var SETT = "Google Chrome, the System Settings tab";
+var PAGE = "Google Chrome, the Practice Mailbox tab";
+function st(title, where, action, o) { o.title = title; o.where = where; o.action = action; return o; }
+var FIVE = ["MX, priority 1, `smtp.google.com`", "TXT, `v=spf1 include:_spf.google.com ~all`", "TXT, starting `google-site-verification=FYhb5j2b`",
+  "TXT, name `google._domainkey`, starting `v=DKIM1`", "TXT, name `_dmarc`, starting `v=DMARC1; p=none`"];
+// One line in Cloudflare: three steps.
+function line(n, type, name, fields, sees, does, paste) {
+  return [
+    st("Line " + n + " of 4: click **Add record**", CFW, "Click **Add record**.", { see: "An empty form with **Type** and **Name**.", no: STOP, does: "Starts line " + n + " of 4." }),
+    st("Line " + n + " of 4: fill in the form", CFW + ", the open form", (paste ? "Paste the value you copied from Google into **Content** first, with Ctrl+V. Then fill in the two boxes below." : "Fill in every box below.") + " Leave **TTL** as it is.", {
+      e: [["Type (choose it from the list)", type], ["Name", name]].concat(fields),
+      warn: ["Read the **Name** box before you go on. If it is empty, or holds only `@`, the line would change the Association's own mail."],
+      see: "**Type** reads " + type + ", and **Name** reads `" + name + "` or `" + name + ".mentorsassociation.org`." + (paste ? " **Content** starts `google-site-verification=`." : ""),
+      no: "Do not save. " + (paste ? "If the value is no longer on the clipboard, go to the Google Admin tab, copy it again, and come back. For anything else, stop and tell me exactly what you see." : STOP), does: does }),
+    st("Line " + n + " of 4: click **Save**", CFW + ", the open form", "Click **Save**.", {
+      warn: ["This adds a line to the live domain. It changes no line that is there.",
+        "To undo it: in this list, click **Edit** on the line of type " + type + " named `" + name + "`, then **Delete**, then **Delete** again."],
+      see: "The list holds a line of type " + type + ", name `" + name + "`, " + sees + ".", no: STOP, does: "Puts line " + n + " of 4 in force." })
+  ];
+}
+function google(again) {
+  return st((again || "Open") + " the Google Admin console", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
+    e: [["Address", "https://admin.google.com/"]], see: "The Admin console, with a menu at the top left.",
+    no: "If Google asks you to sign in, the email is `doug.bower@mentorsassociation.org` and the password is in your password manager. If it says this account cannot open the console, another account is in use: click the round picture at the top right and choose `doug.bower@mentorsassociation.org`.",
+    does: "Opens the place where the Association's Google accounts are managed." });
+}
+function domains() {
+  return st("Open the list of domains", G + ", the menu at the top left", "Click **Account**, then **Domains**, then **Manage domains**.", {
+    see: "The page **Manage domains**, with `mentorsassociation.org` in its list.", no: STOP, does: "Opens the list of the Association's mail domains." });
+}
+function setting(name, value, text, warn, kind) {
+  var dlg = SETT + ", the box headed **" + name + "**";
+  return [
+    st("Search for " + name, SETT + ", the tab **Settings**, the box **Search settings**", "Empty the box, then paste the text below into it.", {
+      e: [["Search settings", name]], see: "A row whose **Setting** column reads **" + name + "**. The list shows two settings with names that begin **Practice mailbox**; one ends in **page**.",
+      no: "If there is no such row, the release is not live yet: stop and tell me.", does: "Shows the setting you need." }),
+    st("Open " + name, SETT + ", the tab **Settings**, the column **Setting**", "Click the name **" + name + "**.", {
+      see: "A box headed **" + name + "**, with **Value** and **Reason**.", no: "If the heading is different, click **Cancel** and click the right name.", does: "Opens this one setting." }),
+    st("Fill in " + name, dlg, kind + " Leave every other field as it is.", {
+      e: [["Value", value], ["Reason", "Practice mailbox for the courses, topic 156"]], see: "**Value** reads `" + value + "`, and **Reason** holds the text.", no: STOP, does: text }),
+    st("Save " + name, dlg, "Click **Save**.", {
+      warn: [warn, "To undo it: click the name **" + name + "** in the list, then **Reset to deployment value**."],
+      see: "The button reads **Saved ✓**, the box closes, and a message on the page says that " + name + " is saved.", no: STOP, does: "Puts the setting in force within about a minute." })
+  ];
+}
+var SECTIONS = [
+{ title: "1. In Cloudflare: check the lines, and keep a copy", why: "This section changes nothing.", steps: [
+  st("Open Cloudflare", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
+    e: [["Address", "https://dash.cloudflare.com/"]], see: "A list of domains that holds `mentorsassociation.org`.",
+    no: "If Cloudflare asks you to sign in, the email is `admin@mentorsassociation.org` and the password is in your password manager. A code it emails arrives in the mailbox of `doug.bower@mentorsassociation.org`.", does: "Opens the service that holds the lines of the Association's domain names." }),
+  st("Open the domain mentorsassociation.org", "Google Chrome, the Cloudflare tab, the list of domains", "Click `mentorsassociation.org`. Do not click `businessmentorsassociation.org`, which carries the applications.", {
+    see: "`mentorsassociation.org` at the top, and a menu that holds **DNS**.", no: STOP, does: "Opens the name the training addresses hang from." }),
+  st("Open its list of lines", "Google Chrome, the Cloudflare tab, `mentorsassociation.org`, the menu", "Click **DNS**, then **Records**.", {
+    see: "A list of lines, and a button **Add record**.", no: STOP, does: "Shows every line of the domain." }),
+  st("Check the five lines that carry the Association's mail", CFW, "Find these five lines. Change nothing.", {
+    list: FIVE, see: "All five, and no line whose name holds the word `training`.", no: "If one is missing, or a line named `training` is there already, stop and tell me.", does: "Proves you are in the right place and the training name is free." }),
+  st("Click **Import and Export**", CFW, "Click **Import and Export**" + NC + ".", { see: "A choice that holds **Export**.", no: STOP, does: "Opens the part that makes a copy." }),
+  st("Click **Export**", CFW + ", **Import and Export**", "Click **Export**. Do not use Import.", {
+    see: "A file downloaded to `~/Downloads/`.", no: STOP, does: "Saves every line of the domain in one file, to go back to." })
+ ], report: "Nothing to send. Leave the Cloudflare tab open and go on to section 2." },
+
+{ title: "2. In Google: add the training domain", why: "This tells Google that the name is ours. No mail moves yet, and it costs nothing.", steps: [ google(), domains(),
+  st("Click **Add a domain**", G + ", **Manage domains**", "Click **Add a domain**.", { see: "A box for the domain's name, and two types to choose from.", no: STOP, does: "Starts adding a domain." }),
+  st("Type the training domain", G + ", **Manage domains**, the box that opened", "Paste the name below into the box for the domain's name.", {
+    e: [["Domain name", DOM]], see: "`training.mentorsassociation.org`, with the word `training.` in front.", no: "Never type `mentorsassociation.org` alone. Correct it.", does: "Names the training addresses' domain." }),
+  st("Choose **Secondary domain**", G + ", **Manage domains**, the box that opened", "Choose **Secondary domain**. Do not choose **User alias domain**.", {
+    warn: ["**User alias domain** would give every member of the Association a second address at the training domain. Do not choose it."],
+    see: "**Secondary domain** chosen.", no: STOP, does: "Makes a domain with mailboxes of its own." }),
+  st("Click **Add domain & start verification**", G + ", **Manage domains**, the box that opened", "Click **Add domain & start verification**.", {
+    warn: ["This adds the domain to the Association's Google account. To undo it: in **Manage domains**, remove `training.mentorsassociation.org`" + NC + "."],
+    see: "Google's setup tool, about proving that you own the domain.", no: "If Google says the domain is verified already, tick this step, the next three, and the three steps of line 1 in section 3. For anything else, stop and tell me exactly what you see.", does: "Adds the domain and starts the proof." }),
+  st("Click **Get started**", "Google Chrome, the tab with Google's setup tool", "Click **Get started**.", {
+    see: "A question about where the domain is registered or hosted.", no: "If it goes straight to a TXT record, tick this step and the next one.", does: "Begins the proof." }),
+  st("Choose Cloudflare", "Google Chrome, the tab with Google's setup tool", "Choose **Cloudflare** from the list, then click **Continue**.", {
+    warn: ["If Google offers to sign in to Cloudflare and add the lines for you" + NC + ", refuse. Add them by hand in section 3."],
+    see: "A section **TXT record** with a **Value** that starts `google-site-verification=`.", no: "If Cloudflare is not in the list, choose the entry for another host. If Google shows a CNAME record instead, look for a choice that switches to TXT. If there is none, stop and tell me.", does: "Shows the value that proves the name is ours." }),
+  st("Copy Google's value", "Google Chrome, the tab with Google's setup tool, the section **TXT record**", "Copy the whole **Value**, including `google-site-verification=`.", {
+    see: "The copy button confirms it, or the whole value is highlighted before you press Ctrl+C.", no: STOP, does: "Puts the value on the clipboard. It is the first thing you paste in section 3." })
+ ], report: "Nothing to send. Leave this tab open and go straight on to section 3, so the value stays on the clipboard." },
+
+{ title: "3. In Cloudflare: add the four lines", why: "Every name holds the word training, so the Association's own mail is not affected.", steps: [].concat(
+  line(1, "TXT", "training", [], "content starting `google-site-verification=`", "Proves to Google that the name is ours.", true),
+  line(2, "MX", "training", [["Mail server" + " (label not checked)", "smtp.google.com"], ["Priority", "1"]], "content `smtp.google.com`, priority 1", "Sends mail for the training addresses to Google."),
+  line(3, "TXT", "training", [["Content", "v=spf1 include:_spf.google.com ~all"]], "content `v=spf1 include:_spf.google.com ~all`", "Says that Google may send mail for the training addresses."),
+  line(4, "TXT", "_dmarc.training", [["Content", "v=DMARC1; p=none;"]], "content `v=DMARC1; p=none;`", "Gives the training addresses a mail policy of their own, so a stricter one for the Association later does not catch them."),
+  [ st("Check the Association's five lines again", CFW, "Find these five lines. Change nothing.", {
+      list: FIVE, see: "All five, as listed, and the new lines named `training` and `_dmarc.training`.", no: "Stop and tell me at once which line is missing or different.", does: "Proves the Association's own mail was left alone." }),
+    st("Look up the Association's mail from outside", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
+      e: [["Address", "https://dns.google/query?name=mentorsassociation.org&type=MX"]], see: "Under **Answer**, one line only, with `1 smtp.google.com.`", no: "Stop and tell me at once exactly what you see.", does: "Shows that the rest of the world still finds the Association's mail." }),
+    st("Look up the training mail from outside", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
+      e: [["Address", "https://dns.google/query?name=training.mentorsassociation.org&type=MX"]], see: "Under **Answer**, one line with `1 smtp.google.com.`",
+      no: "If it shows no Answer, wait 30 minutes and load the page again. If it is still so, stop and tell me.", does: "Shows that training mail now goes to Google." }) ]
+ ), report: "Send me: “section 3 done”. I check the four lines and the Association's five from here while you go on." },
+
+{ title: "4. In Google: finish the proof, and switch Gmail on", why: "Google reads the four lines. This costs nothing.", steps: [
+  st("Say that the line is added", "Google Chrome, the tab with Google's setup tool", "Tick the box that begins **Come back here and confirm**.", {
+    see: "A button **Confirm**.", no: "If you closed the tab: open `https://admin.google.com/`, click **Account**, **Domains**, **Manage domains**, then **Verify domain** beside `training.mentorsassociation.org`. If the domain was verified already, tick this step and the next one.", does: "Tells Google to look." }),
+  st("Click **Confirm**", "Google Chrome, the tab with Google's setup tool", "Click **Confirm**.", {
+    see: "Words that the domain is verified. It can take up to an hour.", no: "If Google cannot find the line yet, wait an hour and click **Confirm** again. After a day, stop and tell me.", does: "Completes the proof." }),
+  google("Go back to"), domains(),
+  st("Click **Activate Gmail**", G + ", **Manage domains**, the row `training.mentorsassociation.org`", "Click **Activate Gmail** in that row.", {
+    warn: ["Be sure it is the row with `training.` in it."],
+    see: "Instructions about an MX record that names `smtp.google.com`.", no: "If the row says Gmail is active already, tick this step and the next one.", does: "Starts Gmail for the training addresses." }),
+  st("Say that the mail line is there", "Google Chrome, the tab with Google's instructions", "Go through the instructions to the last button, which confirms or activates" + NC + ". Add nothing in Cloudflare: the line it asks for, type MX, name `training`, content `smtp.google.com`, is there already.", {
+    warn: ["Google may say to delete other MX lines. Delete none. The other MX line, for `mentorsassociation.org`, is the Association's own mail."],
+    see: "Words that Gmail is active, or is being activated, for the training domain.", no: "If it does not find the line, wait an hour and try again. After a day, stop and tell me.", does: "Makes Google accept mail for the training domain." })
+ ], report: "Send me: “section 4 done”, or the words Google shows if it is still waiting." },
+
+{ title: "5. In Google: make the one mailbox", why: "This is the section that costs money: $8.40 a month from step 5.6.", steps: [ google("Go back to"),
+  st("Open the list of users", G + ", the menu at the top left", "Click **Directory**, then **Users**.", {
+    see: "A list that holds `doug.bower@mentorsassociation.org` and `info@mentorsassociation.org`.", no: STOP, does: "Opens the list of the Association's mailboxes." }),
+  st("Click **Add new user**", G + ", **Directory**, **Users**", "Click **Add new user**.", { see: "A form with a first name, a last name and a primary email.", no: STOP, does: "Starts a new mailbox. Nothing is bought yet." }),
+  st("Fill in the form", G + ", **Directory**, **Users**, the new user's form", "Fill in the three boxes, and choose the domain from the list beside the @. Leave the secondary email and the phone number empty.", {
+    e: [["First name", "Practice"], ["Last name", "Mailbox"], ["Primary email, the box before the @", "practice"], ["Primary email, the list after the @", DOM]],
+    see: "The address reads `practice@training.mentorsassociation.org`.", no: "If the training domain is not in the list, Google is not ready: wait an hour and load the page again. Never choose `mentorsassociation.org` here.", does: "Names the mailbox." }),
+  st("Leave the password to Google", G + ", **Directory**, **Users**, the new user's form, the part about the password", "In the part that holds the password, choose the automatic one" + NC + ". If that part is closed, click it first.", {
+    see: "The automatic password chosen.", no: STOP, does: "Gives the mailbox a password that nobody needs. The application opens it, and no person signs in." }),
+  st("Click **Add New User**", G + ", **Directory**, **Users**, the new user's form", "Click **Add New User**.", {
+    warn: ["**This costs money: $8.40 a month**, added to the Association's Google bill by itself, plus any tax.",
+      "To undo it and stop the cost: in **Directory**, **Users**, delete the user **Practice Mailbox**" + NC + "."],
+    see: "Words that the user was added, with **Done**.", no: "If Google asks you to buy a licence or change the plan, stop and tell me its words and price before you accept.", does: "Makes the mailbox." }),
+  st("Click **Done**", G + ", the box about the new user", "Click **Done**. Do not copy or send the password.", {
+    see: "**Practice Mailbox** in the list of users, with `practice@training.mentorsassociation.org`.", no: STOP, does: "Closes the box." })
+ ], report: "Send me: “section 5 done”, and any price Google showed." },
+
+{ title: "6. In Google: send every unknown training address to it", why: "Trainees use invented addresses such as riley.js@training.mentorsassociation.org. This rule puts their mail in the one mailbox.", steps: [
+  st("Open Gmail's default routing", G + ", the menu at the top left", "Click **Apps**, then **Google Workspace**, then **Gmail**, then **Default routing**.", {
+    see: "The page **Default routing**, with **Configure** or **Add another rule**.", no: STOP, does: "Opens the rules for where mail goes." }),
+  st("Start a new rule", G + ", **Gmail**, **Default routing**", "Click **Configure**. If the page shows **Add another rule** instead, click that.", {
+    warn: ["If a rule is there already, do not change it. Stop and tell me what it says before you go on."],
+    see: "A box **Add setting**, with **Specify envelope recipients to match**.", no: STOP, does: "Starts one rule." }),
+  st("Say which addresses it is for", G + ", **Default routing**, the box **Add setting**, **Specify envelope recipients to match**", "Choose **Pattern match**, and paste the pattern below into its box.", {
+    e: [["Pattern", "^.*@training\\.mentorsassociation\\.org$"]],
+    warn: ["Never choose **All recipients**. That would also catch mail to the Association's own addresses."],
+    see: "**Pattern match**, and the pattern with the word `training` in it.", no: STOP, does: "Limits the rule to the training addresses." }),
+  st("Choose **Modify message**", G + ", **Default routing**, the box **Add setting**, **If the envelope recipient matches the above, do the following**", "Choose **Modify message**. Do not choose **Reject message**.", {
+    see: "A list of choices that holds **Change envelope recipient**.", no: STOP, does: "Lets the rule send mail on." }),
+  st("Choose where the mail goes", G + ", **Default routing**, the box **Add setting**, **Envelope recipient**" + NC, "Tick **Change envelope recipient**, choose **Replace recipient**, and paste the address below into its box.", {
+    e: [["Replace recipient", "practice@training.mentorsassociation.org"]], see: "`practice@training.mentorsassociation.org` in the box, and no other choice ticked.", no: STOP, does: "Delivers the mail to the one mailbox. The address it was written to stays on the email, which is how each trainee finds their own." }),
+  st("Limit it to unknown addresses", G + ", **Default routing**, the box **Add setting**, **Options**", "Choose **Perform this action only on non-recognized addresses**.", {
+    see: "That choice selected.", no: STOP, does: "Leaves every real mailbox alone." }),
+  st("Click **Save**", G + ", **Default routing**, the box **Add setting**", "Click **Save**.", {
+    warn: ["This changes where mail to unknown training addresses goes, and nothing else. To undo it: in **Default routing**, delete this one rule" + NC + "."],
+    see: "One rule in the list, with the pattern that holds `training`.", no: STOP, does: "Puts the rule in force. Google says it can take up to 24 hours, and is usually quicker." })
+ ], report: "Nothing to send. Go on to section 7." },
+
+{ title: "7. In System Settings: switch the page on", why: "Two settings. Until both are saved, the page does not exist.", steps: [
+  st("Open System Settings", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
+    e: [["Address", "https://apps.businessmentorsassociation.org/setup/"]], see: "The page **System Settings**, with **Admin** at the top right and the tab **Settings** chosen.",
+    no: "If a sign-in box shows, sign in as Admin with the password in your password manager, then load the address `https://apps.businessmentorsassociation.org/setup/` again.", does: "Opens the settings of the Association's applications." }) ].concat(
+  setting("Practice mailbox", "practice@training.mentorsassociation.org", "Names the one mailbox the page may open.", "This names the mailbox. Nobody sees any change until the next setting is saved.", "Paste each value below into its field."),
+  setting("Practice mailbox page", "On", "Switches the page on.", "Every signed-in member of the Association's applications, trainees included, then has the page **Practice Mailbox**.", "Choose the value below in **Value**, and paste the reason into **Reason**.")
+ ), report: "Nothing to send. Go on to section 8." },
+
+{ title: "8. Try it", why: "One email in from outside the page, and one out from it.", steps: [
+  st("Open your own Gmail", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
+    e: [["Address", "https://mail.google.com/mail/?authuser=doug.bower@mentorsassociation.org"]], see: "Your inbox. The tab's title holds `doug.bower@mentorsassociation.org`.", no: "If another mailbox opens, stop and tell me which.", does: "Opens a mailbox outside the page, to send from." }),
+  st("Click **Compose**", "Google Chrome, the Gmail tab of `doug.bower@mentorsassociation.org`, the top left", "Click **Compose**.", { see: "An empty message.", no: STOP, does: "Starts the first test." }),
+  st("Fill in the email", "Google Chrome, the Gmail tab of `doug.bower@mentorsassociation.org`, the new message", "Fill in the three fields below.", {
+    e: [["To", "riley.db@training.mentorsassociation.org"], ["Subject", "Practice mailbox test 1"], ["Message", "Does every training address arrive?"]], see: "All three filled in.", no: STOP, does: "Writes to an address nobody has made." }),
+  st("Click **Send**", "Google Chrome, the Gmail tab of `doug.bower@mentorsassociation.org`, the new message", "Click **Send**.", { see: "The words **Message sent**.", no: STOP, does: "Sends the first test." }),
+  st("Open the Practice Mailbox", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
+    e: [["Address", "https://apps.businessmentorsassociation.org/practicemail/"]], see: "The page **Practice Mailbox**, with **Your initials**, **Check for new mail** and **Write**.",
+    no: "If it says Google does not let the application open the mailbox, the new mailbox is not ready: wait an hour and click **Try again**. If it still says so after 24 hours, tell me. If it says Not found, a setting is missing: tell me.", does: "Opens the page as a trainee sees it." }),
+  st("Choose your initials", PAGE + ", **Your initials**", "Choose D in the first list and B in the second.", {
+    e: [["First initial", "D"], ["Last initial", "B"]], see: "**Show mail of** reads **Riley Asker DB**, and below it `riley.db@training.mentorsassociation.org`.", no: STOP, does: "Gives you practice people of your own." }),
+  st("Find the test email", PAGE, "Click **Check for new mail**.", {
+    see: "**Practice mailbox test 1** in the list. It may take some minutes.",
+    no: "Wait ten minutes and click **Check for new mail** again. Look in your own Gmail too: if an “Address not found” message came back, the rule of section 6 is not in force yet, which can take up to 24 hours. Then, in Gmail, send a new email to `riley.db@training.mentorsassociation.org` with the subject `Practice mailbox test 1`. After 24 hours, tell me.", does: "Proves that mail to an invented address arrives." }),
+  st("Click **Write**", PAGE, "Click **Write**.", { see: "A box **Write a practice email**, with `info@mentorsassociation.org` already in **To**.", no: STOP, does: "Starts the second test." }),
+  st("Fill in the practice email", PAGE + ", the box **Write a practice email**", "Fill in the fields below.", {
+    e: [["From (choose it from the list)", "Riley Asker DB, riley.db@training.mentorsassociation.org"], ["To", "info@mentorsassociation.org"], ["Subject", "Practice mailbox test 2"], ["Message", "Do you run any workshops on bookkeeping this spring?"]],
+    see: "All four filled in.", no: STOP, does: "Writes to the Association as a trainee would." }),
+  st("Click **Send** in the practice email", PAGE + ", the box **Write a practice email**", "Click **Send**.", {
+    warn: ["This sends a real email to the Association's shared mailbox. It becomes one request in Submission Admin, which the nightly reset removes."],
+    see: "The box closes, and **Practice mailbox test 2** is in the list.", no: "Stop and tell me the message in the box.", does: "Proves that the page can send." })
+ ], report: "Send me the line in the green box below, or the number of the step that did not work." }
+];
+;(function () {
+  var KEY = "bma-practice-mailbox-runbook-0.1", done = {}, all = [], timer;
+  var $ = function (id) { return document.getElementById(id); };
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
+  // **label** is bold, `value` is code; everything else is plain text.
+  function rich(node, text) {
+    text.split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach(function (p) {
+      if (/^\*\*/.test(p)) node.appendChild(el("strong", null, p.slice(2, -2)));
+      else if (p.length > 2 && p[0] === "`") node.appendChild(el("code", "in", p.slice(1, -1)));
+      else if (p) node.appendChild(document.createTextNode(p));
+    });
+    return node;
+  }
+  function say(text, label, act) {
+    clearTimeout(timer); var s = $("say"); s.textContent = text;
+    if (label) { var b = el("button", null, label); b.type = "button"; b.style.marginLeft = ".6rem"; b.onclick = act; s.appendChild(b); }
+    else timer = setTimeout(function () { s.textContent = ""; margin(); }, 6000);
+    margin();
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(done)); }
+    catch (e) { say("This browser did not save your tick. Do not close or reload this page, or the ticks are lost."); }
+  }
+  function margin() {
+    var h = document.querySelector(".bar").offsetHeight + 8;
+    all.forEach(function (s) { s.row.style.scrollMarginTop = h + "px"; });
+  }
+  function paint() {
+    var n = 0;
+    all.forEach(function (s) { var d = !!done[s.id]; s.cb.checked = d; s.row.classList.toggle("done", d); if (d) n++; });
+    $("progress").textContent = n + " of " + all.length + " done";
+    $("meter").style.width = (100 * n / all.length) + "%";
+  }
+  function row(det, label, text, cls) {
+    var r = el("div", "row" + (cls ? " " + cls : "")); r.appendChild(el("div", "lbl", label));
+    var b = el("div"); if (text) b.appendChild(rich(el("p"), text)); r.appendChild(b); det.appendChild(r); return b;
+  }
+  function copy(b, code) {
+    var ok = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
+    var hand = function () {
+      var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      var good = false; try { good = document.execCommand("copy"); } catch (e) { good = false; }
+      if (good) { s.removeAllRanges(); ok(); } else say("This browser did not allow the copy. The text is selected: press Ctrl+C.");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code.textContent).then(ok, hand); else hand();
+  }
+  SECTIONS.forEach(function (sec, si) {
+    var root = $("steps"); root.appendChild(el("h2", null, sec.title)); root.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (s, i) {
+      var num = (si + 1) + "." + (i + 1), id = "s" + num, box = el("div", "step"); box.id = id;
+      var head = el("label", "head"), cb = el("input"); cb.type = "checkbox"; cb.setAttribute("aria-label", "Step " + num + " done");
+      var t = el("span"); t.appendChild(el("span", "num", num)); rich(t, s.title); head.appendChild(cb); head.appendChild(t);
+      var det = el("div", "detail");
+      row(det, "Where", s.where);
+      if (s.warn) { var w = el("div", "warn"); s.warn.forEach(function (x, k) { rich(w.appendChild(el("p")), (k ? "" : "**Warning.** ") + x); }); det.appendChild(w); }
+      var a = row(det, "Action", s.action);
+      if (s.list) { var ul = el("ul"); s.list.forEach(function (x) { rich(ul.appendChild(el("li")), x); }); a.appendChild(ul); }
+      (s.e || []).forEach(function (f) {
+        var d = el("div", "field"); d.appendChild(el("span", null, f[0])); var e = el("div", "entry"), c = el("code", null, f[1]), b = el("button", null, "Copy");
+        b.type = "button"; b.setAttribute("aria-label", "Copy " + f[0]); b.onclick = function () { copy(b, c); }; e.appendChild(c); e.appendChild(b); d.appendChild(e); a.appendChild(d);
+      });
+      row(det, "You should see", s.see); row(det, "If not", s.no); row(det, "What it does", s.does, "what");
+      box.appendChild(head); box.appendChild(det); root.appendChild(box); all.push({ id: id, row: box, cb: cb });
+      cb.addEventListener("change", function () {
+        if (cb.checked) done[id] = 1; else delete done[id];
+        save(); paint(); margin();
+        if (!cb.checked) return;
+        var at = all.findIndex(function (x) { return x.id === id; });
+        var next = all.slice(at + 1).find(function (x) { return !done[x.id]; }) || all.find(function (x) { return !done[x.id]; });
+        if (next) next.row.scrollIntoView({ block: "start", behavior: "auto" }); else say("Every step is done.");
+      });
+    });
+    var back = el("div", "box back"); rich(back.appendChild(el("p")), "**Report back.** " + sec.report); root.appendChild(back);
+  });
+  $("finalcopy").onclick = function () { copy($("finalcopy"), $("final")); };
+  $("reset").addEventListener("click", function () {
+    var old = done; done = {}; save(); paint(); window.scrollTo(0, 0);
+    say("All ticks are cleared.", "Put them back", function () { done = old; save(); paint(); $("say").textContent = ""; margin(); });
+  });
+  window.addEventListener("resize", margin);
+  paint(); margin();
+})();
+</script></body></html>
