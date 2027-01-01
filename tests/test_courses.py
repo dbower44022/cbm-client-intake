@@ -624,6 +624,7 @@ APP_PAGES = {
     "users": "users/frontend/index.html",
     "events": "events/frontend/index.html",
     "ops": "ops/frontend/index.html",
+    "campaigns": "campaigns/frontend/index.html",
     "analytics": "analytics/frontend/index.html",
     "news": "news/frontend/index.html",
 }

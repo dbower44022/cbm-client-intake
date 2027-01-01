@@ -278,6 +278,14 @@
       if (open) return read(open.threadId, open.person, false);
     }).catch(function (e) { tell("The mail could not be checked", e.message); });
   });
+  // The chosen person's address, for a form of the course that asks for it.
+  $("copyBtn").addEventListener("click", function () {
+    var b = this;
+    if (!mine.person) { tell("Nobody is chosen", "Choose a person in Show mail of first. Then this button copies their address."); return; }
+    function byHand() { tell("Your browser did not allow the copy", "Select this address and press Ctrl+C: " + mine.person); }
+    if (!navigator.clipboard) { byHand(); return; }
+    navigator.clipboard.writeText(mine.person).then(function () { window.CBMDialog.done(b, "Copied"); }, byHand);
+  });
   $("writeBtn").addEventListener("click", write);
   $("replyBtn").addEventListener("click", reply);
   $("retryBtn").addEventListener("click", start);

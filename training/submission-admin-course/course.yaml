@@ -1,0 +1,13 @@
+# Submission Admin, as a course served by the application (#157; Doug's draft
+# of 12-20-26, answer 156.7). The revision is read from the Markdown's Last
+# Updated line.
+id: submission-admin-front-door
+title: Submission Admin — answering the chapter's front door
+minutes: 45
+markdown: submission-admin-course.md
+# The Submission Admin page (TR3).
+applications: [ops]
+guides: [submission-admin.md]
+summary: "Read the queue, decide emails, answer information requests from the shared mailbox, close them, and handle held arrivals. For the Marketing Admin Team."
+# The jobs it is for (TCG6). Never access: that follows the applications (TR2).
+teams: [Marketing Admin Team]

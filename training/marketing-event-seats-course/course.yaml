@@ -1,0 +1,13 @@
+# Marketing: filling an event's seats, as a course served by the application
+# (#156; Doug's draft of 12-20-26, answers 156.5 and 156.7). The revision
+# is read from the Markdown's Last Updated line.
+id: marketing-event-seats
+title: Marketing — filling the seats at an event
+minutes: 45
+markdown: marketing-event-seats-course.md
+# The pages it works in (TR3).
+applications: [campaigns, events]
+guides: [marketing-management.md, event-administration.md]
+summary: "Promote an event from the event itself, and see which campaign brought each person in and who came. For the Marketing Admin Team."
+# The jobs it is for (TCG6). Never access: that follows the applications (TR2).
+teams: [Marketing Admin Team]
