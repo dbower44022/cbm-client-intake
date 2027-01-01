@@ -48,10 +48,10 @@ Everything new below is switched off, in Cleveland and in every chapter.
 - **Settings**, all new: the switches above, off; `TEMPLATE_APPROVAL_REQUIRED`,
   on, read only while templates are reviewed; three spending limits for #170;
   `TERMS_CHANGED_ON` and `PRACTICE_MAILBOX`, empty.
-- Checked: the full test suite on the assembled tree (@@). The migrations ran
-  up, down and up on PostgreSQL 16 and left the same tables each time, and the
-  stores' own tests ran there. Nothing ran against a real CRM, a real mailbox
-  or a real central system.
+- Checked: the full test suite on the assembled tree (11,485 passed, 113
+  skipped). The migrations ran up, down and up on PostgreSQL 16 and left the
+  same tables each time, and the stores' own tests ran there. The assembled
+  release has not run against a real CRM, mailbox or central system.
 - Owed: each switch on its own go, its live check on the Association first;
   the CRM fields of #177; the four courses of #156.
 
