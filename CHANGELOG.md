@@ -25,8 +25,9 @@ script, or is for the people who maintain the system.
 - **The root `CLAUDE.md` is shorter**: five sections point to the folder files
   that already hold their detail. No rule was dropped.
 - No migration, no new setting, no change to any CRM.
-- Checked: the full test suite on the assembled tree (@@). The set-up script
-  has not run on a real computer, nor the training script on a real CRM.
+- Checked: the full test suite on the assembled tree (11,564 passed, 113
+  skipped). The set-up script has not run on a real computer. Nothing here was
+  run against a real CRM for this release.
 - Owed: the set-up and the trial of #170; the run sheet of #177.
 
 ## [0.530.0] — 2027-01-01
