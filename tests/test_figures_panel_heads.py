@@ -101,3 +101,30 @@ def test_no_panel_head_leaves_its_panel(base, browser, path):
         for p in ctx.pages:
             close(p)
         ctx.close()
+
+
+@pytest.mark.parametrize("width", [1440, 700, 420])
+def test_a_line_charts_labels_can_be_read_in_a_narrow_panel(base, browser, width):
+    """*Active ambassadors by month* was drawn a few pixels high (#180): a
+    chart in a narrow panel is drawn at the panel's width, also after the
+    window changes its size, and its labels stay inside the drawing."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 1000})
+    try:
+        page = ctx.new_page()
+        local_only(page, base)
+        page.goto(base + "/ambassador/review/figures.html")
+        page.wait_for_selector(".anc-svg .anc-axis--x")
+        page.set_viewport_size({"width": width, "height": 1000})
+        page.wait_for_timeout(400)
+        charts = page.evaluate("""() => [...document.querySelectorAll('.anc-svg')].filter(s => s.querySelector('.anc-axis--x')).map(s => {
+            const box = s.getBoundingClientRect(), scale = box.width / s.viewBox.baseVal.width;
+            return [...s.querySelectorAll('.anc-axis')].map(t => { const r = t.getBoundingClientRect();
+                return { size: parseFloat(getComputedStyle(t).fontSize) * scale, inside: r.left >= box.left - 1 && r.right <= box.right + 1 }; });
+        })""")
+        assert charts
+        for label in (x for c in charts for x in c):
+            assert label["size"] >= (10 if width == 1440 else 12) and label["inside"], (width, charts)
+    finally:
+        for p in ctx.pages:
+            close(p)
+        ctx.close()
