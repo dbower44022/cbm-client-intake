@@ -677,3 +677,22 @@ def test_a_key_is_read_from_a_private_file_alone_and_shows_nothing(tmp_path):
     f.chmod(0o600)
     s = keys.read(keys.CLAUDE, tmp_path)
     assert s.reveal() == "abc" and "abc" not in f"{s} {s!r}"
+
+
+def test_a_refused_fetch_is_tried_again_before_the_run_is_given_up(monkeypatch):
+    waits, answers = [], [GitError("refused"), "c0ffee"]
+
+    class Newest:
+        def refresh(self):
+            a = answers.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return a
+
+    run = object.__new__(program._Run)
+    run.p, run.alive = type("P", (), {"repo": Newest()})(), lambda: waits.append("told")
+    monkeypatch.setattr(program.time, "sleep", waits.append)
+    assert run._newest() == "c0ffee" and waits == [70, "told"]
+    answers[:] = [GitError("refused")] * 3
+    with pytest.raises(GitError):
+        run._newest()

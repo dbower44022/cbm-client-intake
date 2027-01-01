@@ -531,3 +531,16 @@ def test_only_githubs_own_question_proves_that_it_cannot_push(monkeypatch, words
 
     monkeypatch.setattr(account_check, "_run", lambda *a, **kw: Done(128, words) if "push" in a else Done(0))
     assert account_check.push_is_refused() is holds
+
+
+def test_dougs_page_says_what_the_script_does():
+    page = (Path(set_up.__file__).parents[2] / "prds/170-defect-resolution-setup.html").read_text()
+    source = Path(set_up.__file__).read_text()
+    admins = source[source.index("def as_doug"):source.index("for x in lines:")].count("        line(")
+    assert f"{len(account_check.checks('doug')) + admins} lines that each begin **Holds:**" in page
+    assert f"`[1 of {len(set_up.STEPS)}]` to `[{len(set_up.STEPS)} of {len(set_up.STEPS)}]`" in page and "a list of seven numbered steps" in page
+    for words in ("DONE. The program is not started.", "READY: the account is as it should be."):
+        assert words in page and words in source
+    for said in ("Paste the Claude key and press Enter. Nothing shows while you paste:", "SAVED. The repair program key, 43 characters, is in its file. It is not shown."):
+        assert said in page
+    assert "sk-ant" not in page

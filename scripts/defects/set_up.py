@@ -68,6 +68,8 @@ UNITS = Path("/etc/systemd/system")
 PROGRAM = STORE / "program"
 PYTHON = PROGRAM / ".venv" / "bin" / "python"
 BROWSERS = STORE / "browsers"
+#: Production's (Dockerfile). Left to itself, uv takes the newest, for which some packages have no finished file.
+PYTHON_VERSION = "3.12"
 HAND_OVER = HOME / "work" / "hand-over"
 PASSWORDS = HOME / ".config" / "cbm-bma" / "tester-credentials.json"
 POSTGRES = STORE / "postgres"
@@ -394,7 +396,8 @@ class SetUp:
         if self.c.account(name) is None:
             return
         for _ in range(5):
-            if not self.c.run(["/usr/bin/pgrep", "-u", name], ok=(0, 1)).strip():
+            # Every state but Z: one that has ended and is only still in the list.
+            if not self.c.run(["/usr/bin/pgrep", "-r", "D,I,R,S,T,t", "-u", name], ok=(0, 1)).strip():
                 return
             self.c.run(["/usr/bin/pkill", "-KILL", "-u", name], ok=(0, 1))
             self.c.run(["/usr/bin/sleep", "1"])
@@ -504,7 +507,7 @@ class SetUp:
         git = ("/usr/bin/git", "-C", str(PROGRAM))
         self._as_files(*git, "fetch", "--quiet", "origin", "main")
         self._as_files(*git, "checkout", "--quiet", "--force", "--detach", "origin/main")
-        self._as_files(f"{LIB}/uv", "sync", "--frozen", "--project", str(PROGRAM))
+        self._as_files(f"{LIB}/uv", "sync", "--frozen", "--python", PYTHON_VERSION, "--project", str(PROGRAM))
         self._as_files(str(PROGRAM / ".venv/bin/playwright"), "install", "chromium")
 
     def program_back(self) -> None:

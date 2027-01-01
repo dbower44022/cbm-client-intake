@@ -40,13 +40,14 @@ from scripts.defects.central import Central, CentralError, LeaseLost  # noqa: E4
 from scripts.defects.claude import Ending, Talk  # noqa: E402
 from scripts.defects.crm_gate import Gate  # noqa: E402
 from scripts.defects.local_copy import Copies  # noqa: E402
-from scripts.defects.repo import Repo  # noqa: E402
+from scripts.defects.repo import GitError, Repo  # noqa: E402
 from scripts.defects.tools import Code, Screen, Toolbox  # noqa: E402
 from scripts.tester import credentials  # noqa: E402
 
 log = logging.getLogger("defects")
 HOME = Path(os.environ.get("CBM_DEFECTS_HOME") or Path.home() / "cbm-defects")
 EVERY = 300
+AGAIN = (70, 70)
 
 
 class Box(Toolbox):
@@ -126,8 +127,19 @@ class _Run:
         self.tell(self.spent())
 
     def go(self) -> Ending:
-        main = self.p.repo.refresh()
+        main = self._newest()
         return self._repair(main) if self.work["kind"] == "repair" else self._verify(main)
+
+    def _newest(self) -> str:
+        """The newest code. GitHub changes its address at times, and the firewall
+        learns the new one within two minutes, so a refusal is tried again."""
+        for wait in AGAIN:
+            try:
+                return self.p.repo.refresh()
+            except GitError:
+                time.sleep(wait)
+                self.alive()
+        return self.p.repo.refresh()
 
     def _converse(self, box: Box, first: str) -> Ending:
         self.talk = Talk(self.p.claude, box, brief.system(self.work["kind"]), first, float(self.work["ceiling"]), self.tell)
