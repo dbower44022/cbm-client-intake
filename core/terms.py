@@ -236,13 +236,27 @@ class Record:
     profile: Optional[dict[str, Any]] = None
 
 
-async def _contact_side(admin: Any, user_id: str) -> tuple[Optional[dict], Optional[dict]]:
-    """(the person's Contact, their mentor profile), each None when there is none."""
-    from sessions.service import resolve_manager_profile_detail
+def own_profile(profiles: list[dict[str, Any]], user_name: Any) -> Optional[str]:
+    """The id of the person's OWN profile among those their sign-in is on, or
+    None. Staff may sit in the Assigned Users of somebody else's profile, and
+    one person's acceptance is never another's: only a profile whose chapter
+    address is the sign-in's user name is theirs. Somebody whose two addresses
+    differ has no profile here, so the date on their sign-in decides."""
+    from sessions.service import choose_manager_profile
+
+    from .login_guard import same_address
+
+    return choose_manager_profile([p for p in profiles if same_address(p.get("cbmEmail"), user_name)])
+
+
+async def _contact_side(admin: Any, user: dict[str, Any]) -> tuple[Optional[dict], Optional[dict]]:
+    """(the person's Contact, their mentor profile), each None when there is
+    none. ``user`` is their User record, its ``userName`` read."""
+    from sessions.service import resolve_manager_profiles
 
     from .espo import EspoError, is_not_found
 
-    profile_id, _ = await resolve_manager_profile_detail(admin, user_id)
+    profile_id = own_profile(await resolve_manager_profiles(admin, user["id"]), user.get("userName"))
     if not profile_id:
         return None, None
     profile = await admin.get("CMentorProfile", profile_id,
@@ -259,6 +273,10 @@ async def _contact_side(admin: Any, user_id: str) -> tuple[Optional[dict], Optio
     return contact, profile
 
 
+#: What is read of a User.
+_USER = f"id,userName,{FIELD}"
+
+
 class CannotSay(Exception):
     """The CRM cannot say whether the person accepted (D4)."""
 
@@ -270,12 +288,12 @@ async def _ask(settings: Any, user_id: str) -> Standing:
     admin = await factory()
     if not await field_ready(admin, "User"):
         raise CannotSay(f"User.{FIELD} is missing or Read-only")
-    user = await admin.get("User", user_id, select=f"id,{FIELD}")
+    user = await admin.get("User", user_id, select=_USER)
     since = changed_on(settings)
     found = standing(user, None, since)
     if found.accepted:
         return found
-    contact, _ = await _contact_side(admin, user_id)
+    contact, _ = await _contact_side(admin, user)
     return standing(user, contact, since)
 
 
@@ -417,7 +435,7 @@ async def accept(settings: Any, user: dict[str, Any]) -> Outcome:
         if factory is None:
             raise CannotSay("no provisioning account is set")
         admin = await factory()
-        before = await admin.get("User", user_id, select=f"id,{FIELD}")
+        before = await admin.get("User", user_id, select=_USER)
         await admin.update("User", user_id, {FIELD: today})
         after = await admin.get("User", user_id, select=f"id,{FIELD}")
         if _day(after.get(FIELD)) != today:
@@ -429,7 +447,7 @@ async def accept(settings: Any, user: dict[str, Any]) -> Outcome:
     out = Outcome(today, value_changes(before, {FIELD: today}, [FIELD]))
     # Their own records follow. From here on nothing may stop the person.
     try:
-        contact, profile = await _contact_side(admin, user_id)
+        contact, profile = await _contact_side(admin, before)
     except Exception as exc:  # noqa: BLE001
         log.warning("terms: %s accepted; their Contact and profile were not read: %s",
                     user.get("userName"), exc)
@@ -510,9 +528,8 @@ async def _staff_client(settings: Any, client: Any) -> Any:
 async def everyone(settings: Any, client: Any = None) -> Everyone:
     """Everybody's standing by the page's own rule (D2), for a list's filter.
     A person is matched to their profile as the page matches them. A profile
-    with no sign-in stands by its Contact alone."""
-    from assignments.service import assigned_user_id, is_assigned_to
-    from sessions.service import choose_manager_profile
+    that is no sign-in's own stands by its Contact alone."""
+    from assignments.service import is_assigned_to
 
     client = await _staff_client(settings, client)
     users, profiles = await asyncio.gather(
@@ -526,16 +543,16 @@ async def everyone(settings: Any, client: Any = None) -> Everyone:
     contacts = {c["id"]: c for page in found for c in page}
     since, out = changed_on(settings), Everyone()
     by_id = {p["id"]: p for p in profiles}
+    owner: dict[str, str] = {}
     for user in users:
         if user.get("type") not in _PEOPLE:
             continue
-        theirs = [p for p in profiles if is_assigned_to(p, user["id"])]
-        chosen = by_id.get(choose_manager_profile(
-            theirs, strict=bool(settings.manager_profile_strict) and len(theirs) > 1,
-            user_name=user.get("userName")) or "")
-        out.users[user["id"]] = standing(user, contacts.get((chosen or {}).get("contactRecordId")), since)
+        own = own_profile([p for p in profiles if is_assigned_to(p, user["id"])], user.get("userName"))
+        if own:
+            owner[own] = user["id"]
+        out.users[user["id"]] = standing(user, contacts.get(by_id.get(own or "", {}).get("contactRecordId")), since)
     for p in profiles:
-        out.profiles[p["id"]] = (out.users.get(assigned_user_id(p) or "")
+        out.profiles[p["id"]] = (out.users.get(owner.get(p["id"], ""))
                                  or standing(None, contacts.get(p.get("contactRecordId")), since))
     return out
 
@@ -543,24 +560,33 @@ async def everyone(settings: Any, client: Any = None) -> Everyone:
 async def of_user(settings: Any, client: Any, user_id: str) -> Standing:
     """One sign-in's standing, both dates read."""
     client = await _staff_client(settings, client)
-    user = await client.get("User", user_id, select=f"id,{FIELD}")
-    contact, _ = await _contact_side(client, user_id)
+    user = await client.get("User", user_id, select=_USER)
+    contact, _ = await _contact_side(client, user)
     return standing(user, contact, changed_on(settings))
 
 
 async def of_profile(settings: Any, profile: dict[str, Any]) -> Standing:
     """One member's standing, from their mentor profile record."""
-    from assignments.service import assigned_user_id
+    from .espo import EspoError, is_not_found
+    from .login_guard import login_ids, same_address
 
     client = await _staff_client(settings, None)
-    user_id = assigned_user_id(profile)
-    if user_id:
-        return await of_user(settings, client, user_id)
+    user = None
+    for user_id in login_ids(profile):
+        try:
+            one = await client.get("User", user_id, select=_USER)
+        except EspoError as exc:
+            if not is_not_found(exc):       # a deleted sign-in is nobody's
+                raise
+            continue
+        if same_address(profile.get("cbmEmail"), one.get("userName")):
+            user = one
+            break
     contact = None
     if profile.get("contactRecordId"):
         contact = await client.get("Contact", profile["contactRecordId"],
                                    select=",".join(("id", FIELD, *CONTACT_CONSENTS)))
-    return standing(None, contact, changed_on(settings))
+    return standing(user, contact, changed_on(settings))
 
 
 async def for_staff(work: Any) -> Any:

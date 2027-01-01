@@ -93,7 +93,7 @@ def gone(page):
 
 def stored(copy, user):
     page = urllib.request.urlopen(copy + "/preview/").read().decode()
-    return page.split(f"<b>{user}</b>")[1].split("</li>")[0].rsplit(": ", 1)[1]
+    return page.split(f"<b>{user}@example.com</b>")[1].split("</li>")[0].rsplit(": ", 1)[1]
 
 
 def test_by_keyboard_to_the_page_that_was_wanted(tab, copy):

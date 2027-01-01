@@ -13,7 +13,7 @@ from core.config import get_settings
 from core.espo import EspoError
 from mentoradmin import router as mentoradmin
 from mentoradmin import views
-from tests.test_terms_at_sign_in import CASES, Crm, F
+from tests.test_terms_at_sign_in import CASES, Crm, F, _on_joes_profile
 from users import router as users
 from users import service as users_service
 
@@ -69,6 +69,20 @@ async def test_a_member_with_no_sign_in_stands_by_their_contact_and_a_machine_by
     assert people.profiles["p-1"].on == "2026-12-20" and not people.users["u-1"].accepted
     assert set(people.users) == {"u-1"}
     assert (await terms.of_profile(settings, crm.rows["CMentorProfile"]["p-1"])).accepted
+
+
+async def test_staff_on_somebody_else_s_profile_are_not_mistaken_for_them(settings, monkeypatch):
+    crm = _on_joes_profile({F: "2026-12-20"})
+    for row in crm.rows["User"].values():
+        row["type"] = "regular"
+
+    async def factory():
+        return crm
+    monkeypatch.setattr(terms, "_admin", lambda settings: factory)
+    people = await terms.everyone(settings)
+    assert people.users["u-joe"].accepted and not people.users["u-1"].accepted and people.profiles["p-1"].accepted
+    assert (await terms.of_profile(settings, crm.rows["CMentorProfile"]["p-1"])).accepted
+    assert not (await terms.of_user(settings, crm, "u-1")).accepted
 
 
 def test_the_words():

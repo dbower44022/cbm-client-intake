@@ -5,7 +5,7 @@ browser test, so that the application under review is the real one: it signs
 people in, reads and writes through its own CRM client, and knows nothing of
 this file. Records live in memory until the server stops.
 
-It answers the sign-in (any password), lists with the clauses the application
+It answers the sign-in (any password, and the name before the @ is enough), lists with the clauses the application
 sends, single records, writes and field definitions. ``FAULTS`` switches on a
 failure: ``"down"`` refuses everything but the sign-in, ``"user-write"``
 refuses a write to a User, ``"contact-write"`` one to a Contact.
@@ -27,6 +27,7 @@ FIELD = "cTermsAcceptedOn"
 CONSENTS = ("cTermsOfUseAccepted", "cPrivacyPolicyAccepted", "cCodeOfConductAccepted")
 TICKS = ("termsAccepted", "mentorCodeAccepted", "ethicsAgreementAccepted")
 SERVICE = "service.account"
+AT = "@example.com"
 FAULTS: set[str] = set()
 
 TEAMS = {"t-mentor": "Mentor Team", "t-mentoradmin": "Mentor Administration Team"}
@@ -49,7 +50,7 @@ def records() -> dict[str, dict[str, dict[str, Any]]]:
         "Team": {i: {"id": i, "name": n} for i, n in TEAMS.items()}}
     out["User"]["u-service"] = _user("u-service", SERVICE, "Service Account", True, (), "2026-01-02")
     for uid, user_name, name, admin, teams, day, profile in PEOPLE:
-        out["User"][uid] = _user(uid, user_name, name, admin, teams, day)
+        out["User"][uid] = _user(uid, user_name + AT, name, admin, teams, day)
         if profile is None:
             continue
         kind, contact_day, consents, ticks = profile
@@ -70,7 +71,7 @@ def records() -> dict[str, dict[str, dict[str, Any]]]:
 def _user(uid: str, user_name: str, name: str, admin: bool, teams: tuple, day: Any) -> dict[str, Any]:
     first, last = name.split(" ", 1)
     return {"id": uid, "userName": user_name, "name": name, "firstName": first, "lastName": last,
-            "type": "admin" if admin else "regular", "isActive": True, "emailAddress": f"{user_name}@example.com",
+            "type": "admin" if admin else "regular", "isActive": True, "emailAddress": user_name if AT in user_name else "",
             "teamsIds": list(teams), "teamsNames": {t: TEAMS[t] for t in teams}, "rolesIds": [], "rolesNames": {},
             "createdAt": "2026-02-03 15:00:00", "lastAccess": "2026-12-30 15:00:00", FIELD: day}
 
@@ -152,7 +153,7 @@ def _who(request: Request) -> dict[str, Any] | None:
     if not raw:
         return None
     name = base64.b64decode(raw).decode().split(":", 1)[0]
-    return next((u for u in DB["User"].values() if u["userName"].lower() == name.lower()), None)
+    return next((u for u in DB["User"].values() if name.lower() in (u["userName"].lower(), u["userName"].lower().removesuffix(AT))), None)
 
 
 app = FastAPI()

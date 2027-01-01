@@ -67,12 +67,13 @@ class Crm:
     """One person. ``refuse`` names the record types whose writes fail."""
 
     def __init__(self, user=None, contact=None, profile=True):
-        self.rows = {"User": {"u-1": {"id": "u-1", F: user}}, "CMentorProfile": {}, "Contact": {}}
+        self.rows = {"User": {"u-1": {"id": "u-1", "userName": "maya@rivertown.example", F: user}}, "CMentorProfile": {}, "Contact": {}}
         if contact is not None:
             self.rows["Contact"]["c-1"] = {"id": "c-1", **contact}
         if profile:
             self.rows["CMentorProfile"]["p-1"] = {
                 "id": "p-1", "name": "Maya Osei", "mentorStatus": "Active", "assignedUsersIds": ["u-1"],
+                "cbmEmail": "Maya@rivertown.example",
                 "contactRecordId": "c-1" if contact is not None else None, "termsAccepted": True}
         self.fields = {"User": {F: {"type": "date"}}, "Contact": {F: {"type": "date"}}}
         self.refuse, self.writes, self.down, self.slow, self.drops = set(), [], False, 0, False
@@ -433,6 +434,40 @@ def test_an_answer_already_on_its_way_cannot_ask_again(world):
     world.c.cookies.clear()
     world.c.cookies.update(stale)
     assert world.try_it() == 409 and world.read() == {"required": False} and world.try_it() == 200
+
+
+def _on_joes_profile(contact):
+    """Maya's sign-in sits in the Assigned Users of Joe's profile, and she has none."""
+    crm = Crm(contact=contact)
+    crm.rows["CMentorProfile"]["p-1"].update(name="Joe Park", cbmEmail="joe@rivertown.example",
+                                             assignedUsersIds=["u-joe", "u-1"])
+    crm.rows["User"]["u-joe"] = {"id": "u-joe", "userName": "joe@rivertown.example", F: None}
+    return crm
+
+
+def test_one_person_s_acceptance_is_never_another_s(world):
+    world.crm = _on_joes_profile({**ON, F: "2026-12-20"})
+    world.sign_in()
+    assert world.try_it() == 409                              # Joe accepted, Maya has not
+    joe = {"userId": "u-joe", "userName": "joe@rivertown.example"}
+    assert asyncio.run(terms.check(world.settings, joe)) == {"state": terms.OK}
+
+    world.crm = _on_joes_profile({})
+    world.sign_in()
+    world.accept()                                            # Maya accepts: nothing of Joe's is written
+    assert [entity for entity, _ in world.crm.writes] == ["User"] and world.try_it() == 200
+    assert world.log[0]["parent_id"] == ""
+    assert asyncio.run(terms.check(world.settings, joe))["state"] == terms.OWED
+
+
+def test_somebody_whose_two_addresses_differ_is_asked_once(world):
+    world.crm = Crm(contact={**ON, F: "2026-12-20"})
+    world.crm.rows["CMentorProfile"]["p-1"]["cbmEmail"] = "m.osei@rivertown.example"
+    world.sign_in()
+    assert world.try_it() == 409
+    world.accept()
+    world.sign_in()
+    assert world.try_it() == 200 and len(world.crm.writes) == 1
 
 
 def test_it_is_never_accepted_for_someone_else(world):
