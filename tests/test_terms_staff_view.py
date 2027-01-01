@@ -29,6 +29,7 @@ def settings(monkeypatch):
     live = get_settings()
     monkeypatch.setattr(terms, "active", lambda settings, user=None: live.terms_at_sign_in)
     live.terms_at_sign_in = True
+    terms._ask_again.clear()
     yield live
     get_settings.cache_clear()
 

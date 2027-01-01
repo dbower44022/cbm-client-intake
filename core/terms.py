@@ -22,7 +22,8 @@ every application and goes no further until they accept (TS1, TS5, TS6):
 **Nobody is locked out by a fault.** The CRM failing or slow, the field
 missing or Read-only, no provisioning account to record the answer with, the
 chapter's own documents not set: in every case the person is let in
-(:data:`UNKNOWN`) and asked again when their membership is next re-read (D4).
+(:data:`UNKNOWN`) and asked again when their membership is next re-read (D4),
+``MEMBERSHIP_REFRESH_SECONDS`` after the failed check at the soonest.
 The check reads with the same account that will write the answer, so an
 account that cannot sign in stops nobody. An administrator whose acceptance
 the CRM would not store may open System Settings, and nothing else, so that
@@ -39,6 +40,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -281,11 +283,41 @@ class CannotSay(Exception):
     """The CRM cannot say whether the person accepted (D4)."""
 
 
-async def _ask(settings: Any, user_id: str) -> Standing:
+# After a check that could not be made, when it may be made again in this
+# process: by person, and by the provisioning account for a sign-in of its own
+# that failed. Every page opened asks again for a person the CRM could not
+# answer for; with a wrong password each one was a failed sign-in, and the CRM
+# blocks an address that fails too often: the application's own.
+_ask_again: dict[Any, float] = {}
+
+
+def _paused(key: Any) -> bool:
+    return time.monotonic() < _ask_again.get(key, 0)
+
+
+def _pause(settings: Any, key: Any) -> None:
+    _ask_again[key] = time.monotonic() + settings.membership_refresh_seconds
+
+
+async def _signed_in_admin(settings: Any) -> Any:
+    """The provisioning administrator's client. Raises :class:`CannotSay`
+    without trying again soon after a failure; a corrected password is tried
+    at once, because the account is remembered with it."""
     factory = _admin(settings)
     if factory is None:
         raise CannotSay("no provisioning account is set")
-    admin = await factory()
+    account = hash((settings.espo_base_url, settings.espo_provision_username, settings.espo_provision_password))
+    if _paused(account):
+        raise CannotSay("the provisioning account could not sign in a short while ago")
+    try:
+        return await factory()
+    except BaseException:                   # a check cut off at its time limit is a failure too
+        _pause(settings, account)
+        raise
+
+
+async def _ask(settings: Any, user_id: str) -> Standing:
+    admin = await _signed_in_admin(settings)
     # Only an administrator may change another person's User record. An account
     # that reads and cannot write would stop everyone at a page that can never
     # record their answer.
@@ -305,11 +337,14 @@ async def _ask(settings: Any, user_id: str) -> Standing:
 async def check(settings: Any, user: dict[str, Any]) -> dict[str, Any]:
     """The session's answer from the CRM, never raising and never slow."""
     _accepted_here.discard(user["userId"])
+    if _paused(user["userId"]):
+        return {"state": UNKNOWN}
     try:
         found = await asyncio.wait_for(_ask(settings, user["userId"]), CHECK_SECONDS)
     except Exception as exc:  # noqa: BLE001 — D4: the person is let in, and asked again later
         log.warning("terms: not checked for %s, let in: %s", user.get("userName"),
                     str(exc) or type(exc).__name__)
+        _pause(settings, user["userId"])
         return {"state": UNKNOWN}
     if found.accepted:
         return {"state": OK}
@@ -436,10 +471,7 @@ async def accept(settings: Any, user: dict[str, Any]) -> Outcome:
 
     user_id, today = user["userId"], day_of(settings)
     try:
-        factory = _admin(settings)
-        if factory is None:
-            raise CannotSay("no provisioning account is set")
-        admin = await factory()
+        admin = await _signed_in_admin(settings)
         before = await admin.get("User", user_id, select=_USER)
         await admin.update("User", user_id, {FIELD: today})
         after = await admin.get("User", user_id, select=f"id,{FIELD}")
@@ -521,10 +553,7 @@ async def _staff_client(settings: Any, client: Any) -> Any:
     """``client``, or the provisioning administrator: no staff role reads the
     User records. Raises :class:`CannotSay`."""
     if client is None:
-        factory = _admin(settings)
-        if factory is None:
-            raise CannotSay("no provisioning account is set")
-        client = await factory()
+        client = await _signed_in_admin(settings)
     if not await field_ready(client, "User"):
         raise CannotSay(f"User.{FIELD} is missing or Read-only")
     return client

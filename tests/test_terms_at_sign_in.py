@@ -121,6 +121,7 @@ def world(monkeypatch):
     monkeypatch.setenv("TERMS_CHANGED_ON", "")
     get_settings.cache_clear()
     terms._accepted_here.clear()
+    terms._ask_again.clear()
     w = SimpleNamespace(crm=Crm(contact={}), work=[], log=[], settings=get_settings())
 
     async def factory():
@@ -249,6 +250,7 @@ def _broken(name):
                                    "the person is not there"])
 def test_a_fault_lets_the_person_in_and_asks_again_at_the_next_re_read(world, monkeypatch, fault):
     monkeypatch.setattr(terms, "CHECK_SECONDS", 0.05)
+    world.settings.membership_refresh_seconds = 0
     world.crm = _broken(fault)
     assert world.sign_in().status_code == 200
     assert world.try_it() == 200
@@ -257,6 +259,47 @@ def test_a_fault_lets_the_person_in_and_asks_again_at_the_next_re_read(world, mo
     world.crm = Crm(contact={})                               # the CRM answers again
     world.c.get("/api/portal/session")
     assert world.try_it() == 409
+
+
+def test_a_wrong_password_is_tried_once_not_at_every_page(world, monkeypatch):
+    """Every failed sign-in counts toward the CRM blocking the application's address."""
+    tries, clock = [], [1000.0]
+    world.settings.membership_refresh_seconds = 900
+    monkeypatch.setattr(terms.time, "monotonic", lambda: clock[0])
+
+    async def factory():
+        tries.append(world.settings.espo_provision_password)
+        if tries[-1] != "right":
+            raise auth.AuthError("Service account credentials were rejected.")
+        return world.crm
+    monkeypatch.setattr(terms, "_admin", lambda settings: factory)
+
+    def open_pages():
+        for _ in range(5):
+            world.c.get("/api/portal/session")
+            world.c.get("/api/portal/me")
+    world.sign_in()
+    open_pages()
+    world.c.post("/api/portal/login", json={"username": "someone.else", "password": "x"})
+    assert asyncio.run(terms.for_staff(terms.everyone(world.settings))) is None
+    assert len(tries) == 1 and world.try_it() == 200
+    clock[0] += 901
+    open_pages()
+    assert len(tries) == 2 and world.try_it() == 200
+    world.settings.espo_provision_password = "right"          # corrected in System Settings
+    asyncio.run(terms._signed_in_admin(world.settings))       # tried at once
+    clock[0] += 901
+    open_pages()
+    assert world.try_it() == 409
+
+
+def test_a_person_the_crm_cannot_answer_for_does_not_stop_the_check_for_others(world):
+    world.settings.membership_refresh_seconds = 900
+    world.crm = _broken("the person is not there")
+    world.sign_in()
+    world.crm.rows["User"]["u-2"] = {"id": "u-2", "userName": "b", F: None}
+    other = {"userId": "u-2", "userName": "b"}
+    assert asyncio.run(terms.check(world.settings, other))["state"] == terms.OWED
 
 
 def test_a_fault_while_the_page_is_open_lets_the_person_in_on_a_reload(world):
