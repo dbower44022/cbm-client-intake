@@ -197,8 +197,7 @@ def account_problems() -> list[str]:
     for g in sorted(groups & {"docker", "sudo", "admin", "wheel", "lxd", "libvirt", "disk", "adm"}):
         out.append(f"This account is in the group {g}.")
     for p in sorted(Path("/home").glob("*")):
-        # A folder of the system's own, such as a backup's, is nobody's home.
-        if p != Path.home() and p.stat().st_uid >= 1000 and os.access(p, os.R_OK | os.X_OK):
+        if p != Path.home() and os.access(p, os.R_OK | os.X_OK):
             out.append(f"This account can read {p}.")
     for name in (".ssh", ".git-credentials", ".config/gh", ".netrc", ".aws", ".config/doctl", ".docker/config.json"):
         if (Path.home() / name).exists():
@@ -217,8 +216,8 @@ def missing() -> list[str]:
         sandbox.check()
     except sandbox.NoSandbox as exc:
         out.append(str(exc))
-    if not glob.glob("/usr/lib/postgresql/*/bin/initdb") and not os.environ.get("DEFECTS_POSTGRES_ROOT"):
-        out.append("PostgreSQL is not installed (/usr/lib/postgresql/<version>/bin).")
+    if not [1 for root in ("", os.environ.get("DEFECTS_POSTGRES_ROOT") or "") if glob.glob(root + "/usr/lib/postgresql/*/bin/initdb")]:
+        out.append("PostgreSQL's programs are not here (/usr/lib/postgresql/<version>/bin, or under DEFECTS_POSTGRES_ROOT).")
     if not list(sandbox.browsers().glob("chromium*")):
         out.append(f"Playwright's Chromium is not in {sandbox.browsers()}.")
     for tool in ("git", "node"):

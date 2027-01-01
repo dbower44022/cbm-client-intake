@@ -23,17 +23,26 @@ change the program. ``cbm-defects-files`` owns the program, its Python packages
 and its browser; it holds no key, runs nothing by itself, and is the one that
 downloads. So a package that misbehaves while it is installed meets no secret.
 
-As the administrator this script writes only in folders neither account owns.
-What goes into an account's own folder is written as that account. The services
-run a copy of this script that neither account can change.
+**What keeps it from reaching beyond.** It looks first, and refuses when anything
+with one of its names is there that it did not make (:meth:`SetUp.claim`). It
+installs no package. Whole folders are deleted by three constant paths and no
+other (:func:`may_delete`), and never while anything is mounted in them. As the
+administrator it writes only in folders neither account owns; what goes into an
+account's own folder is written as that account. The services run a copy of this
+script that neither account can change.
 
 Python's own library only: it runs before anything is installed.
 """
 
 from __future__ import annotations
 
+import sys
+
+if __name__ == "__main__" and sys.path and sys.path[0] == __file__.rpartition("/")[0]:
+    del sys.path[0]          # as the administrator, no file beside this one is taken for one of Python's own
+
 import argparse
-import glob
+import grp
 import json
 import os
 import pwd
@@ -50,13 +59,18 @@ from typing import Any, Callable, Optional, Sequence
 ACCOUNT, FILES = "cbm-defects", "cbm-defects-files"
 HOME, STORE = Path("/srv/cbm-defects"), Path("/srv/cbm-defects-files")
 LIB, STATE = Path("/usr/local/lib/cbm-defects"), Path("/var/lib/cbm-defects-setup")
+#: The program's folder is a disk of its own, in one file, so that it can never
+#: fill the computer's. In /mnt, because Timeshift leaves /mnt out of its
+#: snapshots: a file that changes all day would be copied whole into each.
+DISK = Path("/mnt/cbm-defects-disk")
+IMAGE, DISK_SIZE = DISK / "disk.img", "20G"
 UNITS = Path("/etc/systemd/system")
 PROGRAM = STORE / "program"
 PYTHON = PROGRAM / ".venv" / "bin" / "python"
 BROWSERS = STORE / "browsers"
 HAND_OVER = HOME / "work" / "hand-over"
 PASSWORDS = HOME / ".config" / "cbm-bma" / "tester-credentials.json"
-CLUSTER = Path("/etc/postgresql-common/createcluster.conf")
+POSTGRES = STORE / "postgres"
 CODE = "https://github.com/dbower44022/cbm-client-intake.git"
 #: The trial works on a branch with a defect put there on purpose, never on main.
 BRANCHES = {"trial": "trial/170-defect", "production": "main"}
@@ -67,30 +81,50 @@ MEMBERS = ("joe.mentor@bma.test", "kitty.cat@bma.test", "mentor.admin@bma.test",
 #: What the account may open, on port 443. By name: read again every two minutes.
 NAMES = ("crm.businessmentorsassociation.org", "central.businessmentorsassociation.org", "apps.businessmentorsassociation.org",
          "api.anthropic.com", "github.com")
-#: By range, as published on 01-01-27: Anthropic's, https://platform.claude.com/docs/en/api/ip-addresses;
-#: GitHub's own four, https://api.github.com/meta.
-RANGES = ("160.79.104.0/23", "153.61.224.0/22", "140.82.112.0/20", "143.55.64.0/20", "185.199.108.0/22", "192.30.252.0/22")
+#: By range, as published on 01-01-27: Anthropic's inbound, https://platform.claude.com/docs/en/api/ip-addresses;
+#: GitHub's own, https://api.github.com/meta, without 185.199.108.0/22, which serves anyone's pages.
+RANGES = ("160.79.104.0/23", "153.61.224.0/22", "140.82.112.0/20", "143.55.64.0/20", "192.30.252.0/22")
 REMEMBER = 24 * 3600
 
-#: The program's limits and walls, the same in its service and in the check.
+#: The program's limits and walls. The check runs behind the lines of the service's own file.
 LIMITS = ("MemoryMax=16G", "MemorySwapMax=2G", "TasksMax=4096", "CPUQuota=1200%", "Nice=10", "IOSchedulingClass=idle", "LimitCORE=0")
-WALLS = ("NoNewPrivileges=yes", "ProtectSystem=strict", "ProtectHome=yes", "PrivateTmp=yes", f"ReadWritePaths={HOME}",
-         "InaccessiblePaths=-/run/docker.sock -/run/containerd", "CapabilityBoundingSet=", "UMask=0022")
+WALLS = ("NoNewPrivileges=yes", "ProtectSystem=strict", "ProtectHome=yes", "TemporaryFileSystem=/tmp:size=4G,mode=1777",
+         "TemporaryFileSystem=/var/tmp:size=1G,mode=1777", f"ReadWritePaths={HOME}", "CapabilityBoundingSet=", "UMask=0077")
+#: The same for what is downloaded, which may write in its own folder alone.
+FILES_WALLS = ("NoNewPrivileges=yes", "ProtectSystem=strict", "ProtectHome=yes", "PrivateTmp=yes", f"ReadWritePaths={STORE}",
+               "CapabilityBoundingSet=", "UMask=0022")
+#: The system's own folders. Every other one at the top of the computer, such
+#: as /data and /mnt with their network disks, is hidden from both accounts.
+#: ProtectHome hides /home, /root and /run/user.
+SYSTEM = frozenset("bin dev etc home lib lib32 lib64 libx32 proc root run sbin srv sys tmp usr var".split())
+#: In /run are the sockets of other programs, which a firewall does not see.
+RUN = frozenset({"systemd", "user"})
 
-#: A package, and the program that shows it is there.
-PACKAGES = (("bubblewrap", "/usr/bin/bwrap"), ("git", "/usr/bin/git"), ("nodejs", "/usr/bin/node"), ("nftables", "/usr/sbin/nft"),
-            ("postgresql-16", "/usr/lib/postgresql/*/bin/initdb"))
+#: What must be there already. This script installs no package.
+NEEDS = (("bubblewrap", "/usr/bin/bwrap"), ("git", "/usr/bin/git"), ("nodejs", "/usr/bin/node"), ("nftables", "/usr/sbin/nft"),
+         ("e2fsprogs", "/usr/sbin/mkfs.ext4"), ("procps", "/usr/bin/pgrep"))
+#: PostgreSQL's files are unpacked into a folder, not installed: no server starts and no account is made for it.
+DEBS = ("postgresql-16", "postgresql-client-16", "libpq5")
+UNPACK = """set -e; cd "$1"; shift; rm -rf postgres postgres.new debs; mkdir debs postgres.new postgres.new/lib; cd debs
+/usr/bin/apt-get download "$@"
+for d in *.deb; do /usr/bin/dpkg-deb -x "$d" ../postgres.new; done
+cd ..; rm -rf debs postgres.new/usr/lib/postgresql/*/lib/llvmjit.so
+cp -a postgres.new/usr/lib/*/libpq.so* postgres.new/lib/
+for x in postgres initdb createdb pg_isready; do LD_LIBRARY_PATH=postgres.new/lib postgres.new/usr/lib/postgresql/16/bin/$x --version; done
+mv postgres.new postgres"""
+COMMENT = "Repair program (#170)"
 
 
 class Stop(Exception):
     """The set-up cannot go on; the words are for Doug."""
 
 
-OURS = frozenset({HOME, STORE, LIB, STATE, CLUSTER})
+OURS = frozenset({STORE, LIB, STATE, DISK})
 
 
 def may_delete(path: Path) -> bool:
-    """Whether a path is this script's own, by its whole name."""
+    """Whether a path is this script's own, by its whole name. The program's
+    folder is not among them: its disk is taken off, and the empty folder goes."""
     return path in OURS or path.parent in (LIB, STATE) or path.parent == UNITS and path.name.startswith("cbm-defects")
 
 
@@ -125,17 +159,36 @@ class Computer:
     def read(self, path: Path) -> str:
         return path.read_text(encoding="utf-8")
 
-    def exists(self, pattern: str) -> bool:
-        return bool(glob.glob(pattern)) or os.path.lexists(pattern)
+    def exists(self, path: str) -> bool:
+        return os.path.lexists(path)
 
     def delete(self, path: Path) -> None:
         """One of this script's own files or folders, and nothing else."""
         if not may_delete(path):
             raise Stop(f"{path} is not this script's to delete.")
+        if self.mounted(path):
+            raise Stop(f"Something is mounted in {path}, so it is not deleted.")
         if path.is_dir() and not path.is_symlink():
             shutil.rmtree(path)
         else:
             path.unlink(missing_ok=True)
+
+    def delete_empty_home(self) -> None:
+        """The folder the disk was on. Refused by Linux itself when anything is in it."""
+        HOME.rmdir()
+
+    def mounted(self, path: Path) -> bool:
+        """Whether a disk or folder is mounted at a path or below it."""
+        places = [Path(line.split()[4].encode().decode("unicode_escape")) for line in Path("/proc/self/mountinfo").read_text().splitlines()]
+        return any(p == path or path in p.parents for p in places)
+
+    def group(self, name: str) -> bool:
+        return name in {g.gr_name for g in grp.getgrall()}
+
+    def made_here(self, name: str, home: Path) -> bool:
+        """Whether an account looks as this script makes it."""
+        found = pwd.getpwnam(name)
+        return found.pw_dir == str(home) and found.pw_gecos == COMMENT and 0 < found.pw_uid < 1000
 
     def account(self, name: str) -> Optional[int]:
         try:
@@ -167,7 +220,10 @@ class Notes:
     path = STATE / "state.json"
 
     def load(self) -> "Notes":
-        self.data = json.loads(self.computer.read(self.path)) if self.computer.exists(str(self.path)) else {}
+        try:
+            self.data = json.loads(self.computer.read(self.path)) if self.computer.exists(str(self.path)) else {}
+        except ValueError:
+            raise Stop(f"{self.path}, this script's list of what it made, cannot be read. Nothing was changed.") from None
         return self
 
     def get(self, key: str) -> list[str]:
@@ -183,16 +239,17 @@ class Notes:
 
 
 def environment() -> dict[str, str]:
-    return {"CBM_DEFECTS_HOME": str(HOME / "work"), "PLAYWRIGHT_BROWSERS_PATH": str(BROWSERS), "PYTHONDONTWRITEBYTECODE": "1"}
+    return {"CBM_DEFECTS_HOME": str(HOME / "work"), "PLAYWRIGHT_BROWSERS_PATH": str(BROWSERS), "PYTHONDONTWRITEBYTECODE": "1",
+            "DEFECTS_POSTGRES_ROOT": str(POSTGRES)}
 
 
-def service_text(central: str, branch: str = "main") -> str:
-    lines = [*(f"Environment={k}={v}" for k, v in environment().items()), *LIMITS, *WALLS]
+def service_text(central: str, branch: str = "main", hidden: Sequence[str] = ()) -> str:
+    lines = [*(f"Environment={k}={v}" for k, v in environment().items()), *LIMITS, *WALLS, *hidden]
     return f"""# Written by set_up.py (#170). Change it there.
 [Unit]
 Description=Verifies and repairs reported defects (#170)
-Requires=cbm-defects-firewall.service
-After=cbm-defects-firewall.service network-online.target
+Requires=cbm-defects-firewall.service cbm-defects-disk.service
+After=cbm-defects-firewall.service cbm-defects-disk.service network-online.target
 Wants=network-online.target
 
 [Service]
@@ -213,6 +270,21 @@ WantedBy=multi-user.target
 """
 
 
+DISK_UNIT = f"""# Written by set_up.py (#170). Change it there.
+[Unit]
+Description=The disk of the account {ACCOUNT}, at most {DISK_SIZE} (#170)
+RequiresMountsFor={DISK} {HOME.parent}
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/mount -o loop,nosuid,nodev,noatime,discard {IMAGE} {HOME}
+ExecStop=/usr/bin/umount {HOME}
+
+[Install]
+WantedBy=multi-user.target
+"""
+DISK_SERVICE = "cbm-defects-disk.service"
 FIREWALL_UNIT = f"""# Written by set_up.py (#170). Change it there.
 [Unit]
 Description=The addresses the account {ACCOUNT} may open (#170)
@@ -282,49 +354,101 @@ class SetUp:
         self.c, self.doug, self.say, self.source = computer, doug, say, source
         self.notes = Notes(computer).load()
 
-    # packages
-    def packages(self) -> None:
-        lacking = [name for name, found in PACKAGES if not self.c.exists(found)]
-        if "postgresql-16" in lacking and not self.c.exists(str(CLUSTER)):
-            # Without this, the package starts a database server of its own.
-            self.notes.put("cluster", ["made"])
-            self.c.run(["/usr/bin/install", "-d", "-m", "755", str(CLUSTER.parent)])
-            self.c.write(CLUSTER, "# Written by set_up.py (#170): no database server is started.\ncreate_main_cluster = false\n")
+    def claim(self) -> None:
+        """Before the first change: everything it needs is there, and nothing
+        with its names is there that it did not make."""
+        lacking = [name for name, found in NEEDS if not self.c.exists(found)]
         if lacking:
-            self.notes.put("packages", sorted({*self.notes.get("packages"), *lacking}))
-            self.c.run(["/usr/bin/apt-get", "update", "-q"], show=True)
-            self._apt("install", "--no-install-recommends", *lacking)
+            raise Stop("Nothing was changed. This computer lacks: " + ", ".join(lacking) + ". Install them, then run this again.")
+        self._uv()
+        if not self.c.exists(str(self._passwords())):
+            raise Stop(f"Nothing was changed. {self._passwords()} was not found. It holds the training members' passwords.")
+        if self.notes.get("ours"):
+            return
+        units = [UNITS / n for n in (SERVICE, DISK_SERVICE, *(name for name, _ in FIREWALL_UNITS))]
+        there = [str(p) for p in (HOME, STORE, LIB, STATE, DISK, *units) if self.c.exists(str(p))]
+        there += [f"the account {n}" for n in (ACCOUNT, FILES) if self.c.account(n) is not None]
+        there += [f"the group {n}" for n in (ACCOUNT, FILES) if self.c.group(n)]
+        if "cbm_defects" in self.c.run(["/usr/sbin/nft", "list", "tables"]):
+            there.append("the firewall table cbm_defects")
+        if there:
+            raise Stop("Nothing was changed. This script did not make these, so it does not touch them: " + ", ".join(there))
+        self.notes.put("ours", ["yes"])
 
-    def _apt(self, what: str, *rest: str) -> None:
-        self.c.run(["/usr/bin/env", "DEBIAN_FRONTEND=noninteractive", "/usr/bin/apt-get", what, "-y", "-q", *rest], show=True)
+    def must_be_ours(self) -> None:
+        if not self.notes.get("ours"):
+            raise Stop("Nothing was changed. This script has made nothing on this computer.")
 
-    def packages_back(self) -> None:
-        if self.notes.get("packages"):
-            self._apt("remove", *self.notes.get("packages"))
-            self.notes.put("packages", [])
-        if self.notes.get("cluster"):
-            self.c.delete(CLUSTER)
-            self.notes.put("cluster", [])
+    def _hidden(self) -> list[str]:
+        """What neither account sees: every folder that is not the system's own."""
+        seen = [f"/{n}" for n in self.c.files_in(Path("/")) if n not in SYSTEM]
+        seen += [f"/run/{n}" for n in self.c.files_in(Path("/run")) if n not in RUN]
+        seen += [f"/srv/{n}" for n in self.c.files_in(Path("/srv")) if Path("/srv") / n not in (HOME, STORE)]
+        odd = [p for p in seen if re.search(r'[%"\\\x00-\x1f]', p)]
+        if odd:
+            raise Stop("These names cannot be written into the service: " + ", ".join(odd))
+        return [f'InaccessiblePaths="-{p}"' if " " in p else f"InaccessiblePaths=-{p}" for p in seen]
+
+    def _none_left(self, name: str) -> None:
+        """Ends every process of one of the two accounts, and looks that none is left."""
+        if self.c.account(name) is None:
+            return
+        for _ in range(5):
+            if not self.c.run(["/usr/bin/pgrep", "-u", name], ok=(0, 1)).strip():
+                return
+            self.c.run(["/usr/bin/pkill", "-KILL", "-u", name], ok=(0, 1))
+            self.c.run(["/usr/bin/sleep", "1"])
+        raise Stop(f"A process of the account {name} does not end.")
 
     # accounts
     def accounts(self) -> None:
-        mine = self.notes.get("accounts")
-        for name, home in ((ACCOUNT, HOME), (FILES, STORE)):
-            if name not in mine and (self.c.account(name) is not None or self.c.exists(str(home))):
-                raise Stop(f"There is already an account {name} or a folder {home}, and this script did not make it. It is not touched.")
         for name, home in ((ACCOUNT, HOME), (FILES, STORE)):
             if self.c.account(name) is None:
                 self.notes.put("accounts", sorted({*self.notes.get("accounts"), name}))
                 # No password is set, so nobody can sign in, and it is in its own group alone.
                 self.c.run(["/usr/sbin/useradd", "--system", "--user-group", "--no-create-home", "--home-dir", str(home),
-                            "--shell", "/usr/sbin/nologin", "--comment", "Repair program (#170)", name])
+                            "--shell", "/usr/sbin/nologin", "--comment", COMMENT, name])
 
     def accounts_back(self) -> None:
-        for name in self.notes.get("accounts"):
-            if self.c.account(name) is not None:
-                self.c.run(["/usr/bin/pkill", "-KILL", "-u", name], ok=(0, 1))
+        for name, home in ((ACCOUNT, HOME), (FILES, STORE)):
+            if name in self.notes.get("accounts") and self.c.account(name) is not None:
+                if not self.c.made_here(name, home):
+                    raise Stop(f"The account {name} is not as this script made it, so it is not deleted.")
+                self._none_left(name)
                 self.c.run(["/usr/sbin/userdel", name])
         self.notes.put("accounts", [])
+
+    # the disk
+    def disk(self) -> None:
+        self.c.run(["/usr/bin/install", "-d", "-m", "755", str(HOME)])
+        self.c.run(["/usr/bin/install", "-d", "-m", "700", str(DISK)])
+        if not self.notes.get("disk"):
+            self.c.run(["/usr/bin/truncate", "-s", DISK_SIZE, str(IMAGE)])
+            self.c.run(["/usr/sbin/mkfs.ext4", "-q", "-F", "-m", "0", str(IMAGE)])      # a file of its own, never a real disk
+            self.notes.put("disk", ["made"])
+        self.c.write(UNITS / DISK_SERVICE, DISK_UNIT)
+        self._systemctl("daemon-reload")
+        self._systemctl("enable", "--quiet", DISK_SERVICE)
+        self._systemctl("start", DISK_SERVICE)
+        if not self.c.mounted(HOME):
+            raise Stop(f"The disk is not at {HOME}.")
+
+    def disk_back(self) -> None:
+        self._none_left(ACCOUNT)
+        if self.c.exists(str(UNITS / DISK_SERVICE)):
+            self._systemctl("disable", "--now", "--quiet", DISK_SERVICE, ok=(0, 1, 5))
+        if self.c.mounted(HOME):
+            self.c.run(["/usr/bin/umount", str(HOME)], ok=(0, 32))
+        if self.c.mounted(HOME):
+            raise Stop(f"The disk at {HOME} is still in use, so nothing on it was deleted. Close what has it open, then run this again.")
+        if self.c.exists(str(UNITS / DISK_SERVICE)):
+            self.c.delete(UNITS / DISK_SERVICE)
+            self._systemctl("daemon-reload")
+        if self.c.exists(str(DISK)):
+            self.c.delete(DISK)
+        self.notes.put("disk", [])
+        if self.c.exists(str(HOME)):
+            self.c.delete_empty_home()
 
     # folders
     def _folder(self, path: Path, mode: str, user: str) -> None:
@@ -334,30 +458,46 @@ class SetUp:
     def folders(self) -> None:
         for path, mode, name in ((HOME, "711", ACCOUNT), (STORE, "755", FILES), (LIB, "755", "root")):
             self.c.run(["/usr/bin/install", "-d", "-o", name, "-g", name, "-m", mode, str(path)])
-        for inner, mode in ((".config", "700"), (".config/cbm-defects", "700"), (".config/cbm-bma", "700"), ("work", "711"), ("work/hand-over", "755")):
+        for inner, mode in ((".config", "700"), (".config/cbm-defects", "700"), (".config/cbm-bma", "700"), ("work", "711"),
+                            ("work/hand-over", "755")):
             self._folder(HOME / inner, mode, ACCOUNT)
+        for name in ("set_up.py", "store_key.py"):
+            self.c.write(LIB / name, self.c.read(self.source.with_name(name)), 0o755)
 
     def folders_back(self) -> None:
-        mine = self.notes.get("accounts")
-        for path, name in ((HOME, ACCOUNT), (STORE, FILES)):
-            if name in mine and self.c.exists(str(path)):
+        self._none_left(FILES)
+        for path in (STORE, LIB):
+            if self.c.exists(str(path)):
                 self.c.delete(path)
-        if self.c.exists(str(LIB)):
-            self.c.delete(LIB)
 
     # the program
     def _as_files(self, *args: str) -> None:
-        self.c.run(args, user=FILES, show=True, env={
-            "UV_CACHE_DIR": f"{STORE}/cache", "UV_PYTHON_INSTALL_DIR": f"{STORE}/python", "UV_LINK_MODE": "copy",
-            "UV_PYTHON_PREFERENCE": "only-managed", "PLAYWRIGHT_BROWSERS_PATH": str(BROWSERS), "GIT_TERMINAL_PROMPT": "0"})
+        env = {"UV_CACHE_DIR": f"{STORE}/cache", "UV_PYTHON_INSTALL_DIR": f"{STORE}/python", "UV_LINK_MODE": "copy", "LANG": "C.UTF-8",
+               "UV_PYTHON_PREFERENCE": "only-managed", "PLAYWRIGHT_BROWSERS_PATH": str(BROWSERS), "GIT_TERMINAL_PROMPT": "0"}
+        self._behind([*(f"Environment={k}={v}" for k, v in env.items()), *FILES_WALLS, *self._hidden(), f"User={FILES}", f"Group={FILES}",
+                      f"WorkingDirectory={STORE}"], args, show=True)
 
-    def program(self) -> None:
+    def _behind(self, walls: Sequence[str], args: Sequence[str], **how: Any) -> str:
+        """Runs something behind walls, as a service of a moment."""
+        return self.c.run(["/usr/bin/systemd-run", "--wait", "--pipe", "--quiet", "--collect", *(x for w in walls for x in ("-p", w)),
+                           "--", *args], **how)
+
+    def _passwords(self) -> Path:
+        return Path(f"/home/{self.doug}/.config/cbm-bma/tester-credentials.json")
+
+    def _uv(self) -> str:
         uv = next((p for p in (f"/home/{self.doug}/.local/bin/uv", "/usr/local/bin/uv", "/usr/bin/uv") if self.c.exists(p)), None)
         if uv is None:
             raise Stop(f"The program uv was not found in /home/{self.doug}/.local/bin.")
-        self.c.run(["/usr/bin/install", "-o", "root", "-g", "root", "-m", "755", uv, f"{LIB}/uv"])
+        return uv
+
+    def program(self) -> None:
+        self.c.run(["/usr/bin/install", "-o", "root", "-g", "root", "-m", "755", self._uv(), f"{LIB}/uv"])
         if not self.c.exists(str(PROGRAM / ".git")):
             self._as_files("/usr/bin/git", "clone", "--quiet", "--branch", "main", "--single-branch", CODE, str(PROGRAM))
+        if not self.c.exists(str(POSTGRES)):
+            self.say("  PostgreSQL's files are unpacked beside the program. Nothing is installed.")
+            self._as_files("/usr/bin/sh", "-c", UNPACK, "sh", str(STORE), *DEBS)
         self.newest()
 
     def newest(self) -> None:
@@ -369,18 +509,17 @@ class SetUp:
 
     def program_back(self) -> None:
         self.stop()
+        self._none_left(FILES)
         if self.c.account(FILES) is not None and self.c.exists(str(STORE)):
             self.c.run(["/usr/bin/rm", "-rf", "--one-file-system", "--",
-                        *(f"{STORE}/{name}" for name in ("program", "python", "browsers", "cache"))], user=FILES)
+                        *(f"{STORE}/{name}" for name in ("program", "python", "browsers", "cache", "postgres", "postgres.new", "debs"))], user=FILES)
         if self.c.exists(f"{LIB}/uv"):
             self.c.delete(LIB / "uv")
 
     # the training passwords
     def passwords(self) -> None:
         """Copies the six members' passwords, and never an administrator's."""
-        source = Path(f"/home/{self.doug}/.config/cbm-bma/tester-credentials.json")
-        if not self.c.exists(str(source)):
-            raise Stop(f"{source} was not found. It holds the training members' passwords.")
+        source = self._passwords()
         try:
             held = json.loads(self.c.read(source))
             six = {name: held[name] for name in MEMBERS}
@@ -400,7 +539,6 @@ class SetUp:
         return self.c.run(["/usr/bin/systemctl", *args], ok=ok)
 
     def firewall(self) -> None:
-        self.c.write(LIB / "set_up.py", self.c.read(self.source), 0o755)
         for name, text in FIREWALL_UNITS:
             self.c.write(UNITS / name, text)
         self._systemctl("daemon-reload")
@@ -415,8 +553,6 @@ class SetUp:
                 self._systemctl("disable", "--now", "--quiet", name, ok=(0, 1, 5))
                 self.c.delete(UNITS / name)
         self.c.run(["/usr/sbin/nft", "delete", "table", "inet", "cbm_defects"], ok=(0, 1))
-        if self.c.exists(str(LIB / "set_up.py")):
-            self.c.delete(LIB / "set_up.py")
         self._systemctl("daemon-reload")
 
     def addresses(self) -> None:
@@ -439,7 +575,7 @@ class SetUp:
 
     # the service
     def service(self) -> None:
-        self.c.write(UNITS / SERVICE, service_text(CENTRALS["trial"], BRANCHES["trial"]))
+        self.c.write(UNITS / SERVICE, service_text(CENTRALS["trial"], BRANCHES["trial"], self._hidden()))
         self._systemctl("daemon-reload")
         said = self.c.run(["/usr/bin/systemd-analyze", "verify", "--man=no", str(UNITS / SERVICE)], ok=range(256))
         wrong = [x for x in said.splitlines() if "cbm-defects" in x]
@@ -457,8 +593,11 @@ class SetUp:
     def start(self, which: str) -> None:
         if {s.name for s in STEPS} - set(self.notes.get("done")):
             raise Stop("The set-up is not finished. Run it first with: do")
-        self.c.write(UNITS / SERVICE, service_text(CENTRALS[which], BRANCHES[which]))
+        self.stop()
+        self.c.write(UNITS / SERVICE, service_text(CENTRALS[which], BRANCHES[which], self._hidden()))
         self._systemctl("daemon-reload")
+        if not self.check():
+            raise Stop("The program was not started.")
         self._systemctl("enable", "--quiet", SERVICE)
         self._systemctl("restart", SERVICE)
         self.say(f"STARTED, for the {which} central system. It asks for work every five minutes.\n"
@@ -467,6 +606,7 @@ class SetUp:
     def stop(self) -> None:
         if self.c.exists(str(UNITS / SERVICE)):
             self._systemctl("disable", "--now", "--quiet", SERVICE, ok=(0, 1, 5))
+            self._none_left(ACCOUNT)
 
     def update(self) -> None:
         running = self._systemctl("is-active", SERVICE, ok=(0, 3, 4)).strip() == "active"
@@ -479,16 +619,25 @@ class SetUp:
 
     def key(self, which: str) -> None:
         """``store_key.py`` asks for it, as the account, with nothing shown."""
-        self.c.run([str(PYTHON), str(PROGRAM / "scripts/defects/store_key.py"), which], user=ACCOUNT, show=True,
-                   env={"PYTHONDONTWRITEBYTECODE": "1"})
+        self.c.run(["/usr/bin/python3", "-I", str(LIB / "store_key.py"), which], user=ACCOUNT, show=True)
 
     def check(self) -> bool:
-        """Runs ``account_check.py`` behind the service's own walls, then asks
-        what only an administrator can ask."""
-        props = [x for p in (*LIMITS, *WALLS, f"User={ACCOUNT}", f"Group={ACCOUNT}", f"WorkingDirectory={HOME}") for x in ("-p", p)]
-        env = [x for k, v in {**environment(), "CBM_DEFECTS_PERSON": self.doug}.items() for x in ("-E", f"{k}={v}")]
-        out = self.c.run(["/usr/bin/systemd-run", "--wait", "--pipe", "--quiet", "--collect", *props, *env, str(PYTHON),
-                          str(PROGRAM / "scripts/defects/account_check.py")], ok=range(256))
+        """Runs ``account_check.py`` behind the walls written in the service's
+        own file, then asks what only an administrator can ask."""
+        if not self.c.exists(str(UNITS / SERVICE)):
+            raise Stop("The set-up is not finished. Run it first with: do")
+        unit = self.c.read(UNITS / SERVICE).splitlines()
+        if self._systemctl("is-active", SERVICE, ok=(0, 3, 4)).strip() != "active":
+            # Folders come and go in /run; the stopped service gets today's list.
+            unit = [x for x in unit if not x.startswith("InaccessiblePaths=")]
+            at = unit.index(WALLS[-1]) + 1
+            unit[at:at] = self._hidden()
+            self.c.write(UNITS / SERVICE, "\n".join(unit) + "\n")
+            self._systemctl("daemon-reload")
+        keep = {w.partition("=")[0] for w in (*LIMITS, *WALLS)} | {"Environment", "InaccessiblePaths", "User", "Group", "WorkingDirectory"}
+        walls = [x for x in unit if x.partition("=")[0] in keep]
+        out = self._behind([*walls, f"Environment=CBM_DEFECTS_PERSON={self.doug}"],
+                           [str(PYTHON), str(PROGRAM / "scripts/defects/account_check.py")], ok=range(256))
         lines = [x for x in out.splitlines() if x.startswith(("Holds: ", "FAILS: "))]
         if not lines or "End of the account's own check." not in out:
             lines.append("FAILS: the account's own check did not finish. Its last words: " + out[-800:])
@@ -502,7 +651,8 @@ class SetUp:
         line("not allowed to run sudo" in self.c.run(["/usr/bin/sudo", "-l", "-U", ACCOUNT], ok=(0, 1)), "sudo gives the account nothing")
         line("cbm_defects" in self.c.run(["/usr/sbin/nft", "list", "tables"]), "the firewall's rule for the account is in place")
         line(as_doug("ls", str(HAND_OVER)), f"{self.doug} can open the folder of finished repairs, {HAND_OVER}")
-        line(not as_doug("ls", str(HOME / ".config")) and not as_doug("ls", str(HOME)), f"{self.doug} cannot open the account's other folders")
+        line(not [p for p in ("", ".config", "work", "work/code.git", "work/runs") if as_doug("ls", str(HOME / p))],
+             f"{self.doug} cannot open the account's other folders")
         line(not as_doug("test", "-w", str(PROGRAM)), f"{self.doug}'s own programs cannot change the program")
         shown = self._systemctl("show", SERVICE, "-p", "MemoryMax", "-p", "TasksMax", "-p", "CPUQuotaPerSecUSec")
         line("MemoryMax=" in shown and "infinity" not in shown, "the service has limits on memory, processes and processor time")
@@ -514,13 +664,14 @@ class SetUp:
         return not bad
 
     def do(self) -> None:
+        self.claim()
         self.stop()
         for i, s in enumerate(STEPS, 1):
             self.say(f"[{i} of {len(STEPS)}] {s.about}")
             self.notes.put("begun", [*(x for x in self.notes.get("begun") if x != s.name), s.name])
             try:
                 s.do(self)
-            except Stop as exc:
+            except (Stop, OSError, KeyboardInterrupt) as exc:
                 raise Stop(f"It stopped at step {i}, {s.name}. {exc}\nThe program does not run. To take everything back: "
                            "sudo python3 scripts/defects/set_up.py remove") from None
             self.notes.put("done", [*(x for x in self.notes.get("done") if x != s.name), s.name])
@@ -541,6 +692,8 @@ class SetUp:
             self.notes.put(key, [x for x in self.notes.get(key) if x != step.name])
 
     def remove(self, with_repairs: bool) -> None:
+        if self.c.exists(str(UNITS / DISK_SERVICE)) and not self.c.mounted(HOME) and not with_repairs:
+            self._systemctl("start", DISK_SERVICE)           # to see whether repairs wait there
         waiting = self.c.files_in(HAND_OVER)
         if waiting and not with_repairs:
             raise Stop("Nothing was changed. Finished repairs still wait for the coordinator: " + ", ".join(waiting)
@@ -564,13 +717,14 @@ class Step:
 
 
 STEPS = (
-    Step("packages", "Installs what is missing of bubblewrap, git, Node, nftables and PostgreSQL 16. No database server is started.",
-         "Removes the packages this script installed, and no other.", SetUp.packages, SetUp.packages_back),
     Step("accounts", f"Makes two accounts nobody can sign in to: {ACCOUNT}, which runs the program, and {FILES}, which owns its files.",
          "Deletes the two accounts.", SetUp.accounts, SetUp.accounts_back),
-    Step("folders", f"Makes the folders {HOME}, {STORE} and {LIB}.", "Deletes these folders with everything in them, the keys too.",
+    Step("disk", f"Makes a disk of at most {DISK_SIZE} for the program, in the file {IMAGE}, and puts it at {HOME}. Your real disks are "
+         "not touched.", "Takes the disk off and deletes that file with everything in it, the keys too.", SetUp.disk, SetUp.disk_back),
+    Step("folders", f"Makes the program's folders in {HOME}, and the folders {STORE} and {LIB}.", "Deletes the last two with everything in them.",
          SetUp.folders, SetUp.folders_back),
-    Step("program", "Downloads the program from GitHub, its Python packages and its own Chromium.", "Deletes those files.",
+    Step("program", "Downloads the program from GitHub, its Python packages, its own Chromium and PostgreSQL's files. None is installed on "
+         "the computer.", "Deletes those files.",
          SetUp.program, SetUp.program_back),
     Step("passwords", "Copies the six training members' passwords from your file to the account's. None is shown, and no "
          "administrator's password is copied.", "Deletes the account's copy. Yours is not touched.", SetUp.passwords, SetUp.passwords_back),
@@ -613,6 +767,8 @@ def main(argv: Optional[list[str]] = None, computer: Optional[Computer] = None, 
         return 2
     try:
         s = SetUp(computer, doug)
+        if a.what not in ("do", "addresses"):
+            s.must_be_ours()
         if a.what == "do":
             plan()
             if ask("\nType yes and press Enter to do all of it. Anything else stops here: ").strip().lower() != "yes":
@@ -627,7 +783,7 @@ def main(argv: Optional[list[str]] = None, computer: Optional[Computer] = None, 
             s.start(a.which)
         elif a.what == "stop":
             s.stop()
-            print("STOPPED. It stays stopped after a restart of the computer.")
+            print("STOPPED. No process of the account is left. It stays stopped after a restart of the computer.")
         elif a.what == "update":
             s.update()
         elif a.what == "addresses":
@@ -635,12 +791,13 @@ def main(argv: Optional[list[str]] = None, computer: Optional[Computer] = None, 
         elif a.what == "undo":
             s.undo(a.step)
         elif a.what == "remove":
-            print("This deletes both accounts, their folders, the keys on this computer, the firewall's rule and the service.")
+            print("This deletes both accounts, their folders, the keys on this computer, the firewall's rule and the service.\n"
+                  "Copies in this computer's Timeshift snapshots stay until Timeshift deletes them. Only the administrator can read those.")
             if ask("Type remove and press Enter. Anything else stops here: ").strip().lower() != "remove":
                 print("Nothing was changed.")
                 return 1
             s.remove(a.with_repairs)
-    except Stop as exc:
+    except (Stop, OSError) as exc:
         print(f"\nFAILED. {exc}")
         return 1
     return 0

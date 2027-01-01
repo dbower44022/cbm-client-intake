@@ -28,11 +28,15 @@ def store(which: str, ask: Callable[[str], str] = getpass.getpass, folder: Path 
         print(f"FAILED. That does not look like {words}: it has {len(value)} characters. {hint} Nothing was saved.")
         return 1
     new = folder / (name + ".new")
-    fd = os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
-    with os.fdopen(fd, "w") as f:
-        os.fchmod(f.fileno(), 0o600)
-        f.write(value + "\n")
-    os.replace(new, folder / name)
+    try:
+        fd = os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "w") as f:
+            os.fchmod(f.fileno(), 0o600)
+            f.write(value + "\n")
+        os.replace(new, folder / name)
+    except OSError as exc:
+        print(f"FAILED. The key could not be written in {folder} ({type(exc).__name__}). Nothing was saved.")
+        return 1
     print(f"SAVED. {words[0].upper()}{words[1:]}, {len(value)} characters, is in its file. It is not shown.")
     return 0
 
