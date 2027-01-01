@@ -24,7 +24,7 @@ from tests.test_survey_migration_pg import ROOT, _alembic, _one, _plain
 
 _URL = os.environ.get("TEST_DATABASE_URL")
 SCRATCH = "cbm_defects_test_" + os.environ.get("PYTEST_XDIST_WORKER", "main")
-_MIGRATION = (ROOT / "alembic/versions/0090_defect_verification.py").read_text()
+_MIGRATION = (ROOT / "alembic/versions/0086_defect_verification.py").read_text()
 #: Read from the migration, whose parent the coordinator may renumber.
 BEFORE = re.search(r'^down_revision = "(\w+)"', _MIGRATION, re.M).group(1)
 real = pytest.mark.skipif(not _URL, reason="set TEST_DATABASE_URL to run")
@@ -149,7 +149,7 @@ async def test_a_refused_change_leaves_nothing_behind(store):
 
 
 @real
-async def test_0090_up_down_and_up_again_makes_exactly_the_tables_the_store_reads(scratch):
+async def test_0086_up_down_and_up_again_makes_exactly_the_tables_the_store_reads(scratch):
     sql = ("SELECT table_name, column_name, data_type, is_nullable, character_maximum_length FROM information_schema.columns "
            "WHERE table_name LIKE 'central_defect_%' ORDER BY 1, ordinal_position")
     _alembic(scratch, "upgrade", "head")

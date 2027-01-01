@@ -7,16 +7,16 @@ what each attempt cost. ``central_defect_plan``, ``central_defect_repair`` and
 decision on each. ``central_defect_allowance``: one more run past the month's
 limit. ``central_defect_key``: the program's key, by hash.
 
-Revision id: 0090_defect_verification
-Revises: 0083_central_templates
+Revision id: 0086_defect_verification
+Revises: 0085_shared_templates
 """
 
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
-revision = "0090_defect_verification"
-down_revision = "0083_central_templates"
+revision = "0086_defect_verification"
+down_revision = "0085_shared_templates"
 branch_labels = None
 depends_on = None
 
