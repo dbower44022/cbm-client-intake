@@ -1,0 +1,13 @@
+# Marketing: leads, as a course served by the application (#156; Doug's draft
+# of 12-20-26). The revision is read from the Markdown's Last Updated line.
+id: marketing-leads
+title: Marketing — finding and qualifying leads
+minutes: 60
+markdown: marketing-leads-course.md
+# The Marketing Management page (TR3).
+applications: [campaigns]
+# The guide the help agent reads (TR11).
+guides: [marketing-management.md]
+summary: "Import a file of businesses, add a lead by hand, judge the new leads, find the right person and turn a lead into a company and a contact. For the Marketing Admin Team."
+# The jobs it is for (TCG6). Never access: that follows the applications (TR2).
+teams: [Marketing Admin Team]

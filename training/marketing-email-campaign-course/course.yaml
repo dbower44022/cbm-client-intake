@@ -1,0 +1,13 @@
+# Marketing: an email campaign, as a course served by the application (#156;
+# Doug's draft of 12-20-26, answers 156.5 and 156.7). The revision is read
+# from the Markdown's Last Updated line.
+id: marketing-email-campaign
+title: Marketing — running an email campaign
+minutes: 60
+markdown: marketing-email-campaign-course.md
+# The Marketing Management page (TR3).
+applications: [campaigns]
+guides: [marketing-management.md]
+summary: "Build a list, create an email campaign and sign it off, follow a click to a registration, and read the results. For the Marketing Admin Team."
+# The jobs it is for (TCG6). Never access: that follows the applications (TR2).
+teams: [Marketing Admin Team]
