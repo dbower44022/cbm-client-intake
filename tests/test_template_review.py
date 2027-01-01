@@ -307,6 +307,8 @@ def test_only_the_review_and_its_editor_read_the_drafts():
                        "comms/template_reminders.py",
                        # It asks whether a draft is open before it puts the shared wording into use (task 5).
                        "comms/template_sync.py",
+                       # It reads the switch, to know which guides are true here (task 6).
+                       "helpdesk/agent.py",
                        # The central system's shared templates (task 4): it sends no email.
                        "central/templates/editor_router.py", "central/templates/library.py", "central/templates/service.py",
                        "central/templates/store.py", "core/config.py", "core/sandbox_reset.py",

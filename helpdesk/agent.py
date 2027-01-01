@@ -39,6 +39,8 @@ GUIDES: dict[str, str] = {
     "mentor-directory.md": "The Mentors directory and a mentor's profile page",
     "email-management.md": "Email in the applications",
     "client-record.md": "A client's record: where a phone number or an email address is shown, and how to correct it",
+    "email-template-review.md": "Reviewing an email template before it is released: drafts, the Discussion, approval",
+    "shared-email-templates.md": "The network's shared email templates in this chapter, and making a local version",
     "communications-tab.md": "The Communications tab on a client, partner or funder record",
     "submission-admin.md": "Submission Admin",
     "analytics-guide.md": "Analytics",
@@ -59,11 +61,21 @@ async def _has_resources(settings: Any) -> bool:
     return await offered(settings)
 
 
+async def _reviews_templates(settings: Any) -> bool:
+    return bool(settings.email_template_editor and settings.template_review)
+
+
+async def _shares_templates(settings: Any) -> bool:
+    return bool(settings.email_template_editor and settings.templates_from_central)
+
+
 #: The guides only some chapters may read, each with the check that says
 #: whether this chapter has the application. Off, the agent never hears of the
 #: guide, so it cannot describe screens the member does not have.
 NEEDS: dict[str, Callable[[Any], Awaitable[bool]]] = {
     "resources-guide.md": _has_resources,
+    "email-template-review.md": _reviews_templates,
+    "shared-email-templates.md": _shares_templates,
 }
 #: What the agent may read when nobody has asked :func:`guides_here`.
 EVERYWHERE = frozenset(GUIDES) - frozenset(NEEDS)
@@ -76,15 +88,17 @@ async def guides_here(settings: Any) -> frozenset[str]:
 #: Which guides go with which application (the first part of the address).
 APP_GUIDES: dict[str, tuple[str, ...]] = {
     "": ("my-settings.md", "home-reminders-guide.md", "chapter-news.md", "training-courses.md"),
+    # The email template editor is a page of /shared/.
+    "shared": ("email-management.md", "email-template-review.md", "shared-email-templates.md"),
     "mentoradmin": ("mentor-administration.md",),
     "users": ("user-administration.md",),
     "directory": ("mentor-directory.md", "address-paste.md"),
     "mentorsessions": ("client-record.md", "communications-tab.md", "email-management.md", "business-evaluation-guide.md"),
     "partnersessions": ("communications-tab.md", "email-management.md"),
     "sponsorsessions": ("communications-tab.md", "email-management.md"),
-    "ops": ("submission-admin.md",),
+    "ops": ("submission-admin.md", "email-template-review.md"),
     "analytics": ("analytics-guide.md",),
-    "events": ("event-administration.md",),
+    "events": ("event-administration.md", "email-template-review.md"),
     "courses": ("training-courses.md",),
     "mysettings": ("my-settings.md",),
     "servers": ("server-administration.md",),
