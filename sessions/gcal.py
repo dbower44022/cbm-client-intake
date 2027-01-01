@@ -2178,6 +2178,7 @@ async def describe_entry(
     active contacts of the record (at any address the CRM holds for them) and
     the guests who are its members at their chapter address; with no contact
     among the guests, the contacts whose first and last name the title holds.
+    An organizer who is another person counts as a guest here.
     ``guests`` lists everyone invited but the member, each with the
     ``contactId`` it was matched to, or None."""
     from core import contact_details
@@ -2189,6 +2190,10 @@ async def describe_entry(
     members = await cbm_member_email_map(client, cfg, parent_id, acting_user_id=user_id)
     by_email = {email: cid for cid, email in members.items() if email}
     addresses = {g["email"] for g in entry["guests"]}
+    if not _is_own(entry, mailbox) and entry["organizer"]["email"]:
+        # Whoever sent the invitation is at the meeting, though some programs
+        # leave them out of the guest list (portal/calendar_meetings.py agrees).
+        addresses.add(entry["organizer"]["email"])
     matched: list[str] = []
 
     def match(contact: dict[str, Any]) -> None:

@@ -51,11 +51,11 @@ def sample(entries: Any) -> dict[str, Any]:
     rosa = ("Rosa Rivera", "rosa@riversidebakery.example")
     luis = ("Luis Rivera", "luis@riversidebakery.example")
     grace, paul = ("Grace Obi", "grace@lakewoodchamber.example"), ("Paul Nagy", "paul@lakewoodchamber.example")
-    marta, dev = ("Marta Lind", "marta@lakewoodchamber.example"), ("Dev Shah", "dev@erieshore.example")
+    dev = ("Dev Shah", "dev@erieshore.example")
     every = [
         entry("pricing", "Pricing talk", at(1, 15), [rosa, ("Tom Baker", "tom.baker@supplier.example")],
               minutes=45, place=entries.ZOOM),
-        entry("chamber", "Autumn programme", at(2, 14), [marta, paul], organizer=marta),
+        entry("chamber", "Autumn programme", at(2, 14), [], organizer=paul),
         entry("fund", "Erie Shore Foundation: grant report", at(3, 15), []),
         *({**entry(f"weekly{n}", "Weekly check-in", at(4 + 5 * n, 19), [luis], minutes=30),
            "recurringEventId": "weekly"} for n in range(2)),

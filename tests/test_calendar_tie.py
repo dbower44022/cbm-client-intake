@@ -385,6 +385,22 @@ def service_link(cfg):
     return cfg.parent_contacts_link
 
 
+@pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
+async def test_an_organizer_the_guest_list_leaves_out_is_ticked(cfg, tie_on, google, monkeypatch):
+    crm, _ = _world_for(cfg, monkeypatch)
+    crm.related[service_link(cfg)] = [
+        {"id": "c1", "name": "Ana Rivera", "emailAddress": "ana@rivera.com"},
+        {"id": "c2", "name": "Sam Jones", "firstName": "Sam", "lastName": "Jones", "emailAddress": "sam@y.org"}]
+    google.put(DANA, ENTRY, **_event(own=False, summary="Call Sam Jones", attendees=[{"email": DANA, "self": True}]))
+    got = await gcal.describe_entry(SETTINGS, cfg, crm, "u1", "R1", ENTRY)
+    assert got["attendees"] == ["cD", "c1"] and got["matchedBy"] == "guest"     # a guest before the title
+    assert got["guests"] == []
+    # A co-mentor who sent it is ticked as a member.
+    google.put(DANA, ENTRY, **_event(own=False, organizer={"email": COREY}, attendees=[]))
+    got = await gcal.describe_entry(SETTINGS, cfg, crm, "u1", "R1", ENTRY)
+    assert got["attendees"] == ["cD", "cC"]
+
+
 async def test_with_no_guest_the_contact_named_in_the_title_is_ticked(
         tie_on, google, monkeypatch):
     crm, _ = _world_for(MENTOR, monkeypatch)
