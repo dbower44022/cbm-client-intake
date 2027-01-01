@@ -23,7 +23,7 @@ logins. It is **not** a public form.
 The landing screen lists every mentor. You can:
 
 - **Search** every column of the roster, and each mentor's expertise and focus areas.
-- **Filter**: the **Filter** button opens one panel with **Status** (tick as many as you want), **Record** (completeness) and **Type**. The toolbar then names what is filtered and counts the mentors shown, such as *Filtered by: Status, Record · 12 of 92 mentors*; **Clear** returns to the whole roster.
+- **Filter**: the **Filter** button opens one panel with **Status** (tick as many as you want), **Record** (completeness) and **Type**. While members accept the terms at sign-in, it also has **Terms accepted**, *Yes* or *No*; a member's record shows the day, or says that they have not accepted, or not since the terms changed. The toolbar then names what is filtered and counts the mentors shown, such as *Filtered by: Status, Record · 12 of 92 mentors*; **Clear** returns to the whole roster.
 - **Sort** by any column; **shift-click** another heading to sort by it next
   (the headings show 1, 2, …), and *Clear sort* goes back to Mentor A–Z.
   Drag a heading's right edge to widen a column; *Reset columns* undoes it.

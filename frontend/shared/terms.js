@@ -44,7 +44,11 @@
       return r.json().catch(function () { return null; }).then(function (d) {
         // The sign-in ended: the page's own way in is where to go.
         if (r.status === 401) { location.reload(); return new Promise(function () {}); }
-        if (!r.ok || !d) throw new Error((d && d.detail) || "The server did not answer as it should. Try again in a few minutes.");
+        if (!r.ok || !d) {
+          var fault = new Error((d && d.detail) || "The server did not answer as it should. Try again in a few minutes.");
+          fault.settingsOnly = !!(d && d.settingsOnly);
+          throw fault;
+        }
         return d;
       });
     }, function () { throw new Error("The server could not be reached. Check your connection, then try again."); });
@@ -148,8 +152,15 @@
     buttons.appendChild(el("button", { type: "submit", "class": "cbm-button cbm-terms__accept" }, "Accept and continue"));
     buttons.appendChild(signOutButton());
     form.appendChild(buttons);
+    // For an administrator the CRM would not record: the one page still open.
+    function offerSettings() {
+      if (buttons.querySelector("a")) return;
+      buttons.insertBefore(el("a", { href: "/setup/", "class": "cbm-button cbm-button--secondary cbm-terms__out" },
+        "Open System Settings"), buttons.lastChild);
+    }
+    if (d.settingsOnly) offerSettings();
     form.appendChild(el("p", { "class": "cbm-terms__ask" },
-      "If you have a question, or do not agree, ask a " + d.organization + " administrator"
+      "If you have a question, or do not agree, ask an administrator"
       + (d.contact ? " or write to " + d.contact : "") + "."));
     card.appendChild(form);
 
@@ -165,7 +176,7 @@
       ask(API + "/accept", { agreed: true, userId: d.userId }).then(function () {
         if (channel) { try { channel.postMessage("accepted"); } catch (_) {} }
         goOn();
-      }).catch(function (e) { sending = false; say(e.message); });
+      }).catch(function (e) { sending = false; say(e.message); if (e.settingsOnly) offerSettings(); });
     });
     box.focus();
   }

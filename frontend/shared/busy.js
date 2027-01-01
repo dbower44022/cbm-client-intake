@@ -914,6 +914,9 @@
   var tmFetch = null;
   function tmNote(get, method, status) {
     var says = get("X-CBM-Terms");
+    // An administrator whose acceptance the CRM would not store: System
+    // Settings alone stays open to them, uncovered.
+    if (says === "settings") { if (sgAppRoot() === "/setup/") return; says = "required"; }
     if (says === "required" && status === 409 && method === "GET") tm.missed = true;
     if (says === "clear") { if (!tmAsked) tm.worked = true; return; }
     if (says !== "required" || tmAsked || !sgStaffPage() || window.top !== window

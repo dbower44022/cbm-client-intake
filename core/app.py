@@ -891,19 +891,19 @@ def create_app(
             per request; off, every answer is as it was."""
             from assignments import auth as staff_auth
 
-            path = request.url.path
-            if not terms.lets_through(path) and terms.owes(settings, staff_auth.current_user(request)):
-                log.info("terms: refused %s %s for %s", request.method, path,
-                         (staff_auth.current_user(request) or {}).get("userName"))
+            path, user = request.url.path, staff_auth.current_user(request)
+            if (not terms.lets_through(path) and terms.owes(settings, user)
+                    and not terms.may_change_settings(user, path)):
+                log.info("terms: refused %s %s for %s", request.method, path, (user or {}).get("userName"))
                 if path in terms.STAFF_PAGES:
                     return RedirectResponse("/", status_code=303)
                 return JSONResponse(status_code=409, content=terms.refusal(),
-                                    headers={terms.HEADER: "required"})
+                                    headers={terms.HEADER: terms.says(settings, user)})
             response = await call_next(request)
             if terms.names_itself(path):
                 user = staff_auth.current_user(request)
                 if user and terms.active(settings, user):
-                    response.headers[terms.HEADER] = "required" if terms.owes(settings, user) else "clear"
+                    response.headers[terms.HEADER] = terms.says(settings, user)
             return response
 
         @app.middleware("http")

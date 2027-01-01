@@ -281,3 +281,41 @@ def test_it_fits_the_window(tab, width, height, size):
     assert not box["wide"] and not box["small"] and box["buttons"] == [36, 36]
     assert abs(box["w"] - width) < 3 or abs(box["w"] * box["zoom"] - width) < 3
     assert abs(box["h"] - height) < 3 or abs(box["h"] * box["zoom"] - height) < 3
+
+
+def test_an_administrator_who_cannot_be_recorded_still_opens_system_settings(tab, copy):
+    sign_in(tab, "otto.admin")
+    met(tab)
+    urllib.request.urlopen(copy + "/preview/fault/user-write").read()
+    tab.check("#cbmTermsAgree")
+    tab.click(".cbm-terms__accept")
+    tab.wait_for_selector("a:text-is('Open System Settings')")
+    assert "nothing else" in tab.inner_text(".cbm-terms__problem")
+    # The copy has no database and so no System Settings: a stand-in page with
+    # the shared scripts, at that address, is never covered.
+    tab.route("**/setup/", lambda r: r.fulfill(content_type="text/html", body=(
+        "<!doctype html><body>Settings<script src='/shared/busy.js'></script>"
+        "<script src='/shared/textsize.js'></script><script src='/shared/header.js'></script>"
+        "<script>fetch('/api/portal/me'); fetch('/api/help/state')</script>")))
+    tab.click("a:text-is('Open System Settings')")
+    tab.wait_for_url("**/setup/")
+    tab.wait_for_timeout(800)
+    assert tab.locator(".cbm-terms").count() == 0
+    tab.goto("/users/")
+    met(tab)
+
+
+@pytest.mark.parametrize("path, rows", [("/mentoradmin/", "#mentorBody tr"), ("/users/", "#gridBody tr")])
+def test_staff_find_who_has_not_accepted(tab, path, rows):
+    sign_in(tab, "otto.admin")
+    met(tab)
+    tab.check("#cbmTermsAgree")
+    tab.click(".cbm-terms__accept")
+    gone(tab)
+    tab.goto(path)
+    tab.wait_for_selector(rows)
+    tab.get_by_role("button", name="Filter").first.click()
+    for choice, here, not_here in (("No", "Maya Osei", "Tess Moreau"), ("Yes", "Tess Moreau", "Maya Osei")):
+        tab.get_by_role("radio", name=choice, exact=True).last.check()
+        tab.wait_for_function("([s, n]) => !document.querySelector(s.split(' ')[0]).textContent.includes(n)", arg=[rows, not_here])
+        assert here in tab.inner_text(rows.split()[0])

@@ -1,6 +1,6 @@
 # mentoradmin/ — Mentor Administration
 
-Last Updated: 12-31-26 14:15 · Revision 1.24
+Last Updated: 01-01-27 13:06 · Revision 1.25
 
 Detail for the Mentor Administration application (`/mentoradmin`): the roster, the editable mentor record, completeness, provisioning and the status sweep.
 
@@ -285,11 +285,13 @@ Behind `MEMBER_REGISTRATION`, read per request (`prds/130-member-registration-pl
 - **History.** Choosing teams is *Teams Changed* with `details["fields"]["teamsChosenBeforeApproval"]`; the stream note names no team. The provisioning row carries `details["fields"]["permissionTeams"]`.
 - **A Member's record**: completeness does not ask for the ethics agreement (D3), and the Agreements line counts Terms alone; `mentoringWhyInterested` is the first group, *About this applicant*, on the View screen and has that label in the form; `appliedToMentor` (`member_applied_to_mentor`, written by the plan's task 3) shows "Applied to mentor on …, submission …" under the name.
 - Local copy: `scripts/dev/member_teams_preview.py` (`--off`, `--tabs`). Tests: `tests/test_mentoradmin_member_teams.py`.
+- **Who has accepted the terms at sign-in** (#177, TS6; while `TERMS_AT_SIGN_IN` is on): the roster's filter *Terms accepted* and the day after *Agreements*. Read as the provisioning administrator, because no staff role reads the User records. Decided by `core/terms.py` alone (`everyone`, `of_profile`), never here; off, nothing on the screen changes. An answer that cannot be read is said in words, never shown as *No*.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.25 | 01-01-27 13:06 | Claude (Claude Code, helper 177-terms-at-first-sign-in) | Who has accepted the terms (#177, task 4). |
 | 1.24 | 12-31-26 14:15 | Claude (Claude Code, finishing session 149) | The temporary password with `TEMP_PASSWORD_EMAIL` on and off; the rule on mailbox creation reworded (#149, task 5). |
 | 1.23 | 12-25-26 14:03 | Claude (Claude Code, coordinator) | The mentor's screen: Mentor Status, Client Preferences and Mentor Settings (Doug, 12-25-26, #173). |
 | 1.22 | 12-24-26 01:02 | Claude (Claude Code, helper 158-client-link) | The Resources tab (#158, task 8). |

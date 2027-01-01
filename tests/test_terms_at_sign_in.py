@@ -30,7 +30,7 @@ USER = {"userId": "u-1", "userName": "maya.owes", "name": "Maya Osei", "token": 
 
 # --- D2: who counts as accepted ------------------------------------------------------------
 
-@pytest.mark.parametrize("user, contact, changed, accepted, on, again", [
+CASES = [
     # No date anywhere.
     ({}, None, "", False, "", False),                                          # no Contact
     ({}, {}, "", False, "", False),                                            # nothing ticked
@@ -46,7 +46,10 @@ USER = {"userId": "u-1", "userName": "maya.owes", "name": "Maya Osei", "token": 
     ({F: "2026-12-20"}, {F: "2026-03-15"}, "2026-12-15", True, "2026-12-20", False),
     ({F: "2026-12-15"}, None, "2026-12-15", True, "2026-12-15", False),        # the same day counts
     ({F: "2026-12-14"}, ON, "2026-12-15", False, "2026-12-14", True),          # the day before does not
-])
+]
+
+
+@pytest.mark.parametrize("user, contact, changed, accepted, on, again", CASES)
 def test_who_counts_as_accepted(user, contact, changed, accepted, on, again):
     assert terms.standing(user, contact, changed) == terms.Standing(accepted, on, again)
 
@@ -359,6 +362,42 @@ def test_when_the_date_is_not_stored_the_person_is_told_and_stays(world, fault):
     r = world.accept()
     assert r.status_code == 502 and "could not be recorded" in r.json()["detail"]
     assert world.try_it() == 409 and world.log == []
+
+
+def test_an_administrator_who_cannot_be_recorded_reaches_system_settings_and_nothing_else(world, monkeypatch):
+    """The switch can always be reached (the coordinator's ruling 01-01-27)."""
+    async def authenticate(settings, username, password, **kw):
+        return {**USER, "isAdmin": username == "admin", "userName": username}
+    monkeypatch.setattr("portal.router.authenticate", authenticate)
+
+    async def work():
+        return {"done": True}
+    for path in ("/setup/api/testonly", "/setupx/api/testonly"):
+        world.c.app.add_api_route(path, work, methods=["GET"])
+
+    def get(path):
+        r = world.c.get(path)
+        return r.status_code, r.headers.get(terms.HEADER)
+    world.crm.refuse = {"User"}
+    world.c.post("/api/portal/login", json={"username": "admin", "password": "x"})
+    assert get("/setup/api/testonly") == (409, "required")    # not before they have tried
+    r = world.accept()
+    assert r.status_code == 502 and r.json()["settingsOnly"] and "open System Settings" in r.json()["detail"]
+    assert get("/setup/api/testonly") == (200, "settings")
+    for path in ("/testonly/api/work", "/setupx/api/testonly", "/users/api/users", "/mentoradmin/api/mentors",
+                 "/api/setup/mailing/connect", "/api/portal/home/needs", "/api/help/state"):
+        assert get(path) == (409, "settings"), path
+    assert world.c.get("/reporting/open").status_code == 303
+    assert world.read()["settingsOnly"] is True and get("/setup/api/testonly")[0] == 200    # kept on a reload
+    world.crm.refuse = set()
+    assert world.accept().status_code == 200 and get("/testonly/api/work") == (200, "clear")
+    # Nobody but an administrator.
+    world.crm = Crm(contact={})
+    world.crm.refuse = {"User"}
+    world.sign_in()
+    r = world.accept()
+    assert r.status_code == 502 and not r.json()["settingsOnly"] and r.json()["detail"].endswith("tell an administrator.")
+    assert get("/setup/api/testonly") == (409, "required")
 
 
 @pytest.mark.parametrize("refuse, failed", [({"Contact"}, ["Contact"]), ({"CMentorProfile"}, ["CMentorProfile"]),

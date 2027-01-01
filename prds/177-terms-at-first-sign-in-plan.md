@@ -1,6 +1,6 @@
 # 177 — Accept the terms at first sign-in
 
-Last Updated: 01-01-27 12:31 · Revision 1.0 — change log at the end.
+Last Updated: 01-01-27 13:06 · Revision 1.1 — change log at the end.
 
 ## The problem, in Doug's words
 
@@ -61,7 +61,7 @@ Decisions made by the design session to carry out the rulings. Doug reviews them
 - **D4. When the CRM cannot answer.** The person is let in, a warning is logged, and the check is made again when their membership is next re-read (`MEMBERSHIP_REFRESH_SECONDS`).
 - **D5. What is refused.** While the session says the terms are owed, every staff request is refused before any work is done, with its own reason, `terms_required`, beside the existing `signed_in_elsewhere`. Always let through: sign-in, sign-out, the session read, the page's own two requests, the browser's failure reports, the forgotten-password requests, and every public form, survey, event and webinar request. Worked example of the danger: a signed-in person fills in a public form in the same browser; that submission must never be refused. The list is held in one place and tested against every route the application has, so a new public route cannot be refused unnoticed.
 - **D6. The page.** A full cover drawn by one shared script on whichever staff page was opened, in the public forms' wording: "I have read and agree to the Code of Conduct, Terms of Use, and Privacy Policy", each name opening the chapter's document in a new tab, the code of conduct being the mentor code of ethics (TS3). One tick, then **Accept and continue** and **Sign Out**, and one line saying whom to ask. **Accept and continue** is never disabled: pressed without the tick, it says to tick first (UI-8). Someone asked again because the terms changed is told so, with the date. After accepting, the page they opened loads. It is a notice that blocks work, outside UI-19.
-- **D7. What accepting writes.** The User's date, under the provisioning administrator, because a member may not edit their own sign-in record. The Contact's date and three consents. The profile's `termsAccepted`, `mentorCodeAccepted` and `ethicsAgreementAccepted`. One action-log row with old and new values. If the User's date is not stored, the person is told and stays on the page. If the Contact or profile write fails, it is logged and the person goes on, because the User's date is enough.
+- **D7. What accepting writes.** The User's date, under the provisioning administrator, because a member may not edit their own sign-in record. The Contact's date and three consents. The profile's `termsAccepted`, `mentorCodeAccepted` and `ethicsAgreementAccepted`. One action-log row with old and new values. If the User's date is not stored, the person is told and stays on the page. If the Contact or profile write fails, it is logged and the person goes on, because the User's date is enough. An administrator whose User's date is not stored may open System Settings, and nothing else, so that the switch can always be reached (the coordinator, 01-01-27).
 - **D8. The Association.** Real administrators accept for themselves; a script never accepts for a real person. So the switch is turned on during the sitting that saves the baseline, with the nightly reset held: the scripts mark the training people, the switch goes on, each administrator signs in and accepts, and the baseline is saved.
 - **D9. Each chapter's own documents.** The four document addresses default to Cleveland's (F7). The switch may not be turned on at another chapter until its own addresses are set; System Settings refuses with a message that says so.
 
@@ -73,7 +73,7 @@ Decisions made by the design session to carry out the rulings. Doug reviews them
 - The text of the terms inside the application. The page links to the chapter's documents.
 - A history of every acceptance. The CRM holds the latest date; the action log holds each acceptance made on the page.
 - A sign-in made directly to the CRM.
-- The central system, which has no CRM and no members of a chapter.
+- The central system, which has no CRM and no members of a chapter. Its screens are not guarded either at the Association, the one system that is both: a sign-in there that owes the terms can open them by their own address, while everyone else reaches them through their chapter's hand-over, which is guarded (accepted by the coordinator, 01-01-27).
 
 ## Tasks for the coordinator
 
@@ -135,6 +135,7 @@ Decisions made by the design session to carry out the rulings. Doug reviews them
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.1 | 01-01-27 13:06 | Claude (Claude Code, helper 177-terms-at-first-sign-in) | Two decisions of the coordinator while it was built: System Settings for an administrator who cannot be recorded (D7), and the Central services screens left out. |
 | 1.0 | 01-01-27 12:31 | Claude (Claude Code, design session) | Facts F11 to F14, the chosen design (D1 to D9), what is left out, the tasks. "Where we stopped" removed: the design is finished. |
 | 0.8 | 01-01-27 12:29 | Claude (Claude Code, design session) | Ruling TS7: the Association's training sign-ins. |
 | 0.7 | 01-01-27 12:28 | Claude (Claude Code, design session) | Ruling TS6: a person who does not accept. |

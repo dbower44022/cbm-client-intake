@@ -24,7 +24,14 @@ missing or Read-only, no provisioning account to record the answer with, the
 chapter's own documents not set: in every case the person is let in
 (:data:`UNKNOWN`) and asked again when their membership is next re-read (D4).
 The check reads with the same account that will write the answer, so an
-account that cannot sign in stops nobody.
+account that cannot sign in stops nobody. An administrator whose acceptance
+the CRM would not store may open System Settings, and nothing else, so that
+the switch can always be reached (:data:`SETTINGS_ONLY`).
+
+**Left out on purpose:** everything under ``/central/`` passes, so a sign-in
+that owes the terms can open the Central services screens by their own address
+on the one system that is both a chapter and the central system; everyone else
+reaches them through their chapter's hand-over, which is guarded.
 """
 
 from __future__ import annotations
@@ -199,6 +206,8 @@ def active(settings: Any, user: Optional[dict[str, Any]] = None) -> bool:
 #: The session key, kept in the signed cookie (``assignments/auth.py``).
 KEY = "terms"
 OK, OWED, UNKNOWN = "ok", "owed", "unknown"
+#: Beside ``owed``: an administrator whose acceptance could not be recorded.
+SETTINGS_ONLY = "settingsOnly"
 #: How long a sign-in waits for the CRM's answer before the person is let in.
 CHECK_SECONDS = 4
 
@@ -331,7 +340,8 @@ STAFF_PAGES = frozenset({"/reporting/open"})
 
 #: The refusal's machine reason, read by busy.js.
 REASON = "terms_required"
-#: On staff answers while the page is on: "required" or "clear".
+#: On staff answers while the page is on: "required", "clear", or "settings"
+#: for a person who owes the terms and may still open System Settings.
 HEADER = "X-CBM-Terms"
 
 
@@ -340,6 +350,20 @@ def lets_through(path: str) -> bool:
         return False
     return ("/api/" not in path or signin_guard.changes_signin(path)
             or any(p.search(path) for p in _LET_THROUGH))
+
+
+def may_change_settings(user: Optional[dict[str, Any]], path: str = "/setup/api/") -> bool:
+    """System Settings alone, for an administrator who tried to accept and could
+    not be recorded. The page's own administrator gate still applies."""
+    return bool(path.startswith("/setup/api/") and (user or {}).get("isAdmin")
+                and ((user or {}).get(KEY) or {}).get(SETTINGS_ONLY))
+
+
+def says(settings: Any, user: Optional[dict[str, Any]]) -> str:
+    """The :data:`HEADER` value for this session."""
+    if not owes(settings, user):
+        return "clear"
+    return "settings" if may_change_settings(user) else "required"
 
 
 def names_itself(path: str) -> bool:
@@ -442,3 +466,121 @@ async def _write(settings: Any, out: Outcome, user: dict[str, Any], entity: str,
     moved = value_changes(before, {**before, **changes}, list(changes))
     out.contact_date = moved.pop(FIELD, {})
     out.fields.update(moved)
+
+
+# --- who has accepted, for staff (task 4) ----------------------------------------------
+
+#: How long a staff screen waits before it goes on without the answer.
+STAFF_SECONDS = 15
+#: The record's own accounts: the types that sign in to the applications.
+_PEOPLE = ("regular", "admin")
+
+
+@dataclass
+class Everyone:
+    """Each person's standing, by sign-in and by mentor profile."""
+
+    users: dict[str, Standing] = field(default_factory=dict)
+    profiles: dict[str, Standing] = field(default_factory=dict)
+
+
+async def _all(client: Any, entity: str, fields: tuple[str, ...], where: Any = None) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    while True:
+        page = (await client.list(entity, select=",".join(("id", *fields)), where=where,
+                                  max_size=200, offset=len(rows))).get("list", [])
+        rows += page
+        if len(page) < 200:
+            return rows
+
+
+async def _staff_client(settings: Any, client: Any) -> Any:
+    """``client``, or the provisioning administrator: no staff role reads the
+    User records. Raises :class:`CannotSay`."""
+    if client is None:
+        factory = _admin(settings)
+        if factory is None:
+            raise CannotSay("no provisioning account is set")
+        client = await factory()
+    if not await field_ready(client, "User"):
+        raise CannotSay(f"User.{FIELD} is missing or Read-only")
+    return client
+
+
+async def everyone(settings: Any, client: Any = None) -> Everyone:
+    """Everybody's standing by the page's own rule (D2), for a list's filter.
+    A person is matched to their profile as the page matches them. A profile
+    with no sign-in stands by its Contact alone."""
+    from assignments.service import assigned_user_id, is_assigned_to
+    from sessions.service import choose_manager_profile
+
+    client = await _staff_client(settings, client)
+    users, profiles = await asyncio.gather(
+        _all(client, "User", ("userName", "type", FIELD)),
+        _all(client, "CMentorProfile", ("name", "mentorStatus", "cbmEmail", "contactRecordId",
+                                        "assignedUserId", "assignedUsersIds")))
+    ids = list(dict.fromkeys(p["contactRecordId"] for p in profiles if p.get("contactRecordId")))
+    found = await asyncio.gather(*(
+        _all(client, "Contact", (FIELD, *CONTACT_CONSENTS),
+             [{"type": "in", "attribute": "id", "value": ids[i:i + 50]}]) for i in range(0, len(ids), 50)))
+    contacts = {c["id"]: c for page in found for c in page}
+    since, out = changed_on(settings), Everyone()
+    by_id = {p["id"]: p for p in profiles}
+    for user in users:
+        if user.get("type") not in _PEOPLE:
+            continue
+        theirs = [p for p in profiles if is_assigned_to(p, user["id"])]
+        chosen = by_id.get(choose_manager_profile(
+            theirs, strict=bool(settings.manager_profile_strict) and len(theirs) > 1,
+            user_name=user.get("userName")) or "")
+        out.users[user["id"]] = standing(user, contacts.get((chosen or {}).get("contactRecordId")), since)
+    for p in profiles:
+        out.profiles[p["id"]] = (out.users.get(assigned_user_id(p) or "")
+                                 or standing(None, contacts.get(p.get("contactRecordId")), since))
+    return out
+
+
+async def of_user(settings: Any, client: Any, user_id: str) -> Standing:
+    """One sign-in's standing, both dates read."""
+    client = await _staff_client(settings, client)
+    user = await client.get("User", user_id, select=f"id,{FIELD}")
+    contact, _ = await _contact_side(client, user_id)
+    return standing(user, contact, changed_on(settings))
+
+
+async def of_profile(settings: Any, profile: dict[str, Any]) -> Standing:
+    """One member's standing, from their mentor profile record."""
+    from assignments.service import assigned_user_id
+
+    client = await _staff_client(settings, None)
+    user_id = assigned_user_id(profile)
+    if user_id:
+        return await of_user(settings, client, user_id)
+    contact = None
+    if profile.get("contactRecordId"):
+        contact = await client.get("Contact", profile["contactRecordId"],
+                                   select=",".join(("id", FIELD, *CONTACT_CONSENTS)))
+    return standing(None, contact, changed_on(settings))
+
+
+async def for_staff(work: Any) -> Any:
+    """What ``work`` finds, or None, logged, when it cannot be read: a staff
+    screen opens without it."""
+    try:
+        return await asyncio.wait_for(work, STAFF_SECONDS)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("terms: who has accepted could not be read: %s", str(exc) or type(exc).__name__)
+        return None
+
+
+def words(found: Optional[Standing]) -> dict[str, Any]:
+    """A standing as a screen shows it: ``{"parts": [...], "tone"}``, a part a
+    string or ``{"date": day}``."""
+    if found is None:
+        return {"parts": ["Could not be read"], "tone": "amber"}
+    if found.accepted:
+        return {"parts": [{"date": found.on}] if found.on else ["Yes, on no recorded day"], "tone": None}
+    if found.again:
+        last = [". Last accepted ", {"date": found.on}] if found.on else []
+        return {"parts": ["Not since the terms changed", *last], "tone": "amber"}
+    return {"parts": ["No"], "tone": "amber"}

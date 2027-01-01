@@ -226,4 +226,6 @@ async def create(entity: str, request: Request):
 
 @app.get("/api/v1/{entity}/{record_id}/{link}")
 async def related(entity: str, record_id: str, link: str):
+    if record_id == "layout":
+        return []
     return {"total": 0, "list": []}

@@ -9,6 +9,7 @@ edit permissions on CMentorProfile.
 from __future__ import annotations
 from core.branding import abbr, render_text
 
+import asyncio
 import json
 import logging
 from typing import Any
@@ -26,7 +27,7 @@ from assignments.auth import (
     session_expired,
 )
 from assignments.espo_user import client_for
-from core import action_log, contact_detail_lists as detail_lists, history
+from core import action_log, contact_detail_lists as detail_lists, history, terms
 from core.admin_client import admin_client_factory
 from core.app_config import make_app_config_store
 from core.config import Settings, get_settings
@@ -237,12 +238,30 @@ async def session(request: Request) -> dict:
 @router.get("/mentors")
 async def mentors(request: Request) -> dict:
     user = _require_user(request)
-    client = client_for(get_settings(), user)
+    settings = get_settings()
+    client = client_for(settings, user)
+    shows_terms = terms.active(settings, user)
     try:
         # {"mentors": [...], "metricsAvailable": bool} — served as-is.
-        return await assign_service.list_all_mentors(client)
+        roster, people = await asyncio.gather(
+            assign_service.list_all_mentors(client),
+            terms.for_staff(terms.everyone(settings)) if shows_terms else asyncio.sleep(0))
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load mentors")
+    if shows_terms:
+        # Who has accepted the terms (#177, TS6), by core/terms.py's one rule.
+        roster["termsAvailable"] = people is not None
+        for row in roster["mentors"]:
+            found = people.profiles.get(row["id"]) if people else None
+            row["termsAccepted"] = ("Yes" if found.accepted else "No") if found else None
+    return roster
+
+
+async def _add_terms(user: dict, rec: dict) -> None:
+    """``terms`` on a member's record while the terms page is on (#177, TS6)."""
+    settings = get_settings()
+    if terms.active(settings, user):
+        rec["terms"] = terms.words(await terms.for_staff(terms.of_profile(settings, rec)))
 
 
 @router.post("/mentors/status-check")
@@ -746,6 +765,7 @@ async def mentor_detail(mentor_id: str, request: Request) -> dict:
             lock = {"locked": True, "login": None}
         rec["cbmEmailLock"] = lock
         await _add_application(mentor_id, rec)
+        await _add_terms(user, rec)
         if get_settings().ui_pilot:
             rec["view"] = await _mentor_view(client, mentor_id, rec)
         # #136, task 8: the linked Contact's emails, phones, postal addresses
@@ -1284,6 +1304,7 @@ async def mentor_update(mentor_id: str, body: UpdateIn, request: Request) -> dic
         if lock is not None:
             result["cbmEmailLock"] = lock
         await _add_application(mentor_id, result)
+        await _add_terms(user, result)
         if settings.ui_pilot:
             # The View screen as saved, in the save's own answer, so the page
             # draws the new values at once rather than the old ones until a

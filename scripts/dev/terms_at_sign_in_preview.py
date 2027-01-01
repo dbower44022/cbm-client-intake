@@ -19,6 +19,11 @@ then open http://127.0.0.1:9177/ and sign in with any password as:
 - ``tess.form``      accepted on a registration form (the Contact's date alone)
 - ``gil.ticked``     the three consents ticked and no date
 
+**Who has accepted, for staff:** sign in as ``otto.admin`` and accept, then
+open Mentor Administration (``/mentoradmin/``) and User Administration
+(``/users/``): each list has the filter *Terms accepted*, and each record the
+day, *Terms accepted on*.
+
 ``/preview/`` lists them, puts everyone back as they were, and turns the page
 or a CRM fault on and off.
 """
@@ -36,7 +41,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 PORT = 9177
-ON = ("ASSIGNMENTS_ENABLED", "UI_LOOK", "UI_POPUPS", "UI_HEADER", "UI_GRIDS", "UI_SESSIONS", "HOME_V2",
+ON = ("ASSIGNMENTS_ENABLED", "UI_LOOK", "UI_POPUPS", "UI_HEADER", "UI_GRIDS", "UI_SESSIONS", "UI_PILOT", "HOME_V2",
       "MEMBER_SETTINGS", "SIGNIN_GUARD", "USER_ADMIN", "MEMBER_REGISTRATION", "TERMS_AT_SIGN_IN")
 DOCUMENTS = {"conduct": "Mentor code of ethics", "client": "Client code of conduct",
              "terms": "Terms of use", "privacy": "Privacy policy"}
@@ -98,6 +103,8 @@ def build(port: int):
             f"<h1>The terms at sign-in: local copy</h1><p>The page is {'on' if live.terms_at_sign_in else 'off'}. "
             f"<a href='/preview/switch'>Turn it {'off' if live.terms_at_sign_in else 'on'}</a>. "
             "<a href='/preview/reset'>Put everyone back as they were</a>. <a href='/'>Home page</a>.</p>"
+            "<p>The staff filters, once signed in as otto.admin: <a href='/mentoradmin/'>Mentor Administration</a>, "
+            "<a href='/users/'>User Administration</a>.</p>"
             f"<ul>{people}</ul><h2>Faults</h2><ul>{faults}</ul><h2>Action log</h2><ul>{log or '<li>Empty</li>'}</ul>")
 
     async def reset():

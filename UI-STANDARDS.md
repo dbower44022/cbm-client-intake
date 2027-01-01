@@ -298,6 +298,7 @@ Not reminders, and outside this rule: a message from a button press (UI-18), and
 - **Escape does nothing** (an exception to UI-18): there is no Cancel, and a stray key must not sign anyone out.
 - **After accepting, the page that was opened loads.** Somebody who signed in again over a page in use finds it as they left it (UI-33).
 - **Somebody asked again** because the terms changed is told so, with the date.
+- **An administrator whose acceptance cannot be recorded** gets a third button, **Open System Settings**, the one page still open to them, so that the page can be switched off.
 
 Build: the training reminder (`frontend/shared/training.js` and `training.css`) is the first reminder; a new reminder uses the same bar. A dismissal is stored on the server for the member, never only in the browser.
 

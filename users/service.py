@@ -78,12 +78,14 @@ START_STATUS = "active"
 MAX_PAGE = 200
 
 
-def list_filters() -> dict[str, Any]:
-    """The accounts grid's filters, as the page declares them."""
+def list_filters(*, with_terms: bool = False) -> dict[str, Any]:
+    """The accounts grid's filters, as the page declares them. ``with_terms``:
+    the terms page at sign-in is on (#177)."""
     return {
         "statuses": [{"value": v, "label": w} for v, w in STATUS_CHOICES],
         "types": [{"value": t, "label": TYPE_WORDS[t]} for t in SETTABLE_TYPES],
         "startStatus": START_STATUS,
+        **({"terms": [{"value": "yes", "label": "Yes"}, {"value": "no", "label": "No"}]} if with_terms else {}),
     }
 
 
@@ -118,13 +120,16 @@ def _where(q: str, filt: str, status: str = "", types: Any = ()) -> list[dict[st
 
 async def list_users(client: Any, *, q: str = "", filt: str = "", page: int = 1,
                      sort: str = "", status: str = "", types: Any = (),
-                     offset: Optional[int] = None, limit: int = PAGE) -> dict[str, Any]:
+                     offset: Optional[int] = None, limit: int = PAGE,
+                     chosen: Optional[set[str]] = None) -> dict[str, Any]:
     """One batch of the user list, in the columns of :data:`LIST_COLUMNS`.
 
     ``status`` and ``types`` are the grid's filters; ``offset`` and ``limit``
     let the grid load further rows as the member scrolls (UI-22). ``filt`` and
     ``page`` are the older one-list form, still read. ``allTotal`` is the
-    whole list's size, for "12 of 184 accounts"."""
+    whole list's size, for "12 of 184 accounts". ``chosen`` keeps only these
+    accounts: a filter the CRM cannot answer, such as who has accepted the
+    terms, so the whole list is read and the batch cut from it here."""
     cols = [dict(c) for c in LIST_COLUMNS]
     keys = parse_sort(sort, cols) or [("name", "asc")]
     names = ["id", "name", "userName", "emailAddress", "type", "isActive", "teamsIds", "teamsNames"]
@@ -132,9 +137,22 @@ async def list_users(client: Any, *, q: str = "", filt: str = "", page: int = 1,
     limit = max(1, min(int(limit or PAGE), MAX_PAGE))
     offset = (page - 1) * limit if offset is None else max(0, int(offset))
     where = _where(q, filt, status, types)
-    data = await client.list(
-        ENTITY, select=",".join(dict.fromkeys(names)), where=where,
-        max_size=limit, offset=offset, order_by=keys[0][0], order=keys[0][1])
+    async def read(size: int, start: int) -> dict[str, Any]:
+        return await client.list(
+            ENTITY, select=",".join(dict.fromkeys(names)), where=where,
+            max_size=size, offset=start, order_by=keys[0][0], order=keys[0][1])
+
+    if chosen is None:
+        data = await read(limit, offset)
+    else:
+        kept, start = [], 0
+        while True:
+            page_rows = (await read(MAX_PAGE, start)).get("list", [])
+            kept += [r for r in page_rows if r["id"] in chosen]
+            start += MAX_PAGE
+            if len(page_rows) < MAX_PAGE:
+                break
+        data = {"list": kept[offset:offset + limit], "total": len(kept)}
     rows = []
     for r in data.get("list", []):
         row = {"id": r["id"]}
@@ -153,7 +171,7 @@ async def list_users(client: Any, *, q: str = "", filt: str = "", page: int = 1,
         total = offset + len(rows)
     # The whole list's size, while a search or a filter narrows it (UI-31).
     all_total: Optional[int] = total
-    if len(where) > 1:
+    if len(where) > 1 or chosen is not None:
         try:
             counted = await client.list(ENTITY, select="id", where=_where("", ""), max_size=1)
             all_total = counted.get("total") if isinstance(counted.get("total"), int) else None

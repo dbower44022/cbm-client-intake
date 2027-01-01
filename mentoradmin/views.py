@@ -513,6 +513,12 @@ def build_view(rec: dict[str, Any], fdefs: dict[str, Any], mentor_id: str, *,
             if f.kind == "file" and v:
                 item["href"] = f"{base}/mentors/{mentor_id}/resume"
             items.append(item)
+            if f.name == "ethicsAgreementAccepted" and rec.get("terms"):
+                # The day they accepted the terms, while the page at sign-in is
+                # on (#177): worked out by core/terms.py, no field of the profile.
+                items.append({"name": "termsAcceptedOn", "label": "Terms accepted on", "kind": "parts",
+                              "value": {"parts": rec["terms"]["parts"]}, "always": True, "attention": None,
+                              **({"tone": rec["terms"]["tone"]} if rec["terms"]["tone"] else {})})
         if g.title == HEADER_GROUP:
             for it in items:
                 it["col"], it["tag"] = HEADER_LAYOUT.get(it["name"], (1, None))

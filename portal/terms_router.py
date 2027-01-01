@@ -5,12 +5,12 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from assignments.auth import SESSION_KEY, current_user
 from assignments.espo_user import client_for
 from core import action_log, terms
-from core.branding import abbr
 from core.config import get_settings
 
 router = APIRouter(prefix="/api/portal/terms", tags=["portal"])
@@ -44,7 +44,10 @@ async def read(request: Request, quick: bool = False) -> dict:
     page's own look, every half minute, at whether it is still needed."""
     user, settings = _user(request), get_settings()
     if terms.owes(settings, user) and not quick:
-        user = _keep(request, user, await terms.check(settings, user))
+        answer = await terms.check(settings, user)
+        if answer["state"] == terms.OWED and terms.may_change_settings(user):
+            answer[terms.SETTINGS_ONLY] = True
+        user = _keep(request, user, answer)
     if not terms.owes(settings, user):
         if terms.state_of(user) == terms.OWED and terms.active(settings, user):
             _keep(request, user, {"state": terms.OK})
@@ -58,11 +61,12 @@ async def read(request: Request, quick: bool = False) -> dict:
                       "privacy": settings.policy_privacy_url},
         "organization": settings.organization_name,
         "contact": settings.chapter_email or None,
+        "settingsOnly": terms.may_change_settings(user),
     }
 
 
 @router.post("/accept")
-async def accept(body: AcceptIn, request: Request) -> dict:
+async def accept(body: AcceptIn, request: Request) -> Any:
     """The person's own acceptance. Nothing is written for a person who does
     not owe one, and nothing without the tick."""
     user, settings = _user(request), get_settings()
@@ -76,10 +80,16 @@ async def accept(body: AcceptIn, request: Request) -> dict:
         raise HTTPException(status_code=400, detail="Tick the box first, to say that you agree.")
     try:
         done = await terms.accept(settings, user)
-    except terms.NotRecorded as exc:
-        raise HTTPException(status_code=502, detail=(
-            "Your acceptance could not be recorded, so you cannot go on yet. Try again in a few "
-            f"minutes. If it happens again, tell a {abbr()} administrator.")) from exc
+    except terms.NotRecorded:
+        words = ("Your acceptance could not be recorded, so you cannot go on yet. Try again in a few "
+                 "minutes. If it happens again, tell an administrator.")
+        if user.get("isAdmin"):
+            # The one way left to the switch (Accept the terms at sign-in).
+            _keep(request, user, {**user[terms.KEY], terms.SETTINGS_ONLY: True})
+            words = ("Your acceptance could not be recorded, so you cannot go on yet. Try again in a few "
+                     "minutes. As an administrator you can open System Settings meanwhile, and nothing else.")
+        return JSONResponse(status_code=502, content={
+            "detail": words, "settingsOnly": bool(user.get("isAdmin"))})
     _keep(request, user, {"state": terms.OK})
     parent_type, parent_id = done.parent
     await action_log.record_action(

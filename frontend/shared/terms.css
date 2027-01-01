@@ -68,6 +68,11 @@
   font-size: var(--cbm-button-font);
   font-weight: 600;
   line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  box-sizing: border-box;
 }
 .cbm-terms .cbm-terms__btns .cbm-terms__accept { background: var(--cbm-button-main-bg); color: var(--cbm-button-main-text); }
 .cbm-terms .cbm-terms__btns .cbm-terms__accept:hover { background: var(--cbm-button-main-hover); }
