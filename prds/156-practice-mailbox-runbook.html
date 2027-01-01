@@ -48,13 +48,13 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 @media (max-width:700px){.row{grid-template-columns:1fr}h1{font-size:1.35rem}}
 </style></head><body><div class="wrap">
 <h1>Set up the practice mailbox for the courses</h1>
-<p class="meta">Last Updated: 01-01-27 13:29 · Revision 0.1 · topic 156 · change log at the end</p>
+<p class="meta">Last Updated: 01-01-27 16:39 · Revision 0.2 · topic 156 · change log at the end</p>
 <div class="bar"><span id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button type="button" id="reset">Reset</button><div id="say" role="status"></div></div>
 <div class="box"><h3>What this does</h3>
 <p>When you finish, every address ending <code class="in">@training.mentorsassociation.org</code> lands in one Google mailbox, and trainees read and answer it on the page <strong>Practice Mailbox</strong>, with the training sign-in they already have.</p>
 <p>It takes about 45 minutes of your time. Google may then need up to 24 hours before mail arrives.</p></div>
 <div class="box caution"><h3>What costs money</h3>
-<p>One step: 5.6, which makes the mailbox. It adds $8.40 a month to the Association's Google bill, plus any tax, until the mailbox is deleted. $8.40 is the rate recorded for the Association on 11-08-26. Nothing else on this page costs anything.</p></div>
+<p>One step: 5.6, which makes the mailbox. It adds $8.40 a month to the Association's Google bill, plus any tax, until the mailbox is deleted. The Admin console showed $8.40 per user per month on 01-01-27, with 4 licences. Nothing else on this page costs anything.</p></div>
 <div class="box"><h3>Before you start</h3><ul>
 <li>You are at your desktop computer (host name doug-System-Product-Name), with Google Chrome open in an ordinary window. No terminal is used.</li>
 <li>Your password manager is open. It holds your sign-ins to Google as <code class="in">doug.bower@mentorsassociation.org</code> and to Cloudflare as <code class="in">admin@mentorsassociation.org</code>.</li>
@@ -85,6 +85,7 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 <li>System Settings and the page itself: the application's code.</li></ul>
 <p>Left out on purpose: the signing key for outgoing mail (DKIM). Google lets it be made only 24 to 72 hours after Gmail is switched on, and practice mail goes to the Association's own mailbox, which does not need it.</p></div>
 <div class="box"><h3>Change log</h3><table><tr><th>Rev</th><th>Date</th><th>Author</th><th>Change</th></tr>
+<tr><td>0.2</td><td>01-01-27 16:39</td><td>Claude (Claude Code, helper 156-marketing-courses)</td><td>The Admin console address names the Association's account: the plain address opened doug.bower@cbmentors.org in Doug's Chrome. The price is now as read on the console. No step has been worked yet.</td></tr>
 <tr><td>0.1</td><td>01-01-27 13:29</td><td>Claude (Claude Code, helper 156-practice-mailbox)</td><td>First version, with the list of who does what. Not yet run by anyone. It replaces the Fastmail runbook, which was never published.</td></tr></table></div>
 <div class="tail"></div></div>
 <script>
@@ -117,7 +118,7 @@ function line(n, type, name, fields, sees, does, paste) {
 }
 function google(again) {
   return st((again || "Open") + " the Google Admin console", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
-    e: [["Address", "https://admin.google.com/"]], doug: again ? "" : "Only Doug may sign in, and only if Google asks.", see: "The Admin console, with a menu at the top left.",
+    e: [["Address", "https://admin.google.com/?authuser=doug.bower@mentorsassociation.org"]], doug: again ? "" : "Only Doug may sign in, and only if Google asks.", see: "The Admin console, headed **Business Mentors Association**, with a menu at the top left. If Google asks for the password of `doug.bower@cbmentors.org`, that is the wrong account: load the address above again.",
     no: "If Google asks you to sign in, the email is `doug.bower@mentorsassociation.org` and the password is in your password manager. If it says this account cannot open the console, another account is in use: click the round picture at the top right and choose `doug.bower@mentorsassociation.org`.",
     does: "Opens the place where the Association's Google accounts are managed." });
 }
@@ -191,7 +192,7 @@ var SECTIONS = [
 
 { title: "4. In Google: finish the proof, and switch Gmail on", why: "Google reads the four lines. This costs nothing.", steps: [
   st("Say that the line is added", "Google Chrome, the tab with Google's setup tool", "Tick the box that begins **Come back here and confirm**.", {
-    see: "A button **Confirm**.", no: "If you closed the tab: open `https://admin.google.com/`, click **Account**, **Domains**, **Manage domains**, then **Verify domain** beside `training.mentorsassociation.org`. If the domain was verified already, tick this step and the next one.", does: "Tells Google to look." }),
+    see: "A button **Confirm**.", no: "If you closed the tab: open `https://admin.google.com/?authuser=doug.bower@mentorsassociation.org`, click **Account**, **Domains**, **Manage domains**, then **Verify domain** beside `training.mentorsassociation.org`. If the domain was verified already, tick this step and the next one.", does: "Tells Google to look." }),
   st("Click **Confirm**", "Google Chrome, the tab with Google's setup tool", "Click **Confirm**.", {
     see: "Words that the domain is verified. It can take up to an hour.", no: "If Google cannot find the line yet, wait an hour and click **Confirm** again. After a day, stop and tell me.", does: "Completes the proof." }),
   google("Go back to"), domains(),
