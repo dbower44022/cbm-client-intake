@@ -5,16 +5,25 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
-## [0.528.1] — 2027-01-01
+## [0.529.0] — 2027-01-01
 
-Members see: a mentor or co-mentor may find sessions of their own client that
-were not shown to them before, 36 at most in Cleveland's production: on the
-client's Sessions tab, as the client's next session, in the mentor's own
-session figures, and in Reminders when such a session is still marked
-Scheduled after its end or has no notes. Nobody loses a session, and the
-application sends no email and no invitation for it. And a mentor who adds a
-co-mentor is now told when some of the client's earlier sessions could not be
-shared, and that the nightly repair shares them.
+Members see: a mentor or co-mentor may find past sessions of their own client
+that were not shown to them before, 36 at most in Cleveland's production, on
+the client's Sessions tab and in the mentor's own session figures. A mentor
+who adds a co-mentor is told when some of the client's earlier sessions could
+not be shared, and whether the nightly repair will share them. The help
+assistant can say where a client's phone number is and how to correct it, and
+tells members that some chapters also have a Calendar reminder, which
+Cleveland does not have yet. Small repairs: line charts can be read in a
+narrow panel; the windows of Client, Partner and Funder Management show no
+strip of the form below their buttons; My settings fits a narrow window; what
+changed in a training course shows without stray marks. In Marketing
+Management a list's count changes as soon as Refresh ends, a ready-made list
+opens with no message to close, and two fields with one name say which is
+which. In System Settings an area with no match is no longer pale. On the
+public volunteer form, Review & Submit follows the answers given below it and
+shows the felony answer. Nobody loses a session, and the application sends no
+email and no invitation for any of this.
 
 - **#176, the nightly repair covers sessions** (Doug, 12-29-26: "yes, repair
   it every night"; it also answers #109 (4)). On every open engagement the
@@ -23,24 +32,48 @@ shared, and that the nightly repair shares them.
   session that also belongs to one, and every session of a closed engagement.
   **It runs whenever the worker starts, so the release itself repairs each
   system within minutes**, then once a day.
-- **Counted in Cleveland's production 01-01-27, read only:** 486 sessions on
-  open engagements; 2 lack a co-mentor and 34 the assigned mentor. On closed
-  engagements 43, of which 3 lack the assigned mentor; those are not repaired.
-- **System Settings, Operations, *Assignment-stamp audit and heal*** checks
-  sessions too and prints one more line, beginning *Sessions:*.
-- **Adding a co-mentor**: the history note gives the true number of sessions
-  shared, and a failure on the sessions no longer stops the sharing of the
-  client's contacts, profile and company.
-- **Repair assignment does not reach sessions**; symptom D3 of
+- **#176, counted in Cleveland's production 01-01-27, read only:** 486
+  sessions on open engagements. 34 lack the assigned mentor: all are Completed
+  or Held, all were made by that same mentor from July to October 2026, and
+  none since, so they bring no Overdue and no Notes reminder. 2 lack a
+  co-mentor; both are Completed, so they bring no Overdue reminder. On closed
+  engagements 3 of 43 lack the assigned mentor, and those are not repaired.
+- **#176, around it.** *Assignment-stamp audit and heal* in System Settings
+  checks sessions too and prints one more line, beginning *Sessions:*. Adding
+  a co-mentor writes the true number of sessions shared in the history.
+  Repair assignment does not reach sessions; symptom D3 of
   `SYSTEM-ADMIN-TROUBLESHOOTING.md` (1.6) says what does.
-- The training scripts' half of #176 was released in 0.527.1.
-- No migration, no new setting, no change to any CRM's fields or roles.
-- Checked: the full test suite on the assembled tree (10,553 passed, 90
-  skipped). The repair has written to made-up records only; Cleveland's
-  numbers come from its own reading code, with every write refused.
+- **#178, calendar meetings without a session, built and switched off**
+  (`CALENDAR_REMINDERS`, new, off; rulings CW1 to CW5). Once on, a coming
+  meeting in a member's own Google Calendar with a client, partner or funder
+  and no session shows under Reminders, and can be saved as a session that
+  sends nothing. Each member can stop it in My settings. While it is off no
+  calendar is read for it. It also needs Google Calendar events, Session
+  invitations, the new home page, Reminders by rules and My settings. New
+  plan and sections in four guides, drafts for Doug's review.
+- **#158, the Resources backup copy.** The second storage provider answers
+  403 for a file that is not there, and the nightly copy took that as a
+  refusal and copied nothing. It now asks the list for that one file first.
+  Only a central system with the backup set up runs it.
+- **#175, Resources**, where a chapter has them (not Cleveland): a new
+  version's summary starts with the last one when no draft is written, *Put
+  on our list* says what changes for a resource the chapter made, and the
+  guide says what a missing Resources tab means.
+- **#174**: `client-record.md`, new, read by the help assistant. Draft for
+  Doug's review.
+- **#180**, eight of its ten points and the strip below a window's buttons:
+  the repairs above, and a name for a screen reader on each row's mentor list
+  in Client Administration. Left: the CRM's receipt choice (1).
+- One new setting, `CALENDAR_REMINDERS`, off. No migration, and no change to
+  any CRM's fields or roles. 0.528.1 was assembled and never published.
+- Checked: the full test suite on the assembled tree (@@). The session repair
+  has written to made-up records only. Nothing of #178 has been run against a
+  real Google calendar.
 - Owed: after the release, the worker's line *assignment stamp reconciliation
   done* on both systems (Cleveland: `sessionsHealed` 36 at most), then the
-  audit's dry run with no session missing anyone.
+  audit's dry run with no session missing anyone; the next Resources backup
+  pass; #178's live check on the Association, then Cleveland's switch on
+  Doug's go.
 
 ## [0.528.0] — 2027-01-01
 
