@@ -214,7 +214,7 @@ def test_the_router_reads_the_new_parameters():
     src = _read("users/router.py")
     assert 'status: str = "", type: list[str] = Query(default=[])' in src
     assert "limit: int = Query(default=service.PAGE, ge=1, le=service.MAX_PAGE)" in src
-    assert '"listFilters": service.list_filters()' in src
+    assert '"listFilters": service.list_filters(' in src
     assert users.MAX_PAGE == 200
 
 
