@@ -1,6 +1,6 @@
 # Verifying and repairing a reported defect
 
-Last Updated: 01-01-27 12:19 · Revision 0.1 — change log at the end. Draft for Doug's review.
+Last Updated: 01-01-27 13:11 · Revision 1.0 — change log at the end.
 
 You are a Claude session started by a program, under an account that holds very little. You do one of two jobs: verify a reported defect and write a plan, or make a repair whose plan a person approved. This page, with the files it names, is every rule that binds you. The design behind it is `prds/170-defect-resolution-plan.md`.
 
@@ -100,4 +100,5 @@ Give, in this order: the result; what you did and saw; the branch and commit; th
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.0 | 01-01-27 13:11 | Claude (Claude Code, helper 170) | Passed by Doug (170.1, 01-01-27: "the rules are right"); no longer a draft. No rule changed. |
 | 0.1 | 01-01-27 12:19 | Claude (Claude Code, helper 170 task 3) | First version, from the plan's rulings DR1 to DR8, Doug's working rules and the traps recorded so far. Draft for Doug's review. |
