@@ -155,8 +155,8 @@ def test_every_application_shows_it(tab, path):
 def test_asked_again_names_the_day_the_terms_changed(tab):
     sign_in(tab, "ravi.again")
     met(tab)
-    assert tab.inner_text("#cbmTermsTitle") == "The terms have changed"
-    assert "changed its terms on Dec 15, 2026." in tab.inner_text(".cbm-terms__card")
+    assert tab.inner_text("#cbmTermsTitle") == "Our terms have been updated"
+    assert "have updated their terms on Dec 15, 2026." in tab.inner_text(".cbm-terms__card")
 
 
 @pytest.mark.parametrize("user", ["ines.accepted", "tess.form"])

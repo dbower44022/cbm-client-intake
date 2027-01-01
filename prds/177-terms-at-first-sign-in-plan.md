@@ -131,6 +131,8 @@ Decisions made by the design session to carry out the rulings. Doug reviews them
    - **Checks:** before the switch, the count of 01-01-27 is run again, read only, with D2's rule, and Doug is told how many people will be asked (about 6 at Cleveland); afterwards, one of them accepts and the date is on their sign-in.
    - **Stop for Doug:** his go for Cleveland, because members will see it; each chapter follows with a chapter release.
 
+**Doug's words (177.4, 01-01-27)** for a person asked again: the title "Our terms have been updated", and "(chapter name) have updated their terms on (date)."
+
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
