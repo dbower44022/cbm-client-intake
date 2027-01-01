@@ -30,8 +30,8 @@
 .te__menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; list-style: none; margin: 0; padding: .25rem 0; min-width: 14rem; background: var(--cbm-c-white, #ffffff); border: 1px solid var(--cbm-c-blue-150-d7dce2, #d7dce2); border-radius: 6px; box-shadow: 0 8px 24px var(--cbm-c-black-a12, rgba(0,0,0,0.12)); }
 .te__menu button { display: block; width: 100%; text-align: left; font: inherit; background: none; border: 0; padding: .55rem 1rem; cursor: pointer; color: var(--cbm-c-blue-900, #111827); }
 .te__menu button:hover, .te__menu button:focus-visible { background: var(--cbm-c-blue-50-eef4fa, #eef4fa); outline: none; }
-#editError { margin: .6rem 0; padding: .5rem .8rem; border-radius: 6px; background: var(--cbm-c-red-50-fdecec, #fdecec); color: var(--cbm-c-red-650-9b1c1c, #9b1c1c); }
-#editError p { margin: .15rem 0; }
+.te__error { margin: .6rem 0; padding: .5rem .8rem; border-radius: 6px; background: var(--cbm-c-red-50-fdecec, #fdecec); color: var(--cbm-c-red-650-9b1c1c, #9b1c1c); }
+.te__error p { margin: .15rem 0; }
 .te__form { display: grid; grid-template-columns: minmax(24rem, 1fr) minmax(32rem, 2fr); gap: 1rem; align-items: start; }
 .te__ef { display: flex; flex-direction: column; gap: .25rem; margin: 0 0 .7rem; font-size: .85rem; color: var(--cbm-slate-700, #4B5563); }
 .te__ef input[type=text], .te__ef select { font: inherit; font-size: .95rem; padding: .4rem .55rem; border: 1px solid var(--cbm-c-blue-150-c9d3de, #c9d3de); border-radius: 4px; background: var(--cbm-c-white, #ffffff); color: var(--cbm-c-blue-900, #111827); }
@@ -53,6 +53,7 @@
 .te__state--review { color: var(--cbm-marker-navy, #173b60); }
 .te__state--returned, .te__state--outside { color: var(--cbm-marker-amber, #7a4a00); }
 .te__state--approved, .te__state--inuse { color: var(--cbm-marker-green, #1d6b34); }
+.te__review ul.te__local { margin: .2rem 0; padding-left: 1.3rem; }
 .te__said { white-space: pre-wrap; padding: .5rem .8rem; border-left: 3px solid var(--cbm-marker-amber, #7a4a00); color: var(--cbm-c-blue-900, #111827); }
 /* The two wordings side by side: large, its title and buttons always in sight (UI-18). */
 .te__dlg.te__dlg--wide { width: calc(92 * var(--cbm-vw, 1vw)); max-height: calc(94 * var(--cbm-vh, 1vh)); box-sizing: border-box; }
@@ -125,3 +126,9 @@ body:has(> .te > #listView:not([hidden])) .cbm-footer { margin-top: .5rem; paddi
   body.te-review > .te > #listView:not([hidden]) { flex: 1 0 auto; }
   body.te-review #listView > .te__gridwrap { flex: 1 0 calc(45 * var(--cbm-vh, 1vh)); }
 }
+
+/* The central system's Email templates tab (central/frontend/templates.js):
+   the same two views inside a page that has its own margins. */
+.te--tab { padding: 0; }
+.te--tab .te__gridwrap { max-height: calc(70 * var(--cbm-vh, 1vh)); overflow: auto; }
+.te--tab .te__grid thead th { position: sticky; top: 0; z-index: 3; background: var(--cbm-panel, #ffffff); box-shadow: inset 0 -1px 0 var(--cbm-c-blue-100-e3e8ef, #e3e8ef); }

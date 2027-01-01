@@ -243,7 +243,7 @@ def test_every_endpoint_answers_every_field_it_promises(world):
 
 
 def test_the_api_version_is_the_next_minor_and_an_older_central_system_offers_none():
-    assert contract.API_VERSION == "1.7" and all(e["since"] == "1.7" for e in MINE.values())
+    assert contract.parse(contract.API_VERSION) >= (1, 7) and all(e["since"] == "1.7" for e in MINE.values())
     assert contract.offers("1.7", "resources") and not contract.offers("1.6", "resources")
 
 

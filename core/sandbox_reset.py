@@ -252,6 +252,16 @@ KEEP_TABLES: frozenset[str] = frozenset(
         # hash (prds/132-release-notes-plan.md, task 1). Real, never training data.
         "central_release_note",
         "central_publish_key",
+        # Email templates shared with every chapter, held on the central system
+        # (prds/179-review-email-templates-plan.md, task 4): the marketing
+        # group's work, its drafts and their Discussion, and which chapters
+        # have a local version. Real, never training data.
+        "central_template",
+        "central_template_file",
+        "central_template_local",
+        "central_template_draft",
+        "central_template_draft_file",
+        "central_template_comment",
         # Resources held on the central system (#158): the library, as courses
         # above. Their files are in object storage, which no reset empties: a
         # file whose record was gone would stay there, unseen and paid for.

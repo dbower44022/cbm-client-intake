@@ -61,17 +61,22 @@ SERVICE_ROLES = ("administrator", "support", "committee")
 #: The two course roles (prds/145-course-editor-plan.md D2), offered only while
 #: ``CENTRAL_COURSES`` is on: off, they are neither offered nor in force.
 COURSE_ROLES = ("trainer", "course_approver")
+#: The role that writes and approves the shared email templates
+#: (prds/179-review-email-templates-plan.md, task 4), offered only while
+#: ``CENTRAL_TEMPLATES`` is on, as the course roles are with their switch.
+TEMPLATE_ROLES = ("marketing",)
 #: Every role, in the order they are shown.
-ROLES = SERVICE_ROLES + COURSE_ROLES
+ROLES = SERVICE_ROLES + COURSE_ROLES + TEMPLATE_ROLES
 ROLE_WORDS = {"administrator": "Administrator", "support": "Support team",
               "committee": "Committee", "trainer": "Trainer",
-              "course_approver": "Course approver", "member": "Member"}
+              "course_approver": "Course approver", "marketing": "Marketing", "member": "Member"}
 
 
-def offered(courses: bool) -> tuple[str, ...]:
+def offered(courses: bool, templates: bool = False) -> tuple[str, ...]:
     """The roles offered and in force: the course roles only while
-    ``CENTRAL_COURSES`` is on (read per request by the caller)."""
-    return ROLES if courses else SERVICE_ROLES
+    ``CENTRAL_COURSES`` is on, Marketing only while ``CENTRAL_TEMPLATES`` is
+    (both read per request by the caller)."""
+    return SERVICE_ROLES + (COURSE_ROLES if courses else ()) + (TEMPLATE_ROLES if templates else ())
 
 AGAIN = "Open Central services again from your chapter's application."
 

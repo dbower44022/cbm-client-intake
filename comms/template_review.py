@@ -35,6 +35,12 @@ the action log needs; the router writes the log.
 
 Preview of a draft: :func:`preview` says why it does not use the CRM.
 
+The central system's shared templates (task 4, ``central/templates/``) go
+through the same rules. What a rule reads from the settings (the reviewers'
+name, whether an approval is required, where the templates are kept) comes from
+the object given as ``settings``: a chapter's own, or ``SharedRules``. In this
+module "the CRM" is whatever ``client`` answers for.
+
 Left for the later tasks: the Reminders (task 3) read ``submitted_*``,
 ``approved_*`` and ``returned_*``; a shared template (task 5) adds its own
 columns to the draft.
@@ -126,6 +132,11 @@ def person(user: dict[str, Any], settings: Settings) -> Person:
         raise EditorError("Your sign-in does not say who you are. Sign out, then sign in again.", 401)
     return Person(user_id, str(user.get("name") or user.get("userName") or ""),
                   is_member(user, reviewer_teams(settings)))
+
+
+def place(settings: Any) -> str:
+    """Where the templates in use are kept, in words."""
+    return getattr(settings, "template_place", "") or "in the CRM"
 
 
 # --- wordings -----------------------------------------------------------------
@@ -376,13 +387,14 @@ async def _new_content(client: Any, store: Any, settings: Settings, before: dict
     if "body" in changes and changes.get("body") != before["body"]:
         after["body"] = editor.clean_body(str(changes.get("body") or ""))
     if "categoryId" in changes and (changes.get("categoryId") or "") != before["categoryId"]:
-        after["categoryId"], after["categoryName"] = await _category(client, str(changes.get("categoryId") or ""), base)
+        after["categoryId"], after["categoryName"] = await _category(
+            client, str(changes.get("categoryId") or ""), base, settings)
     editor._check_content(after["subject"], after["body"])
     await _check_name(client, store, settings, after["name"], base=base, template_id=template_id, draft_id=draft_id)
     return after
 
 
-async def _category(client: Any, category_id: str, base: Optional[dict[str, Any]]) -> tuple[str, str]:
+async def _category(client: Any, category_id: str, base: Optional[dict[str, Any]], settings: Settings) -> tuple[str, str]:
     if not category_id:
         return "", ""
     if base and base["categoryId"] == category_id:
@@ -391,7 +403,7 @@ async def _category(client: Any, category_id: str, base: Optional[dict[str, Any]
     for c in got["categories"]:
         if c["id"] == category_id:
             return category_id, c["name"]
-    raise EditorError(got["reason"] or "That category is no longer in the CRM. Choose another.")
+    raise EditorError(got["reason"] or f"That category is no longer {place(settings)}. Choose another.")
 
 
 async def _check_name(client: Any, store: Any, settings: Settings, name: str, *, base: Optional[dict[str, Any]],
@@ -424,7 +436,7 @@ async def start(client: Any, store: Any, who: Person, settings: Settings, *, tem
         if await store.open_for(template_id):
             raise _already_open()
         if shown_mark != mark(base):
-            raise EditorError("This template was changed in the CRM while you had it open. Nothing was saved. Copy "
+            raise EditorError(f"This template was changed {place(settings)} while you had it open. Nothing was saved. Copy "
                               "anything you typed, then open the template again.", 409)
     blank = {k: "" for k in CONTENT[:-1]} | {"attachments": []}
     c = await _new_content(client, store, settings, base or blank, fields,
@@ -437,6 +449,18 @@ async def start(client: Any, store: Any, who: Person, settings: Settings, *, tem
         raise _already_open()
     return _done(None, draft, "Template draft started", f"Started a draft of the email template “{c['name']}”",
                  started_from=base)
+
+
+async def insert_in_review(store: Any, by: Person, draft_id: str, t: dict[str, str]) -> dict[str, Any]:
+    """A draft of a new template that came with the software, in review from
+    the start (RT8). ``by`` is no person, so nobody is its author until they
+    change it, and anyone who may approve can."""
+    body = editor.clean_body(t["body"])
+    editor._check_content(t["subject"], body)
+    return await store.insert({
+        "id": draft_id, "template_id": None, "state": REVIEW, "version": 1, "name": t["name"], "subject": t["subject"],
+        "body": body, "category_id": t["category"], "category_name": t["category"], "attachments": [], "base": None,
+        "authors": [{"id": by.id, "name": by.name}], **_by("created", by), **_by("updated", by), **_by("submitted", by)})
 
 
 def _already_open() -> EditorError:
@@ -837,7 +861,7 @@ async def _write(client: Any, store: Any, settings: Settings, draft: dict[str, A
     except EspoError as exc:
         if not is_not_found(exc):
             raise
-        raise EditorError("This template is no longer in the CRM: someone deleted it, so there is nothing to release "
+        raise EditorError(f"This template is no longer {place(settings)}: someone deleted it, so there is nothing to release "
                           "this draft into. Copy its wording into a new template, then discard this draft.", 409)
     if _already_released(crm, new):
         return template_id, base
@@ -864,7 +888,7 @@ async def _create(client: Any, store: Any, settings: Settings, draft: dict[str, 
     for rec in data.get("list", []) or []:
         if _already_released(wording(await editor.read_one(client, rec["id"], settings)), new):
             return rec["id"]
-        raise EditorError(f"A template named “{new['name']}” was made in the CRM after this draft was started. Give "
+        raise EditorError(f"A template named “{new['name']}” was made {place(settings)} after this draft was started. Give "
                           "the draft another name, then have it approved again.", 409)
     has = await editor.shape(client)
     payload: dict[str, Any] = {"name": new["name"], "subject": new["subject"], "body": new["body"], "isHtml": True}
@@ -943,6 +967,12 @@ def fill(subject: str, body: str, values: dict[str, Any]) -> tuple[str, str]:
     return put(subject, False), put(body, True)
 
 
+def filled(subject: str, body: str) -> dict[str, Any]:
+    """A filled wording, with the placeholders that are still in it."""
+    return {"subject": subject, "bodyHtml": body, "leftoverTokens": leftover_tokens(subject, body),
+            "appTokens": sorted(set(_APP_TOKEN.findall(subject + body)))}
+
+
 async def preview(client: Any, store: Any, who: Person, draft_id: str, *, contact_id: str = "") -> dict[str, Any]:
     """The draft as last saved, filled by the application.
 
@@ -965,7 +995,5 @@ async def preview(client: Any, store: Any, who: Person, draft_id: str, *, contac
             raise EditorError("A reviewer sees the draft filled with an invented person, never a real one.", 403)
         values = await client.get("Contact", contact_id)
     subject, body = fill(draft["subject"], editor.clean_body(draft["body"]), values)
-    return {"subject": subject, "bodyHtml": body, "attachments": [{"name": a["name"]} for a in draft["attachments"] or []],
-            "leftoverTokens": leftover_tokens(subject, body),
-            "appTokens": sorted(set(_APP_TOKEN.findall(subject + body))),
+    return {**filled(subject, body), "attachments": [{"name": a["name"]} for a in draft["attachments"] or []],
             "contactName": values.get("name") or "", "invented": not contact_id, "version": draft["version"]}

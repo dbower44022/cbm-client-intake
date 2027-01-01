@@ -20,27 +20,31 @@ from core.store import metadata, shared_engine
 
 from .template_drafts import MemoryDraftStore, email_template_draft
 
-email_template_comment = Table(
-    "email_template_comment",
-    metadata,
-    Column("id", String(36), primary_key=True),
-    Column("draft_id", String(36), ForeignKey("email_template_draft.id", ondelete="CASCADE"), nullable=False),
-    Column("version", Integer, nullable=False),    # the draft's version it was made on
-    Column("body", Text, nullable=False),
-    Column("author_id", String(64), nullable=False),
-    Column("author_name", Text, nullable=False),
-    Column("created_at", DateTime(timezone=True), nullable=False),
-    Column("picture", LargeBinary),
-    Column("picture_type", String(32)),            # image/png or image/jpeg
-    Column("picture_text", Text),                  # what the picture shows, in words
-    # Null while the comment is open.
-    Column("dealt_at", DateTime(timezone=True)),
-    Column("dealt_by_id", String(64)),
-    Column("dealt_by_name", Text),
-    Index("ix_email_template_comment_draft", "draft_id", "created_at"),
-)
+def comment_table(name: str, drafts: Table, person: int = 64) -> Table:
+    """The comments on ``drafts``, as the table ``name``
+    (``template_drafts.draft_tables`` says why there are two sets)."""
+    return Table(
+        name,
+        metadata,
+        Column("id", String(36), primary_key=True),
+        Column("draft_id", String(36), ForeignKey(f"{drafts.name}.id", ondelete="CASCADE"), nullable=False),
+        Column("version", Integer, nullable=False),    # the draft's version it was made on
+        Column("body", Text, nullable=False),
+        Column("author_id", String(person), nullable=False),
+        Column("author_name", Text, nullable=False),
+        Column("created_at", DateTime(timezone=True), nullable=False),
+        Column("picture", LargeBinary),
+        Column("picture_type", String(32)),            # image/png or image/jpeg
+        Column("picture_text", Text),                  # what the picture shows, in words
+        # Null while the comment is open.
+        Column("dealt_at", DateTime(timezone=True)),
+        Column("dealt_by_id", String(person)),
+        Column("dealt_by_name", Text),
+        Index(f"ix_{name}_draft", "draft_id", "created_at"),
+    )
 
-_LISTED = [c for c in email_template_comment.columns if c.name != "picture"]
+
+email_template_comment = comment_table("email_template_comment", email_template_draft)
 
 
 def _now() -> datetime:
@@ -54,43 +58,45 @@ def _dealt(by: Optional[tuple[str, str]]) -> dict[str, Any]:
 class CommentStore:
     """The comments in Postgres."""
 
-    def __init__(self, database_url: str) -> None:
+    def __init__(self, database_url: str, comments: Table = email_template_comment, drafts: Table = email_template_draft) -> None:
         self._engine = shared_engine(database_url)
+        self._comments, self._drafts = comments, drafts
+        self._listed = [c for c in comments.columns if c.name != "picture"]
 
     async def add(self, draft_id: str, values: dict[str, Any]) -> Optional[dict[str, Any]]:
         """A comment on an open draft; ``None`` when the draft has closed."""
-        c, d = email_template_comment, email_template_draft.c
+        c, d = self._comments, self._drafts.c
         async with self._engine.begin() as conn:
             # The lock keeps a release or a discard from closing it meanwhile.
             still = (await conn.execute(select(d.id).where(d.id == draft_id, d.closed_at.is_(None)).with_for_update())).first()
             if not still:
                 return None
             row = (await conn.execute(c.insert().values(
-                id=str(uuid.uuid4()), draft_id=draft_id, created_at=_now(), **values).returning(*_LISTED))).mappings().first()
+                id=str(uuid.uuid4()), draft_id=draft_id, created_at=_now(), **values).returning(*self._listed))).mappings().first()
         return dict(row)
 
     async def list(self, draft_id: str, template_id: str) -> list[dict[str, Any]]:
         """The comments on this draft, and on the template's released ones
         (``released_at`` says which), oldest first."""
-        c, d = email_template_comment.c, email_template_draft.c
+        c, d = self._comments.c, self._drafts.c
         which = [d.id == draft_id] if draft_id else []
         if template_id:
             which.append((d.template_id == template_id) & d.released_at.isnot(None))
         if not which:
             return []
-        stmt = (select(*_LISTED, d.released_at).join(email_template_draft, d.id == c.draft_id)
+        stmt = (select(*self._listed, d.released_at).join(self._drafts, d.id == c.draft_id)
                 .where(or_(*which)).order_by(c.created_at, c.id))
         async with self._engine.begin() as conn:
             return [dict(r) for r in (await conn.execute(stmt)).mappings().all()]
 
     async def get(self, comment_id: str) -> Optional[dict[str, Any]]:
-        stmt = select(*_LISTED).where(email_template_comment.c.id == comment_id)
+        stmt = select(*self._listed).where(self._comments.c.id == comment_id)
         async with self._engine.begin() as conn:
             row = (await conn.execute(stmt)).mappings().first()
         return dict(row) if row else None
 
     async def picture(self, comment_id: str) -> Optional[tuple[str, bytes]]:
-        c = email_template_comment.c
+        c = self._comments.c
         async with self._engine.begin() as conn:
             row = (await conn.execute(select(c.picture_type, c.picture).where(c.id == comment_id))).first()
         return (row[0], bytes(row[1])) if row and row[1] else None
@@ -98,15 +104,15 @@ class CommentStore:
     async def set_dealt(self, comment_id: str, by: Optional[tuple[str, str]]) -> bool:
         """Mark it dealt with by ``by`` (id, name), or open again (``None``).
         False when it stood that way already."""
-        c = email_template_comment.c
-        stmt = update(email_template_comment).where(
+        c = self._comments.c
+        stmt = update(self._comments).where(
             c.id == comment_id, c.dealt_at.is_(None) if by else c.dealt_at.isnot(None)).values(**_dealt(by))
         async with self._engine.begin() as conn:
             return bool((await conn.execute(stmt)).rowcount)
 
     async def delete_all(self, draft_id: str) -> None:
         async with self._engine.begin() as conn:
-            await conn.execute(delete(email_template_comment).where(email_template_comment.c.draft_id == draft_id))
+            await conn.execute(delete(self._comments).where(self._comments.c.draft_id == draft_id))
 
 
 class MemoryCommentStore:

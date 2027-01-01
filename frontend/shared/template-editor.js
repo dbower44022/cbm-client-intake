@@ -14,11 +14,24 @@
  *
  * While templates are reviewed before release (TEMPLATE_REVIEW), Save makes a
  * draft and the page gains the review's actions: see "drafts and their
- * review" and "the Discussion" below. Off, nothing of it shows and a save goes to the CRM. */
+ * review" and "the Discussion" below. Off, nothing of it shows and a save goes to the CRM.
+ *
+ * The central system's Email templates tab is this same page over the shared
+ * templates (task 4). It loads this script with no page of its own and calls
+ *   CBMTemplateEditor.open({ … });  // what differs, in HOST below
+ * central/frontend/templates.js puts the page's markup in the tab, each id
+ * with HOST.prefix in front, because the central page has ids of its own. */
 (function () {
   "use strict";
 
-  var API = "/email-templates/api";
+  var HOST = {
+    api: "/email-templates/api",
+    page: "/shared/template-editor.html",   // the address the page keeps itself at
+    prefix: "",                             // before each of the page's ids
+    shared: false,                          // the templates every chapter receives
+    signedOut: function () { location.href = "/?next=" + encodeURIComponent(HOST.page + location.search); },
+    message: null,                          // function (text): the page cannot be shown, and why
+  };
   var PAGE = 100;      // templates a read; never above the CRM's 200
   var params = new URLSearchParams(location.search);
   var state = {
@@ -37,7 +50,10 @@
   var scroller = null;    // further templates as the member scrolls (UI-22)
   var current = null;     // the pop-up last opened: one <dialog> serves them all
 
-  function $(id) { return document.getElementById(id); }
+  function $(id) { return document.getElementById(HOST.prefix + id); }
+  function each(what, fn) {               // in the page's two views
+    [$("listView"), $("editView")].forEach(function (v) { Array.prototype.forEach.call(v.querySelectorAll(what), fn); });
+  }
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -51,7 +67,7 @@
       opts.headers["Content-Type"] = "application/json";
       opts.body = JSON.stringify(body);
     }
-    var resp = await fetch(API + path, opts);
+    var resp = await fetch(HOST.api + path, opts);
     var data = null;
     try { data = await resp.json(); } catch (e) { /* not JSON */ }
     if (!resp.ok) {
@@ -65,12 +81,13 @@
     return data;
   }
 
-  function here() { return "/shared/template-editor.html" + location.search; }
-  function showLogin() { location.href = "/?next=" + encodeURIComponent(here()); }
+  function showLogin() { HOST.signedOut(); }
   function showMessage(text) {
+    if (HOST.message) { HOST.message(text); return; }
     $("listView").hidden = true; $("editView").hidden = true;
     $("msgText").textContent = text; $("msgView").hidden = false;
   }
+  function hideMessage() { if (HOST.message) HOST.message(""); else $("msgView").hidden = true; }
   function failed(err) {
     if (err.status === 401) { showLogin(); return; }
     showMessage(err.message);
@@ -190,6 +207,10 @@
     changed.setAttribute("data-sort", t.modifiedAt || "");
     tr.appendChild(changed);
     tr.appendChild(el("td", null, t.modifiedByName || t.createdByName || "—"));
+    if (HOST.shared) {
+      tr.appendChild(el("td", null, t.revision ? String(t.revision) : "Not released"));
+      tr.appendChild(el("td", null, t.local ? (t.local === 1 ? "1 chapter" : t.local + " chapters") : "—"));
+    }
     function open() { if (t.isNew) openDraft(t.draft.id); else openTemplate(t.id); }
     tr.addEventListener("click", open);
     tr.addEventListener("keydown", function (e) { if (e.key === "Enter") open(); });
@@ -209,8 +230,10 @@
     state.rows.forEach(function (t) { body.appendChild(templateRow(t)); });
     var missing = $("missingNote");
     if (d.missing && d.missing.length) {
-      missing.textContent = "Not in the CRM yet: " + d.missing.join(", ") +
-        ". The Event hosting card in System Settings, under Feature readiness, creates the missing ones.";
+      missing.textContent = HOST.shared
+        ? "Not released as shared templates yet: " + d.missing.join(", ") + "."
+        : "Not in the CRM yet: " + d.missing.join(", ") +
+          ". The Event hosting card in System Settings, under Feature readiness, creates the missing ones.";
       missing.hidden = false;
     } else {
       missing.hidden = true;
@@ -270,13 +293,13 @@
   }
 
   function showList() {
-    $("editView").hidden = true; $("msgView").hidden = true;
+    $("editView").hidden = true; hideMessage();
     $("listView").hidden = false;
     state.tpl = null;
     state.page = null;
     if (state.talk) state.talk.text("");
     var qs = new URLSearchParams(location.search); qs.delete("id"); qs.delete("draft");
-    history.replaceState(null, "", "/shared/template-editor.html" + (qs.toString() ? "?" + qs.toString() : ""));
+    history.replaceState(null, "", HOST.page + (qs.toString() ? "?" + qs.toString() : ""));
     loadList();
   }
 
@@ -342,7 +365,7 @@
 
   function drawTemplate(t, isNew) {
     state.tpl = t; state.isNew = !!isNew;
-    $("listView").hidden = true; $("msgView").hidden = true; $("editView").hidden = false;
+    $("listView").hidden = true; hideMessage(); $("editView").hidden = false;
     $("editError").hidden = true;
     $("tName").textContent = isNew ? "New template" : t.name;
     $("tNamed").hidden = !(t && t.protected);
@@ -381,7 +404,7 @@
       if (state.review) { drawPage(t); return; }
       drawTemplate(t, false);
       var qs = new URLSearchParams(location.search); qs.set("id", id);
-      history.replaceState(null, "", "/shared/template-editor.html?" + qs.toString());
+      history.replaceState(null, "", HOST.page + "?" + qs.toString());
     }).catch(function (err) {
       if (err.status === 401) { showLogin(); return; }
       notice("The template could not be opened", err.message);
@@ -457,7 +480,7 @@
       var wasNew = state.isNew;
       drawTemplate(t, false);
       var qs = new URLSearchParams(location.search); qs.set("id", t.id);
-      history.replaceState(null, "", "/shared/template-editor.html?" + qs.toString());
+      history.replaceState(null, "", HOST.page + "?" + qs.toString());
       saved(btn, wasNew ? "Created" : "Saved");
     }).catch(function (err) {
       if (err.status === 401) { showLogin(); return; }
@@ -479,27 +502,33 @@
 
   // --- delete ---------------------------------------------------------------------------
 
+  // Delete; on the central system, Retire: no chapter loses a shared template.
   function askDelete() {
-    var t = state.tpl, draft = state.page && state.page.draft;
+    var t = state.tpl, draft = state.page && state.page.draft, retire = HOST.shared;
     if (state.review && draft && !draft.templateId) {
-      notice("Nothing to delete", "This template is not in use yet: it is only a draft. To remove it, choose Discard the draft in Other actions.");
+      notice(retire ? "Nothing to retire" : "Nothing to delete", "This template is not in use yet: it is only a draft. To remove it, choose Discard the draft in Other actions.");
       return;
     }
     if (state.isNew || !t) {
-      notice("Nothing to delete", "This template has not been saved yet. Use Back to the list to leave it.");
+      notice(retire ? "Nothing to retire" : "Nothing to delete", "This template has not been saved yet. Use Back to the list to leave it.");
       return;
     }
     if (t.protected) {
-      notice("“" + t.name + "” cannot be deleted", [t.protectedReason,
-        "Deleting it would stop those emails. You may change its subject and body instead."]);
+      notice("“" + t.name + "” cannot be " + (retire ? "retired" : "deleted"), [t.protectedReason, retire
+        ? "A new chapter needs it for those emails. You may change its subject and body instead."
+        : "Deleting it would stop those emails. You may change its subject and body instead."]);
       return;
     }
-    var m = modal("Delete “" + t.name + "”?");
-    m.p("This removes the template from the CRM, for everyone. Email windows stop offering it.");
+    var m = modal((retire ? "Retire “" : "Delete “") + t.name + "”?");
+    if (retire) {
+      m.p("No chapter loses this template. Each chapter that has it keeps it as its own, and a new chapter no longer receives it.");
+    } else {
+      m.p("This removes the template from the CRM, for everyone. Email windows stop offering it.");
+    }
     if (draft) m.p("Its draft, version " + draft.version + ", is discarded with it.");
     m.p("It cannot be undone.", "te__dlg-warn");
     var gone = false;
-    var go = m.button("Delete the template", true, function () {
+    var go = m.button(retire ? "Retire the template" : "Delete the template", true, function () {
       if (gone) { m.close(); return; }
       m.say("");
       var done = window.CBMBusy ? CBMBusy.start(go) : function () {};
@@ -510,7 +539,7 @@
         gone = true;
         state.tpl = null; state.isNew = false;
         showList();
-        savedThenClose(m, go, "Deleted");
+        if (retire) savedThenClose(m, go, "Retired"); else savedThenClose(m, go, "Deleted");
       }).catch(function (err) {
         if (err.status === 401) { showLogin(); return; }
         m.say(err.message, true);
@@ -620,12 +649,12 @@
         ". The person or record they name was not found."));
     }
     if ((r.appTokens || []).length) {
-      out.appendChild(el("p", "te__k", "Filled when an event email is sent, not here: " + r.appTokens.join(", ") + "."));
+      out.appendChild(el("p", "te__k", (HOST.shared ? "Filled when the email is sent, not here: " : "Filled when an event email is sent, not here: ") + r.appTokens.join(", ") + "."));
     }
   }
 
   function openPreview() {
-    if (state.review && (state.isNew || (state.page && state.page.draft))) { previewDraft(); return; }
+    if (HOST.shared || (state.review && (state.isNew || (state.page && state.page.draft)))) { previewDraft(); return; }
     if (state.isNew || !state.tpl) {
       notice("Save the template first", "Preview fills the template as it is saved in the CRM. Save it, then preview it.");
       return;
@@ -704,7 +733,7 @@
   function pageAddress(p) {
     var qs = new URLSearchParams(location.search); qs.delete("id"); qs.delete("draft");
     if (p.id) qs.set("id", p.id); else if (p.draft) qs.set("draft", p.draft.id);
-    history.replaceState(null, "", "/shared/template-editor.html?" + qs.toString());
+    history.replaceState(null, "", HOST.page + "?" + qs.toString());
   }
   // After a file was added or removed: the new version and state, with
   // anything typed and not yet saved left as it is.
@@ -733,16 +762,30 @@
       line(d.state, d.stateLabel, " · version " + d.version + " · " + by + " · written by " + d.authors.join(", "));
       if (d.returnComment) box.appendChild(el("p", "te__said", d.returnComment));
       box.appendChild(el("p", null, p.gone ? "This template is no longer in the CRM: someone deleted it. Copy the wording into a new template, then discard this draft."
+        : p.id && HOST.shared ? "Chapters keep revision " + p.revision + " until this draft is released."
         : p.id ? "Emails keep using the released wording until this draft is released."
         : "No email can use this template until it is released."));
     } else {
-      line("inuse", "In use", " · No draft. Saving a change starts one, and this wording stays in use until the draft is released.");
+      line("inuse", "In use", (HOST.shared ? " · revision " + p.revision : "") + " · No draft. Saving a change starts one, and this wording stays in use until the draft is released.");
     }
+    if (p.warning) line("outside", "Cannot be released as it is", " · " + p.warning);
+    drawLocal(p.local || []);
     if (p.changedOutside.length) {
       line("outside", "Changed in the CRM", " · " + p.changedOutside.join(", ") + (d
         ? " changed there after this draft was started. Release shows both wordings and changes nothing until you choose."
         : " changed outside the review, after the release here on " + when(p.releasedAt) + "."));
     }
+  }
+
+  // Which chapters have a version of their own: by name and date, never the wording.
+  function drawLocal(list) {
+    if (!HOST.shared || !list.length) return;
+    var box = $("draftLine");
+    box.appendChild(el("p", null, list.length === 1 ? "1 chapter has a local version, and does not receive this template's changes:"
+                                                    : list.length + " chapters have a local version, and do not receive this template's changes:"));
+    var ul = el("ul", "te__local");
+    list.forEach(function (x) { ul.appendChild(el("li", null, x.chapter + ", since " + when(x.madeAt))); });
+    box.appendChild(ul);
   }
 
   function openDraft(id) {
@@ -907,7 +950,10 @@
   }
   function releaseDraft() {
     act("release", { cannot: "This draft cannot be released", title: "Release " + named() + "?",
-      lines: ["Version " + versionNow() + " becomes the wording in use. Email windows and automatic emails use it from now on."],
+      lines: HOST.shared
+        ? ["Version " + versionNow() + " becomes revision " + (((state.page || {}).revision || 0) + 1) + " of this shared template.",
+           "Each chapter receives it the next time it checks in, except a chapter that has a local version."]
+        : ["Version " + versionNow() + " becomes the wording in use. Email windows and automatic emails use it from now on."],
       label: "Release", done: "Released", call: post("/release") });
   }
   function takeBack() {
@@ -979,15 +1025,15 @@
 
   // The draft, filled by the application (comms/template_review.preview says why).
   function previewDraft() {
-    var d = state.page && state.page.draft;
-    if (!d) { notice("Save the draft first", "Preview shows the draft as last saved. Press Save draft, then preview it."); return; }
-    var m = modal("Preview the draft of " + named());
-    if (isDirty()) m.p("You have changes that are not saved. The preview shows version " + d.version + ", as last saved.", "te__dlg-warn");
+    var d = state.page && state.page.draft, released = !d && state.page && state.page.id;
+    if (!d && !released) { notice("Save the draft first", "Preview shows the draft as last saved. Press Save draft, then preview it."); return; }
+    var m = modal(released ? "Preview " + named() : "Preview the draft of " + named());
+    if (isDirty()) m.p("You have changes that are not saved. The preview shows " + (released ? "the wording in use." : "version " + d.version + ", as last saved."), "te__dlg-warn");
     m.p("The application fills in an invented person's details. The CRM fills in everything else when the template is used.");
     var out = el("div", "te__preview"), results = el("ul", "te__picklist"), timer = null;
     function run(contact) {
       m.say("");
-      return api("POST", draftPath("/preview"), { contactId: contact ? contact.id : "" }).then(function (r) {
+      return api("POST", released ? "/templates/" + encodeURIComponent(released) + "/preview" : draftPath("/preview"), { contactId: contact ? contact.id : "" }).then(function (r) {
         results.innerHTML = ""; out.innerHTML = "";
         drawFilled(out, r, contact ? contact.name : "");
       }).catch(function (err) {
@@ -995,7 +1041,7 @@
         m.say(err.message, true);
       });
     }
-    if (d.isAuthor) {
+    if (d && d.isAuthor && !HOST.shared) {       // the central system has no contacts
       var row = el("label", "te__pick"); row.appendChild(el("span", "te__k", "Or fill it for a contact"));
       var input = el("input"); input.type = "search"; input.placeholder = "Type two letters of a contact's name";
       row.appendChild(input); m.body.appendChild(row); m.body.appendChild(results);
@@ -1031,7 +1077,7 @@
   }
   var TALK = {
     when: when,
-    pictureUrl: function (id) { return API + "/comments/" + encodeURIComponent(id) + "/picture"; },
+    pictureUrl: function (id) { return HOST.api + "/comments/" + encodeURIComponent(id) + "/picture"; },
     post: function (text) { return api("POST", draftPath("/comments"), { version: state.page.draft.version, text: text }).catch(signedOut); },
     deal: function (id, dealt) { return api("POST", "/comments/" + encodeURIComponent(id) + "/dealt", { dealt: dealt }).catch(signedOut); },
     markUpLabel: "Mark up this template",
@@ -1042,7 +1088,7 @@
   function drawTalk() {
     var p = state.page, d = p && p.discussion, on = !!d && (!!p.draft || d.earlier.length > 0);
     $("talk").hidden = !on;
-    document.querySelector(".te__form").classList.toggle("te__form--talk", on);
+    $("editView").querySelector(".te__form").classList.toggle("te__form--talk", on);
     if (on) state.talk.show(d, !!p.draft);
     if (!p || !p.draft) state.talk.text("");
   }
@@ -1114,7 +1160,7 @@
   // rest is saved to the computer.
   function openAttachment(a, btn) {
     var done = window.CBMBusy ? CBMBusy.start(btn) : function () {};
-    fetch(API + draftPath("/attachments/" + encodeURIComponent(a.file || a.id)), { credentials: "same-origin" }).then(function (resp) {
+    fetch(HOST.api + draftPath("/attachments/" + encodeURIComponent(a.file || a.id)), { credentials: "same-origin" }).then(function (resp) {
       if (resp.status === 401) { showLogin(); return; }
       if (!resp.ok) {
         return resp.json().catch(function () { return {}; }).then(function (d) {
@@ -1132,6 +1178,20 @@
     }).catch(function (err) { notice("“" + a.name + "” could not be opened", err.message); }).finally(done);
   }
 
+  function heading(col) { return $("grid").querySelector('th[data-col="' + col + '"]'); }
+  // The shared templates' own columns and words, before the grid is made.
+  function sharedOn() {
+    ["category", "draft", "modifiedBy"].forEach(function (col) { heading(col).title = "The list cannot be sorted by this column"; });
+    [["local", "Local versions"], ["revision", "Revision"]].forEach(function (c) {
+      var th = el("th", null, c[1]);
+      th.setAttribute("data-col", c[0]); th.setAttribute("data-sortable", "false"); th.title = heading("category").title;
+      heading("modifiedBy").after(th);
+    });
+    heading("modifiedAt").textContent = "Last released or changed";
+    each("[data-shared]", function (n) { n.hidden = false; });
+    $("deleteItem").textContent = "Retire";
+  }
+
   // Switched on by the server's session answer, before the grid is made.
   function reviewOn() {
     state.review = true;
@@ -1139,11 +1199,11 @@
     var th = el("th", null, "Draft");
     th.setAttribute("data-col", "draft"); th.setAttribute("data-sortable", "false");
     th.title = "The CRM cannot sort templates by their draft";
-    document.querySelector('#grid th[data-col="category"]').after(th);
+    heading("category").after(th);
     TEMPLATE_FILTERS.push({ key: "draft", label: "Draft", kind: "several", param: "draft",
       options: [{ value: "draft", label: "Draft" }, { value: "review", label: "In review" },
                 { value: "returned", label: "Returned" }, { value: "approved", label: "Approved" }] });
-    Array.prototype.forEach.call(document.querySelectorAll("[data-review]"), function (n) { n.hidden = false; });
+    each("[data-review]", function (n) { n.hidden = false; });
     $("saveBtn").textContent = "Save draft";
     state.talk = CBMDiscussion.create($("talk"), TALK);
     $("sendBtn").addEventListener("click", sendForReview);
@@ -1209,18 +1269,33 @@
   async function start() {
     try {
       var who = await api("GET", "/session");
-      $("whoName").textContent = who.name || who.userName;
+      if ($("whoName")) $("whoName").textContent = who.name || who.userName;
       if (who.review) reviewOn();
+      if (HOST.shared) sharedOn();
     } catch (err) { failed(err); return; }
     wire();
     api("GET", "/categories").then(drawCategories).catch(function () { /* the filter stays "Any" */ });
     $("listView").hidden = false;
     await loadList();
+    params = new URLSearchParams(location.search);
     var id = params.get("id");
     if (id) openTemplate(id);
     else if (state.review && params.get("draft")) openDraft(params.get("draft"));
   }
 
+  window.CBMTemplateEditor = {
+    open: function (host) { Object.assign(HOST, host); return start(); },
+    // The tab is shown again: the template the address names, or the one left
+    // open with anything typed in it, or the list read afresh.
+    again: function () {
+      var qs = new URLSearchParams(location.search), d = qs.get("draft"), id = qs.get("id"), p = state.page || {};
+      if (d && (p.draft || {}).id !== d) leave(function () { openDraft(d); });
+      else if (id && p.id !== id) leave(function () { openTemplate(id); });
+      else if ($("editView").hidden) loadList();
+      else if (state.page) pageAddress(state.page);
+    },
+  };
+  if (!document.querySelector("main.te")) return;      // another page opens it
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();

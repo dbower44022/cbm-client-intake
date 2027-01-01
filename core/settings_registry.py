@@ -837,6 +837,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "them here with the publishing key, and chapters fetch them for Help. Off, both "
             "are answered Not found and the console command that issues the publishing key "
             "refuses."),
+    _s("central_templates", GROUP_FEATURES, "Central services — shared email templates",
+       kind="bool",
+       help="This central system holds the email templates shared with every chapter: an Email "
+            "templates tab where the Marketing role writes, discusses, approves and releases "
+            "them. Nobody approves their own draft, and no setting turns that off. Off, "
+            "chapters are answered Not found, and the role is neither offered nor in force."),
     _s("release_notes", GROUP_FEATURES, "Central services — release notes in Help",
        kind="bool",
        help="Help gains a Release notes section: every member reads each week's executive "

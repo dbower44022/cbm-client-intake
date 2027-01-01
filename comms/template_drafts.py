@@ -36,59 +36,65 @@ from core.store import metadata, shared_engine
 CLAIM_SECONDS = 300
 
 
-def _by(prefix: str) -> list[Column]:
-    return [Column(f"{prefix}_at", DateTime(timezone=True)), Column(f"{prefix}_by_id", String(64)),
-            Column(f"{prefix}_by_name", Text)]
+def draft_tables(name: str, person: int = 64) -> tuple[Table, Table]:
+    """The drafts and the files added to them, as the tables ``name`` and
+    ``<name>_file``. A chapter's own templates and the central system's shared
+    ones are kept apart (``central/templates/store.py``); ``person`` is the
+    length of a person's id, which at the central system names the chapter too."""
+    def by(prefix: str) -> list[Column]:
+        return [Column(f"{prefix}_at", DateTime(timezone=True)), Column(f"{prefix}_by_id", String(person)),
+                Column(f"{prefix}_by_name", Text)]
+
+    drafts = Table(
+        name,
+        metadata,
+        Column("id", String(36), primary_key=True),
+        Column("template_id", String(64)),             # null until a new template is released
+        Column("state", String(16), nullable=False),
+        Column("version", Integer, nullable=False),    # one more at every save
+        Column("name", Text, nullable=False),
+        Column("subject", Text, nullable=False),
+        Column("body", Text, nullable=False),
+        Column("category_id", String(64), nullable=False),
+        Column("category_name", Text, nullable=False),
+        # [{"id", "name"}] for a file the CRM's template already has, and
+        # [{"file", "name"}] for one added to the draft (the table below).
+        Column("attachments", JSONB(none_as_null=True)),
+        # The CRM's wording the draft started from; null for a new template.
+        Column("base", JSONB(none_as_null=True)),
+        # [{"id", "name"}]: everyone who saved this draft.
+        Column("authors", JSONB(none_as_null=True)),
+        *by("created"),
+        *by("updated"),
+        *by("submitted"),
+        *by("approved"),
+        Column("approved_version", Integer),
+        *by("returned"),
+        Column("return_comment", Text),
+        *by("released"),
+        # The wording as the CRM read it back after the release.
+        Column("released_wording", JSONB(none_as_null=True)),
+        Column("claim", String(36)),
+        Column("claimed_at", DateTime(timezone=True)),
+        Column("closed_at", DateTime(timezone=True)),  # released or discarded
+        Index(f"uq_{name}_open", "template_id", unique=True, postgresql_where=text("closed_at IS NULL")),
+        Index(f"ix_{name}_released", "template_id", "released_at"),
+    )
+    files = Table(
+        f"{name}_file",
+        metadata,
+        Column("id", String(36), primary_key=True),
+        Column("draft_id", String(36), ForeignKey(f"{name}.id", ondelete="CASCADE"), nullable=False),
+        Column("name", Text, nullable=False),
+        Column("content_type", Text, nullable=False),
+        Column("data", LargeBinary, nullable=False),
+        Column("added_at", DateTime(timezone=True), nullable=False),
+        Index(f"ix_{name}_file_draft", "draft_id"),
+    )
+    return drafts, files
 
 
-email_template_draft = Table(
-    "email_template_draft",
-    metadata,
-    Column("id", String(36), primary_key=True),
-    Column("template_id", String(64)),             # null until a new template is released
-    Column("state", String(16), nullable=False),
-    Column("version", Integer, nullable=False),    # one more at every save
-    Column("name", Text, nullable=False),
-    Column("subject", Text, nullable=False),
-    Column("body", Text, nullable=False),
-    Column("category_id", String(64), nullable=False),
-    Column("category_name", Text, nullable=False),
-    # [{"id", "name"}] for a file the CRM's template already has, and
-    # [{"file", "name"}] for one added to the draft (the table below).
-    Column("attachments", JSONB(none_as_null=True)),
-    # The CRM's wording the draft started from; null for a new template.
-    Column("base", JSONB(none_as_null=True)),
-    # [{"id", "name"}]: everyone who saved this draft.
-    Column("authors", JSONB(none_as_null=True)),
-    *_by("created"),
-    *_by("updated"),
-    *_by("submitted"),
-    *_by("approved"),
-    Column("approved_version", Integer),
-    *_by("returned"),
-    Column("return_comment", Text),
-    *_by("released"),
-    # The wording as the CRM read it back after the release.
-    Column("released_wording", JSONB(none_as_null=True)),
-    Column("claim", String(36)),
-    Column("claimed_at", DateTime(timezone=True)),
-    Column("closed_at", DateTime(timezone=True)),  # released or discarded
-    Index("uq_email_template_draft_open", "template_id", unique=True,
-          postgresql_where=text("closed_at IS NULL")),
-    Index("ix_email_template_draft_released", "template_id", "released_at"),
-)
-
-email_template_draft_file = Table(
-    "email_template_draft_file",
-    metadata,
-    Column("id", String(36), primary_key=True),
-    Column("draft_id", String(36), ForeignKey("email_template_draft.id", ondelete="CASCADE"), nullable=False),
-    Column("name", Text, nullable=False),
-    Column("content_type", Text, nullable=False),
-    Column("data", LargeBinary, nullable=False),
-    Column("added_at", DateTime(timezone=True), nullable=False),
-    Index("ix_email_template_draft_file_draft", "draft_id"),
-)
+email_template_draft, email_template_draft_file = draft_tables("email_template_draft")
 
 
 class OpenDraftExists(Exception):
@@ -102,11 +108,12 @@ def now() -> datetime:
 class DraftStore:
     """The drafts in Postgres."""
 
-    def __init__(self, database_url: str) -> None:
+    def __init__(self, database_url: str, tables: tuple[Table, Table] = (email_template_draft, email_template_draft_file)) -> None:
         self._engine = shared_engine(database_url)
+        self._drafts, self._files = tables
 
     async def _one(self, *where: Any, order: Any = None) -> Optional[dict[str, Any]]:
-        stmt = select(email_template_draft).where(*where).limit(1)
+        stmt = select(self._drafts).where(*where).limit(1)
         if order is not None:
             stmt = stmt.order_by(order)
         async with self._engine.begin() as conn:
@@ -114,27 +121,27 @@ class DraftStore:
         return dict(row) if row else None
 
     async def get(self, draft_id: str) -> Optional[dict[str, Any]]:
-        return await self._one(email_template_draft.c.id == draft_id)
+        return await self._one(self._drafts.c.id == draft_id)
 
     async def open_for(self, template_id: str) -> Optional[dict[str, Any]]:
-        t = email_template_draft.c
+        t = self._drafts.c
         return await self._one(t.template_id == template_id, t.closed_at.is_(None))
 
     async def last_released(self, template_id: str) -> Optional[dict[str, Any]]:
-        t = email_template_draft.c
+        t = self._drafts.c
         return await self._one(t.template_id == template_id, t.released_at.isnot(None), order=t.released_at.desc())
 
     async def open_all(self) -> list[dict[str, Any]]:
-        t = email_template_draft.c
+        t = self._drafts.c
         async with self._engine.begin() as conn:
-            rows = (await conn.execute(select(email_template_draft).where(t.closed_at.is_(None)))).mappings().all()
+            rows = (await conn.execute(select(self._drafts).where(t.closed_at.is_(None)))).mappings().all()
         return [dict(r) for r in rows]
 
     async def insert(self, values: dict[str, Any]) -> dict[str, Any]:
         row = {"id": str(uuid.uuid4()), **values}
         try:
             async with self._engine.begin() as conn:
-                await conn.execute(email_template_draft.insert().values(**row))
+                await conn.execute(self._drafts.insert().values(**row))
         except IntegrityError as exc:
             raise OpenDraftExists() from exc
         return await self.get(row["id"])  # type: ignore[return-value]
@@ -143,14 +150,14 @@ class DraftStore:
         """Write ``values`` if the open draft is still at ``version`` and in
         ``state`` and no release is under way; else ``None``. A lapsed claim
         ends with it, so the release that held it cannot finish."""
-        t = email_template_draft.c
+        t = self._drafts.c
         return await self._update(draft_id, {"claim": None, "claimed_at": None, **values}, t.version == version, t.state == state, t.closed_at.is_(None),
                                   or_(t.claim.is_(None), t.claimed_at < now() - timedelta(seconds=CLAIM_SECONDS)))
 
     async def _update(self, draft_id: str, values: dict[str, Any], *where: Any) -> Optional[dict[str, Any]]:
-        stmt = update(email_template_draft).where(email_template_draft.c.id == draft_id, *where).values(**values)
+        stmt = update(self._drafts).where(self._drafts.c.id == draft_id, *where).values(**values)
         async with self._engine.begin() as conn:
-            row = (await conn.execute(stmt.returning(email_template_draft))).mappings().first()
+            row = (await conn.execute(stmt.returning(self._drafts))).mappings().first()
         return dict(row) if row else None
 
     async def claim(self, draft_id: str, *, version: int, state: str) -> Optional[dict[str, Any]]:
@@ -162,7 +169,7 @@ class DraftStore:
         """End the claim ``token`` and write ``values``; ``None`` when the
         claim is no longer this one."""
         return await self._update(draft_id, {**values, "claim": None, "claimed_at": None},
-                                  email_template_draft.c.claim == token)
+                                  self._drafts.c.claim == token)
 
     async def add_file(self, draft_id: str, *, name: str, content_type: str, data: bytes) -> str:
         file_id = str(uuid.uuid4())
@@ -172,14 +179,14 @@ class DraftStore:
         return file_id
 
     async def files(self, draft_id: str) -> dict[str, dict[str, Any]]:
-        f = email_template_draft_file
+        f = self._files
         async with self._engine.begin() as conn:
             rows = (await conn.execute(select(f).where(f.c.draft_id == draft_id))).mappings().all()
         return {r["id"]: dict(r) for r in rows}
 
     async def delete_files(self, draft_id: str, file_id: str = "") -> None:
         """One file of the draft, or every one."""
-        f = email_template_draft_file
+        f = self._files
         stmt = delete(f).where(f.c.draft_id == draft_id)
         if file_id:
             stmt = stmt.where(f.c.id == file_id)
@@ -211,7 +218,7 @@ class MemoryDraftStore:
         return copy.deepcopy(max(rows, key=lambda r: r["released_at"])) if rows else None
 
     async def insert(self, values: dict[str, Any]) -> dict[str, Any]:
-        if values.get("template_id") and await self.open_for(values["template_id"]):
+        if values.get("id") in self.rows or (values.get("template_id") and await self.open_for(values["template_id"])):
             raise OpenDraftExists()
         row = {c.name: None for c in email_template_draft.columns}
         row.update({"id": str(uuid.uuid4()), **copy.deepcopy(values)})

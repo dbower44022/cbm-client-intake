@@ -302,7 +302,10 @@ def test_only_the_review_and_its_editor_read_the_drafts():
                if ".venv" not in p.parts and p.parts[len(ROOT.parts)] not in ("tests", "scripts", "alembic")
                and re.search(r"template_drafts|template_review\b(?! *[:=])|email_template_draft", p.read_text(encoding="utf-8"))}
     assert readers == {"comms/template_comments.py", "comms/template_drafts.py", "comms/template_review.py", "comms/template_editor.py",
-                       "comms/template_editor_router.py", "core/config.py", "core/sandbox_reset.py",
+                       "comms/template_editor_router.py", "comms/template_review_routes.py",
+                       # The central system's shared templates (task 4): it sends no email.
+                       "central/templates/editor_router.py", "central/templates/library.py", "central/templates/service.py",
+                       "central/templates/store.py", "core/config.py", "core/sandbox_reset.py",
                        "core/settings_areas.py", "core/settings_registry.py"}
 
 
