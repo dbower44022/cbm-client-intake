@@ -377,6 +377,10 @@ class ParsedGmailMessage:
     label_ids: list[str] = field(default_factory=list)  # e.g. SENT, DRAFT, INBOX
     sent_at: str = ""  # "YYYY-MM-DD HH:MM:SS" UTC (from internalDate)
     reply_to: str = ""  # the first Reply-To address, lower-case
+    bcc_addresses: list[str] = field(default_factory=list)  # on the writer's own copy only
+    # Who the message was sent to before a Google routing rule passed it on
+    # (X-Gm-Original-To), lower-case; "" when no rule did.
+    routed_from: str = ""
     snippet: str = ""
     body_text: str = ""
     body_html: str = ""
@@ -516,6 +520,8 @@ def parse_message(raw: dict[str, Any]) -> ParsedGmailMessage:
         label_ids=list(raw.get("labelIds") or []),
         sent_at=sent_at,
         reply_to=parseaddr(headers.get("reply-to", ""))[1].lower(),
+        bcc_addresses=[a.lower() for _, a in getaddresses([headers.get("bcc", "")]) if a],
+        routed_from=parseaddr(headers.get("x-gm-original-to", ""))[1].lower(),
         # Everything read from a mailbox is stored or shown from here, so a
         # client's resources link loses its secret here (#158).
         snippet=hide_client_links(raw.get("snippet", "")),

@@ -1,6 +1,6 @@
 # System Settings (`/setup`) — activation and use
 
-Last Updated: 01-01-27 12:10 · Revision 1.17 — see change log at the end.
+Last Updated: 01-01-27 17:05 · Revision 1.18 — see change log at the end.
 
 The admin-only page that changes this deployment's runtime settings from the
 browser instead of editing a deployment overlay and running `doctl`. Plan and
@@ -209,6 +209,16 @@ Three settings, under *Features*, and with sub-tabs on in *Documents, calendar a
 One setting, under *Features*, and with sub-tabs on under the heading *Analytics*. Read per request: no restart. Plan `prds/124-analytics-access-plan.md` (rulings AA1, AA2 and AA4).
 
 - **Figures in team applications** (`HOSTED_FIGURES`, off): the Feedback page drawn inside Mentor Administration and Submission Admin, and the Ambassador Program page inside Ambassador Review, each opened from a **Feedback figures** or **Program figures** button and gated by that application's own team setting (*Mentor Administration*, *Submission Admin*, *Ambassador Activity — program team*). The member does not need to open Analytics, and who opens Analytics does not change. Each page still needs its own switch (`FEEDBACK_SURVEYS`, `AMBASSADOR_PROGRAM`) and Analytics itself (`ANALYTICS_ENABLED`); the drill-down and the downloads follow the analytics upgrade (`ANALYTICS_UPGRADE`), as on the Analytics page. Off, the buttons are not shown and the pages answer "not found". Switching it off again is the rollback.
+
+### Practice Mailbox — the practice mail of a training system
+
+A training system's page where trainees read and answer the practice emails of the courses. The settings are under **Platform → Training sandbox**. Plan: `prds/156-practice-mailbox-plan.md`.
+
+- **Practice mailbox page** (`PRACTICE_MAIL`, off): every signed-in member has the page. It also needs *Practice mailbox* and *Sandbox address domain*; without either, the page does not exist.
+- **Practice mailbox** (`PRACTICE_MAILBOX`, empty): the one Google mailbox the page opens. The shared mailbox and every member's mailbox are refused. The one exception is the testers' standing test member, and only with *Training mail domain* set.
+- **Training mail domain** (`PRACTICE_MAIL_DOMAIN`, empty): the domain of the practice people's addresses. Empty, it is the mailbox's own. Set it when Google passes that domain's mail on to a mailbox at another domain. It must lie beneath the chapter's own mail domain or the mailbox's. The page then shows a conversation only when every message in it was written on the page or sent to this domain. Google's routing rule must add the header `X-Gm-Original-To`, or nothing received shows.
+
+Save them in this order: *Training mail domain*, *Practice mailbox*, *Practice mailbox page*. To undo, switch *Practice mailbox page* off.
 
 ### Settings that need a restart
 
@@ -817,6 +827,7 @@ snapshot; Server Administration, `server-administration.md`):
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.18 | 01-01-27 17:05 | Claude (Claude Code, helper 156-marketing-courses) | § 4: new section *Practice Mailbox* (`PRACTICE_MAIL`, `PRACTICE_MAILBOX`, `PRACTICE_MAIL_DOMAIN`; #156). |
 | 1.17 | 01-01-27 12:10 | Claude (Claude Code, helper 178) | § 4, *Reminders tab*: the Calendar reminder (`CALENDAR_REMINDERS`, #178). |
 | 1.16 | 12-31-26 14:16 | Claude (Claude Code, finishing session 141) | § 7: a marketing list that was not run, and a field that is not offered (#141). |
 | 1.15 | 12-29-26 13:24 | Claude (Claude Code, helper 164-reminder-guides) | § 4: new section *Reminders tab*, with written steps, and two jobs under *Operations tab* (`HOME_REMINDER_RULES`, `CONTACT_DATE_RULES`; #164, task 6). |

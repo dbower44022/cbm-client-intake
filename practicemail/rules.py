@@ -4,8 +4,12 @@
 Every limit of the page is decided here, on the server. The page exists only
 on a training system: it needs its switch (``PRACTICE_MAIL``), its one mailbox
 (``PRACTICE_MAILBOX``) and the *Sandbox address domain*, which only a training
-system has. The training mail domain is the domain of that mailbox, so the two
-can never disagree.
+system has. The training mail domain is the domain of that mailbox, or the one
+in ``PRACTICE_MAIL_DOMAIN``.
+
+With that setting the mailbox may be one that also holds somebody's own mail,
+which Google passes the training domain's mail on to. Then the page shows a
+conversation only when EVERY message in it is practice mail (:func:`is_private`).
 """
 
 from __future__ import annotations
@@ -29,6 +33,12 @@ PEOPLE: dict[str, tuple[str, str]] = {
     "walkup": ("Walk", "Up"),
 }
 
+#: The one member whose mailbox the page may open: the testers' standing test
+#: member (ruling TR5), who is nobody. A constant and not a setting or a CRM
+#: field, so nothing typed on a screen can name a second member. The same
+#: address as scripts/tester/set_member_password.py; a test compares them.
+TEST_MEMBER = "tess.tester@mentorsassociation.org"
+
 _INITIALS = re.compile(r"[a-z]{2}")
 _ADDRESS = re.compile(r"[a-z0-9][a-z0-9._+'-]{0,63}@[a-z0-9-]+(\.[a-z0-9-]+)+")
 
@@ -50,8 +60,28 @@ def active(settings: Any = None) -> bool:
 
 
 def domain(settings: Any = None) -> str:
-    """The training mail domain: the mailbox's own."""
+    """The training mail domain: the one in the setting, else the mailbox's own."""
+    settings = settings or get_settings()
+    named = (getattr(settings, "practice_mail_domain", "") or "").strip().lower().lstrip("@")
+    return named or _home(settings)
+
+
+def _home(settings: Any) -> str:
+    """The domain the mailbox itself is on."""
     return mailbox(settings).rpartition("@")[2]
+
+
+def borrowed(settings: Any = None) -> bool:
+    """Whether the mailbox is at another domain, so it holds other mail too."""
+    settings = settings or get_settings()
+    return domain(settings) != _home(settings)
+
+
+def is_test_members(settings: Any = None) -> bool:
+    """Whether the mailbox is the standing test member's, lent to the page: on a
+    training system only, and only with a training mail domain of its own."""
+    settings = settings or get_settings()
+    return mailbox(settings) == TEST_MEMBER and bool(sandbox_domain(settings)) and borrowed(settings)
 
 
 def shared_mailbox(settings: Any = None) -> str:
@@ -62,6 +92,22 @@ def shared_mailbox(settings: Any = None) -> str:
 def _chapter_domains(settings: Any) -> set[str]:
     named = [settings.mentor_email_domain, *settings.comms_internal_domains_list]
     return {d.strip().lower().lstrip("@") for d in named if d and d.strip()}
+
+
+def _domain_problem(settings: Any) -> str:
+    """Why the training mail domain in the setting is refused, or ``""``. Mail
+    may be sent to any address on it, so it is never one where real people are."""
+    named, own = domain(settings), _chapter_domains(settings)
+    if not _ADDRESS.fullmatch(f"a@{named}"):
+        return f"The setting Training mail domain holds {named}, which is not a domain."
+    if named in own or named == shared_mailbox(settings).rpartition("@")[2]:
+        return f"The setting Training mail domain holds {named}, which is the chapter's own mail domain."
+    if is_sandbox_address(f"a@{named}", sandbox_domain(settings)):
+        return f"The setting Training mail domain holds {named}, which can never receive mail."
+    if not any(named.endswith(f".{d}") for d in own | {_home(settings)}):
+        return (f"The setting Training mail domain holds {named}, which is not beneath the chapter's own mail "
+                "domain or the practice mailbox's.")
+    return ""
 
 
 def mailbox_problem(settings: Any = None) -> str:
@@ -75,7 +121,11 @@ def mailbox_problem(settings: Any = None) -> str:
               *(a.lower() for a in settings.alert_email_to_list)}
     if address in others:
         return f"{address} is a mailbox the chapter itself uses, so this page does not open it."
-    if domain(settings) in _chapter_domains(settings):
+    if borrowed(settings):
+        problem = _domain_problem(settings)
+        if problem:
+            return problem
+    if _home(settings) in _chapter_domains(settings) and not is_test_members(settings):
         return (f"{address} is on the chapter's own mail domain, where members have their mailboxes, "
                 "so this page does not open it.")
     if is_sandbox_address(address, sandbox_domain(settings)):
@@ -103,10 +153,13 @@ def practice_person(key: str, initials: str, settings: Any = None) -> Person:
 
 
 def is_practice_address(address: str, settings: Any = None) -> bool:
-    """An address at exactly the training mail domain, other than the mailbox's own."""
+    """An address at exactly the training mail domain, other than the mailbox's
+    own, and other than its owner's name at that domain."""
+    settings = settings or get_settings()
     address = (address or "").strip().lower()
-    return bool(_ADDRESS.fullmatch(address)) and address.rpartition("@")[2] == domain(settings) \
-        and address != mailbox(settings)
+    local, _, at = address.rpartition("@")
+    return bool(_ADDRESS.fullmatch(address)) and at == domain(settings) and address != mailbox(settings) \
+        and not (borrowed(settings) and local.partition("+")[0] == mailbox(settings).partition("@")[0])
 
 
 def name_for(address: str, given: str = "", settings: Any = None) -> str:
@@ -163,6 +216,8 @@ def parties(parsed: ParsedGmailMessage, settings: Any = None) -> dict[str, str]:
     Empty means the page never shows it: Google's own mail to the mailbox."""
     settings = settings or get_settings()
     found: dict[str, str] = {}
+    if is_private(parsed, settings):
+        return found
     who = author(parsed, settings)
     if who is not None:
         found[who.address] = who.name
@@ -170,6 +225,32 @@ def parties(parsed: ParsedGmailMessage, settings: Any = None) -> dict[str, str]:
         if is_practice_address(address, settings):
             found.setdefault(address, name_for(address, given, settings))
     return found
+
+
+def is_private(parsed: ParsedGmailMessage, settings: Any = None) -> bool:
+    """Whether this message, and so its whole conversation, belongs to the
+    mailbox's owner. Never so in a mailbox of the page's own.
+
+    Practice mail is one of two things, and anything else is private:
+
+    - written on this page: sent from the mailbox with a practice person in
+      Reply-To, and not to the mailbox itself;
+    - sent to the training domain: Google's rule passed it on (without that
+      mark it came to the owner directly, by To, Cc, Bcc or a list), a
+      practice address is in To or Cc, and nobody else at the owner's domain
+      is, since that could be the owner by another address or a group."""
+    settings = settings or get_settings()
+    if not borrowed(settings):
+        return False
+    passed_on = is_practice_address(parsed.routed_from, settings)
+    everyone = {*parsed.to_addresses, *parsed.cc_addresses, *parsed.bcc_addresses}
+    if author(parsed, settings) is not None:
+        return not ("SENT" in parsed.label_ids or passed_on) or mailbox(settings) in everyone
+    if parsed.from_address == mailbox(settings) or not passed_on:
+        return True
+    if not any(is_practice_address(a, settings) for a in [*parsed.to_addresses, *parsed.cc_addresses]):
+        return True
+    return any(a.rpartition("@")[2] == _home(settings) and a != shared_mailbox(settings) for a in everyone)
 
 
 def reply_target(parsed: ParsedGmailMessage, settings: Any = None) -> str:

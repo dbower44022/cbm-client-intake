@@ -1,8 +1,8 @@
 # 156 — The practice mailbox page
 
-Last Updated: 01-01-27 12:56 · Revision 0.2 — change log at the end.
+Last Updated: 01-01-27 17:05 · Revision 0.3 — change log at the end.
 
-Doug's ruling 156.7 (01-01-27): trainees read and answer the practice mail on a page inside the application, with the training sign-in they already have. Nobody shares a Google password. The page is `/practicemail/`, title **Practice Mailbox**.
+Doug's ruling 156.7 (01-01-27): trainees read and answer the practice mail on a page inside the application, with the training sign-in they already have. Nobody shares a Google password. Doug, 01-01-27, when asked to buy a mailbox: "proceed with 156 without creating the pracitce mailboxes." So the mail goes to a mailbox the Association already has, Tess Tester's. The page is `/practicemail/`, title **Practice Mailbox**.
 
 ## What a trainee does in each course
 
@@ -40,13 +40,33 @@ Attachments, copies, folders, read marks, formatting, drafts, templates, a grid,
 | Rule | How |
 |---|---|
 | Only on a training system | `PRACTICE_MAIL` (off), `PRACTICE_MAILBOX` (empty), and the existing *Sandbox address domain*, which only a training system has. One missing: 404, and no menu names the page. |
-| One mailbox | Every read and send uses the address in the setting. It is refused, in words, when it is the shared mailbox, on the chapter's own mail domain, or a mentor profile's chapter email; and when Google says the mailbox opened is another one. When the check cannot be made, nothing is read. |
-| The training domain | It is the domain of that address, so it cannot be set wrongly by itself. |
+| One mailbox | Every read and send uses the address in the setting. It is refused, in words, when it is the shared mailbox, on the chapter's own mail domain, or a mentor profile's chapter email (one exception, below); and when Google says the mailbox opened is another one. When the check cannot be made, nothing is read. |
+| The training domain | `PRACTICE_MAIL_DOMAIN`, or while that is empty the domain of the mailbox. It must lie beneath the chapter's own mail domain or the mailbox's, and never be the chapter's own. |
 | Who | Any signed-in member. |
 | Who mail may go to | One address: the shared mailbox, an address at exactly the training domain, or the writer of the email being answered. The server decides; a typed outside address is refused in words. |
 | Who may be written as | The fixed people with two initials; on a reply, also the practice address that email was sent to. |
 | The mailbox's own mail | Mail to the mailbox's own address, such as Google's security notices, is never shown. |
 | Seven days | Older mail is not listed and not opened. |
+
+## A mailbox that is not the page's own
+
+The Association's three settings: *Training mail domain* `training.mentorsassociation.org`, *Practice mailbox* `tess.tester@mentorsassociation.org`, *Practice mailbox page* On.
+
+**Whose mailbox.** One member's mailbox is allowed: the testers' standing test member, who is no real person (ruling TR5). Her address is a constant in the code, and a test holds it equal to the one the testers' own scripts accept. It counts only on a training system and only with a training domain that is not hers. It is not a setting, a CRM field or a type of member, because a mistyped value in any of those could open a real member's mail to every trainee. To name somebody else, a person must change the code. The cost: another training system that wants this needs a release.
+
+**What shows.** A conversation shows only when every message in it is practice mail. Any other message, of any age, in Spam, the bin or the drafts, hides all of it: from the list and its search, by its id, and for an answer. Practice mail is one of two things:
+
+1. Written on the page: sent from the mailbox, with a practice person in Reply-To, and not to the mailbox itself.
+2. Sent to the training domain: Google's rule passed it on, which the header `X-Gm-Original-To` shows; a practice address is in To or Cc; and nobody else at `mentorsassociation.org` is, except the shared mailbox. Somebody else there could be Tess by another address, or a group she is in.
+
+The header is what catches a blind copy to Tess: that copy came to her directly and has none. Without the header on Google's rule, no received mail shows at all.
+
+**What this costs.**
+
+- Google can put emails with one subject and one sender in one conversation. One such email to Tess hides the whole class's. So Tess is never signed up for a practice newsletter, and a tester gives mail to her a subject no course uses.
+- An answer that cannot be delivered comes back to Tess, and hides that conversation.
+- One case cannot be told apart: a message to a practice person with a blind copy to Tess, when Google keeps only the copy its rule passed on. Nothing in it shows that Tess was written to, and its text is what the practice person was sent.
+- The testers' `read_mailbox.py` still works unchanged, and now lists the practice mail too. Its limit is 50 messages, so during a class a tester gives a short period.
 
 ## Two things Google decides
 
@@ -64,5 +84,6 @@ Attachments, copies, folders, read marks, formatting, drafts, templates, a grid,
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.3 | 01-01-27 17:05 | Claude (Claude Code, helper 156-marketing-courses) | No mailbox of its own (Doug, 01-01-27): the setting *Training mail domain*, the one member's mailbox allowed, and what shows from it. |
 | 0.2 | 01-01-27 13:30 | Claude (Claude Code, helper 156-practice-mailbox) | The courses' steps as written: each trainee's own three people, in place of the ten contacts. The 7-day rule settled. The button that copies an address. |
 | 0.1 | 01-01-27 12:56 | Claude (Claude Code, helper 156-practice-mailbox) | First version, and what was built. |

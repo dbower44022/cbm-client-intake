@@ -1,6 +1,7 @@
 """An invented Google mailbox held in memory, for the practice mailbox's tests
 and its local copy (#156). It treats a message as Google does: the From address
-becomes the mailbox's own, and the Reply-To stays."""
+becomes the mailbox's own, and the Reply-To stays. ``routed`` is the address
+Google's routing rule passed the message on from (X-Gm-Original-To)."""
 
 from __future__ import annotations
 
@@ -14,11 +15,13 @@ from core.gmail import MessageGoneError
 
 
 def raw(mid: str, *, sender: str, to: str, subject: str, text: str = "", html: str = "", thread: str = "",
-        reply_to: str = "", ago: float = 60, labels: tuple[str, ...] = ("INBOX",)) -> dict[str, Any]:
+        reply_to: str = "", ago: float = 60, labels: tuple[str, ...] = ("INBOX",),
+        cc: str = "", bcc: str = "", routed: str = "") -> dict[str, Any]:
     def part(kind: str, body: str) -> dict[str, Any]:
         return {"mimeType": kind, "body": {"data": base64.urlsafe_b64encode(body.encode()).decode()}}
 
-    headers = {"From": sender, "To": to, "Subject": subject, "Message-ID": f"<{mid}@example>", "Reply-To": reply_to}
+    headers = {"From": sender, "To": to, "Subject": subject, "Message-ID": f"<{mid}@example>", "Reply-To": reply_to,
+               "Cc": cc, "Bcc": bcc, "X-Gm-Original-To": routed}
     return {"id": mid, "threadId": thread or f"t{mid}", "labelIds": list(labels),
             "internalDate": str(int((time.time() - ago) * 1000)), "snippet": (text or re.sub("<[^>]+>", " ", html))[:120],
             "payload": {"mimeType": "multipart/alternative",
@@ -60,6 +63,7 @@ class FakeGmail:
     get_message_headers = get_message
 
     async def get_thread(self, tid, *, headers_only=False):
+        self.calls.append(f"thread {tid}")
         found = [m for m in self.messages if m["threadId"] == tid]
         if not found:
             raise MessageGoneError("gone")
