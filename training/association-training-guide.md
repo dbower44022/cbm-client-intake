@@ -1,6 +1,6 @@
 # Training sessions and demonstrations on the Association's system
 
-Last Updated: 12-31-26 15:53 · Revision 0.13 — change log at the end.
+Last Updated: 01-01-27 01:15 · Revision 0.14 — change log at the end.
 
 **Approved by Doug, 12-15-26 and 12-19-26; not yet published.** The screens were read on the training system on 12-22-26, signed in as each training person, and most of them again on 12-23-26 and 12-31-26; the lines that did not match are corrected. A line marked *To be confirmed at the live check* or *To be confirmed at the rehearsal* is still open. A line marked *To change when decision 150.3 is settled* says what the screen shows today.
 
@@ -761,7 +761,7 @@ The baseline holds six campaigns and 18 leads: the seventeen of the demo records
 - **Action:** click **Marketing Management**.
 - **The room should see:** the **Leads** tab, with `18 leads` above the list. By the filter **Lead status** they are 9 Qualified, 4 Unqualified, 1 Disqualified and 4 Converted; the list itself shows a Level for each lead, not this status.
 - **If not:** click **Clear** in the toolbar, because a filter from an earlier session may still be on; if the count still differs, stop and note what shows.
-- **What it does:** opens the list of businesses the chapter is reaching out to.
+- **What it does:** opens the list of businesses the chapter is reaching out to. When a gold **+ New lead** button shows above the list, it adds one business by hand. The button shows only once the CRM's Lead Source list has the choice "Entered by hand"; without it, the list is the same and no button shows.
 - **Say:** "A lead is a business we have not yet spoken to."
 
 **5.9.2 The campaigns**
@@ -1270,6 +1270,7 @@ If someone asks about an application off the journey's path, open it with the si
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.14 | 01-01-27 01:15 | Claude (Claude Code, helper release-0.528.0) | Topic 155: step 5.9.1 names the **+ New lead** button and says when it shows. Read from the code, not from the screen. The figure of 18 leads does not change. |
 | 0.13 | 12-31-26 15:53 | Claude (Claude Code, helper release-0.527.1) | Topic 152 (Doug's answer 152.2) and `OPEN-ITEMS.md` #150 (8), written 12-29-26 as another 0.9 and joined here to the corrections of 0.9 to 0.12. Joe Mentor gains `Lopez Landscaping` and `Carter's Coffee Cart`, so his lists read ten, My clients eight, and his limit is seven (he still reads capacity 0). Six more mentors: the rosters read 33, 22 of them Active (also in 5.3.4's `Filtered by:` line), and thirteen may be offered a client. The finished client `Marlow Pet Supply` has no session ahead: no callout, eleven sessions (5.2.9, 5.2.9a, Stop 5). My Email shows two conversations. The line under the approval says from which copy the counts hold. |
 | 0.12 | 12-31-26 14:23 | Claude (Claude Code, tester sitting-12-31) | Topics 138 and 150: the four referred clients (5.5.4; 6.6 step 3) read on the training system at release 0.526.0, as Partner Manager. The words were right; only the *To be confirmed* marks are removed. |
 | 0.11 | 12-31-26 14:17 | Claude (Claude Code, tester sitting-12-31) | Topic 138, corrected from the readings of 12-23-26 and 12-31-26 (`coordination/sittings/2026-12-23-report.md`, `coordination/sittings/2026-12-31-report.md`). The refusal message begins "Not sent: " (section 3). Section 4 gives the addresses three more training people show. What to do when a remembered filter changes a list's count (section 2; 5.3.4, 5.8.1, 5.9.1, 6.9 step 1). Review & Submit's three boxes (6.2 step 8). Lines now confirmed lose their *To be confirmed* mark: the refusal (section 3), *My partners* (5.5.7), *My funders* (5.6.5) and the Mentor Administration course (5.10). |

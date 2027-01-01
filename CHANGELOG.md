@@ -5,6 +5,46 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.528.0] — 2027-01-01
+
+Members see: in Marketing Management, the Leads list shows that a postcard can
+reach a lead only when its address is complete. **Card**, in the *Reach*
+column, is crossed out when the street, city, state or ZIP code is missing,
+where a street alone used to be enough, and the lead's page then says that no
+postcard can be sent. In Analytics, the table *Leads by Lead Source* on the
+Campaigns page has three more rows: Entered by hand, Newsletter signup and
+Member application. Only the marketing team opens the first and the Analytics
+team the second; no other member sees a change. **The new + New lead button
+does not show yet**, in Cleveland or any other chapter: it needs a choice in
+the CRM that is added later, chapter by chapter.
+
+- **#155, + New lead** (ruling 140). Marketing staff can add one lead by hand
+  on the Leads tab of Marketing Management, where the CRM's Lead Source list
+  has the choice "Entered by hand". The lead is made by the import's own code.
+  Only the business name is required, a name the chapter already holds as a
+  lead asks first, and two presses make one lead. The training course
+  "Marketing — finding and qualifying leads" will gain a step for it.
+- **#155, the postcard** (Doug, 12-31-26). The Leads list now shows that a
+  postcard can reach a lead only when its address is complete. Which leads a
+  postcard campaign selects is unchanged: it always needed the whole address.
+- **#155, the lead report** counted neither newsletter signups nor member
+  applications. It does now, and leads entered by hand.
+- **New guide**, `marketing-management.md`: the Leads tab and adding one lead.
+  The training guide's step 5.9.1 (0.14) names the button and when it shows.
+- **One migration**, `0080_lead_by_hand`: one new table, emptied by the
+  training system's nightly reset. No new setting.
+- **No CRM was changed.** The choice is `scripts/plans/lead-by-hand-option.json`.
+- Checked: the full test suite on the assembled tree: 10,537 passed, 90
+  skipped and **one failed**, a test of the home page's Chapter Analytics. It
+  fails the same way on 0.527.1: its made-up sessions are dated 2026 and it
+  reads "this year", so it has failed since 1 January. The application is not
+  at fault, and nothing in this release touches it.
+  The migration ran up, down and up on a local PostgreSQL 16, and the new
+  tests ran against it. Nothing ran against a real CRM.
+- Owed: the choice on the Association's CRM and the live check there, then
+  Cleveland's production, then each chapter that uses Marketing Management,
+  each on Doug's go.
+
 ## [0.527.1] — 2026-12-31
 
 Members see: in the Training center, one sentence of the Mentor Administration

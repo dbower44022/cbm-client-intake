@@ -89,10 +89,11 @@ Cross-form behaviour worth knowing before changing an orchestrator:
   registration, the info mailbox). The intake forms, the webinar page and
   the postcard landing page are **public forms**. A record from an outside
   source is a **lead**. The staff screens that create records are not an
-  outside source and create no lead (ruling 48). Doug's 10-18-26 rule still
-  binds them: a rule meant for every place a record enters is written as
-  "every public form and every staff screen that creates records"
-  (wording approved by Doug 10-19-26).
+  outside source and create no lead (ruling 48), except Marketing
+  Management's **+ New lead**, which makes one by hand (ruling 140). Doug's
+  10-18-26 rule still binds them: a rule meant for every place a record
+  enters is written as "every public form and every staff screen that
+  creates records" (wording approved by Doug 10-19-26).
 
 - **Company type is `cCompanyType`, never `cAccountType`.** The Account entity
   is presented as **Company**; `cAccountType` is gone from both CRMs. Valid
@@ -1259,7 +1260,7 @@ holds anything still owed.*
 push that had not happened, and a session shipped a feature to production on
 the strength of it.
 
-- **v0.527.1 (12-31-26) is live on every system `main` deploys**; the
+- **v0.528.0 (01-01-27) is live on every system `main` deploys**; the
   chapters, which track `release`, run release v0.461.0. What each release
   still owes is in `coordination/QUEUE.md` and `OPEN-ITEMS.md` (the
   Association's readiness is #131, the grid conversion #129).
