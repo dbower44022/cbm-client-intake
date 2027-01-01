@@ -26,6 +26,7 @@ Needs the CRM administrator's sign-in (``ESPO_ADMIN_*``) from ``--env-file``::
     uv run python scripts/sandbox/training_logins.py --env-file ~/.config/cbm-bma/bma.env
     uv run python scripts/sandbox/training_logins.py --env-file ~/.config/cbm-bma/bma.env --apply
     uv run python scripts/sandbox/training_logins.py --env-file ~/.config/cbm-bma/bma.env --set-passwords
+    ... --set-passwords --only tom.gold      # asks for that one sign-in's password
 
 Refuses crm-test (its sign-ins exist and use their own domain) and every CRM
 that is not a training system.
@@ -80,8 +81,15 @@ async def main() -> int:
     parser.add_argument("--apply", action="store_true", help="create the missing sign-ins")
     parser.add_argument("--set-passwords", action="store_true",
                         help="ask for and set each sign-in's password")
+    parser.add_argument("--only", metavar="NAME", default=None,
+                        help="this one listed sign-in, its name before the @")
     targets.add_env_file_argument(parser)
     args = parser.parse_args()
+
+    logins = [row for row in LOGINS if args.only in (None, row[0])]
+    if not logins:
+        print(f"REFUSING: {args.only!r} is not one of this script's sign-ins.")
+        return 2
 
     env = targets.load_env_file(args.env_file)
     base = credentials(env)[0]
@@ -109,7 +117,7 @@ async def main() -> int:
 
     changes = 0
     unread = 0
-    for local, first, last, team_names in LOGINS:
+    for local, first, last, team_names in logins:
         user_name = target.login(local)
         existing = users.get(user_name)
         team_ids = [teams[t] for t in team_names]

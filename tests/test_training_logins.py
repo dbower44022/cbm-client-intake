@@ -228,3 +228,23 @@ async def test_a_crm_that_is_not_a_training_system_is_refused_before_any_sign_in
     monkeypatch.setattr(sys, "argv", ["training_logins.py", "--env-file", "x.env", "--apply"])
     assert await module.main() == 2
     assert capsys.readouterr().out.startswith("REFUSING")
+
+
+async def test_only_asks_for_the_one_password(monkeypatch, capsys):
+    """Topic 177: Tom Gold's password is set without walking all seventeen."""
+    module = _load()
+    crm = association(module)
+    asked: list[str] = []
+    monkeypatch.setattr(module.getpass, "getpass",
+                        lambda prompt: asked.append(prompt) or "a-made-up-password")
+    assert await run(module, crm, monkeypatch, "--set-passwords", "--only", "tom.gold") == 0
+    tom = next(u for u in crm.users.values() if u["userName"] == "tom.gold@bma.test")
+    assert [w[2] for w in crm.writes] == [tom["id"]]
+    assert len(asked) == 2 and "tom.gold@bma.test" in asked[0]
+    assert "a-made-up-password" not in capsys.readouterr().out
+
+
+async def test_only_refuses_a_name_outside_the_list(monkeypatch, capsys):
+    module = _load()
+    assert await run(module, association(module), monkeypatch, "--only", "doug.own") == 2
+    assert capsys.readouterr().out.startswith("REFUSING")
