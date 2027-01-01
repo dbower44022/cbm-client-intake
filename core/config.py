@@ -356,9 +356,12 @@ class Settings(BaseSettings):
     # practicemail/rules.py): trainees read and answer practice mail in the
     # application. Both, and sandbox_address_domain, must be set; otherwise
     # the page answers 404 and no menu names it. The mailbox is a real Google
-    # mailbox on a training mail domain, never a member's or the shared one.
+    # mailbox, never a member's (but the standing test member's) or the shared
+    # one. practice_mail_domain is the training mail domain; empty, it is the
+    # mailbox's own.
     practice_mail: bool = False
     practice_mailbox: str = ""
+    practice_mail_domain: str = ""
     alert_check_seconds: int = 300          # how often the worker evaluates thresholds
     # WEB-side worker-liveness watch (2026-07-23): the web process checks the
     # worker's heartbeat row and alerts (email/webhook, same channels) when it

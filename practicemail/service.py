@@ -42,12 +42,16 @@ _HEADERS: "OrderedDict[tuple[str, str], ParsedGmailMessage]" = OrderedDict()
 _HEADERS_KEPT = 2000
 #: {address: when it passed}. A refusal or a failed check is never kept.
 _CHECKED: dict[str, float] = {}
+#: {(mailbox, training domain, thread, its messages in the list): whether all of it
+#: is practice mail}. A new message changes the key, so the answer never goes stale.
+_WHOLE: "OrderedDict[tuple[str, str, str, tuple[str, ...]], bool]" = OrderedDict()
 _CHECK_SECONDS = 300
 
 
 def reset_caches() -> None:
     _HEADERS.clear()
     _CHECKED.clear()
+    _WHOLE.clear()
 
 
 def _crm(settings: Settings) -> Optional[EspoApi]:
@@ -73,8 +77,8 @@ async def _check_not_a_members(settings: Settings, address: str) -> None:
 async def open_mailbox(settings: Settings) -> GmailClient:
     """The client for the ONE practice mailbox, or :class:`Refused`.
 
-    Refused: an address the rules refuse, a member's chapter mailbox, and an
-    address Google opens as another mailbox (an alias of someone's)."""
+    Refused: an address the rules refuse, a member's chapter mailbox (but the
+    standing test member's, :func:`rules.is_test_members`), and an address Google opens as another mailbox (an alias of someone's)."""
     from comms.service import CommsError, gmail_for_shared_mailbox
 
     address = rules.mailbox(settings)
@@ -88,7 +92,8 @@ async def open_mailbox(settings: Settings) -> GmailClient:
     if _CHECKED.get(address, 0) > time.monotonic() - _CHECK_SECONDS:
         return gmail
     try:
-        await _check_not_a_members(settings, address)
+        if not rules.is_test_members(settings):
+            await _check_not_a_members(settings, address)
         opened = ((await gmail.profile()).get("emailAddress") or "").lower()
         if opened != address:
             raise Refused(f"Google opened another mailbox than {address}, so this page does not read it. "
@@ -116,6 +121,34 @@ async def _headers(gmail: GmailClient, ids: list[str]) -> list[ParsedGmailMessag
         return _HEADERS.get(key)
 
     return [p for p in await asyncio.gather(*(one(i) for i in ids)) if p is not None]
+
+
+def _all_practice(thread: dict[str, Any], settings: Settings) -> bool:
+    """Whether no message of the thread is the mailbox owner's own, whatever
+    its age and wherever it lies. One that is hides the whole conversation."""
+    return not any(rules.is_private(parse_message(m), settings) for m in thread.get("messages") or [])
+
+
+async def _whole(gmail: GmailClient, settings: Settings, seen: dict[str, list[str]],
+                 wanted: set[str]) -> set[str]:
+    """The ``wanted`` threads that are practice mail from end to end."""
+    if not rules.borrowed(settings):
+        return wanted
+    gate = asyncio.Semaphore(_AT_ONCE)
+
+    async def one(tid: str) -> bool:
+        key = (gmail.mailbox, rules.domain(settings), tid, tuple(sorted(seen[tid])))
+        if key not in _WHOLE:
+            async with gate:
+                whole = _all_practice(await gmail.get_thread(tid, headers_only=True), settings)
+            _WHOLE[key] = whole
+            while len(_WHOLE) > _HEADERS_KEPT:
+                _WHOLE.popitem(last=False)
+            return whole
+        return _WHOLE[key]
+
+    order = sorted(wanted)
+    return {tid for tid, ok in zip(order, await asyncio.gather(*(one(t) for t in order))) if ok}
 
 
 def _too_old(parsed: ParsedGmailMessage) -> bool:
@@ -151,10 +184,14 @@ async def conversations(settings: Settings) -> dict[str, Any]:
                 break
         more = bool(token) or len(ids) > MAX_MESSAGES
         messages = await _headers(gmail, ids[:MAX_MESSAGES])
+        seen: dict[str, list[str]] = {}
+        for p in messages:
+            seen.setdefault(p.thread_id, []).append(p.gmail_id)
+        whole = await _whole(gmail, settings, seen, {p.thread_id for p in messages if _shown(p, settings)})
     finally:
         await gmail.aclose()
     rows: dict[tuple[str, str], dict[str, Any]] = {}
-    for p in sorted(messages, key=lambda m: m.sent_at):
+    for p in sorted((m for m in messages if m.thread_id in whole), key=lambda m: m.sent_at):
         address, writer = _writer(p, settings)
         for person, name in _shown(p, settings).items():
             row = rows.setdefault((p.thread_id, person), {
@@ -201,6 +238,8 @@ async def conversation(settings: Settings, thread_id: str, person: str) -> dict[
         thread = await gmail.get_thread(thread_id)
     finally:
         await gmail.aclose()
+    if not _all_practice(thread, settings):
+        thread = {}  # said in the same words as a conversation that is gone
     out = []
     answer = None
     for p in sorted((parse_message(m) for m in thread.get("messages") or []), key=lambda m: m.sent_at):
@@ -220,6 +259,9 @@ async def conversation(settings: Settings, thread_id: str, person: str) -> dict[
     return {"threadId": thread_id, "person": person, "messages": out, "subject": out[-1]["subject"],
             # The message Reply answers: the last one someone else wrote.
             "answer": answer}
+
+
+_NOT_THEIRS = "This email was not sent to that practice person, so it cannot be answered as them."
 
 
 def _clean_text(subject: str, body: str) -> tuple[str, str]:
@@ -270,7 +312,10 @@ async def reply(settings: Settings, message_id: str, person: str, body: str) -> 
         answered = parse_message(await gmail.get_message(message_id))
         people = _shown(answered, settings)
         if person not in people or _writer(answered, settings)[0] == person:
-            raise Refused("This email was not sent to that practice person, so it cannot be answered as them.")
+            raise Refused(_NOT_THEIRS)
+        if rules.borrowed(settings) and not _all_practice(
+                await gmail.get_thread(answered.thread_id, headers_only=True), settings):
+            raise Refused(_NOT_THEIRS)
         target = rules.reply_target(answered, settings)
         subject = answered.subject or "(no subject)"
         if not subject.lower().startswith("re:"):
