@@ -33,7 +33,8 @@ from typing import Any, AsyncIterator, Awaitable, Callable, Mapping, Optional
 import httpx
 
 from . import service
-from .files import _BUCKET, Storage, StorageChanged, StorageError, StorageNotFound, StoredFile, storage
+from .files import (_BUCKET, Storage, StorageChanged, StorageError, StorageForbidden, StorageNotFound,
+                    StoredFile, storage)
 from .store import now_utc, resource_store
 
 log = logging.getLogger("cbm_intake.resources")
@@ -82,6 +83,22 @@ class Copies(Storage):
         raise NotImplementedError("the backup copy is only added to and read")
 
     delete = move = write = upload_link = reading_link = _never
+
+    async def _stat_or_none(self, key: str) -> Optional[StoredFile]:
+        """This provider answers 403, not 404, for a file that is not there
+        (seen 01-01-27 with a key that may list, read and write). So after a
+        403 the list is asked for that one key. Only a list that was given and
+        does not hold the key means "not there"; otherwise the refusal stands."""
+        try:
+            return await super()._stat_or_none(key)
+        except StorageForbidden as refused:
+            try:
+                listed = await self.listing(key)
+            except StorageError:
+                raise refused from None
+            if key in listed:
+                raise
+            return None
 
 
 def copies(settings: Any, **kw: Any) -> Optional[Copies]:

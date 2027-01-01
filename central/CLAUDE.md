@@ -305,8 +305,10 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   own), only with every `resources_backup_*` setting and `CENTRAL_RESOURCES`.
   Only `passed` files are copied, under their own `storage_key`. **Nothing here
   deletes or replaces a copy**: `Copies` refuses those calls and its key cannot
-  delete. **`backed_up_at` means the copy was read back and its fingerprint
-  matched**, never that an upload was answered; a new way of copying goes
+  delete. That provider answers 403, not 404, for a file that is not there, so
+  `Copies` then asks the list for that one key; a refusal still stands when the
+  key is listed or the list is refused. **`backed_up_at` means the copy was
+  read back and its fingerprint matched**, never that an upload was answered; a new way of copying goes
   through `backup.copy`. A wrong copy is told and left for a person. The
   restore is `scripts/resources_restore.py`, the order `DEPLOYMENT.md`
   § *Resources: the backup copy and the restore*. Tests:
