@@ -124,7 +124,12 @@
       } },
   ];
   function ensureGrid() {
-    if (!grid) grid = CBMGrid.enhance($("reportsGrid"), { key: "central.reports", toolbar: {
+    if (grid) return grid;
+    // The verification and repair of defects (#170, repairs.js): one more
+    // filter and one more column, and neither while it is switched off.
+    REPORT_FILTERS.push.apply(REPORT_FILTERS, CS.repairs.filters());
+    CS.repairs.column($("reportsGrid"));
+    grid = CBMGrid.enhance($("reportsGrid"), { key: "central.reports", toolbar: {
       host: $("reportsBar"), noun: "report|reports", filters: REPORT_FILTERS, actions: $("reportsActions"),
       empty: "No report has arrived yet. A report appears here once a member sends one from Help in their chapter's application.",
       onChange: function () { drawGrid(); } } });
@@ -136,6 +141,7 @@
     return Promise.all([CS.api("/reports"), ensureGrid().bar.ready]).then(function (got) {
       data = got[0];
       drawGrid();
+      CS.repairs.overview();
     });
   }
   function reload() {
@@ -211,6 +217,7 @@
       CS.cell(tr, r.urgencyWords || "Not given");
       CS.cell(tr, when(r.receivedAt), r.receivedAt || "");
       CS.cell(tr, r.reference);
+      CS.repairs.cell(tr, r);
       CS.cell(tr, r.summary || (r.status === "new" ? "Not written yet" : ""));
       tr.addEventListener("click", function () { choose(r.id); });
       tr.addEventListener("dblclick", function () { open(r.id, "reports"); });
@@ -274,7 +281,8 @@
     $("rpFacts").textContent = facts.join(" · ");
     if (r.missedTarget) { $("rpFacts").appendChild(document.createTextNode(" ")); $("rpFacts").appendChild(el("span", "cs__status cs__status--red", "Missed its target")); }
     var tabs = $("rpTabs"); tabs.innerHTML = "";
-    TABS.forEach(function (tb) {
+    // A problem's Verification tab (#170), after Details and before the rest (UI-36).
+    TABS.slice(0, 2).concat(r.kind === "problem" ? CS.repairs.tabs() : [], TABS.slice(2)).forEach(function (tb) {
       var n = tb[0] === "conversation" ? count("message") : tb[0] === "notes" ? count("note")
         : tb[0] === "history" ? count("status") + count("field") : null;
       var b = el("button", "cs__tab", tb[1] + (n ? " " + n : "")); b.type = "button"; b.setAttribute("role", "tab");
@@ -287,7 +295,8 @@
       tabs.appendChild(b);
     });
     var body = $("rpBody"); body.innerHTML = "";
-    ({ overview: drawOverview, details: drawDetails, conversation: drawConversation, notes: drawNotes, history: drawHistory }[tab] || drawOverview)(body, r);
+    ({ overview: drawOverview, details: drawDetails, conversation: drawConversation, notes: drawNotes, history: drawHistory,
+      verification: CS.repairs.on() && r.kind === "problem" ? CS.repairs.draw : null }[tab] || drawOverview)(body, r);
   }
 
   function panel(parent, title, wide) {
@@ -872,6 +881,7 @@
     return show(q.get("view") === "review" ? "review" : "reports", true);
   }
   function refresh() {
+    if (!$("reportView").hidden && tab === "verification" && page && CS.repairs.on()) return CS.repairs.poll();
     if (!$("reportView").hidden) return page ? fetchPage(page.report.id) : null;
     if (!$("reviewView").hidden) return reloadReview();
     return reload();
@@ -887,5 +897,16 @@
     CS.wireMenu($("rpMenuBtn"), $("rpMenu"), menuItems);
   }
 
-  CS.reports = { show: show, wire: wire, refresh: refresh, fromAddress: fromAddress };
+  /* The question the program suggests (#170), in the pop-up that asks it. */
+  function askQuestion(text) {
+    askMove("needs_info", "Ask the reporter a question");
+    var t = document.querySelector(".cs__dlg .cs__moveextra textarea");
+    if (t) t.value = text;
+  }
+
+  CS.reports = { show: show, wire: wire, refresh: refresh, fromAddress: fromAddress, open: open, askQuestion: askQuestion,
+    reloadList: function () { if (data) load().catch(function () {}); },
+    // What repairs.js draws with.
+    kit: { when: when, panel: panel, facts: facts, fact: fact, openLink: openLink,
+      byReference: function (reference) { return rows().filter(function (r) { return r.reference === reference; })[0] || null; } } };
 })();

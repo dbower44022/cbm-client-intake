@@ -155,3 +155,23 @@ body.cbm-ui-header .cs__testband { top: 57px; }
 .cs__bodylabel { margin: .5rem 0 .2rem; font-size: .8rem; color: var(--cbm-slate-700, #4B5563); }
 .cs__bodytext { margin: 0; max-height: calc(40 * var(--cbm-vh, 1vh)); overflow: auto; padding: .5rem; font-size: .85rem;
   white-space: pre-wrap; overflow-wrap: anywhere; background: var(--cbm-slate-50, #F9FAFB); border-radius: 4px; }
+
+/* The verification and repair of defects (#170, repairs.js). */
+#repairsPanel { margin-top: 1rem; }
+#repairsPanel[hidden] { display: none; }
+.cs__rprow { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; padding: .5rem 1rem; }
+.cs__rptext { flex: 1 1 20rem; }
+.cs__rptext:empty { display: none; }
+.cs__facts .cs__rpword { white-space: normal; }
+.cs__rpbar { justify-content: flex-end; }
+.cs__rpchoices { margin: 0; padding: .8rem 1rem; border-top: 1px solid var(--cbm-border, #d7dce2); }
+.cs__rplist { box-sizing: border-box; padding-left: 1.8rem; white-space: normal; }
+.cs__rpqa .cs__a { box-sizing: border-box; overflow-wrap: anywhere; }
+.cs__rplist li { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs__qabox > .cbm-button { align-self: flex-start; }
+.cs__rpshots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(28rem, 100%), 1fr)); gap: 1rem; }
+.cs__rpshots figure { margin: 0; min-width: 0; }
+.cs__rppatch { margin: 0; padding: .6rem; font-size: .85rem; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--cbm-slate-50, #F9FAFB); border-radius: 4px; }
+.cs__rpadd { color: var(--cbm-c-green-750-1d6b34, #1d6b34); }
+.cs__rpdel { color: var(--cbm-c-red-650-9b1c1c, #9b1c1c); }
+p.cs__missing { font-weight: 600; color: var(--cbm-c-amber-750-7a4a00, #7a4a00); }

@@ -10,6 +10,7 @@ run in the deployment's console, breaks that circle:
     python -m central.bootstrap issue-code --abbreviation CBM
     python -m central.bootstrap admin-code
     python -m central.bootstrap publish-key
+    python -m central.bootstrap repair-key
 
 ``add-chapter`` lists a chapter and prints its enrollment code; ``issue-code``
 prints a new code for a listed chapter; ``admin-code`` prints a one-time
@@ -22,6 +23,10 @@ Typing the code there makes them Administrator.
 (prds/132-release-notes-plan.md, task 1): the coordinator's publishing script
 sends it with every publish. Only its hash is stored; a new key replaces the
 old. It refuses while ``CENTRAL_RELEASE_NOTES`` is off.
+
+``repair-key`` prints a new key for the program that verifies and repairs
+defects (prds/170-defect-resolution-plan.md, task 1), in the same way. It
+refuses while ``DEFECT_VERIFICATION`` is off.
 
 Every command reads the switches as the running application reads them: the
 deployment's environment with the System Settings overrides installed over
@@ -180,6 +185,9 @@ async def _run(args: argparse.Namespace, out=sys.stdout) -> int:
     if args.command == "publish-key":
         return await _publish_key(settings, people, out)
 
+    if args.command == "repair-key":
+        return await _repair_key(settings, people, out)
+
     if args.command in ("add-chapter", "issue-code"):
         if args.command == "add-chapter":
             body = {"name": args.name, "abbreviation": args.abbreviation, "appUrl": args.app_url or ""}
@@ -225,6 +233,23 @@ async def _publish_key(settings: Any, people: Any, out) -> int:
     return 0
 
 
+async def _repair_key(settings: Any, people: Any, out) -> int:
+    """``repair-key`` (prds/170-defect-resolution-plan.md, task 1)."""
+    from .repairs import service as repairs
+    from .repairs.store import defect_store
+
+    if not settings.defect_verification:
+        print("The verification of defects is switched off on this deployment (DEFECT_VERIFICATION). "
+              "Switch it on first.", file=out)
+        return 2
+    key = await repairs.issue_key(defect_store(settings), people)
+    print(f"Repair program key: {key}", file=out)
+    print("It is shown once and only its hash is kept here; the previous key no longer works. It opens "
+          "the program's own addresses and nothing else. Keep it in the program's own account, never in "
+          "the repository.", file=out)
+    return 0
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m central.bootstrap",
                                 description="Set up a central system that has no CRM sign-in.")
@@ -237,6 +262,7 @@ def parser() -> argparse.ArgumentParser:
     again.add_argument("--abbreviation", required=True)
     sub.add_parser("admin-code", help="Print a one-time administrator code.")
     sub.add_parser("publish-key", help="Print a new release notes publishing key.")
+    sub.add_parser("repair-key", help="Print a new key for the program that verifies and repairs defects.")
     return p
 
 

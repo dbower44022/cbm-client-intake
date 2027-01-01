@@ -259,6 +259,9 @@
         <p class="cs__note" id="reportsNoRole" hidden>Reports are shown to the support team and the committee. To see them, grant yourself one of those roles on the <strong>People</strong> tab.</p>
         <div id="reportsBody">
           <section class="cbm-panel cs__panel" id="reportsAlerts" hidden></section>
+          <!-- The verification and repair of defects (#170), drawn by repairs.js
+               while DEFECT_VERIFICATION is on. -->
+          <section class="cbm-panel cs__panel" id="repairsPanel" hidden></section>
           <div id="reportsBar"></div>
           <div class="cs__actions" id="reportsActions">
             <button type="button" class="cbm-button" id="viewReportBtn">View report</button>
@@ -407,6 +410,7 @@
   <script src="/shared/grid.js"></script>
   <script src="app.js"></script>
   <script src="reports.js"></script>
+  <script src="repairs.js"></script>
   <script src="courses.js"></script>
   <script src="resources.js"></script>
   <script src="templates.js"></script>

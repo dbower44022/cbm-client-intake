@@ -372,6 +372,50 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   `tests/test_central_templates.py`, `tests/test_central_templates_store_pg.py`
   and `tests/test_central_templates_browser.py`.
 
+- **Defects verified and repaired by a program (prds/170-defect-resolution-plan.md,
+  DR1 to DR8, tasks 1 and 2, `repairs/`).** Behind `DEFECT_VERIFICATION`, read
+  per request; off, every address answers 404, the *Developer* role (key
+  `developer`) is neither offered nor in force, and the page is as it was.
+  **Every rule is in `repairs/service.py`.** Nothing here pushes, releases or
+  changes a report's status.
+  - **The Developer role works only with Support team or Committee**
+    (`is_developer`); alone it opens nothing (DR3).
+  - **An approval names one version of a plan or one commit**; anything newer
+    refuses it. A version never changes: a new text is a new row.
+  - **The program's addresses are `/central/api/repairs/work` and `/runs/…`**,
+    with its own key (`python -m central.bootstrap repair-key`, hash only). No
+    session, chapter token or publishing key opens them, and the key opens
+    nothing else. They are no part of the chapter API. A run is held by a
+    lease, renewed by each `progress`.
+  - **Claude reads `repairs/cleaning.py`'s copy** (DR6). A value is replaced
+    for where it stands; in a sentence a word with a capital stays only when it
+    is in `PRODUCT` or begins the sentence and is in `words.txt`. A new screen
+    word that matters in reports goes into `PRODUCT`; **a word that is also a
+    person's name never goes into either list**. A new context key of a report
+    (`reports.clean_context`) is not given out until `cleaned` names it. The
+    full report goes only into a run the support team released it for.
+  - **Every change goes through `store.unit`**, one at a time in the whole
+    system, so the month's limit holds under two requests at once. A new write
+    there must too. What a run may cost is set aside when it starts; a cost
+    never told counts in full.
+  - **The central history names a report by its reference only**: an
+    administrator reads the history and may see no report (CS11).
+  - **Nobody but the support team and the committee sees any of it**, a
+    report's reporter included: never add it to `reports.public_report`,
+    `triage.reporter_view` or a chapter answer. The page script is
+    `frontend/repairs.js`, which sets every text as text.
+  - **Repairs are behind `DEFECT_REPAIRS`** (off; task 5). A finished repair is
+    first compared with the original report (`repairs/compare.py`): one that
+    repeats any of it is stopped, and told by kind and place, never by the
+    detail. The coordinator reads the approved commits at
+    `GET /central/api/repairs/approved` with the publishing key.
+  - **The program itself is `scripts/defects/`** (tasks 4 and 5), on Doug's
+    desktop computer: its rules are at the top of each of its files.
+  Local copy: `scripts/dev/defect_repairs_preview.py`. Tests:
+  `tests/test_central_repairs.py`, `tests/test_central_repairs_cleaning.py`,
+  `tests/test_central_repairs_store_pg.py` and
+  `tests/test_central_repairs_browser.py`.
+
 ## How the API is versioned
 
 The rule CS2 and CS4 call for. The central deployment tracks `release`; the
@@ -441,6 +485,10 @@ frozen record `tests/fixtures/central_api_v1.json`.
   endpoints), and task 6's `review.py` (the rules of the Resources tab) and
   `editor_router.py` (its API); the page script is `frontend/resources.js` with
   `frontend/resources.css`.
+- `repairs/` (topic 170): `store.py` (the seven `central_defect…` tables and
+  the in-memory twin), `service.py` (the rules), `cleaning.py` with `words.txt`
+  and `names.txt` (the copy Claude reads) and `router.py` (the program's and the
+  people's addresses); the page script is `frontend/repairs.js`.
 - `templates/` (topic 179): `store.py` (the six `central_template…` tables and
   the in-memory twins), `library.py` (the released templates as the editor's
   rules read them), `service.py` (the rules that differ), `starting.py` (the

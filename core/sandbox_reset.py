@@ -262,6 +262,17 @@ KEEP_TABLES: frozenset[str] = frozenset(
         "central_template_draft",
         "central_template_draft_file",
         "central_template_comment",
+        # Defects verified and repaired (prds/170-defect-resolution-plan.md):
+        # the findings, plans, repairs and approvals, real money spent that the
+        # month's limit reads, and the program's key by hash. Real, never
+        # training data.
+        "central_defect_run",
+        "central_defect_attempt",
+        "central_defect_plan",
+        "central_defect_repair",
+        "central_defect_picture",
+        "central_defect_allowance",
+        "central_defect_key",
         # Resources held on the central system (#158): the library, as courses
         # above. Their files are in object storage, which no reset empties: a
         # file whose record was gone would stay there, unseen and paid for.
