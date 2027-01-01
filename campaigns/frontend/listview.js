@@ -609,6 +609,17 @@
     }
   }
 
+  // A count's answer is on the screen at once, not after the lists are read
+  // again, which takes some seconds (#180).
+  function countedNow(id, res) {
+    var l = listById(id);
+    if (l) { l.counts = res.counts; l.countedAt = res.countedAt; }
+    if (st.edit && st.edit.id === id) {
+      st.edit.detail.list.counts = res.counts; st.edit.detail.list.countedAt = res.countedAt;
+      if (st.screen === "edit") renderLive();
+    } else if (l && st.screen === "index") renderIndex();
+  }
+
   async function refreshList(id) {
     var l = listById(id);
     if (!l) return;
@@ -617,6 +628,7 @@
     try {
       var res = await api("/lists/" + enc(id) + "/refresh", { method: "POST", timeoutMs: 300000 });
       var c = res.counts || {};
+      countedNow(id, res);
       notice("\"" + l.name + "\": " + plural(c.people, "person", "people") + " — email " + num(c.email) +
              ", text " + num(c.text) + ", postcard " + num(c.postcard) + ".", "ok");
       delete st.details[id];
