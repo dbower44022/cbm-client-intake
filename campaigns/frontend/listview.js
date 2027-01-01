@@ -759,7 +759,7 @@
     $("lv_eView").href = viewUrl(l.id); $("lv_eView").target = viewTab(l.id);
     text($("lv_retireBtn"), l.status === "retired" ? "Reactivate" : "Retire");
     var note = $("lv_eNote"), msgs = [];
-    if (l.system) msgs.push("A ready-made list comes with the system and cannot be changed. Copy it to a new list to make your own.");
+    $("lv_eReady").hidden = !l.system;
     if (l.status === "retired") msgs.push("This list is retired: no campaign can choose it, and it cannot be changed. Reactivate it under More.");
     if (l.needsRebuild) msgs.push("This list was built with steps the new builder does not have. Check who is on it, then Save list.");
     (d.problems || []).forEach(function (p) {
