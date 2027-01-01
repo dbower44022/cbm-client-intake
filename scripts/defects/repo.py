@@ -26,6 +26,7 @@ _SAFE = ("-c", "credential.helper=", "-c", "core.hooksPath=/dev/null", "-c", "co
          "-c", "protocol.https.allow=always", "-c", "http.followRedirects=false", "-c", "core.attributesFile=/dev/null",
          "-c", "core.pager=cat", "-c", "commit.gpgSign=false", "-c", "gc.auto=0")
 VERSION = re.compile(r"^\d{1,3}\.\d{1,4}\.\d{1,4}$")
+TRIAL = re.compile(r"^trial/170-[a-z0-9-]{1,40}$")
 COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 
 
@@ -85,8 +86,13 @@ COORDINATORS = frozenset({"CLAUDE.md", "CHANGELOG.md", "OPEN-ITEMS.md", "pyproje
 class Repo:
     """The program's copy of the repository, in ``home``."""
 
-    def __init__(self, home: Path, origin: str = reach.CODE) -> None:
-        self.home, self.origin = home, origin
+    def __init__(self, home: Path, origin: str = reach.CODE, branch: str = "main") -> None:
+        """``branch``: main, or the trial's own, whose defect was put there on
+        purpose (prds/170-defect-resolution-trial.md). It then stands for main
+        in everything below, so a trial's repair is never one of main's."""
+        if branch != "main" and not TRIAL.match(branch):
+            raise GitError("The program works on main, or on a branch named trial/170-….")
+        self.home, self.origin, self.branch = home, origin, branch
         self.store = home / "code.git"
 
     def _git(self, *args: str, **kw: object) -> str:
@@ -100,7 +106,7 @@ class Repo:
             self._git("config", "remote.origin.pushurl", NOWHERE)
         # A folder as the origin is for the tests; the program itself never names one.
         allow = () if self.origin == reach.CODE else ("-c", "protocol.file.allow=always")
-        self._git("fetch", "--quiet", "--no-tags", "--force", self.origin, "+refs/heads/main:refs/heads/main", allow=allow)
+        self._git("fetch", "--quiet", "--no-tags", "--force", self.origin, f"+refs/heads/{self.branch}:refs/heads/main", allow=allow)
         return self._git("rev-parse", "refs/heads/main").strip()
 
     def version_commit(self, version: str) -> Optional[str]:

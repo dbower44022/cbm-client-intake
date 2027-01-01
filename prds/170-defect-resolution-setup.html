@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set Up the Repair Program</title>
+<meta name="claude:search" content="A step-by-step runbook with a done box per step: run one script that makes a restricted account on the desktop computer, make a Claude key with its own spending limit, make the central system's key, and check the result. It has copy buttons, a progress count and a reset button.">
+<style>
+:root{--bg:#f3f5f8;--panel:#fff;--fg:#1c2733;--muted:#55616e;--line:#d3dae2;--navy:#17375e;--navy-soft:#d6e1ee;--fill:#e8eef6;--warn:#7a3e00;--warn-soft:#fff0dc;--ok-soft:#e4f1e8;--code:#eef2f6}
+@media (prefers-color-scheme:dark){:root{--bg:#11161c;--panel:#19212a;--fg:#e6ebf1;--muted:#a3b0bd;--line:#334050;--navy:#a9c8ee;--navy-soft:#24364b;--fill:#263648;--warn:#ffc27a;--warn-soft:#3b2a13;--ok-soft:#1d3325;--code:#222d39;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:64rem;margin:0 auto;padding:1.25rem 1rem 0}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .3rem}
+h2{font-size:1.2rem;margin:2.2rem 0 .3rem;color:var(--navy)}
+.meta,.why{color:var(--muted);margin:0 0 .8rem;max-width:75ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:0 0 8px 8px;padding:.55rem .8rem;display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center}
+#progress{font-weight:700;white-space:nowrap}
+.meter{flex:1;min-width:4rem;height:7px;background:var(--line);border-radius:4px;overflow:hidden}
+.meter span{display:block;height:100%;width:0;background:var(--navy)}
+#say{flex-basis:100%;font-size:.9rem}#say:empty{display:none}
+button{font-family:inherit;font-size:14px;font-weight:600;line-height:1;height:36px;padding:0 .9rem;border:0;border-radius:6px;background:var(--fill);color:var(--navy);cursor:pointer;white-space:nowrap}
+button:hover{background:var(--navy-soft)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.9rem 1rem;margin:.8rem 0}
+.box h3{margin:.2rem 0 .4rem;font-size:1.05rem;color:var(--navy)}
+.box li{margin:.3rem 0;max-width:78ch;overflow-wrap:anywhere}.box p{margin:.4rem 0;max-width:78ch;overflow-wrap:anywhere}
+.box ul,.box ol{padding-left:1.3rem;margin:.3rem 0}
+.caution{background:var(--warn-soft);border-color:var(--warn)}
+.caution h3{color:var(--warn)}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:.6rem 0;padding:.75rem .9rem}
+.head{display:flex;gap:.7rem;align-items:flex-start;font-weight:700;cursor:pointer}
+.head input{width:22px;height:22px;margin:.05rem 0 0;flex:none;accent-color:#17375e}
+.num{color:var(--navy);margin-right:.4rem}
+.done .detail{display:none}.done .head{color:var(--muted);font-weight:500}
+.done{padding:.45rem .9rem}
+.row{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:.1rem .8rem;margin:.5rem 0 0}
+.lbl{font-weight:700;color:var(--navy);font-size:.93rem}
+.row p{margin:0;max-width:78ch;overflow-wrap:anywhere}
+.warn{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:.55rem .75rem;margin:.6rem 0 0}
+.warn p{margin:.15rem 0;max-width:78ch;overflow-wrap:anywhere}
+.row ul{margin:.3rem 0;padding-left:1.2rem}.row li{margin:.2rem 0;overflow-wrap:anywhere}
+.what{color:var(--muted)}
+.field{margin:.15rem 0 .5rem}.field>span{display:block;font-size:.9rem;color:var(--muted)}
+.entry{display:flex;gap:.5rem;align-items:center}
+.entry code{flex:1;min-width:0;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:.4rem .6rem;font:15px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+.back{background:var(--ok-soft)}
+code.in{font:.92em ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:.05rem .3rem;border-radius:4px;overflow-wrap:anywhere}
+table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px solid var(--line);padding:.35rem .5rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.tail{height:100vh}
+@media (max-width:700px){.row{grid-template-columns:1fr}h1{font-size:1.35rem}}
+</style></head><body><div class="wrap">
+<h1>Set up the program that verifies and repairs defects</h1>
+<p class="meta">Last Updated: 01-01-27 13:56 · Revision 0.2 · topic 170 · change log at the end</p>
+<div class="bar"><span id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button type="button" id="reset">Reset</button><div id="say" role="status"></div></div>
+<div class="box"><h3>What this does</h3>
+<p>A script makes a restricted account on your desktop computer and puts the program in it. Then you make the program's two keys and paste each one into the terminal. A last command checks that the account can do its work and nothing more.</p>
+<p>The program is not started on this page.</p></div>
+<div class="box"><h3>What it costs, and when</h3><ul>
+<li>Nothing on this page costs money. A workspace, a limit and a key are free.</li>
+<li>If the Claude Console asks you to buy credit, stop and tell me. I could not check whether the Association's account has any.</li>
+<li>Spending starts only when the program is started, in the trial, by a command that is not on this page. Each verification may then cost at most $10 and each repair at most $20. The central system stops at $50 a month.</li>
+<li>In section 2 you set a second limit of $50 a month at Anthropic. It holds even if the program or the central system has a fault.</li></ul></div>
+<div class="box"><h3>Before you start</h3><ul>
+<li>It takes about 30 minutes, about five of them waiting.</li>
+<li>You are at your desktop computer (host name doug-System-Product-Name).</li>
+<li>Claude has told you that two things are ready: the release that holds the program, and the switch for the verification of defects on the Association's test system.</li>
+<li>You know the password you use for <code class="in">sudo</code> on this computer.</li>
+<li>You can sign in to the Claude Console with the account that pays for the Association's use of Claude, as an administrator of it. It is not Cleveland's account.</li>
+<li>Do section 2 in one sitting: the Claude key is shown only once.</li>
+<li>“Tell me” on this page means: tell Claude in the terminal session.</li></ul></div>
+<div class="box caution"><h3>Never paste a key into the chat</h3>
+<p>Never send Claude either key, as text or in a screenshot. This page uses a second terminal window of your own. Claude's own window stays untouched.</p></div>
+<div id="steps"></div>
+<div class="box back"><h3>When every step is done</h3>
+<p>Send me this line. It holds no key.</p>
+<div class="entry"><code id="final">170: the repair program's account is set up, and the check says READY.</code><button type="button" id="finalcopy" aria-label="Copy the line to send">Copy</button></div>
+<p>The trial comes next. Claude gives you its one command when everything is ready.</p></div>
+<div class="box"><h3>To take everything back</h3>
+<p>One line removes both accounts, their folders, the program's disk file, the keys on this computer, the firewall's rule and the service. Copies inside this computer's Timeshift snapshots go when Timeshift deletes those. Use the terminal window of section 1, in the folder <code class="in">~/Dropbox/Projects/cbm-client-intake</code>. It asks you to type <code class="in">remove</code> first.</p>
+<div class="entry"><code id="undo">sudo python3 scripts/defects/set_up.py remove</code><button type="button" id="undocopy" aria-label="Copy the line that removes everything">Copy</button></div>
+<p>Then delete the key <code class="in">bma-defects</code> in the Claude Console, on the page <strong>API keys</strong> (https://platform.claude.com/keys/api-keys). Deleting a key cannot be undone. Once it is deleted, no copy of it works.</p></div>
+<div class="box"><h3>Where the values come from</h3><ul>
+<li>The script: <code class="in">~/Dropbox/Projects/cbm-client-intake/scripts/defects/set_up.py</code>. It ran whole in a closed container, set up and removed, where four parts were stand-ins: the firewall, the disk, the service and its walls. It has never run on a real computer.</li>
+<li>The Claude Console's labels: Anthropic's documentation, read on 01-01-27, at https://platform.claude.com/docs/en/manage-claude/workspaces and https://platform.claude.com/docs/en/get-api-key. Claude has not seen those screens.</li>
+<li>The limits of $10, $20 and $50: your ruling DR8.</li></ul></div>
+<div class="box"><h3>Change log</h3><table><tr><th>Rev</th><th>Date</th><th>Author</th><th>Change</th></tr>
+<tr><td>0.1</td><td>01-01-27 13:37</td><td>Claude (Claude Code, helper 170)</td><td>First version, for the coordinator's check. Not yet run by anyone.</td></tr><tr><td>0.2</td><td>01-01-27 13:56</td><td>Claude (Claude Code, helper 170)</td><td>The script installs no package and makes the program a disk of its own; the texts follow. The check has 29 lines. What cannot be undone is said. A claim about Anthropic's smallest purchase, which could not be checked, is gone.</td></tr></table></div>
+<div class="tail"></div></div>
+<script>
+"use strict";
+var STOP = "Stop and tell me exactly what you see, without a key.";
+var MINE = "Your own terminal window on your desktop computer (host name doug-System-Product-Name)";
+var HERE = MINE + ", at the prompt that ends in `~/Dropbox/Projects/cbm-client-intake$`";
+var CON = "Google Chrome, the Claude Console tab";
+var FORM = CON + ", the page **API keys**, the window that **Create key** opens";
+var PASTE = "Paste the line below with Ctrl+Shift+V and press Enter.";
+function st(title, where, action, o) { o.title = title; o.where = where; o.action = action; return o; }
+var SECTIONS = [
+{ title: "1. In a terminal: make the account", why: "One line does all of it. It shows what it will do and waits for your yes.", steps: [
+  st("Open a terminal of your own", "Your desktop computer (host name doug-System-Product-Name), the desktop", "Press Ctrl+Alt+T.", {
+    see: "A new, empty terminal window, with a prompt that ends in `$`. It is not the window where Claude runs.", no: "Open the application **Terminal** from the applications menu.", does: "Opens a window in which only you see what you paste." }),
+  st("Go to the project's folder", MINE, PASTE, {
+    e: [["Command", "cd ~/Dropbox/Projects/cbm-client-intake"]], see: "The prompt ends in `~/Dropbox/Projects/cbm-client-intake$`.", no: STOP, does: "Moves to the folder that holds the script." }),
+  st("Show the steps", HERE, PASTE, {
+    e: [["Command", "sudo python3 scripts/defects/set_up.py do"]],
+    see: "Linux may first ask for your password; type it and press Enter. Nothing shows while you type. Then a list of seven numbered steps, and a line that begins **Type yes**.",
+    no: "If it says that the file is not there, or anything else, stop and tell me the last lines.", does: "Lists what the script will do. Nothing has changed yet." }),
+  st("Let it do them", MINE + ", the line that begins **Type yes**", "Type the word below and press Enter.", {
+    e: [["Answer", "yes"]],
+    warn: ["This changes your computer. It makes two accounts nobody can sign in to, `cbm-defects` and `cbm-defects-files`; makes a file of at most 20 GB that serves as the program's own disk; adds a firewall rule for the first account alone; adds services that start with the computer; and copies the six training members' passwords to that account. It installs no package. Your own files and your own network are not touched.",
+      "To undo it: the line under **To take everything back**, near the end of this page."],
+    see: "Lines from `[1 of 7]` to `[7 of 7]`, with a lot of download text between them, and at the end **DONE. The program is not started.** It takes about 2 to 10 minutes.",
+    no: "If it says **FAILED**, stop and tell me the last ten lines. They hold no password.", does: "Makes the accounts, the disk, the folders, the program, the firewall rule and the service." })
+  ], report: "Nothing to send if it says DONE. Leave the window open and go on to section 2." },
+{ title: "2. In the Claude Console: a key with its own limit", why: "The program gets a workspace of its own, so that its limit holds for it alone.", steps: [
+  st("Open the page for a new workspace", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
+    e: [["Address", "https://platform.claude.com/settings/workspaces/new"]], see: "The page **Create workspace**, which asks for a name and a color.",
+    no: "If you are asked to sign in, sign in with the account that pays for the Association's use of Claude, then paste the address again. For anything else, stop and tell me what you see.", does: "Opens the form. Nothing is made yet." }),
+  st("Name the workspace", CON + ", the page **Create workspace**, the box for the name", "Paste the name below. Leave the color as it is.", {
+    e: [["Name", "bma-defects"]], see: "The box reads `bma-defects`.", no: STOP, does: "Names the place the program's spending is counted in." }),
+  st("Make the workspace", CON + ", the page **Create workspace**", "Click **Create workspace**.", {
+    warn: ["This adds a workspace to the account. It costs nothing.", "To undo it: open `https://platform.claude.com/settings/workspaces`, open the **More actions** menu (three dots) of `bma-defects` and click **Archive workspace**. Archiving cannot itself be undone."],
+    see: "The workspace `bma-defects` exists.", no: STOP, does: "Makes the workspace." }),
+  st("Open the spend limits", CON + ", the address bar", "Paste the address below and press Enter.", {
+    e: [["Address", "https://platform.claude.com/spending/spend-limits"]], see: "The page **Spend limits**, with a part named **Workspace limits**.", no: STOP, does: "Opens the page that holds the limits." }),
+  st("Choose the workspace", CON + ", the page **Spend limits**, the part **Workspace limits**, the drop-down list of workspaces", "Choose the workspace below.", {
+    e: [["Workspace", "bma-defects"]], see: "The list shows `bma-defects`, with **Monthly spend limit** beside or under it.", no: STOP, does: "Makes sure the limit is set for this workspace and no other." }),
+  st("Open the limit", CON + ", the page **Spend limits**, the part **Workspace limits**, beside **Monthly spend limit**", "Click **Set limit**.", {
+    see: "A box for an amount.", no: "If the button reads **Adjust limit**, click that. For anything else, stop and tell me what you see.", does: "Opens the box for the amount." }),
+  st("Give the limit", CON + ", the box for the monthly spend limit", "Paste the amount below.", {
+    e: [["Monthly spend limit, in dollars", "50"]], see: "The box reads `50`.", no: STOP, does: "Anthropic refuses every request above this amount until the next month." }),
+  st("Save the limit", CON + ", the same box", "Click the button that saves it.", {
+    see: "**Monthly spend limit** shows $50 for `bma-defects`.", no: "Stop and tell me what you see. Do not make the key before the limit shows.", does: "Puts the limit in force." }),
+  st("Open the API keys", CON + ", the address bar", "Paste the address below and press Enter.", {
+    e: [["Address", "https://platform.claude.com/keys/api-keys"]], see: "The page **API keys**, with the button **Create key**.", no: STOP, does: "Opens the list of keys." }),
+  st("Start a new key", CON + ", the page **API keys**", "Click **Create key**.", {
+    see: "A window that asks for the key's name and settings.", no: "If it first offers other ways to connect, click **Somewhere else**. For anything else, stop and tell me what you see.", does: "Opens the form. Nothing is made yet." }),
+  st("Name the key", FORM + ", the box for the name", "Paste the name below.", {
+    e: [["Name", "bma-defects"]], see: "The box reads `bma-defects`.", no: STOP, does: "Says what uses the key." }),
+  st("Choose how long it lasts", FORM + ", the setting **Expires**", "Choose the value below.", {
+    e: [["Expires", "Never"]], see: "**Expires** reads **Never**.", no: "If **Never** is not offered, choose the latest date it allows, and tell me that date.", does: "Keeps the key working until you delete it. This cannot be changed later." }),
+  st("Choose who the key acts as", FORM + ", the setting **Linked account**", "Choose your own name, the one marked **(you)**.", {
+    see: "**Linked account** shows your name.", no: STOP, does: "Ties the key to your account." }),
+  st("Choose where the key works", FORM + ", the setting **Scope**", "Choose the workspace below. Do not choose **Organization**.", {
+    e: [["Scope", "bma-defects"]], see: "**Scope** shows `bma-defects`.", no: STOP, does: "Puts the key under the limit of $50 a month." }),
+  st("Make the key", FORM, "Click the button that creates the key.", {
+    warn: ["This makes a key that can spend money on this account, up to the limit. It is shown only once: leave this tab open until the key is saved.", "To undo it: on the page **API keys**, find `bma-defects` and choose **Delete**. That is permanent."],
+    see: "The full key, once, with a way to copy it.", no: STOP, does: "Makes the key." }),
+  st("Ask for the Claude key's place", HERE, PASTE, {
+    e: [["Command", "sudo python3 scripts/defects/set_up.py key claude"]], see: "The line **Paste the Claude key and press Enter. Nothing shows while you paste:** Linux may ask for your own password before it.", no: STOP, does: "Opens the one place that takes the key. It waits there until you paste." }),
+  st("Copy the key", FORM + ", which still shows the key", "Click the button that copies the key.", {
+    see: "A sign that the key was copied.", no: "Select the whole key with the mouse and press Ctrl+C. If that does not work, stop and tell me, without the key.", does: "Puts the key on the clipboard." }),
+  st("Paste the Claude key", MINE + ", the line that begins **Paste the Claude key**", "Press Ctrl+Shift+V, then press Enter.", {
+    see: "A line that begins **SAVED. The Claude key**, with its number of characters.",
+    no: "If it says **FAILED**, paste `sudo python3 scripts/defects/set_up.py key claude` and press Enter, copy the key again in the Claude Console tab, and paste it once more. If it fails twice, stop and tell me the line. It holds no key.", does: "Writes the key to a file that only the program's account can read." }),
+  st("Close the Claude Console tab", "Google Chrome, the Claude Console tab that shows the key", "Close the tab.", { see: "No tab shows the key.", no: STOP, does: "Takes the key off the screen. Nobody needs it again." })
+  ], report: "Nothing to send if it says SAVED. Go on to section 3." },
+{ title: "3. In the terminal: the central system's key", why: "This key lets the program ask the Association's test system for work, and nothing else.", steps: [
+  st("Open the test system's console", HERE, PASTE, {
+    e: [["Command", "doctl --context bma apps console 1944c6a4-ac65-4982-bad1-d3f637d91fb5 web"]], see: "Within about a minute, a new prompt. It no longer names your computer.", no: "If it says it is not allowed or finds nothing, stop and tell me that line.", does: "Opens a command line inside the Association's application." }),
+  st("Go to the application's folder", MINE + ", at the new prompt", PASTE, {
+    e: [["Command", "cd /app"]], see: "The prompt again, with no error.", no: STOP, does: "Moves to the folder that holds the application." }),
+  st("Make the key", MINE + ", at the new prompt", PASTE, {
+    e: [["Command", ".venv/bin/python -m central.bootstrap repair-key"]],
+    warn: ["This makes a new key and shows it once. An earlier key for the same program stops working. Members notice nothing.", "To undo it: run the same line again and use the newer key. Only the newest one works."],
+    see: "A line that begins **Repair program key:** and then 43 characters.", no: "If it says the verification of defects is switched off, stop and tell me. For anything else, stop and tell me what you see, without the key.", does: "Makes the key. The central system keeps only its fingerprint." }),
+  st("Leave the console", MINE + ", at the new prompt", "Paste the word below with Ctrl+Shift+V and press Enter.", {
+    e: [["Command", "exit"]], see: "The prompt ends in `~/Dropbox/Projects/cbm-client-intake$` again.", no: "Press Enter once. If nothing changes, stop and tell me what you see, without the key.", does: "Goes back to your own computer." }),
+  st("Ask for the central key's place", HERE, PASTE, {
+    e: [["Command", "sudo python3 scripts/defects/set_up.py key central"]], see: "The line **Paste the repair program key and press Enter. Nothing shows while you paste:** Linux may ask for your own password before it.", no: STOP, does: "Opens the one place that takes the key. It waits there until you paste." }),
+  st("Copy the key", MINE + ", a little further up, the line that begins **Repair program key:**", "Highlight the 43 characters after the colon with the mouse, without the space before them, and press Ctrl+Shift+C.", {
+    see: "Only the 43 characters are highlighted.", no: "Highlight them again.", does: "Puts the key on the clipboard." }),
+  st("Paste the central key", MINE + ", the line that begins **Paste the repair program key**", "Press Ctrl+Shift+V, then press Enter.", {
+    see: "**SAVED. The repair program key, 43 characters, is in its file. It is not shown.**",
+    no: "If it says **FAILED**, paste `sudo python3 scripts/defects/set_up.py key central` and press Enter, copy the 43 characters again, and paste them once more. If it fails twice, stop and tell me the line. It holds no key.", does: "Writes the key to a file that only the program's account can read." })
+  ], report: "Nothing to send if it says SAVED. Go on to section 4." },
+{ title: "4. In the terminal: check the account", why: "The check changes nothing and costs nothing.", steps: [
+  st("Run the check", HERE, PASTE, {
+    e: [["Command", "sudo python3 scripts/defects/set_up.py check"]],
+    see: "29 lines that each begin **Holds:**, then a last line that ends **READY: the account is as it should be.** It takes up to two minutes.",
+    no: "If any line begins **FAILS:**, or the last line says **NOT READY**, stop and send me every line that begins **FAILS:**. They hold no key.", does: "Tries, as the program's account, everything it must be able to do and everything it must not." }),
+  st("Close your own terminal window", MINE + ". Not the window where Claude runs", "Close the window.", { see: "No window shows a key.", no: STOP, does: "Takes the central system's key off the screen." })
+  ], report: "Send me the line in the green box below." }
+];
+;(function () {
+  var KEY = "bma-defects-setup-runbook-0.2", done = {}, all = [], timer;
+  var $ = function (id) { return document.getElementById(id); };
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
+  // **label** is bold, `value` is code; everything else is plain text.
+  function rich(node, text) {
+    text.split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach(function (p) {
+      if (/^\*\*/.test(p)) node.appendChild(el("strong", null, p.slice(2, -2)));
+      else if (p.length > 2 && p[0] === "`") node.appendChild(el("code", "in", p.slice(1, -1)));
+      else if (p) node.appendChild(document.createTextNode(p));
+    });
+    return node;
+  }
+  function say(text, label, act) {
+    clearTimeout(timer); var s = $("say"); s.textContent = text;
+    if (label) { var b = el("button", null, label); b.type = "button"; b.style.marginLeft = ".6rem"; b.onclick = act; s.appendChild(b); }
+    else timer = setTimeout(function () { s.textContent = ""; margin(); }, 6000);
+    margin();
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(done)); }
+    catch (e) { say("This browser did not save your tick. Do not close or reload this page, or the ticks are lost."); }
+  }
+  function margin() {
+    var h = document.querySelector(".bar").offsetHeight + 8;
+    all.forEach(function (s) { s.row.style.scrollMarginTop = h + "px"; });
+  }
+  function paint() {
+    var n = 0;
+    all.forEach(function (s) { var d = !!done[s.id]; s.cb.checked = d; s.row.classList.toggle("done", d); if (d) n++; });
+    $("progress").textContent = n + " of " + all.length + " done";
+    $("meter").style.width = (100 * n / all.length) + "%";
+  }
+  function row(det, label, text, cls) {
+    var r = el("div", "row" + (cls ? " " + cls : "")); r.appendChild(el("div", "lbl", label));
+    var b = el("div"); if (text) b.appendChild(rich(el("p"), text)); r.appendChild(b); det.appendChild(r); return b;
+  }
+  function copy(b, code) {
+    var ok = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
+    var hand = function () {
+      var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      var good = false; try { good = document.execCommand("copy"); } catch (e) { good = false; }
+      if (good) { s.removeAllRanges(); ok(); } else say("This browser did not allow the copy. The text is selected: press Ctrl+C.");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code.textContent).then(ok, hand); else hand();
+  }
+  SECTIONS.forEach(function (sec, si) {
+    var root = $("steps"); root.appendChild(el("h2", null, sec.title)); root.appendChild(el("p", "why", sec.why));
+    sec.steps.forEach(function (s, i) {
+      var num = (si + 1) + "." + (i + 1), id = "s" + num, box = el("div", "step"); box.id = id;
+      var head = el("label", "head"), cb = el("input"); cb.type = "checkbox"; cb.setAttribute("aria-label", "Step " + num + " done");
+      var t = el("span"); t.appendChild(el("span", "num", num)); rich(t, s.title); head.appendChild(cb); head.appendChild(t);
+      var det = el("div", "detail");
+      row(det, "Where", s.where);
+      if (s.warn) { var w = el("div", "warn"); s.warn.forEach(function (x, k) { rich(w.appendChild(el("p")), (k ? "" : "**Warning.** ") + x); }); det.appendChild(w); }
+      var a = row(det, "Action", s.action);
+      (s.e || []).forEach(function (f) {
+        var d = el("div", "field"); d.appendChild(el("span", null, f[0])); var e = el("div", "entry"), c = el("code", null, f[1]), b = el("button", null, "Copy");
+        b.type = "button"; b.setAttribute("aria-label", "Copy " + f[0]); b.onclick = function () { copy(b, c); }; e.appendChild(c); e.appendChild(b); d.appendChild(e); a.appendChild(d);
+      });
+      row(det, "You should see", s.see); row(det, "If not", s.no); row(det, "What it does", s.does, "what");
+      box.appendChild(head); box.appendChild(det); root.appendChild(box); all.push({ id: id, row: box, cb: cb });
+      cb.addEventListener("change", function () {
+        if (cb.checked) done[id] = 1; else delete done[id];
+        save(); paint(); margin();
+        if (!cb.checked) return;
+        var at = all.findIndex(function (x) { return x.id === id; });
+        var next = all.slice(at + 1).find(function (x) { return !done[x.id]; }) || all.find(function (x) { return !done[x.id]; });
+        if (next) next.row.scrollIntoView({ block: "start", behavior: "auto" }); else say("Every step is done.");
+      });
+    });
+    var back = el("div", "box back"); rich(back.appendChild(el("p")), "**Report back.** " + sec.report); root.appendChild(back);
+  });
+  $("finalcopy").onclick = function () { copy($("finalcopy"), $("final")); };
+  $("reset").addEventListener("click", function () {
+    var old = done; done = {}; save(); paint(); window.scrollTo(0, 0);
+    say("All ticks are cleared.", "Put them back", function () { done = old; save(); paint(); $("say").textContent = ""; margin(); });
+  });
+  window.addEventListener("resize", margin);
+  paint(); margin();
+})();
+document.getElementById("undocopy").onclick = function () {
+  var b = this, c = document.getElementById("undo"), r = document.createRange();
+  function done() { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }
+  function hand() { r.selectNodeContents(c); var s = getSelection(); s.removeAllRanges(); s.addRange(r); try { if (document.execCommand("copy")) done(); } catch (e) { /* the text stays selected */ } }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c.textContent).then(done, hand); else hand();
+};
+</script></body></html>

@@ -128,7 +128,9 @@ def test_there_is_no_way_to_push(tmp_path):
     with pytest.raises(GitError, match="never runs git push"):
         _run(["push", "origin", "main"], cwd=tmp_path)
     for path in (ROOT / "scripts/defects").glob("*.py"):
-        assert not re.search(r"[\"']push[\"']", path.read_text()), path.name
+        found = re.findall(r"[\"']push[\"'].{13}", path.read_text())
+        # The account's check asks GitHub to refuse one, and never makes one.
+        assert found == (['"push", "--dry-run"'] if path.name == "account_check.py" else []), path.name
     r = Repo(tmp_path / "h", str(project(tmp_path / "origin")))
     r.refresh()
     done = subprocess.run(["git", "push", "origin", "main"], cwd=r.store, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
@@ -151,6 +153,19 @@ def test_the_reporters_version_is_the_commit_that_first_carried_it(tmp_path):
     first = _git(origin, "rev-list", "--max-parents=0", "HEAD")
     assert r.version_commit("0.1.0") == first and r.version_commit("0.2.0") == main
     assert r.version_commit("9.9.9") is None and r.version_commit("0.1.0; rm -rf /") is None
+
+
+def test_the_trial_works_on_its_own_branch_and_no_other_is_taken(tmp_path):
+    origin = project(tmp_path / "origin")
+    main = _git(origin, "rev-parse", "main")
+    _git(origin, "switch", "-qc", "trial/170-defect")
+    (origin / "app/lists.py").write_text("def page(rows):\n    return []\n")
+    _git(origin, "commit", "-qam", "a defect put here on purpose")
+    r = Repo(tmp_path / "h", str(origin), "trial/170-defect")
+    assert r.refresh() == _git(origin, "rev-parse", "trial/170-defect") != main and r.version_commit("0.2.0") == main
+    for wrong in ("release", "trial/170-defect --upload-pack=x", "feat/x", "", "trial/170-", "main:x"):
+        with pytest.raises(GitError):
+            Repo(tmp_path / "h", str(origin), wrong)
 
 
 @pytest.mark.parametrize("path", ["/etc/passwd", "~/.ssh/id_rsa", "../secret", "app/../../secret", ".git/config", ".env", ".do/app.yaml",
@@ -370,7 +385,9 @@ def test_a_verification_reads_the_code_at_both_versions_and_sends_its_findings(s
     v = shop.view(row)
     assert v["stage"] == "plan_early" and v["plan"]["cause"] == "The list stops at 200." and v["found"]["cost"] == 0.05
     missing = v["found"]["findings"]["notVerified"]
-    assert "no organisation-wide CRM key" in missing and "other Python packages" in missing
+    for limit in ("no organisation-wide CRM key", "other Python packages", "changes only records it made in the same run",
+                  "not those of the reporter's chapter"):
+        assert limit in missing, limit
     assert not list((b.home / "runs").iterdir()) and b.once() == "Nothing is waiting."
 
 
@@ -639,7 +656,7 @@ def test_the_program_does_not_start_in_an_account_that_can_do_more(monkeypatch, 
     monkeypatch.setenv(credentials.ENV_PATH, str(tmp_path / "none.json"))
     monkeypatch.setattr(keys, "FOLDER", tmp_path)
     monkeypatch.setattr(program, "account_problems", lambda: ["This account is in the group docker."])
-    monkeypatch.setattr(program, "build", lambda base: pytest.fail("it started"))
+    monkeypatch.setattr(program, "build", lambda *a: pytest.fail("it started"))
     assert program.main(["--once"]) == 1 and program.main(["--check"]) == 1
     said = capsys.readouterr().out
     assert "in the group docker" in said and "There is no key at" in said and "does not start until" in said
@@ -660,3 +677,22 @@ def test_a_key_is_read_from_a_private_file_alone_and_shows_nothing(tmp_path):
     f.chmod(0o600)
     s = keys.read(keys.CLAUDE, tmp_path)
     assert s.reveal() == "abc" and "abc" not in f"{s} {s!r}"
+
+
+def test_a_refused_fetch_is_tried_again_before_the_run_is_given_up(monkeypatch):
+    waits, answers = [], [GitError("refused"), "c0ffee"]
+
+    class Newest:
+        def refresh(self):
+            a = answers.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return a
+
+    run = object.__new__(program._Run)
+    run.p, run.alive = type("P", (), {"repo": Newest()})(), lambda: waits.append("told")
+    monkeypatch.setattr(program.time, "sleep", waits.append)
+    assert run._newest() == "c0ffee" and waits == [70, "told"]
+    answers[:] = [GitError("refused")] * 3
+    with pytest.raises(GitError):
+        run._newest()

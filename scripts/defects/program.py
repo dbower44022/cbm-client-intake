@@ -12,7 +12,7 @@ run from the program's own account (DR2); ``--check`` refuses an account that
 can do more than it should, and both other ways of starting check first.
 
 Everything a run makes is under ``~/cbm-defects/`` and is deleted when the run
-ends, but for a finished repair's branch.
+ends, but for a finished repair's branch. ``set_up.py`` makes the account.
 """
 
 from __future__ import annotations
@@ -40,13 +40,14 @@ from scripts.defects.central import Central, CentralError, LeaseLost  # noqa: E4
 from scripts.defects.claude import Ending, Talk  # noqa: E402
 from scripts.defects.crm_gate import Gate  # noqa: E402
 from scripts.defects.local_copy import Copies  # noqa: E402
-from scripts.defects.repo import Repo  # noqa: E402
+from scripts.defects.repo import GitError, Repo  # noqa: E402
 from scripts.defects.tools import Code, Screen, Toolbox  # noqa: E402
 from scripts.tester import credentials  # noqa: E402
 
 log = logging.getLogger("defects")
 HOME = Path(os.environ.get("CBM_DEFECTS_HOME") or Path.home() / "cbm-defects")
 EVERY = 300
+AGAIN = (70, 70)
 
 
 class Box(Toolbox):
@@ -126,8 +127,19 @@ class _Run:
         self.tell(self.spent())
 
     def go(self) -> Ending:
-        main = self.p.repo.refresh()
+        main = self._newest()
         return self._repair(main) if self.work["kind"] == "repair" else self._verify(main)
+
+    def _newest(self) -> str:
+        """The newest code. GitHub changes its address at times, and the firewall
+        learns the new one within two minutes, so a refusal is tried again."""
+        for wait in AGAIN:
+            try:
+                return self.p.repo.refresh()
+            except GitError:
+                time.sleep(wait)
+                self.alive()
+        return self.p.repo.refresh()
 
     def _converse(self, box: Box, first: str) -> Ending:
         self.talk = Talk(self.p.claude, box, brief.system(self.work["kind"]), first, float(self.work["ceiling"]), self.tell)
@@ -216,8 +228,8 @@ def missing() -> list[str]:
         sandbox.check()
     except sandbox.NoSandbox as exc:
         out.append(str(exc))
-    if not glob.glob("/usr/lib/postgresql/*/bin/initdb") and not os.environ.get("DEFECTS_POSTGRES_ROOT"):
-        out.append("PostgreSQL is not installed (/usr/lib/postgresql/<version>/bin).")
+    if not [1 for root in ("", os.environ.get("DEFECTS_POSTGRES_ROOT") or "") if glob.glob(root + "/usr/lib/postgresql/*/bin/initdb")]:
+        out.append("PostgreSQL's programs are not here (/usr/lib/postgresql/<version>/bin, or under DEFECTS_POSTGRES_ROOT).")
     if not list(sandbox.browsers().glob("chromium*")):
         out.append(f"Playwright's Chromium is not in {sandbox.browsers()}.")
     for tool in ("git", "node"):
@@ -236,12 +248,12 @@ def missing() -> list[str]:
     return out
 
 
-def build(base: str) -> Program:
+def build(base: str, branch: str = "main") -> Program:
     central_key, claude_key = keys.read(keys.CENTRAL), keys.read(keys.CLAUDE)
     HOME.mkdir(mode=0o711, parents=True, exist_ok=True)
     claude = anthropic.Anthropic(api_key=claude_key.reveal(), base_url=reach.CLAUDE, max_retries=0, timeout=900,
                                  http_client=reach.client(timeout=900))
-    return Program(Central(base, central_key, reach.client()), claude, Repo(HOME), reach.client(), HOME,
+    return Program(Central(base, central_key, reach.client()), claude, Repo(HOME, branch=branch), reach.client(), HOME,
                    keys.Scrubber(central_key, claude_key), credentials.credential_path())
 
 
@@ -252,6 +264,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     how.add_argument("--once", action="store_true", help="do one run, if one is waiting")
     how.add_argument("--loop", action="store_true", help="ask every five minutes")
     p.add_argument("--central", default=reach.CENTRALS[0], choices=reach.CENTRALS)
+    p.add_argument("--branch", default="main", help="main, or the trial's own branch")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -261,7 +274,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.check or wrong:
         print("Ready." if not wrong else "The program does not start until each line above is settled.")
         return 1 if wrong else 0
-    program = build(args.central)
+    program = build(args.central, args.branch)
     while True:
         try:
             print(f"{datetime.now():%m-%d-%y %H:%M} {program.once()}", flush=True)
