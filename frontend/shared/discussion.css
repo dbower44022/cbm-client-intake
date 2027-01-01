@@ -1,0 +1,28 @@
+/* The Discussion beside a piece of writing under review (discussion.js).
+   A comment's state is a coloured word (UI-20). */
+.cbm-talk [hidden], .cbm-talk[hidden] { display: none !important; }
+.cbm-talk__body { padding: 12px 16px; }
+.cbm-talk__count, .cbm-talk__state--open { color: var(--cbm-marker-amber, #7a4a00); }
+.cbm-talk__count { font-size: 15px; }
+.cbm-talk__state { font-weight: 700; }
+.cbm-talk__state--dealt { color: var(--cbm-marker-green, #1d6b34); }
+.cbm-talk__list { list-style: none; margin: 0; padding: 0; }
+.cbm-talk__row { padding: 10px 0; border-bottom: 1px solid var(--cbm-panel-border, #E3E8EF); }
+.cbm-talk__row:first-child { padding-top: 0; }
+.cbm-talk__top, .cbm-talk__by, .cbm-talk__none { margin: 0; font-size: 13px; line-height: 1.45; color: var(--cbm-c-blue-650, #4b5563); }
+.cbm-talk__none { font-style: italic; }
+.cbm-talk__who { font-size: 14px; color: var(--cbm-c-blue-900, #111827); }
+.cbm-talk__text { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--cbm-c-blue-900, #111827); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cbm-talk__pic { display: block; margin: 8px 0 4px; padding: 0; max-width: 100%; border: 1px solid var(--cbm-c-blue-150-c7d6e8, #c7d6e8); border-radius: 6px; background: var(--cbm-c-white, #ffffff); overflow: hidden; }
+button.cbm-talk__pic { cursor: zoom-in; }
+.cbm-talk__pic:focus-visible { outline: 2px solid var(--cbm-c-blue-750-173b60, #173b60); outline-offset: 2px; }
+.cbm-talk__img { display: block; max-width: 100%; max-height: 260px; min-height: 40px; }
+.cbm-talk__row > .cbm-button { margin-top: 8px; }
+.cbm-talk__write { padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.cbm-talk__field { display: flex; flex-direction: column; gap: 4px; }
+.cbm-talk__label { font-size: 13px; font-weight: 600; color: var(--cbm-c-blue-750-374151, #374151); }
+.cbm-talk__input { font: inherit; font-size: 15px; width: 100%; box-sizing: border-box; padding: 7px 10px; border: 1px solid var(--cbm-c-blue-150-c7d6e8, #c7d6e8); border-radius: 6px; resize: vertical; }
+.cbm-talk__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.cbm-talk__earlier { margin-top: 14px; }
+.cbm-talk__more summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--cbm-c-blue-750-173b60, #173b60); }
+.cbm-talk__when { margin: 10px 0 6px; font-size: 13px; font-weight: 600; color: var(--cbm-c-blue-650, #4b5563); }

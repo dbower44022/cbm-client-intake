@@ -65,6 +65,7 @@
         <button type="button" class="cs__tab" role="tab" id="tabHistory" data-view="history">History</button>
         <button type="button" class="cs__tab" role="tab" id="tabCourses" data-view="courses" hidden>Courses</button>
         <button type="button" class="cs__tab" role="tab" id="tabResources" data-view="resources" hidden>Resources</button>
+        <button type="button" class="cs__tab" role="tab" id="tabTemplates" data-view="templates" hidden>Email templates</button>
       </nav>
 
       <!-- The Courses tab (prds/145-course-editor-plan.md, task 5), drawn by
@@ -242,6 +243,13 @@
         </div>
       </section>
 
+      <!-- The Email templates tab (prds/179-review-email-templates-plan.md,
+           task 4): templates.js puts the shared template editor in it. -->
+      <section id="templatesView" hidden>
+        <p class="cs__note" id="templatesNoRole" hidden></p>
+        <div class="te te--tab" id="templatesBody"></div>
+      </section>
+
       <!-- The reports (phases 3 and 4, CS11): every report in full, for the
            support team and the committee. The toolbar, the filter panel, the
            count and the search are the shared ones (UI-31, /shared/gridbar.js):
@@ -251,6 +259,9 @@
         <p class="cs__note" id="reportsNoRole" hidden>Reports are shown to the support team and the committee. To see them, grant yourself one of those roles on the <strong>People</strong> tab.</p>
         <div id="reportsBody">
           <section class="cbm-panel cs__panel" id="reportsAlerts" hidden></section>
+          <!-- The verification and repair of defects (#170), drawn by repairs.js
+               while DEFECT_VERIFICATION is on. -->
+          <section class="cbm-panel cs__panel" id="repairsPanel" hidden></section>
           <div id="reportsBar"></div>
           <div class="cs__actions" id="reportsActions">
             <button type="button" class="cbm-button" id="viewReportBtn">View report</button>
@@ -399,8 +410,10 @@
   <script src="/shared/grid.js"></script>
   <script src="app.js"></script>
   <script src="reports.js"></script>
+  <script src="repairs.js"></script>
   <script src="courses.js"></script>
   <script src="resources.js"></script>
+  <script src="templates.js"></script>
   <script src="/shared/footer.js"></script>
 </body>
 </html>

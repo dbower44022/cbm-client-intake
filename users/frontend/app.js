@@ -77,6 +77,9 @@
       { key: "status", label: "Status", kind: "one", why: "yes-no", options: f.statuses || [],
         start: f.startStatus || undefined, param: "status" },
       { key: "type", label: "Type", kind: "several", options: f.types || [], param: "type" },
+      // Who has accepted the terms (#177), while the page at sign-in is on.
+      { key: "terms", label: "Terms accepted", kind: "one", why: "yes-no", options: f.terms || [],
+        param: "terms", when: function () { return !!f.terms; } },
     ];
   }
   function listActions() {
@@ -92,6 +95,7 @@
     qs.set("q", grid.bar.view().search);
     qs.set("filter", "");                      // the older one-list filter is not used
     if (on.status) qs.set("status", on.status);
+    if (on.terms) qs.set("terms", on.terms);
     [].concat(on.type || []).forEach(function (t) { qs.append("type", t); });
     qs.set("offset", String(offset)); qs.set("limit", String(BATCH));
     qs.set("sort", state.sort);
@@ -215,6 +219,11 @@
       }
     } else if (f.kind === "bool") {
       box.textContent = v ? "Yes" : "No";
+    } else if (f.kind === "parts") {
+      box.textContent = v.parts.map(function (p) {
+        return p.date ? (window.CBMFormat ? CBMFormat.date(p.date) : new Date(p.date + "T12:00:00").toLocaleDateString()) : p;
+      }).join("");
+      if (v.tone) box.classList.add("ua__warn");
     } else if (f.kind === "datetime") {
       box.textContent = when(v) + (f.by ? " by " + f.by : "");
     } else {

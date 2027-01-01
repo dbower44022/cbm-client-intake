@@ -551,6 +551,23 @@ class Settings(BaseSettings):
     # Submission Admin and the staff email windows. Off: no door shows and
     # /email-templates/api answers 404. Read per request.
     email_template_editor: bool = False
+    # Review email templates before release (prds/179-review-email-templates-plan.md):
+    # the template editor saves drafts in the application's database, a second
+    # person approves one, and only a release writes to the CRM
+    # (comms/template_review.py). Off: the editor saves to the CRM at once, and
+    # drafts already made are kept, unused. Needs a database. Read per request.
+    template_review: bool = False
+    # Whether a chapter's own templates need that approval (ruling RT5). Off,
+    # an author may release a draft unreviewed. Read per request.
+    template_approval_required: bool = True
+    # Shared email templates from the central system
+    # (prds/179-review-email-templates-plan.md, task 5; comms/template_sync.py):
+    # the worker puts each released one into this CRM and keeps it up to date,
+    # except where the chapter has its own version. Needs the connection to
+    # central services, a database, and create, read and edit on EmailTemplate
+    # for the applications' CRM account. Off by default, read per check-in and
+    # per request; off, nothing more arrives and what was received stays in use.
+    templates_from_central: bool = False
     # Server Administration (prds/server-admin-plan.md): the page at /servers/,
     # the agent's report endpoint and the worker's silence alarm and roll-up.
     # Off: all of it answers 404 and the worker skips it. Read per request.
@@ -621,6 +638,29 @@ class Settings(BaseSettings):
     # that issues the key. Off by default, read per request; off, both
     # endpoints answer 404 and the console command refuses.
     central_release_notes: bool = False
+    # Shared email templates held on the central system
+    # (prds/179-review-email-templates-plan.md, task 4): the Email templates
+    # tab, the Marketing role that writes and approves them, and the chapter
+    # API's template endpoints (API 1.8). A shared template always needs an
+    # approval (RT5): no setting turns that off. Off by default, read per
+    # request; off, the endpoints answer 404 and the role is not offered.
+    central_templates: bool = False
+    # Defects verified and repaired by a program
+    # (prds/170-defect-resolution-plan.md, DR1 to DR8): a new problem waits for
+    # the program, which asks for work at /central/api/repairs with its own
+    # key; a Developer approves each plan and each finished repair, and nothing
+    # here pushes or releases. Off by default, read per request; off, those
+    # addresses answer 404 and the Developer role is not offered.
+    defect_verification: bool = False
+    # After a plan is approved the program makes the repair, compares it with the
+    # report and offers it to a Developer (task 5). Off, verifications and plans
+    # go on and an approved plan waits. Read per request.
+    defect_repairs: bool = False
+    # What the program may spend on Claude: in a calendar month (UTC), for one
+    # verification and for one repair, in dollars (DR8). 0 stops that work.
+    defect_monthly_budget: float = 50.0
+    defect_verify_ceiling: float = 10.0
+    defect_repair_ceiling: float = 20.0
     # Release notes in Help (prds/132-release-notes-plan.md, task 3, RN1 to
     # RN3): every member reads the executive notes, the System Management
     # Team and CRM administrators the technical ones too, fetched from the
@@ -1355,6 +1395,32 @@ class Settings(BaseSettings):
     # was opened for, and a request from a page opened for someone else is
     # refused (409) with a pop-up offering to reload. Read per request.
     signin_guard: bool = False
+    # --- The terms at sign-in (core/terms.py; prds/177-terms-at-first-sign-in-plan.md) ---
+    # A person with a sign-in and no recorded acceptance meets the terms page in
+    # front of every application until they accept. Read per request: off lets
+    # everyone through at once.
+    terms_at_sign_in: bool = False
+    # "Terms last changed on", YYYY-MM-DD or empty: anyone whose acceptance is
+    # earlier, or has no date, is asked once more at their next sign-in.
+    terms_changed_on: str = ""
+
+    @field_validator("terms_changed_on", mode="after")
+    @classmethod
+    def _terms_changed_on_is_a_date_or_empty(cls, value: str) -> str:
+        """Refuse what is not empty or a real date, as the nightly reset's hold
+        does. A day to come is refused where it is typed (core/settings_store)
+        and ignored by core/terms.py, never here: this runs on every load."""
+        import re
+        from datetime import date
+
+        text = (value or "").strip()
+        if text and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+            raise ValueError(
+                "write the date as YYYY-MM-DD, for example 2026-12-20, or leave it empty"
+            )
+        if text:
+            date.fromisoformat(text)  # raises ValueError for a date that does not exist
+        return text
     # --- Chapter News (prds/home-page-plan.md § 6; phase 5) ---
     # The News section on the new home page, past news and the Chapter News
     # page for publishers. Needs HOME_V2 for the home page's part, and the

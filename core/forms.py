@@ -10,11 +10,12 @@ a static frontend directory.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 import re
 from typing import Annotated, Awaitable, Callable, Optional
 
-from pydantic import AfterValidator, BaseModel, Field, WithJsonSchema
+from pydantic import AfterValidator, BaseModel, Field, PrivateAttr, WithJsonSchema
 from pydantic.networks import validate_email
 from pydantic_core import PydanticCustomError
 
@@ -47,6 +48,11 @@ class BaseSubmission(BaseModel):
     # and written on the lead. Called "button placement" here because
     # "placement" already names the qualification ladder.
     button_placement: Optional[str] = Field(default=None, max_length=64)
+    # When the visitor submitted the form, set by the worker from the captured
+    # row so that a delivery days later still knows the day (the date of
+    # acceptance, #177). Private: never read from a POST and never stored in
+    # the payload. None means now: the form is being delivered as it arrives.
+    _received_at: Optional[datetime] = PrivateAttr(default=None)
 
 
 # --- The registration forms' email (topic 146, ruling TM6) -------------------

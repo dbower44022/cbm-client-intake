@@ -1,7 +1,8 @@
 """The member form: a way in for a member who does not mentor (#130).
 
 Rulings MR1, MR2, MR3 and MR9, decisions D4 to D7 of
-``prds/130-member-registration-plan.md``. One public form for every member who
+``prds/130-member-registration-plan.md``, MR3 as changed by ruling TS3 of
+topic 177. One public form for every member who
 does not mentor (staff, managers, ambassadors), at ``/member/``. A submission
 makes or reuses the Contact (typed Member) and makes one mentor profile typed
 ``Member``, status ``Candidate``, which Mentor Administration reviews. Built

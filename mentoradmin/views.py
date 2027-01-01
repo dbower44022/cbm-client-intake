@@ -240,7 +240,8 @@ def _combined(name: str, rec: dict[str, Any]) -> Optional[dict[str, Any]]:
         d = _day(g("mentorStartDate"))
         return {"parts": [{"since": d}]} if d else None
     if name == "ethicsAgreementAccepted" and _member_record(rec):
-        # The member form asks for the terms alone (#130, MR3, D3).
+        # A member's completeness asks for the terms alone (#130, D3); members
+        # from before ruling TS3 (#177) never saw the mentor code.
         if g("termsAccepted") is True:
             return {"parts": ["Terms accepted"]}
         return {"parts": ["Terms pending"], "tone": "amber"}
@@ -512,6 +513,12 @@ def build_view(rec: dict[str, Any], fdefs: dict[str, Any], mentor_id: str, *,
             if f.kind == "file" and v:
                 item["href"] = f"{base}/mentors/{mentor_id}/resume"
             items.append(item)
+            if f.name == "ethicsAgreementAccepted" and rec.get("terms"):
+                # The day they accepted the terms, while the page at sign-in is
+                # on (#177): worked out by core/terms.py, no field of the profile.
+                items.append({"name": "termsAcceptedOn", "label": "Terms accepted on", "kind": "parts",
+                              "value": {"parts": rec["terms"]["parts"]}, "always": True, "attention": None,
+                              **({"tone": rec["terms"]["tone"]} if rec["terms"]["tone"] else {})})
         if g.title == HEADER_GROUP:
             for it in items:
                 it["col"], it["tag"] = HEADER_LAYOUT.get(it["name"], (1, None))

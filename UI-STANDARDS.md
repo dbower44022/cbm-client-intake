@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 01-01-27 12:21 · Revision 0.60 — see the change log at the end.
+Last Updated: 01-01-27 12:58 · Revision 0.61 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -290,7 +290,15 @@ Test: `tests/test_ui_popups.py::test_cancel_or_close_is_the_last_button_and_grey
 
 A reminder is a notice shown at the top of a page about something the member may do when they choose, such as *Training to complete*. A reminder is smaller and quieter than everything the page itself offers, so it is never mistaken for one of the page's actions and never stands in the way of the page's work; many members leave it in place and work normally (Doug, 12-09-26). Every reminder has a **Dismiss** button that stops it being shown again, until something happens that raises it afresh (Doug, 12-09-26).
 
-Not reminders, and outside this rule: a message from a button press (UI-18), and a notice that blocks work until it is dealt with, such as the sign-in-changed cover.
+Not reminders, and outside this rule: a message from a button press (UI-18), and a notice that blocks work until it is dealt with, such as the sign-in-changed cover and the terms page.
+
+**The terms page** (Doug, 01-01-27, #177, rulings TS2, TS5 and TS6, `prds/177-terms-at-first-sign-in-plan.md`; behind `TERMS_AT_SIGN_IN`). A person with a sign-in who has not accepted the terms meets one cover over whichever application they opened, and goes no further until they accept.
+- **It covers the whole window,** the header included, with one box on it. The page beneath can be neither clicked nor reached by keyboard, and no pop-up of that page shows over it.
+- **One tick, in the public forms' words,** each document's name opening it in a new tab, and two buttons: **Accept and continue**, gold, then **Sign Out**. Accept and continue is never disabled: pressed without the tick, it says to tick the box first, in the box itself, which is already a pop-up (UI-18).
+- **Escape does nothing** (an exception to UI-18): there is no Cancel, and a stray key must not sign anyone out.
+- **After accepting, the page that was opened loads.** Somebody who signed in again over a page in use finds it as they left it (UI-33).
+- **Somebody asked again** because the terms changed is told so, with the date.
+- **An administrator whose acceptance cannot be recorded** gets a third button, **Open System Settings**, the one page still open to them, so that the page can be switched off.
 
 Build: the training reminder (`frontend/shared/training.js` and `training.css`) is the first reminder; a new reminder uses the same bar. A dismissal is stored on the server for the member, never only in the browser.
 
@@ -317,7 +325,7 @@ Build: the training reminder (`frontend/shared/training.js` and `training.css`) 
 - **The next row moves up** as one leaves, and the second click of a double click dismisses nothing more.
 - **When the dismissed reminders cannot be read,** every reminder shows and the panel says that some may show again.
 
-Test: `tests/test_home_reminder_rules.py` and `tests/test_home_needs.py`, for the home page's rows.
+Test: `tests/test_home_reminder_rules.py` and `tests/test_home_needs.py`, for the home page's rows; `tests/test_terms_browser.py` for the terms page.
 
 ### UI-20 · Buttons: one size, three colours, and nothing else looks like one
 
@@ -853,6 +861,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.61 | 01-01-27 12:58 | Claude (Claude Code, helper 177-terms-at-first-sign-in) | UI-19: the terms page, a notice that blocks work and so is outside that rule, recorded with its one exception to UI-18 (Escape does nothing). Doug's rulings TS2, TS5 and TS6 of 01-01-27 (#177). Built behind `TERMS_AT_SIGN_IN`. No rule number changed. |
 | 0.60 | 01-01-27 12:21 | Claude (Claude Code, helper 178) | UI-19: what a Calendar row on the home page says (ruling CW1, #178). |
 | 0.59 | 12-29-26 15:20 | Claude (Claude Code, helper 141-list-contact-fields) | UI-37 gains one sentence, approved by Doug 12-29-26 (141.12): a marketing list's own column set, chosen by the list's editor and the same for every viewer, is the list's definition and not a hidden column (ruling LF10, `prds/141-list-contact-fields-plan.md`, task 5). UI-35 points to UI-37 and is unchanged. Written on its branch as 0.53 and renumbered at the merge. |
 | 0.58 | 12-25-26 14:03 | Claude (Claude Code, coordinator) | UI-25: the mentor profile shows its active clients and their maximum as two numbers, with no bar (Doug, 12-25-26, #173). |

@@ -1,0 +1,87 @@
+/* The terms page (terms.js): a full cover over a staff page until the person
+   accepts the terms or signs out. Colours are tokens (UI-6), buttons the one
+   size of UI-20 whatever the page's own switches say, text at least 13px. */
+
+.cbm-terms {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 24px 16px;
+  border: 0;
+  overflow: auto;
+  box-sizing: border-box;
+  background: var(--cbm-page, var(--cbm-surface));
+  color: var(--cbm-slate-700);
+  font-family: var(--cbm-font-body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.cbm-terms[open] { display: flex; }
+.cbm-terms::backdrop { background: var(--cbm-surface); }
+/* A box standing on its own, such as the sign-in card, keeps its size (UI-4). */
+.cbm-terms__card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 680px;
+  margin: auto;
+  padding: 24px 28px;
+  background: var(--cbm-white);
+  border: 1px solid var(--cbm-border);
+  border-radius: 8px;
+}
+.cbm-terms__card p { margin: 0 0 16px; }
+.cbm-terms__title {
+  margin: 0 0 12px;
+  font-family: var(--cbm-font-heading);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--cbm-navy);
+}
+.cbm-terms__title:focus { outline: none; }
+.cbm-terms__agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--cbm-border);
+  border-radius: 6px;
+  color: var(--cbm-slate-900);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cbm-terms__agree input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; }
+.cbm-terms__agree a { color: var(--cbm-blue-dark); text-decoration: underline; }
+.cbm-terms__card .cbm-terms__help { font-size: 14px; }
+.cbm-terms__card .cbm-terms__problem { color: var(--cbm-marker-red); font-weight: 600; }
+.cbm-terms__btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin: 0 0 16px; }
+.cbm-terms .cbm-terms__btns .cbm-button {
+  min-height: var(--cbm-button-height);
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--cbm-button-radius);
+  font-size: var(--cbm-button-font);
+  font-weight: 600;
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.cbm-terms .cbm-terms__btns .cbm-terms__accept { background: var(--cbm-button-main-bg); color: var(--cbm-button-main-text); }
+.cbm-terms .cbm-terms__btns .cbm-terms__accept:hover { background: var(--cbm-button-main-hover); }
+.cbm-terms .cbm-terms__btns .cbm-terms__out { background: var(--cbm-button-other-bg); color: var(--cbm-button-other-text); }
+.cbm-terms .cbm-terms__btns .cbm-terms__out:hover { background: var(--cbm-button-other-hover); }
+.cbm-terms :is(a, button, input):focus-visible { outline: 3px solid var(--cbm-navy); outline-offset: 2px; }
+.cbm-terms__card .cbm-terms__ask { margin: 0; font-size: 14px; }
+@media (max-width: 520px) {
+  .cbm-terms { padding: 12px 8px; }
+  .cbm-terms__card { padding: 18px 16px; }
+  .cbm-terms__btns { flex-direction: column; }
+}

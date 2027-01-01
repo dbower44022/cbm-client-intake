@@ -4,7 +4,9 @@ Staff write, change and delete the CRM's email templates (``EmailTemplate``)
 in the application, so no one has to sign in to the CRM for it (Doug's rule,
 12-08-26). Every call runs as the signed-in member: the CRM's role grants
 decide who may see, change and delete what (plan decision 1). Nothing is kept
-in the application database.
+in the application database, except while ``TEMPLATE_REVIEW`` is on: then
+``comms/template_review.py`` keeps drafts there, and its release is the one
+write of a wording (prds/179-review-email-templates-plan.md).
 
 What the editor reuses rather than copies (``comms/templates.py``): the body is
 cleaned on save by ``sanitize_template_html`` and ``_neutralize_fonts``, the
@@ -197,11 +199,13 @@ async def list_page(
     order_by: str = "name",
     order: str = "asc",
     settings: Optional[Settings] = None,
+    ids: Optional[Sequence[str]] = None,
 ) -> dict[str, Any]:
     """One batch of the templates the member may see; ``offset`` and
     ``limit`` let the grid load further rows as the member scrolls (UI-22).
     ``category_id`` is one category or several (#139, ruling FM2): the
-    templates in any of them, "Not set" among them."""
+    templates in any of them, "Not set" among them. ``ids`` keeps the list to
+    those templates (``comms/template_review.py``, a draft's state)."""
     settings = settings or get_settings()
     has = await shape(client)
     where: list[dict[str, Any]] = []
@@ -225,6 +229,8 @@ async def list_page(
     names = set_names(which)
     if names is not None:
         where.append({"type": "in", "attribute": "name", "value": list(names)})
+    if ids is not None:
+        where.append({"type": "in", "attribute": "id", "value": list(ids) or ["-"]})   # "-" is no template's id
     select = "id,name,subject,modifiedAt,modifiedByName,createdByName"
     if has["category"]:
         select += ",categoryId,categoryName"
@@ -251,7 +257,7 @@ async def list_page(
                            "offset": offset, "has": has}
     if names is not None:
         present = {r["name"] for r in rows}
-        out["missing"] = [n for n in names if n not in present] if not q and not narrowed else []
+        out["missing"] = [n for n in names if n not in present] if not q and not narrowed and ids is None else []
     return out
 
 

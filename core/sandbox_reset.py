@@ -252,6 +252,27 @@ KEEP_TABLES: frozenset[str] = frozenset(
         # hash (prds/132-release-notes-plan.md, task 1). Real, never training data.
         "central_release_note",
         "central_publish_key",
+        # Email templates shared with every chapter, held on the central system
+        # (prds/179-review-email-templates-plan.md, task 4): the marketing
+        # group's work, its drafts and their Discussion, and which chapters
+        # have a local version. Real, never training data.
+        "central_template",
+        "central_template_file",
+        "central_template_local",
+        "central_template_draft",
+        "central_template_draft_file",
+        "central_template_comment",
+        # Defects verified and repaired (prds/170-defect-resolution-plan.md):
+        # the findings, plans, repairs and approvals, real money spent that the
+        # month's limit reads, and the program's key by hash. Real, never
+        # training data.
+        "central_defect_run",
+        "central_defect_attempt",
+        "central_defect_plan",
+        "central_defect_repair",
+        "central_defect_picture",
+        "central_defect_allowance",
+        "central_defect_key",
         # Resources held on the central system (#158): the library, as courses
         # above. Their files are in object storage, which no reset empties: a
         # file whose record was gone would stay there, unseen and paid for.
@@ -265,6 +286,22 @@ KEEP_TABLES: frozenset[str] = frozenset(
         # chapter's limit.
         "central_resource_ai_use",
         "central_resource_chapter",
+        # Drafts of email templates and the files added to them
+        # (prds/179-review-email-templates-plan.md, task 1). The CRM half of
+        # the reset keeps the CRM's own email templates (KEEP_TABLES in
+        # scripts/sandbox/reset_crm_sandbox.py), so a draft keeps the template
+        # it belongs to, and a review that lasts some days is not lost at
+        # night. A released draft's row is also how the application sees that
+        # a wording was changed outside the review.
+        "email_template_draft",
+        "email_template_draft_file",
+        # The comments and pictures on those drafts (task 2), kept with them.
+        "email_template_comment",
+        # The shared templates as this chapter received them (task 5): where
+        # each is in the CRM, whose templates the CRM half keeps.
+        "shared_template",
+        "shared_template_file",
+        "shared_template_state",
         # The central system's published courses as this chapter fetched
         # them (task 4): a copy of real courses, never training data.
         "course_copy",

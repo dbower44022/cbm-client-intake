@@ -231,13 +231,14 @@
     var q = new URLSearchParams(location.search);
     if (q.get("view") === "courses") return showView("courses", true);
     if (q.get("view") === "resources") return showView("resources", true);
+    if (q.get("view") === "templates") return showView("templates", true);
     if (q.get("view") === "people") return showView("people", true);
     if (q.get("view") === "history") return showView("history", true);
     if (q.get("report") || q.get("view") === "reports" || q.get("view") === "review") {
       if (!me || !staff()) return;
       view = q.get("view") === "review" ? "review" : "reports";
       // reports.js hides the older views; Back from one of these leaves them to us.
-      [["resourcesView", "tabResources"], ["coursesView", "tabCourses"], ["historyView", "tabHistory"]].forEach(function (x) {
+      [["templatesView", "tabTemplates"], ["resourcesView", "tabResources"], ["coursesView", "tabCourses"], ["historyView", "tabHistory"]].forEach(function (x) {
         $(x[0]).hidden = true; $(x[1]).setAttribute("aria-selected", "false");
       });
       return CS.reports.fromAddress();
@@ -261,6 +262,8 @@
     $("tabCourses").setAttribute("aria-selected", "false");
     $("resourcesView").hidden = true;
     $("tabResources").setAttribute("aria-selected", "false");
+    $("templatesView").hidden = true;
+    $("tabTemplates").setAttribute("aria-selected", "false");
     if (chapterId && !find(chapterId)) {
       chapterId = null; history.replaceState({}, "", location.pathname);
       message("Chapter not found", "This chapter does not exist or you do not have access to it.");
@@ -573,6 +576,13 @@
     // The Resources tab (prds/158-resources-design-plan.md, task 6), in resources.js.
     $("tabResources").setAttribute("aria-selected", name === "resources" ? "true" : "false");
     $("resourcesView").hidden = name !== "resources";
+    // The Email templates tab (#179, task 4), in templates.js.
+    $("tabTemplates").setAttribute("aria-selected", name === "templates" ? "true" : "false");
+    $("templatesView").hidden = name !== "templates";
+    if (name === "templates") {
+      $("listView").hidden = true; $("chapterView").hidden = true;
+      return CS.templates.show(noPush);
+    }
     if (name === "resources") {
       $("listView").hidden = true; $("chapterView").hidden = true;
       return CS.resources.show(noPush);
@@ -837,7 +847,9 @@
   function coursesRole() {
     return !!me.coursesOn && (me.roles.indexOf("trainer") >= 0 || me.roles.indexOf("course_approver") >= 0);
   }
-  function staff() { return me.isAdministrator || me.seesReports || coursesRole(); }
+  /* So does the Marketing role, for its Email templates tab (#179, task 4). */
+  function templatesRole() { return !!me.templatesOn && me.roles.indexOf("marketing") >= 0; }
+  function staff() { return me.isAdministrator || me.seesReports || coursesRole() || templatesRole(); }
   /* After a role change the person may have changed their own roles: the page
    * follows what the server now says. */
   async function refreshMe() {
@@ -849,8 +861,11 @@
   function showMember() {
     $("pageView").hidden = true; $("msgView").hidden = true;
     var extra = me.roles.filter(function (r) { return r !== "administrator"; });
-    $("memberRoles").textContent = extra.length
-      ? "The screens for your role arrive in a later release." : "";
+    // The Developer role opens nothing by itself (#170, DR3).
+    $("memberRoles").textContent = !extra.length ? ""
+      : extra.length === 1 && extra[0] === "developer"
+        ? "The Developer role works together with the Support team or the Committee role. Ask a central services administrator for one of them."
+        : "The screens for your role arrive in a later release.";
     $("memberView").hidden = false;
     document.title = "Central services";
   }
@@ -893,6 +908,9 @@
     // The Resources tab, left out while CENTRAL_RESOURCES is off.
     $("tabResources").hidden = !me.resourcesOn;
     $("tabResources").addEventListener("click", function () { showView("resources"); });
+    // The Email templates tab, left out while CENTRAL_TEMPLATES is off.
+    $("tabTemplates").hidden = !me.templatesOn;
+    $("tabTemplates").addEventListener("click", function () { showView("templates"); });
     $("tabChapters").addEventListener("click", function () { showView("chapters"); });
     $("tabPeople").addEventListener("click", function () { showView("people"); });
     $("tabHistory").addEventListener("click", function () { showView("history"); });
@@ -910,6 +928,7 @@
     if (!me.isAdministrator && startView !== "reports" && startView !== "review") startView = "reports";
     if (me.coursesOn && (asked === "courses" || (!me.isAdministrator && !me.seesReports && coursesRole()))) startView = "courses";
     if (me.resourcesOn && asked === "resources") startView = "resources";
+    if (me.templatesOn && (asked === "templates" || (startView === "reports" && asked !== "reports" && !me.seesReports && !coursesRole() && templatesRole()))) startView = "templates";
     if (me.isAdministrator) {
       var loading = load();
       if (window.CBMBusy && CBMBusy.loading) CBMBusy.loading($("pageView"), loading);
@@ -923,6 +942,7 @@
       if (document.querySelector("dialog[open]") || $("pageView").hidden) return;
       if (view === "courses") return CS.courses.refresh();
       if (view === "resources") return CS.resources.refresh();
+      if (view === "templates") return;      // someone may be writing: read afresh when the tab is opened
       if (view === "people") reloadPeople();
       else if (view === "history") reloadHistory();
       else if (view === "reports" || view === "review") CS.reports.refresh();

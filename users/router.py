@@ -23,6 +23,7 @@ from fastapi.responses import JSONResponse
 
 from assignments.auth import clear_session, current_user, session_expired
 from assignments.espo_user import client_for
+from core import terms
 from core.config import get_settings
 from core.espo import (EspoError, EspoTransportError, forbidden_hint, is_forbidden, is_not_found,
                        validation_message)
@@ -78,28 +79,49 @@ async def session(request: Request) -> dict:
     user = _require_admin(request)
     return {"userName": user["userName"], "name": user["name"], "isAdmin": True,
             # What the accounts grid declares to the shared filter panel (UI-31).
-            "listFilters": service.list_filters()}
+            "listFilters": service.list_filters(with_terms=terms.active(get_settings(), user))}
 
 
 @router.get("/users")
 async def users(request: Request, q: str = "", filter: str = "active", page: int = 1,
                 sort: str = "", status: str = "", type: list[str] = Query(default=[]),  # noqa: A002
                 offset: Optional[int] = Query(default=None, ge=0),
-                limit: int = Query(default=service.PAGE, ge=1, le=service.MAX_PAGE)) -> dict:
+                limit: int = Query(default=service.PAGE, ge=1, le=service.MAX_PAGE),
+                accepted: str = Query(default="", alias="terms")) -> dict:
     user = _require_admin(request)
+    settings, chosen = get_settings(), None
+    if accepted in ("yes", "no") and terms.active(settings, user):
+        people = await terms.for_staff(terms.everyone(settings, client_for(settings, user)))
+        if people is None:
+            raise HTTPException(status_code=502, detail=(
+                "Who has accepted the terms could not be read. Press Clear to see the accounts "
+                "without that filter, or try again in a few minutes."))
+        chosen = {uid for uid, found in people.users.items() if found.accepted == (accepted == "yes")}
     try:
         return await service.list_users(client_for(get_settings(), user),
                                         q=q, filt=filter, page=page, sort=sort,
-                                        status=status, types=type, offset=offset, limit=limit)
+                                        status=status, types=type, offset=offset, limit=limit, chosen=chosen)
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load the user accounts")
+
+
+async def _detail(user: dict, client: Any, user_id: str) -> dict[str, Any]:
+    """One account; while the terms page at sign-in is on, with the day the
+    person accepted them (#177, TS6), by core/terms.py's rule."""
+    settings = get_settings()
+    detail = await service.user_detail(client, user_id)
+    if terms.active(settings, user) and detail["type"] in ("regular", "admin"):
+        found = await terms.for_staff(terms.of_user(settings, client, user_id))
+        security = next(s for s in detail["sections"] if s["key"] == "security")
+        security["fields"].insert(1, {"label": "Terms accepted on", "kind": "parts", "value": terms.words(found)})
+    return detail
 
 
 @router.get("/users/{user_id}")
 async def user_detail(user_id: str, request: Request) -> dict:
     user = _require_admin(request)
     try:
-        return await service.user_detail(client_for(get_settings(), user), user_id)
+        return await _detail(user, client_for(get_settings(), user), user_id)
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load the user account")
 
@@ -215,7 +237,7 @@ async def update(user_id: str, request: Request) -> dict:
         await _log(user, "Edit user", user_id,
                    f"Changed {', '.join(sorted(moved))} on {out['after'].get('userName')}", moved)
     return {"changed": sorted(moved),
-            "detail": await service.user_detail(client, user_id)}
+            "detail": await _detail(user, client, user_id)}
 
 
 # --- phase 3: account actions and Preferences -----------------------------------------
@@ -401,7 +423,7 @@ async def set_active(user_id: str, request: Request) -> dict:
     if moved:
         await _log(user, "Activate user" if active else "Deactivate user", user_id,
                    f"{'Activated' if active else 'Deactivated'} {out['after'].get('userName')}", moved)
-    return {"changed": sorted(moved), "detail": await service.user_detail(client, user_id)}
+    return {"changed": sorted(moved), "detail": await _detail(user, client, user_id)}
 
 
 @router.get("/users/{user_id}/delete-check")

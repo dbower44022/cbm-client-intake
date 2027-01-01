@@ -5,7 +5,8 @@ ZIP code, phone, phone type and contact preference; a required "How would you
 like to help?"; a required "Tell us about yourself and who at the chapter you
 have spoken to"; an optional "How did you hear about us?"; and one required
 consent box for the terms of use, the privacy policy and the code of conduct.
-It never asks for the mentor code or the ethics agreement (MR3).
+The code of conduct is the mentor code of ethics, as for every member (ruling
+TS3 of topic 177, which changes MR3).
 """
 
 from __future__ import annotations

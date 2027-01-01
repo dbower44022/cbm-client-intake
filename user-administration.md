@@ -1,6 +1,6 @@
 # User Administration — administrator guide
 
-Last Updated: 12-14-26 02:20 · Revision 0.6 — change log at the end.
+Last Updated: 01-01-27 13:06 · Revision 0.7 — change log at the end.
 
 **For:** the chapter's CRM administrators. Nobody else can open the page. **Status:** draft, for Doug's review before it is published to the documentation site. Design record and rulings: `prds/user-administration-plan.md` (U1 to U7).
 
@@ -28,7 +28,7 @@ Only a **CRM administrator**: an account whose Type is Administrator. Team membe
 
 The list shows the accounts with the columns **Name, User name, Email, Status, Type, Teams**. It opens on the active accounts. One toolbar sits above it, as above every grid:
 
-- **Filter** — opens a panel with the list's two filters. **Status**: *Active* or *Inactive*. **Type**: tick any of *Regular*, *Administrator*, *Portal user* and *API user*. The list follows each choice at once. **Show everything**, at the foot of the panel, lists the active and the inactive accounts together.
+- **Filter** — opens a panel with the list's filters. **Status**: *Active* or *Inactive*. **Type**: tick any of *Regular*, *Administrator*, *Portal user* and *API user*. **Terms accepted**, *Yes* or *No*, while members accept the terms at sign-in; an account that is not a person, such as the one the application uses, is under *No*. The list follows each choice at once. **Show everything**, at the foot of the panel, lists the active and the inactive accounts together.
 - **Clear** — returns to the active accounts, with an empty search.
 - **The count** — for example "Filtered by: Status · 213 of 266 accounts".
 - **Search** — matches the user name, the name, the email address, the title or the type.
@@ -42,7 +42,7 @@ Click a row to open the account. Click a column heading to sort by it; drag a he
 
 At the top: the name, its Type and its Status. At the right, **Edit** and **Other actions ▾**. Four tabs:
 
-- **Details** — every field, arranged as the CRM's own screen arranges it. **Contact** names the person's own Contact (§ 7) or says why there is none, for example *Not a person's login* on an API account.
+- **Details** — every field, arranged as the CRM's own screen arranges it. **Contact** names the person's own Contact (§ 7) or says why there is none, for example *Not a person's login* on an API account. **Terms accepted on**, while members accept the terms at sign-in, shows the day.
 - **Permissions** — what the account may do, in words, record type by record type: read, edit, create, delete, and at what level (every record, their teams' records, their own, none). This is the CRM's own answer, the same as its Access dialog, with the role each permission comes from. **Compare with another account** shows a second account beside it, so you can see why one person can do something another cannot.
 - **The person** — what the account is tied to in the chapter: its own Contact, its mentor profile (and whether the profile's CBM email matches the user name), its Google Workspace mailbox, its Drive folders, and any open login faults from the daily login check.
 - **Preferences** — the account's own settings: the Locale box (such as time zone and date format) and, under General, the email signature. Each choice shows the value the CRM is actually using, whether the account's own or the CRM's default.
@@ -113,6 +113,7 @@ Every change made on this page — and every link and copy made by the nightly c
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.7 | 01-01-27 13:06 | Claude (Claude Code) | The filter and the day, *Terms accepted* (#177). |
 | 0.6 | 12-14-26 02:20 | Claude (Claude Code) | § 3, § 7 and § 8 follow the grid standard (`UI-STANDARDS.md` UI-31): the toolbar, Filter with Status and Type in place of the Show list, the count, scrolling in place of pages, and the list's Other Actions ▾. |
 | 0.5 | 12-14-26 01:30 | Claude (Claude Code) | **New account** is removed (Doug's ruling 12-14-26). § 5 now says where accounts come from: a person's sign-in from Mentor Administration's provisioning after they register and are approved, an account that is not a person only from a deployment or update script, never by hand in the CRM. § 3 and the introduction follow. Replaces 0.4's tick. |
 | 0.4 | 12-14-26 00:50 | Claude (Claude Code) | § 5: a person's account is never made here; New account needs the tick *Not a person* for a Regular or Administrator account, and otherwise stops and names the registration form (Doug's decision 12-14-26). |

@@ -279,7 +279,11 @@ async def refresh_membership(settings: Settings, user: dict[str, Any]) -> dict[s
     # session cookie (_SESSION_FIELDS leaves it out).
     if rec.get("emailAddress"):
         updated["email"] = rec["emailAddress"]
-    return updated
+    # The terms at sign-in (#177, D4): asked again only where the CRM could not
+    # say before.
+    from core import terms
+
+    return await terms.at_refresh(settings, updated)
 
 
 async def login_token(
@@ -348,6 +352,10 @@ def set_session(request, user: dict[str, Any], key: str = SESSION_KEY) -> None:
     # middleware re-reads membership when this stamp is older than
     # MEMBERSHIP_REFRESH_SECONDS.
     data["refreshedAt"] = time.time()
+    # Whether the person has accepted the terms (core/terms.py): there only
+    # when it was asked, so the cookie is unchanged while the page is off.
+    if user.get("terms"):
+        data["terms"] = user["terms"]
     request.session[key] = data
 
 

@@ -41,6 +41,7 @@ from assignments.auth import (
 )
 from assignments.espo_user import client_for
 from core import attention as attn
+from core import terms
 from core.session_kinds import mentoring_only, where_mentoring
 from core.config import Settings, get_settings
 from practicemail import rules as practice_rules
@@ -494,12 +495,15 @@ def _home_payload_v1(
 async def _birthdays(user: dict[str, Any], settings: Settings) -> Any:
     """What this sign-in should celebrate: the viewer's OWN birthday and/or
     today's other CBM members, for the "wish them a happy birthday" notice.
+    Nothing for a person who still owes the terms: it names other members.
 
     Every signed-in member is in scope (CBM member = their ``CMentorProfile``,
     whatever team they're on) — a user with no member record simply has no own
     greeting, but still sees the announcement. The roster read is cached
     process-wide for the day, so this costs no CRM call per request; it never
     raises."""
+    if terms.owes(settings, user):
+        return None
     return await birthday_check.greetings_for(settings, user)
 
 
@@ -515,6 +519,7 @@ async def login(body: LoginIn, request: Request) -> dict:
         # door had no log at all). Username only — never the password.
         log.warning("portal login FAILED for %s: %s", body.username, exc)
         raise HTTPException(status_code=401, detail=str(exc))
+    user = await terms.at_sign_in(settings, user)
     set_session(request, user)
     log.info("portal login ok: %s (admin=%s)", user["userName"], user.get("isAdmin"))
     payload = await _extra_tiles(_home_payload(user, request, settings), user, settings)
@@ -1325,6 +1330,19 @@ async def home_needs(request: Request) -> dict:
         except Exception as exc:  # noqa: BLE001 — this kind only
             failed("declined", exc)
 
+    async def templates() -> None:
+        # RT7 (#179): drafts of email templates waiting for this member, and
+        # their own once decided.
+        if not shows("review", "reviewed", "wording"):
+            return
+        try:
+            from comms import template_reminders
+
+            rows = await template_reminders.rows(settings, user)
+            items.extend(needs.template_items([r for r in rows if shows(r["kind"])], now))
+        except Exception as exc:  # noqa: BLE001 — this kind only
+            failed("templates", exc)
+
     async def managed(kind: str, teams: list[str]) -> None:
         # Ruling DR22: the partners and the funders this member manages.
         if rules is None or not rules.on(kind) or not is_member(user, teams):
@@ -1339,7 +1357,7 @@ async def home_needs(request: Request) -> dict:
 
     _, unread, *_ = await asyncio.gather(
         mentoring(), email(), staff(), training(), overdue(), reports(), calls(), declined(),
-        managed("partner", settings.session_partner_allowed_teams_list),
+        templates(), managed("partner", settings.session_partner_allowed_teams_list),
         managed("funder", settings.session_sponsor_allowed_teams_list))
     if rules is None:
         return {"items": needs.ordered(needs.without_keys(items)), "unreadTotal": unread,
@@ -1449,7 +1467,8 @@ async def _not_dismissed(request: Request, settings: Settings, user: dict[str, A
 
 #: The kinds of key ``portal/reminder_store.py`` keeps: a whitelist, so the
 #: table holds only what the Reminders read back.
-_OWN_REMINDERS = frozenset({"contact", "overdue", "notes", "new", "calls", "declined", "staff", "calendar"})
+_OWN_REMINDERS = frozenset({"contact", "overdue", "notes", "new", "calls", "declined", "staff", "calendar",
+                            "review", "reviewed", "wording"})
 _REMINDER_KEY = re.compile(r"^([a-z]+):[\x21-\x7e][\x20-\x7e]{0,185}$")
 _RELOAD = "This reminder cannot be dismissed. Reload the page."
 _NO_DATABASE = ("Reminders cannot be dismissed on this application: it has no database. "

@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="/shared/grid.css" />
   <link rel="stylesheet" href="/shared/gridbar.css" />
   <link rel="stylesheet" href="/shared/vendor/jodit/jodit.min.css" />
+  <link rel="stylesheet" href="/shared/discussion.css" />
+  <link rel="stylesheet" href="/shared/picture.css" />
   <link rel="stylesheet" href="/shared/template-editor.css" />
 </head>
 <body class="cbm-page">
@@ -67,15 +69,28 @@
         <div class="te__btns">
           <button type="button" class="cbm-button" id="saveBtn">Save</button>
           <button type="button" class="cbm-button cbm-button--secondary" id="previewBtn">Preview</button>
+          <!-- Shown while templates are reviewed before release (TEMPLATE_REVIEW). -->
+          <button type="button" class="cbm-button cbm-button--secondary" id="sendBtn" data-review hidden>Send for review</button>
+          <button type="button" class="cbm-button cbm-button--secondary" id="approveBtn" data-review hidden>Approve</button>
+          <button type="button" class="cbm-button cbm-button--secondary" id="returnBtn" data-review hidden>Return with comments</button>
+          <button type="button" class="cbm-button cbm-button--secondary" id="releaseBtn" data-review hidden>Release</button>
           <div class="te__menuwrap">
             <button type="button" class="cbm-button cbm-button--secondary te__menubtn" id="otherBtn" aria-haspopup="menu" aria-expanded="false">Other actions ▾</button>
             <ul class="te__menu" id="otherMenu" role="menu" hidden>
+              <li role="none" data-review hidden><button type="button" role="menuitem" id="inUseItem">Show the wording in use</button></li>
+              <li role="none" data-review hidden><button type="button" role="menuitem" id="takeBackItem">Take back from review</button></li>
+              <li role="none" data-review hidden><button type="button" role="menuitem" id="discardItem">Discard the draft</button></li>
+              <!-- Shown where shared templates arrive from the central system (TEMPLATES_FROM_CENTRAL). -->
+              <li role="none" data-central hidden><button type="button" role="menuitem" id="localItem">Make a local version</button></li>
+              <li role="none" data-central hidden><button type="button" role="menuitem" id="compareItem">Compare with the shared wording</button></li>
               <li role="none"><button type="button" role="menuitem" id="deleteItem">Delete</button></li>
             </ul>
           </div>
         </div>
       </div>
-      <p class="form-error" id="editError" role="alert" hidden></p>
+      <div class="te__review" id="sharedLine" data-cbm-inline hidden></div>
+      <div class="te__review" id="draftLine" data-cbm-inline hidden></div>
+      <p class="form-error te__error" id="editError" role="alert" hidden></p>
       <div class="te__form">
         <section class="cbm-panel te__panel te__fields">
           <label class="te__ef"><span>Name</span>
@@ -97,7 +112,9 @@
             </p>
           </div>
           <div class="te__help">
-            <p><strong>Placeholders.</strong> One pair of curly brackets is filled by the CRM, for example <code>{Person.firstName}</code>. Two pairs of square brackets are filled by the event emails, for example <code>[[eventName]]</code>. Never use two pairs of curly brackets: the CRM erases them.</p>
+            <p><strong>Placeholders.</strong> One pair of curly brackets is filled by the CRM, for example <code>{Person.firstName}</code>. Two pairs of square brackets are filled by the application: <code>[[orgName]]</code> and <code>[[orgAbbr]]</code>, the chapter's name and its short form, in every email, and names such as <code>[[eventName]]</code> in the event emails. Never use two pairs of curly brackets: the CRM erases them.</p>
+            <!-- Shown on the central system's Email templates tab. -->
+            <p data-shared hidden><strong>The chapter's name.</strong> Every chapter sends this template. Write <code>[[orgName]]</code> for the chapter's name and <code>[[orgAbbr]]</code> for its short form. A draft that names a chapter in plain words cannot be released.</p>
             <p><strong>Pictures.</strong> A picture cannot go in the body, because recipients cannot see it. Attach the file instead.</p>
           </div>
         </section>
@@ -106,6 +123,8 @@
             <div id="bodyHost"></div>
           </div>
         </section>
+        <!-- The Discussion beside a draft (TEMPLATE_REVIEW): /shared/discussion.js. -->
+        <section class="cbm-panel te__panel te__talk" id="talk" aria-label="Discussion" hidden></section>
       </div>
     </section>
 
@@ -130,6 +149,8 @@
   <script src="/shared/grid.js"></script>
   <script src="/shared/vendor/jodit/jodit.min.js"></script>
   <script src="/shared/richtext.js"></script>
+  <script src="/shared/picture.js"></script>
+  <script src="/shared/discussion.js"></script>
   <script src="/shared/template-editor.js"></script>
   <script src="/shared/footer.js"></script>
 </body>

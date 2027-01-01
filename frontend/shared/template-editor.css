@@ -25,13 +25,13 @@
 .te__actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .4rem 0; }
 .te__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .6rem 1.5rem; }
 .te__name { margin: .4rem 0 0; }
-.te__btns { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; }
+.te__btns { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .4rem; }
 .te__menuwrap { position: relative; }
 .te__menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; list-style: none; margin: 0; padding: .25rem 0; min-width: 14rem; background: var(--cbm-c-white, #ffffff); border: 1px solid var(--cbm-c-blue-150-d7dce2, #d7dce2); border-radius: 6px; box-shadow: 0 8px 24px var(--cbm-c-black-a12, rgba(0,0,0,0.12)); }
 .te__menu button { display: block; width: 100%; text-align: left; font: inherit; background: none; border: 0; padding: .55rem 1rem; cursor: pointer; color: var(--cbm-c-blue-900, #111827); }
 .te__menu button:hover, .te__menu button:focus-visible { background: var(--cbm-c-blue-50-eef4fa, #eef4fa); outline: none; }
-#editError { margin: .6rem 0; padding: .5rem .8rem; border-radius: 6px; background: var(--cbm-c-red-50-fdecec, #fdecec); color: var(--cbm-c-red-650-9b1c1c, #9b1c1c); }
-#editError p { margin: .15rem 0; }
+.te__error { margin: .6rem 0; padding: .5rem .8rem; border-radius: 6px; background: var(--cbm-c-red-50-fdecec, #fdecec); color: var(--cbm-c-red-650-9b1c1c, #9b1c1c); }
+.te__error p { margin: .15rem 0; }
 .te__form { display: grid; grid-template-columns: minmax(24rem, 1fr) minmax(32rem, 2fr); gap: 1rem; align-items: start; }
 .te__ef { display: flex; flex-direction: column; gap: .25rem; margin: 0 0 .7rem; font-size: .85rem; color: var(--cbm-slate-700, #4B5563); }
 .te__ef input[type=text], .te__ef select { font: inherit; font-size: .95rem; padding: .4rem .55rem; border: 1px solid var(--cbm-c-blue-150-c9d3de, #c9d3de); border-radius: 4px; background: var(--cbm-c-white, #ffffff); color: var(--cbm-c-blue-900, #111827); }
@@ -43,6 +43,44 @@
 .te__help p { margin: .3rem 0; }
 .te__plain { width: 100%; min-height: 360px; font: inherit; }
 @media (max-width: 900px) { .te { padding: 1rem; } .te__form { grid-template-columns: 1fr; } }
+
+/* A draft and its review (prds/179-review-email-templates-plan.md): the state
+   is a coloured word (UI-20), never a filled box. */
+.te__review { margin: .5rem 0 0; font-size: .92rem; color: var(--cbm-slate-700, #4B5563); }
+.te__review p { margin: .2rem 0; }
+.te__state { font-weight: 700; }
+.te__state--draft { font-style: italic; color: var(--cbm-marker-grey, #4b5563); }
+.te__state--review { color: var(--cbm-marker-navy, #173b60); }
+.te__state--returned, .te__state--outside { color: var(--cbm-marker-amber, #7a4a00); }
+.te__state--approved, .te__state--inuse { color: var(--cbm-marker-green, #1d6b34); }
+.te__review ul.te__local { margin: .2rem 0; padding-left: 1.3rem; }
+.te__people { margin: 0; padding: .4rem .8rem .6rem; border: 1px solid var(--cbm-c-blue-150-d7dce2, #d7dce2); border-radius: 6px;
+  display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; max-height: calc(40 * var(--cbm-vh, 1vh)); overflow: auto; }
+.te__people label { display: inline-flex; align-items: center; gap: .4rem; }
+.te__said { white-space: pre-wrap; padding: .5rem .8rem; border-left: 3px solid var(--cbm-marker-amber, #7a4a00); color: var(--cbm-c-blue-900, #111827); }
+/* The two wordings side by side: large, its title and buttons always in sight (UI-18). */
+.te__dlg.te__dlg--wide { width: calc(92 * var(--cbm-vw, 1vw)); max-height: calc(94 * var(--cbm-vh, 1vh)); box-sizing: border-box; }
+.te__dlg--wide[open] { display: flex; flex-direction: column; }
+.te__dlg--wide .te__dlg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.te__dlg--wide .te__dlg-body > * { flex: none; }
+.te__two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.te__wording { min-width: 0; }
+.te__wording h3 { margin: 0 0 .3rem; font-size: 1rem; color: var(--cbm-navy, #00205B); }
+.te__wording .te__pv-body { box-sizing: border-box; }
+.te__wording p { overflow-wrap: anywhere; }
+.te__comment { width: 100%; box-sizing: border-box; min-height: 8rem; font: inherit; padding: .4rem .55rem; border: 1px solid var(--cbm-c-blue-150-c9d3de, #c9d3de); border-radius: 4px; }
+@media (max-width: 700px) { .te__two { grid-template-columns: 1fr; } }
+/* The Discussion beside the draft: a third column where there is room, else
+   the full width below. */
+.te__talk.te__panel { padding: 0; overflow: hidden; }
+.te__form--talk > .te__talk { grid-column: 1 / -1; margin-top: 0; }
+@media (min-width: 901px) { .te__form--talk { grid-template-columns: minmax(min(24rem, 40%), 1fr) minmax(0, 2fr); } }
+@media (min-width: 1300px) {
+  .te__form--talk { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1.2fr); }
+  .te__form--talk > .te__talk { grid-column: auto; margin-top: 1rem; }
+}
+.te__att-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.te__opentalk { border: 1px solid var(--cbm-c-blue-150-d7dce2, #d7dce2); border-radius: 6px; padding: .7rem 1rem; }
 
 /* Pop-ups: every action opens one (Doug, 12-04-26); never the browser's confirm. */
 .te__dlg { border: 1px solid var(--cbm-c-blue-150-d7dce2, #d7dce2); border-radius: 8px; padding: 1.2rem 1.4rem; width: min(56rem, calc(94 * var(--cbm-vw, 1vw))); box-shadow: 0 12px 40px var(--cbm-c-black-a25, rgba(0,0,0,0.25)); }
@@ -83,3 +121,17 @@ body:has(> .te > #listView:not([hidden])) > .te { flex: 1 1 auto; min-height: 0;
 #listView > .te__gridwrap { flex: 1 1 auto; min-height: 0; overflow: auto; }
 #listView .te__grid thead th { position: sticky; top: 0; z-index: 3; background: var(--cbm-panel, #ffffff); box-shadow: inset 0 -1px 0 var(--cbm-c-blue-100-e3e8ef, #e3e8ef); }
 body:has(> .te > #listView:not([hidden])) .cbm-footer { margin-top: .5rem; padding-top: .5rem; }
+/* While templates are reviewed, the filter panel holds a third filter, which
+   in a narrow window is taller than the page: the page then scrolls, and the
+   rows keep a box of their own, where further templates load. */
+@media (max-width: 700px) {
+  body.te-review:has(> .te > #listView:not([hidden])) > .te { overflow-y: auto; }
+  body.te-review > .te > #listView:not([hidden]) { flex: 1 0 auto; }
+  body.te-review #listView > .te__gridwrap { flex: 1 0 calc(45 * var(--cbm-vh, 1vh)); }
+}
+
+/* The central system's Email templates tab (central/frontend/templates.js):
+   the same two views inside a page that has its own margins. */
+.te--tab { padding: 0; }
+.te--tab .te__gridwrap { max-height: calc(70 * var(--cbm-vh, 1vh)); overflow: auto; }
+.te--tab .te__grid thead th { position: sticky; top: 0; z-index: 3; background: var(--cbm-panel, #ffffff); box-shadow: inset 0 -1px 0 var(--cbm-c-blue-100-e3e8ef, #e3e8ef); }

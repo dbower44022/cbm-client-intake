@@ -1,6 +1,6 @@
 # Event Administration — user guide
 
-Last Updated: 12-22-26 15:05 · Revision 1.8 — change log at the end.
+Last Updated: 01-01-27 12:58 · Revision 1.9 — change log at the end.
 
 The staff tool for CBM's **workshop and webinar programme**: create events, take
 registrations, track who actually turned up, and publish the recording. It is
@@ -539,8 +539,9 @@ brackets, such as `{Contact.firstName}`), and these are filled by the
 application, written in **square brackets**: `[[firstName]]`,
 `[[eventName]]`, `[[when]]`, `[[where]]`, `[[joinBlock]]` (a ready "Join
 online" line, empty when there is no link), `[[joinUrl]]`, `[[cancelUrl]]`,
-`[[eventUrl]]`, `[[recordingUrl]]`, `[[orgName]]`, and in `EventCancelled`
-only `[[cancelReason]]` (the reason typed when cancelling, or empty). **Never write them in
+`[[eventUrl]]`, `[[recordingUrl]]`, `[[orgName]]` and `[[orgAbbr]]` (the
+chapter's name and its short form, which every other template may use too),
+and in `EventCancelled` only `[[cancelReason]]` (the reason typed when cancelling, or empty). **Never write them in
 double curly brackets** (`{{eventName}}`): EspoCRM 10 treats that as its own
 syntax and erases it, so the email goes out with no date, join link or cancel
 link. The editor refuses to save a template written that way and names the
@@ -594,6 +595,7 @@ you have their email, become a Contact.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.9 | 01-01-27 12:58 | Claude (Claude Code, helper 179-review-email-templates) | `[[orgName]]` and `[[orgAbbr]]` are filled in every template, not only the event emails (#179). |
 | 1.8 | 12-22-26 15:05 | Claude (Claude Code) | A held online event with no join link: shown once it has a recording, listed as *Awaiting recording* until then (#160). |
 | 1.7 | 12-14-26 21:39 | Claude (Claude Code) | The event list, the Registrants tab and Reports on the grid standard (v0.474.0): one toolbar with Filter and its panel; Show is a filter that opens on Shown or scheduled, with Needs review for the visit; Registrants' Status filter; Reports' Period filter in place of typed dates and Run. |
 | 1.6 | 12-09-26 12:29 | Claude (Claude Code) | *Cancelling an event*: the new action replaces setting Cancelled in the CRM (v0.422.0, `prds/events/event-cancellation-plan.md` phase 2); the ninth template, `EventCancelled`, and `[[cancelReason]]`. |

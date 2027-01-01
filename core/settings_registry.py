@@ -741,6 +741,24 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "opened from Event Administration, Marketing Management, Submission Admin and "
             "the Manage templates button in the staff email windows. Templates the "
             "applications find by name cannot be renamed or deleted there. Off, no door shows."),
+    _s("template_review", GROUP_FEATURES, "Email templates — review before release", kind="bool",
+       help="The email template editor saves a draft instead of changing the template in use. "
+            "A second person on the Marketing Admin Team approves the draft or returns it, "
+            "and the wording in use changes only when the approved draft is released. Needs "
+            "the Email template editor on. Off, a save changes the template at once, and "
+            "drafts already made are kept but not used."),
+    _s("template_approval_required", GROUP_FEATURES, "Email templates — approval required", kind="bool",
+       help="While templates are reviewed before release, a draft must be approved by someone "
+            "who did not write it. Off, the person who wrote a draft may release it without a "
+            "review, or still send it for one."),
+    _s("templates_from_central", GROUP_FEATURES, "Email templates — from the central system", kind="bool",
+       component="both",
+       help="The network's shared email templates arrive in this CRM and stay up to date. A "
+            "template this chapter has its own wording of is never changed: the chapter is told "
+            "of new shared wording, compares the two, and keeps its own or takes the shared one. "
+            "Needs the connection to central services, and create, read and edit on Email "
+            "Templates for the applications' CRM account. Off, nothing more arrives, and what "
+            "was received stays in use."),
     _s("user_admin", GROUP_FEATURES, "User Administration", kind="bool",
        help="A page for CRM administrators only: every CRM user account, its teams, roles "
             "and what it may do in words, and the person behind it (mentor profile, "
@@ -835,6 +853,36 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "them here with the publishing key, and chapters fetch them for Help. Off, both "
             "are answered Not found and the console command that issues the publishing key "
             "refuses."),
+    _s("central_templates", GROUP_FEATURES, "Central services — shared email templates",
+       kind="bool",
+       help="This central system holds the email templates shared with every chapter: an Email "
+            "templates tab where the Marketing role writes, discusses, approves and releases "
+            "them. Nobody approves their own draft, and no setting turns that off. Off, "
+            "chapters are answered Not found, and the role is neither offered nor in force."),
+    _s("defect_verification", GROUP_FEATURES, "Central services — verification of defects",
+       kind="bool",
+       help="A program verifies each new problem that arrives at this central system, from a copy "
+            "without client details, and writes a plan for a repair. A Developer approves the "
+            "plan, and later the finished repair; nothing is released from here. Off, the program "
+            "is answered Not found, nothing of this is shown, and the Developer role is neither "
+            "offered nor in force."),
+    _s("defect_repairs", GROUP_FEATURES, "Central services — repair of verified defects",
+       kind="bool",
+       help="Once a Developer approves a plan, the program makes the repair, tests it and offers "
+            "it for a second approval. Off, verifications and plans go on and an approved plan "
+            "waits. Needs the verification of defects. Nothing is released from here."),
+    _s("defect_monthly_budget", GROUP_FEATURES, "Central services — verification of defects, monthly limit",
+       kind="float", unit="$",
+       help="What the program may spend on Claude in a calendar month, verifications and repairs "
+            "together. At the limit nothing new starts until the first of the month, and only a "
+            "Developer may allow one more run. 0 stops all of it."),
+    _s("defect_verify_ceiling", GROUP_FEATURES, "Central services — verification of defects, one verification",
+       kind="float", unit="$",
+       help="What one verification may cost at most. Near the month's limit it gets what is left."),
+    _s("defect_repair_ceiling", GROUP_FEATURES, "Central services — verification of defects, one repair",
+       kind="float", unit="$",
+       help="What one repair may cost at most. An approved repair starts only when all of it is "
+            "left of the month's limit."),
     _s("release_notes", GROUP_FEATURES, "Central services — release notes in Help",
        kind="bool",
        help="Help gains a Release notes section: every member reads each week's executive "
@@ -1072,6 +1120,18 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="When someone signs in or out in one tab, every other open tab of that "
             "browser stops and offers to reload, instead of quietly acting as the new "
             "person. A request from a page opened for someone else is refused."),
+    _s("terms_at_sign_in", GROUP_FEATURES, "Accept the terms at sign-in", kind="bool",
+       help="A member who has not accepted the terms of use, the privacy policy and the "
+            "code of conduct is asked to, once, before any application opens. Off, "
+            "everyone goes straight in at once. Needs this chapter's own document "
+            "addresses under Policies, the CRM's Terms accepted on fields and the "
+            "provisioning account."),
+    _s("terms_changed_on", GROUP_FEATURES, "Terms last changed on",
+       help="The day this chapter's terms of use, privacy policy or mentor code of "
+            "ethics last changed, as YYYY-MM-DD. Anyone who accepted before that day, "
+            "or on no known day, is asked once more at their next sign-in. Leave it "
+            "empty to ask nobody again. Works only while Accept the terms at sign-in is "
+            "on."),
     _s("chapter_news", GROUP_FEATURES, "Chapter News", kind="bool",
        help="News that publishers write and every member sees on the new home page, "
             "with past news, items to acknowledge and the Chapter News page for "
@@ -1641,7 +1701,7 @@ SETTINGS: tuple[SettingSpec, ...] = (
     _s("policy_client_conduct_url", GROUP_PRESENTATION, "Client code of conduct URL",
        help="Linked from the consent checkbox on the public forms."),
     _s("policy_mentor_ethics_url", GROUP_PRESENTATION, "Mentor code of ethics URL",
-       help="The volunteer form's Code of Conduct link — a different document."),
+       help="The Code of Conduct every member accepts: on the volunteer and member forms, and on the terms page at sign-in."),
     _s("policy_terms_url", GROUP_PRESENTATION, "Terms of use URL"),
     _s("policy_privacy_url", GROUP_PRESENTATION, "Privacy policy URL"),
     _s("chapter_tokens_url", GROUP_WEBSITE, "Chapter design-token override",

@@ -61,17 +61,31 @@ SERVICE_ROLES = ("administrator", "support", "committee")
 #: The two course roles (prds/145-course-editor-plan.md D2), offered only while
 #: ``CENTRAL_COURSES`` is on: off, they are neither offered nor in force.
 COURSE_ROLES = ("trainer", "course_approver")
+#: The role that writes and approves the shared email templates
+#: (prds/179-review-email-templates-plan.md, task 4), offered only while
+#: ``CENTRAL_TEMPLATES`` is on, as the course roles are with their switch.
+TEMPLATE_ROLES = ("marketing",)
+#: The role that approves repair plans and finished repairs
+#: (prds/170-defect-resolution-plan.md, DR3), offered only while
+#: ``DEFECT_VERIFICATION`` is on. It works only for a person who also holds
+#: Support team or Committee (``repairs/service.is_developer``).
+DEVELOPER = "developer"
+REPAIR_ROLES = (DEVELOPER,)
 #: Every role, in the order they are shown.
-ROLES = SERVICE_ROLES + COURSE_ROLES
+ROLES = SERVICE_ROLES + COURSE_ROLES + TEMPLATE_ROLES + REPAIR_ROLES
 ROLE_WORDS = {"administrator": "Administrator", "support": "Support team",
               "committee": "Committee", "trainer": "Trainer",
-              "course_approver": "Course approver", "member": "Member"}
+              "course_approver": "Course approver", "marketing": "Marketing",
+              DEVELOPER: "Developer", "member": "Member"}
 
 
-def offered(courses: bool) -> tuple[str, ...]:
+def offered(courses: bool, templates: bool = False, repairs: bool = False) -> tuple[str, ...]:
     """The roles offered and in force: the course roles only while
-    ``CENTRAL_COURSES`` is on (read per request by the caller)."""
-    return ROLES if courses else SERVICE_ROLES
+    ``CENTRAL_COURSES`` is on, Marketing only while ``CENTRAL_TEMPLATES`` is,
+    Developer only while ``DEFECT_VERIFICATION`` is (each read per request by
+    the caller)."""
+    return (SERVICE_ROLES + (COURSE_ROLES if courses else ()) + (TEMPLATE_ROLES if templates else ())
+            + (REPAIR_ROLES if repairs else ()))
 
 AGAIN = "Open Central services again from your chapter's application."
 

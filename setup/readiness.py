@@ -61,6 +61,16 @@ FEATURES: tuple[Feature, ...] = (
              "scripts/plans/member-application-options.json.",
     ),
     Feature(
+        key="terms_at_sign_in", name="Accept the terms at sign-in", flag="terms_at_sign_in",
+        component="web", requires=("espo_provision_username", "espo_provision_password"),
+        crm_fields=(("User", "cTermsAcceptedOn"), ("Contact", "cTermsAcceptedOn")),
+        note="Until every check here passes, nobody is shown the page and everyone goes "
+             "straight in. The same holds while either CRM field is Read-only, or the "
+             "provisioning account is not an administrator. The fields come from "
+             "crm-plans/terms-accepted.json; the account records each acceptance on the "
+             "person's sign-in.",
+    ),
+    Feature(
         key="form_framing", name="Forms in website frames", flag="form_framing", component="web",
         requires=("website_origins",),
         note="Every website that frames a form must be in Chapter website addresses "
@@ -442,6 +452,12 @@ async def central_block(settings: Settings, link: Any = None) -> dict[str, Any]:
     from reporting.store import FIRST, PRODUCTION
 
     block = await _connection_block(settings, FIRST, link)
+    try:
+        from comms import template_sync
+
+        block["templates"] = await template_sync.status(settings)
+    except Exception as exc:  # noqa: BLE001 — best effort, never an error page
+        log.debug("readiness: shared email templates unreadable: %s", exc)
     production = await _connection_block(settings, PRODUCTION)
     if reporting.switched_on(settings, PRODUCTION) or production["reportsWaiting"]:
         block["production"] = production
@@ -530,6 +546,13 @@ async def readiness_payload(
             checks.append(central["check"])
             if central.get("production", {}).get("on"):
                 checks.append(central["production"]["check"])
+        if feature.key == "terms_at_sign_in":
+            from core import terms
+
+            missing = terms.documents_to_set(settings)
+            checks.append({"kind": "setting", "label": "this chapter's own documents",
+                           "ok": not missing,
+                           "detail": "set" if not missing else "not set: " + "; ".join(missing)})
         if feature.key == "mailing":
             checks.append(mailing["check"])
             if settings.campaign_list_sync and mailing.get("fieldCheck"):

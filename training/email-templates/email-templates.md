@@ -1,6 +1,6 @@
 # Writing email templates
 
-Last Updated: 12-14-26 02:20 · Revision 2.1
+Last Updated: 01-01-27 12:58 · Revision 2.2
 
 An email template is a ready-written email kept in the CRM. The {{org}} applications use templates in two ways. Some screens let you **pick a template from a list** when you write an email: the email windows of Client, Partner and Funder Management, the quick email of Client and Mentor Administration, Submission Admin, the directory and a lead's outreach. Other features **look a template up by its exact name** and send it themselves: the nine event emails, the mentor assignment notice and the reply to an information request.
 
@@ -9,7 +9,7 @@ You write, change and delete templates in the applications, on the **Email templ
 A template can hold **placeholders**: words in brackets that are replaced by real values when the email is made. There are two kinds, and they are not interchangeable:
 
 - **The CRM's placeholders**, written in one pair of curly brackets, such as `{Person.firstName}` or `{User.name}`. The CRM fills them, in every template, from the records the screen hands it.
-- **The application's placeholders**, written in two pairs of square brackets, such as `[[eventName]]` or `[[joinBlock]]`. The application fills them, and **only in the nine event templates**.
+- **The application's placeholders**, written in two pairs of square brackets, such as `[[eventName]]` or `[[joinBlock]]`. The application fills them. Two work in every template: `[[orgName]]`, the chapter's name, and `[[orgAbbr]]`, its short form. The others work **only in the nine event templates**.
 
 **Never write a placeholder in double curly brackets**, such as `{{eventName}}`. The CRM treats double curly brackets as its own instructions and deletes any name it does not know, so the email would go out with a gap where the value should be. The Email templates page refuses to save one.
 
@@ -95,13 +95,13 @@ In this course you will read a real template, write one of your own from scratch
 - **Action:** Scroll through the body from top to bottom.
 - **You should see:** Hello [[firstName]], the event's name, When: [[when]], Where: [[where]], a line [[joinBlock]], a link to [[eventUrl]], a Cancel your registration link and a sign-off with [[orgName]].
 - **If not:** stop and ask for help with I need help.
-- **What it does:** shows the application placeholders the event emails can use: [[firstName]], [[lastName]], [[eventName]], [[when]], [[where]], [[joinUrl]], [[joinBlock]] (a ready Join online line, empty when there is no link), [[cancelUrl]], [[eventUrl]], [[recordingUrl]], [[orgName]] and [[orgAbbr]]. They work in these nine templates and nowhere else.
+- **What it does:** shows the application placeholders the event emails can use: [[firstName]], [[lastName]], [[eventName]], [[when]], [[where]], [[joinUrl]], [[joinBlock]] (a ready Join online line, empty when there is no link), [[cancelUrl]], [[eventUrl]], [[recordingUrl]], [[orgName]] and [[orgAbbr]]. [[orgName]] and [[orgAbbr]], the chapter's name and its short form, work in every template; the others work in these nine and nowhere else.
 
 ### 2.5 Read the placeholder rule
 
 - **Where:** the EventConfirmation page, the left-hand panel, the paragraph starting *Placeholders.*
 - **Action:** Read the paragraph.
-- **You should see:** *One pair of curly brackets is filled by the CRM, for example {Person.firstName}. Two pairs of square brackets are filled by the event emails, for example [[eventName]]. Never use two pairs of curly brackets: the CRM erases them.*
+- **You should see:** *One pair of curly brackets is filled by the CRM, for example {Person.firstName}. Two pairs of square brackets are filled by the application: [[orgName]] and [[orgAbbr]], the chapter's name and its short form, in every email, and names such as [[eventName]] in the event emails. Never use two pairs of curly brackets: the CRM erases them.*
 - **If not:** stop and ask for help with I need help.
 - **What it does:** the rule is on the page every time you write. Among the CRM's placeholders, {Person.…} is whoever the email is addressed to, {User.…} is the person sending it, and {Parent.…} is the record the email is written from. Which records are handed over depends on the screen. A placeholder the CRM cannot fill is left blank, and the email window names it in a notice, so read every email made from a template before sending it.
 
@@ -381,6 +381,7 @@ Whitcomb
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.2 | 01-01-27 12:58 | Claude (Claude Code, helper 179-review-email-templates) | Wording only: two placeholders, [[orgName]] and [[orgAbbr]], now work in every template, and the rule on the page (step 2.5) says so. |
 | 2.1 | 12-14-26 02:20 | Claude (Claude Code) | The grid follows the grid standard: the line *Showing the event emails only* and its button are a filter, Template set, so steps 1.2 to 1.4 name the toolbar, Filter and Show everything. No step was added, removed or renumbered. |
 | 2.0 | 12-13-26 20:30 | Claude (Claude Code) | The course follows the screens again: there are nine event emails, with EventCancelled first; the Email templates page opens in the same tab; a refused save is a pop-up you close (new step 3.9); a success shows on the button you pressed; the subject now comes before the category, as on the screen. Section 5 warns never to click Send. A significant revision, because steps 3.3 to 3.11 were renumbered. |
 | 1.1 | 12-09-26 01:36 | Claude (Claude Code) | Wording only: a placeholder the CRM cannot fill is left blank, and the email window's notice names it (v0.422.2). |

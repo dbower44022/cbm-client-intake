@@ -1,6 +1,6 @@
 # Email Management — how CBM's email works, end to end
 
-Last Updated: 12-29-26 13:30 · Revision 1.6 — change log at the end.
+Last Updated: 01-01-27 12:58 · Revision 1.7 — change log at the end.
 
 A plain-language functional reference for **everything email** in the CBM
 apps, in the style of `mentor-administration.md`. This is the umbrella
@@ -245,6 +245,10 @@ draft:
 - A template whose EspoCRM *category* is named `Engagement`, `Partner`, or
   `Sponsor` appears only in that tool's picker; templates with no category
   (or any other category) appear everywhere.
+- **`[[orgName]]` and `[[orgAbbr]]`** are the chapter's name and its short
+  form. The app fills them in every email made from a template. Other names in
+  square brackets, such as `[[eventName]]`, are filled only in the event
+  emails and the resources link.
 - Don't put sign-offs in templates — the app appends the sender's signature
   below the rendered draft automatically.
 
@@ -255,7 +259,7 @@ not mentors (ruling E2), and opens from the applications that use templates
 (ruling E1):
 
 - An **Email templates** button in the top right corner of Event
-  Administration (showing its eight event emails first), Marketing
+  Administration (showing its nine event emails first), Marketing
   Management and Submission Admin.
 - **Manage templates** in the template picker of the staff email windows:
   Submission Admin, the quick email of Client Administration and Mentor
@@ -270,8 +274,8 @@ template's page edits its **Name**, **Subject**, **Category**, **Body** and
 saved template for a contact you choose, and **Other actions ▾** holds
 **Delete**, which asks first. Rules it keeps:
 
-- **Named templates** — the eight event emails, `MentorAssignmentNotice` and
-  the information-request reply (`InfoRequestReply`, or the name in the
+- **Named templates** — the nine event emails, `MentorAssignmentNotice`,
+  `ClientResourcesLink` and the information-request reply (`InfoRequestReply`, or the name in the
   setting *Canned reply template*) — cannot be renamed or deleted, because a
   feature finds each by its name. The reason shows beside the name.
 - **Double curly brackets are refused** (`{{eventName}}`), with the
@@ -483,6 +487,7 @@ that submission.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.7 | 01-01-27 12:58 | Claude (Claude Code, helper 179-review-email-templates) | § 5: `[[orgName]]` and `[[orgAbbr]]` are filled in every template (#179); the named templates are the nine event emails, the assignment notice, the resources link and the reply. |
 | 1.6 | 12-29-26 13:30 | Claude (Claude Code, helper 164-reminder-guides) | § 2: the quick email of Client Administration and Mentor Administration goes from the shared mailbox; the member's own mailbox is for the records, their lists and the directories (#164). |
 | 1.5 | 12-29-26 13:24 | Claude (Claude Code, helper 164-reminder-guides) | My Email: the home page's Reminders no longer list emails waiting for a reply (#164, ruling DR3). |
 | 1.4 | 12-14-26 21:39 | Claude (Claude Code) | Unread mail on the management grids: the Unread only tick box is now the Mail filter in the grid's Filter panel (the grid standard, v0.474.0). |

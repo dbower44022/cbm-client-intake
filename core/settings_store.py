@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -266,6 +267,13 @@ def validate_value(key: str, value: str) -> None:
     problem = website_value_problem(key, value)
     if problem:
         raise SettingsError(plain_sentence(problem))
+    if key == "terms_changed_on":
+        from .terms import day_of
+
+        text = str(value or "").strip()
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text) and text > day_of(config_module.get_settings()):
+            raise SettingsError("That day is still to come. Give the day the terms changed, "
+                                "once it has come.")
     if key == "home_reminder_settings":
         from portal.reminder_rules import problem as rules_problem
 

@@ -198,6 +198,7 @@ async def process_one(store: SubmissionStore, settings: Settings, claimed: Claim
         # the captured payload; the payload itself is never rewritten.
         payload = {**claimed.payload, **(claimed.overrides or {})}
         submission = spec.submission_model.model_validate(payload)
+        submission._received_at = claimed.received_at
         ids = await spec.orchestrator(submission, client)
     except HoldForReview as exc:
         # Not a failure: delivery stopped before any record was written, for
