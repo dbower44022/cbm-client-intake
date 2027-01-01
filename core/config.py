@@ -637,6 +637,10 @@ class Settings(BaseSettings):
     # here pushes or releases. Off by default, read per request; off, those
     # addresses answer 404 and the Developer role is not offered.
     defect_verification: bool = False
+    # After a plan is approved the program makes the repair, compares it with the
+    # report and offers it to a Developer (task 5). Off, verifications and plans
+    # go on and an approved plan waits. Read per request.
+    defect_repairs: bool = False
     # What the program may spend on Claude: in a calendar month (UTC), for one
     # verification and for one repair, in dollars (DR8). 0 stops that work.
     defect_monthly_budget: float = 50.0

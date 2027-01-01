@@ -10,8 +10,7 @@ forgotten when it stops.
 
 The bar at the top changes who you are and plays the program: *Let the program
 work* takes the next waiting run through the program's own addresses' rules and
-answers it with an invented result. Repairs are given out here, although on a
-real system they wait for task 5's switch. Start it from the repository root::
+answers it with an invented result. ``DEFECT_REPAIRS`` is on too. Start it from the repository root::
 
     uv run python scripts/dev/defect_repairs_preview.py [--port 9170]
 """
@@ -210,7 +209,7 @@ async def seed(chapters, people, held, defects) -> dict[str, dict]:
 
 
 def build():
-    os.environ.update(SESSION_SECRET="local-preview-only", CENTRAL_SERVICES="true", DEFECT_VERIFICATION="true",
+    os.environ.update(SESSION_SECRET="local-preview-only", CENTRAL_SERVICES="true", DEFECT_VERIFICATION="true", DEFECT_REPAIRS="true",
                       ORGANIZATION_NAME="Riverside Business Mentors", ORGANIZATION_ABBREVIATION="RBM",
                       UI_LOOK="true", UI_POPUPS="true", UI_HEADER="true", UI_GRIDS="true", FILTER_SEVERAL="true",
                       CENTRAL_ONLY="true", ESPO_DRY_RUN="true", DATABASE_URL="")

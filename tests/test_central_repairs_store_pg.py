@@ -62,7 +62,7 @@ async def scratch():
 
 
 def _settings(budget: float = 50) -> Settings:
-    return Settings(_env_file=None, defect_verification=True, defect_monthly_budget=budget)
+    return Settings(_env_file=None, defect_verification=True, defect_repairs=True, defect_monthly_budget=budget)
 
 
 async def _reports(n: int) -> MemoryReportStore:
@@ -74,8 +74,7 @@ async def _reports(n: int) -> MemoryReportStore:
     return held
 
 
-async def test_the_whole_path_of_one_defect(store, monkeypatch):
-    monkeypatch.setattr(service, "repairs_on", lambda s: True)
+async def test_the_whole_path_of_one_defect(store):
     people, held = MemoryPeopleStore(), await _reports(1)
     (row,) = await held.list()
     s, now = _settings(), at(5)

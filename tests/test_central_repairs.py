@@ -35,8 +35,8 @@ def shop(monkeypatch):
 
 @pytest.fixture
 def repairs(shop, monkeypatch):
-    """With repairs given out, as task 5's switch will."""
-    monkeypatch.setattr(service, "repairs_on", lambda settings: True)
+    """With repairs given out (DEFECT_REPAIRS)."""
+    _set(monkeypatch, DEFECT_REPAIRS="true")
     return shop
 
 
@@ -78,6 +78,7 @@ def test_switched_off_the_addresses_answer_404_the_role_is_not_offered_and_nothi
 
 def test_off_by_default_with_the_limits_the_plan_names():
     s = Settings(_env_file=None)
+    assert s.defect_repairs is False
     assert (s.defect_verification, s.defect_monthly_budget, s.defect_verify_ceiling, s.defect_repair_ceiling) == (False, 50, 10, 20)
     assert access.offered(False) == access.SERVICE_ROLES and access.offered(False, False, True)[-1] == "developer"
 
@@ -278,7 +279,7 @@ def test_a_plan_is_approved_by_its_version_once_the_report_is_confirmed(shop):
     v = shop.act(DEV, row, "plan", decision="approve", version=1)
     assert v["stage"] == "queued" and v["plan"]["decidedBy"].startswith("Devon Eloper")
     assert "already approved by Devon" in shop.act(DEV, row, "plan", 409, decision="approve", version=1)
-    assert shop.take() is None                              # no repair is given out before task 5
+    assert shop.take() is None                              # DEFECT_REPAIRS is off: the plan waits
     assert shop.reports.rows[row["id"]]["status"] == "confirmed" and shop.reports.events_by.get(row["id"], []) == []
 
 
@@ -389,6 +390,78 @@ def test_a_repair_that_lacks_something_is_refused_in_words(repairs, change, word
     row = repairs.planned()
     repairs.act(DEV, row, "plan", decision="approve", version=1)
     assert words in repairs.tell(repairs.take(), "repair", repair(**change), 400)
+
+
+# --- the comparison with the report, and the hand-over (task 5) --------------------------------------------------------
+
+
+def _line(text):
+    return repair()["patch"] + f"diff --git a/tests/test_x.py b/tests/test_x.py\n@@ -0,0 +1 @@\n+{text}\n"
+
+
+@pytest.mark.parametrize("change", [
+    {"patch": _line('name = "Jane Doe"')}, {"patch": _line("# jane  doe")}, {"patch": _line('"jane.doe@bakery.example"')},
+    {"patch": _line('phone = "(216) 555 0123"')}, {"patch": _line("65a1b2c3d4e5f6a7b")}, {"patch": _line("Maple Street Bakery")},
+    {"patch": _line("zephyrine")}, {"commits": ["fix(x): the list for Jane Doe"]}, {"branch": "fix/maple-street-bakery-2165550123"},
+], ids=["name", "name in small letters", "email", "number", "id", "company", "value", "commit", "branch"])
+def test_a_detail_of_the_report_in_the_repair_stops_it_and_is_not_repeated(repairs, change):
+    row = repairs.file(status="confirmed", happened="It was empty for Jane Doe, jane.doe@bakery.example, 216-555-0123.", context={
+        "state": {"fields": [{"label": "Company", "value": "Maple Street Bakery"}, {"label": "Nickname", "value": "Zephyrine"}]},
+        "bodies": [{"url": "/api/x", "received": '{"id":"65a1b2c3d4e5f6a7b"}'}]})
+    repairs.tell(repairs.take(), "findings", FOUND)
+    repairs.act(DEV, row, "plan", decision="approve", version=1)
+    work = repairs.take()
+    said = repairs.tell(work, "repair", repair(**change))
+    assert said["recorded"] == "stopped" and "the repository is public" in said["why"]
+    kept = json.dumps([said, repairs.defects.data["run"], repairs.defects.data["repair"], repairs.people.history], default=str).lower()
+    assert not [w for w in ("jane", "doe", "maple", "zephyrine", "5550123", "65a1") if w in kept]
+    v = repairs.view(row, DEV)
+    assert v["repair"] is None and v["stage"] == "plan_waits" and repairs.take() is None
+
+
+def test_what_is_public_already_and_ordinary_words_do_not_stop_a_repair(repairs):
+    row = repairs.file(status="confirmed", happened="The Partner list is empty for Session Notes. Mark saw it too, on 0.525.1.", context={
+        "state": {"fields": [{"label": "Status", "value": "Active"}, {"label": "City", "value": "Lakewood"}]}})
+    repairs.tell(repairs.take(), "findings", FOUND)
+    repairs.act(DEV, row, "plan", decision="approve", version=1)
+    patch = ("diff --git a/a.py b/a.py\n@@ -1,2 +1,2 @@ def f():\n CITY = 'lakewood'\n-old\n+Active = mark(city='lakewood')  # the Partner list\n"
+             f"+# report {row['reference']}, version 0.525.1\n")
+    assert repairs.tell(repairs.take(), "repair", repair(patch=patch))["recorded"] == "new"
+
+
+def test_a_change_to_a_file_that_is_not_text_is_refused(repairs):
+    row = repairs.planned()
+    repairs.act(DEV, row, "plan", decision="approve", version=1)
+    assert "not text" in repairs.tell(repairs.take(), "repair", repair(patch="diff --git a/x b/x\nGIT binary patch\nliteral 3\n"), 400)
+
+
+def test_the_coordinator_reads_the_approved_commits_and_nothing_else(repairs):
+    from central import release_notes
+    from tests.test_central_release_notes import MemoryReleaseNoteStore
+
+    notes = MemoryReleaseNoteStore()
+    central_store.use_release_notes(notes)
+    try:
+        key = run(release_notes.issue_key(notes, repairs.people))
+
+        def approved(key, status=200):
+            r = repairs.program.get(API + "/approved", headers={"Authorization": f"Bearer {key}"})
+            assert r.status_code == status
+            return r.json()
+
+        row = _offered(repairs)
+        assert approved(key) == {"approved": []}                       # finished is not approved
+        repairs.act(DEV, row, "repair", decision="approve", commit="a" * 40)
+        (one,) = approved(key)["approved"]
+        assert (one["reference"], one["commit"], one["branch"]) == (row["reference"], "a" * 40, "fix/list")
+        assert one["approvedBy"].startswith("Devon Eloper") and one["outsideThePlan"] == ["tests/test_x.py"]
+        assert "Jane" not in json.dumps(one) and row["title"] not in json.dumps(one)
+        approved(repairs.key, 401)                                     # the program does not read it
+        repairs.ask("/work", status=401, key=key)                      # and this key is not the program's
+        repairs.status(row, "fixed")
+        assert approved(key) == {"approved": []}
+    finally:
+        central_store.use_release_notes(None)
 
 
 def test_a_repair_that_stopped_needs_a_new_approval(repairs):

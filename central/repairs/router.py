@@ -1,12 +1,16 @@
 """The addresses of the verification and repair of defects (#170), under
-``/central/api/repairs``. Two kinds, never mixed:
+``/central/api/repairs``. Three kinds, never mixed:
 
 - **The program's** (``/work`` and ``/runs/…``) take the program's key as a
   bearer token, and nothing else: no person's session, no chapter's token, no
-  publishing key. The key opens nothing outside these addresses.
-- **A person's** (the rest) read the roles again on every request. Anyone but
+  publishing key. The program's key opens nothing outside these addresses.
+- **A person's** (the rest but one) read the roles again on every request. Anyone but
   the support team and the committee is answered 404 in the words of a report
   that does not exist, a report's own reporter included.
+
+- **The coordinator's** (``/approved``) takes the publishing key of the release
+  notes, which the coordinator already holds: the commits approved for release,
+  to read and no more.
 
 All of them answer 404 unless ``CENTRAL_SERVICES`` and
 ``DEFECT_VERIFICATION`` are both on, read per request. Nothing here is part of
@@ -121,6 +125,24 @@ async def run(run_id: str, what: str, request: Request) -> Any:
     except Refused as exc:
         raise _http(exc)
     raise HTTPException(status_code=404, detail="Unknown request.")
+
+
+# --- the coordinator --------------------------------------------------------------------------------
+
+
+@router.get("/approved")
+async def approved(request: Request) -> dict:
+    """The commits approved for release. The coordinator releases exactly that
+    commit, or nothing (``coordination/coordinator.md``)."""
+    from .. import release_notes
+    from ..router import _notes
+
+    _on()
+    try:
+        await release_notes.check_key(_notes(), request.headers.get("authorization", ""))
+    except Refused as exc:
+        raise _http(exc)
+    return {"approved": await service.approved(store(), await _reports().list())}
 
 
 # --- the support team, the committee and the Developers --------------------------------------------

@@ -401,8 +401,13 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
     report's reporter included: never add it to `reports.public_report`,
     `triage.reporter_view` or a chapter answer. The page script is
     `frontend/repairs.js`, which sets every text as text.
-  - **No repair is given out yet** (`service.repairs_on`): task 5 adds the
-    setting `DEFECT_REPAIRS` and the comparison with the original report.
+  - **Repairs are behind `DEFECT_REPAIRS`** (off; task 5). A finished repair is
+    first compared with the original report (`repairs/compare.py`): one that
+    repeats any of it is stopped, and told by kind and place, never by the
+    detail. The coordinator reads the approved commits at
+    `GET /central/api/repairs/approved` with the publishing key.
+  - **The program itself is `scripts/defects/`** (tasks 4 and 5), on Doug's
+    desktop computer: its rules are at the top of each of its files.
   Local copy: `scripts/dev/defect_repairs_preview.py`. Tests:
   `tests/test_central_repairs.py`, `tests/test_central_repairs_cleaning.py`,
   `tests/test_central_repairs_store_pg.py` and

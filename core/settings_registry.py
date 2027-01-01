@@ -850,6 +850,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "plan, and later the finished repair; nothing is released from here. Off, the program "
             "is answered Not found, nothing of this is shown, and the Developer role is neither "
             "offered nor in force."),
+    _s("defect_repairs", GROUP_FEATURES, "Central services — repair of verified defects",
+       kind="bool",
+       help="Once a Developer approves a plan, the program makes the repair, tests it and offers "
+            "it for a second approval. Off, verifications and plans go on and an approved plan "
+            "waits. Needs the verification of defects. Nothing is released from here."),
     _s("defect_monthly_budget", GROUP_FEATURES, "Central services — verification of defects, monthly limit",
        kind="float", unit="$",
        help="What the program may spend on Claude in a calendar month, verifications and repairs "

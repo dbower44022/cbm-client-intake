@@ -41,7 +41,7 @@ from central import access, reports, triage
 from central.service import Refused
 from core.enrollment import digest, new_token
 
-from . import cleaning
+from . import cleaning, compare
 
 log = logging.getLogger("cbm_intake.central.repairs")
 
@@ -80,10 +80,9 @@ def _now() -> datetime:
 
 
 def repairs_on(settings: Any) -> bool:
-    """Whether the program may be given a repair to make. Task 5 of the plan
-    adds the setting ``DEFECT_REPAIRS`` and the comparison of a repair with the
-    original report; until both exist, an approved plan waits."""
-    return bool(getattr(settings, "defect_repairs", False))
+    """Whether the program may be given a repair to make (``DEFECT_REPAIRS``).
+    Off, verifications and plans go on and an approved plan waits."""
+    return bool(settings.defect_repairs)
 
 
 # --- who may do what (DR3) -----------------------------------------------------------------------
@@ -863,7 +862,9 @@ def _pictures(body: dict[str, Any]) -> list[dict[str, Any]]:
 async def repaired(store: Any, people: Any, report_store: Any, run_id: str, body: dict[str, Any],
                    now: Optional[datetime] = None) -> dict[str, Any]:
     """A finished repair: one branch, one commit, and everything a Developer
-    decides on. Task 5 compares it with the original report here first."""
+    decides on. It is compared with the original report first
+    (``compare.py``): one that repeats any of it is never offered, and neither
+    its change nor its words are kept."""
     when = now or _now()
     run, attempt = await _spend(store, run_id, body, when)
     repair, pictures = read_repair(body), _pictures(body)
@@ -873,6 +874,12 @@ async def repaired(store: Any, people: Any, report_store: Any, run_id: str, body
         raise Refused(400, "commit must be the commit's 40 characters.")
     if not isinstance(patch, str) or not patch.strip() or len(patch) > PATCH_MAX or "\x00" in patch:
         raise Refused(400, f"patch must be the whole change as text, at most {PATCH_MAX:,} characters.")
+    if re.search(r"^(?:GIT binary patch|Binary files .* differ)$", patch, re.M):
+        raise Refused(400, "A change to a file that is not text cannot be compared with the report.")
+    report = await report_store.get(run["report_id"])
+    repeats = compare.found(report or {}, await report_store.events(run["report_id"]), patch, repair["commits"], branch)
+    if repeats and attempt["ended_at"] is None:
+        return await _repeats(store, people, report or {}, run, body.get("lease"), repeats, when)
     made: dict[str, Any] = {}
 
     async def write(u: Any, run: dict[str, Any]) -> None:
@@ -896,6 +903,42 @@ async def repaired(store: Any, people: Any, report_store: Any, run_id: str, body
     await record(people, None, "Finish a repair", ref, f"Finished a repair of report {ref} at commit {commit}. It cost "
                                                         f"{dollars(attempt['cost'])}")
     return {"recorded": "new", "repairVersion": made["version"]}
+
+
+async def _repeats(store: Any, people: Any, report: dict[str, Any], run: dict[str, Any], lease: Any, repeats: list[str],
+                   when: datetime) -> dict[str, Any]:
+    """Stops a repair that would publish something of the report."""
+    why = "The repair repeats something of the report, and the repository is public: " + "; ".join(repeats) + "."
+    async with store.unit() as u:
+        run, attempt = await _held(u, run["id"], lease)
+        if attempt["ended_at"] is not None or run["state"] != "running":
+            raise Refused(409, ENDED)
+        if run["kind"] != "repair":
+            raise Refused(400, "This run is a verification.")
+        await u.change("attempt", attempt["id"], {"ended_at": when, "ended_how": "stopped"})
+        await _stop(u, run, when, why)
+    ref = report.get("reference") or ""
+    await record(people, None, "Stop a run", ref, f"Stopped the repair of report {ref}: it repeated something of the report",
+                 actor=CENTRAL)
+    return {"recorded": "stopped", "why": why}
+
+
+async def approved(store: Any, report_rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The repairs approved for release, for the coordinator: the one commit of
+    each and who approved it, and nothing of the report but its reference. One
+    leaves the list when its report is closed or a newer plan or repair stands."""
+    out = []
+    for report in report_rows:
+        if not investigated(report) or (report.get("status") or "new") not in APPROVABLE:
+            continue
+        w = await work_of(store, report)
+        if w.repair and w.repair["state"] == "approved" and not w.live and _stage(w) == "release":
+            r = w.repair
+            out.append({"reference": report["reference"], "branch": r["branch"], "commit": r["commit_id"], "repairVersion": r["version"],
+                        "planVersion": w.plan["version"], "files": [f["path"] for f in r["repair"]["files"]],
+                        "outsideThePlan": r["repair"]["outside"], "notice": r["repair"]["notice"],
+                        "approvedBy": r["decided_by_name"], "approvedAt": r["decided_at"]})
+    return out
 
 
 async def stopped(store: Any, people: Any, report_store: Any, run_id: str, body: dict[str, Any],
