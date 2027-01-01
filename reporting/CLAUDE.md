@@ -34,7 +34,7 @@ Plan and rulings: `prds/central-services-plan.md`. The central role is
   - **A report goes to its stored `destination`**, a connection's id, set by
     `delivery.capture` and never changed; it waits for that one and never
     falls back. Rows from before revision 0078 go by the first.
-  - **Release notes and shared courses use the first only**: the second is
+  - **Release notes, shared courses and shared email templates use the first only**: the second is
     asked nothing outside `service.PRODUCTION_ENDPOINTS`.
   - `service.run_all` and `delivery.deliver_all` run both side by side; one
     failing or slow never stops the other. The worker and *Check now* call
@@ -106,10 +106,12 @@ Plan and rulings: `prds/central-services-plan.md`. The central role is
   `alert_stuck` raises the alert once for a report 24 hours old or refused.
   System Settings' central card counts what waits; *Check now* sends all.
   A waiting report cannot be edited.
-- **The screenshot** is drawn by the vendored modern-screenshot
-  (`frontend/shared/vendor/modern-screenshot/`, MIT, in `NOTICE`), with the
-  form marked `data-cbm-noshot` so it is left out. `pageFonts` puts the page's
-  web fonts into it; a picture drawn before that (#172) shows wrapped,
+- **The screenshot** is made by `CBMPicture.capture` in
+  `frontend/shared/picture.js`, which the email templates' Discussion uses too
+  (#179), with the vendored modern-screenshot
+  (`frontend/shared/vendor/modern-screenshot/`, MIT, in `NOTICE`) and the
+  form marked `data-cbm-noshot` so it is left out. `pageFonts`, in the same
+  file, puts the page's web fonts into it; a picture drawn before that (#172) shows wrapped,
   overlapping words the member did not have. Embedded frames come out
   blank. The page's state and values are read before the form opens;
   passwords, and any field named like a password, secret or token, never.

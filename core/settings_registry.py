@@ -741,6 +741,24 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "opened from Event Administration, Marketing Management, Submission Admin and "
             "the Manage templates button in the staff email windows. Templates the "
             "applications find by name cannot be renamed or deleted there. Off, no door shows."),
+    _s("template_review", GROUP_FEATURES, "Email templates — review before release", kind="bool",
+       help="The email template editor saves a draft instead of changing the template in use. "
+            "A second person on the Marketing Admin Team approves the draft or returns it, "
+            "and the wording in use changes only when the approved draft is released. Needs "
+            "the Email template editor on. Off, a save changes the template at once, and "
+            "drafts already made are kept but not used."),
+    _s("template_approval_required", GROUP_FEATURES, "Email templates — approval required", kind="bool",
+       help="While templates are reviewed before release, a draft must be approved by someone "
+            "who did not write it. Off, the person who wrote a draft may release it without a "
+            "review, or still send it for one."),
+    _s("templates_from_central", GROUP_FEATURES, "Email templates — from the central system", kind="bool",
+       component="both",
+       help="The network's shared email templates arrive in this CRM and stay up to date. A "
+            "template this chapter has its own wording of is never changed: the chapter is told "
+            "of new shared wording, compares the two, and keeps its own or takes the shared one. "
+            "Needs the connection to central services, and create, read and edit on Email "
+            "Templates for the applications' CRM account. Off, nothing more arrives, and what "
+            "was received stays in use."),
     _s("user_admin", GROUP_FEATURES, "User Administration", kind="bool",
        help="A page for CRM administrators only: every CRM user account, its teams, roles "
             "and what it may do in words, and the person behind it (mentor profile, "
@@ -835,6 +853,12 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "them here with the publishing key, and chapters fetch them for Help. Off, both "
             "are answered Not found and the console command that issues the publishing key "
             "refuses."),
+    _s("central_templates", GROUP_FEATURES, "Central services — shared email templates",
+       kind="bool",
+       help="This central system holds the email templates shared with every chapter: an Email "
+            "templates tab where the Marketing role writes, discusses, approves and releases "
+            "them. Nobody approves their own draft, and no setting turns that off. Off, "
+            "chapters are answered Not found, and the role is neither offered nor in force."),
     _s("release_notes", GROUP_FEATURES, "Central services — release notes in Help",
        kind="bool",
        help="Help gains a Release notes section: every member reads each week's executive "

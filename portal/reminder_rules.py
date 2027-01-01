@@ -64,6 +64,9 @@ TYPES: tuple[ReminderType, ...] = (
                                          "days after it arrives.", days=30),
     ReminderType("reportq", "Question", "A question waiting for the member's answer, about a report they sent."),
     ReminderType("report", "Report", "News on a report the member sent or follows."),
+    ReminderType("review", "Review", "An email template's draft waiting for the member's review."),
+    ReminderType("reviewed", "Template", "The member's own draft of an email template, approved or returned."),
+    ReminderType("wording", "New wording", "New shared wording of an email template the chapter has its own version of."),
     ReminderType("calls", "Calls", "A call campaign with calls to make, for the teams it names."),
     ReminderType("declined", "Declined", "A client whose assignment a mentor declined, for the Client "
                                          "Administration team."),
@@ -274,9 +277,14 @@ def _with_rules(doc: dict[str, Any], kind: str, rules: list[ContactRule]) -> str
     return _written(doc)
 
 
-def _offered(key: str) -> bool:
+def _offered(key: str, settings: Any) -> bool:
     """Calendar is not on the tab while ``CALENDAR_REMINDERS``, or a setting
-    it needs, is off (#178)."""
+    it needs, is off (#178); nor are an email template's while templates are
+    not reviewed (#179)."""
+    if key in ("review", "reviewed", "wording"):
+        from comms.template_reminders import in_use
+
+        return bool(getattr(settings, "templates_from_central", False)) or (key != "wording" and in_use(settings))
     if key != "calendar":
         return True
     from sessions.service import calendar_tie_on
@@ -293,7 +301,7 @@ def screen(settings: Any) -> dict[str, Any]:
         "changed": bool(text.strip()),
         "problem": problem(text),
         "types": [{"key": t.key, "label": t.label, "shows": t.shows, "on": rules.on(t.key),
-                   "days": rules.days.get(t.key)} for t in TYPES if _offered(t.key)],
+                   "days": rules.days.get(t.key)} for t in TYPES if _offered(t.key, settings)],
         "contact": [{"key": k, "label": TYPE_BY_KEY[k].label, "on": rules.on(k),
                      "rules": [{"id": r.id, "percent": r.percent, "days": r.days}
                                for r in sorted(rules.contact[k], key=lambda r: (r.percent, r.days))]}

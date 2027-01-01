@@ -28,7 +28,9 @@ MAJORS: tuple[int, ...] = (1,)
 #: notes (``release_notes``), answered only while ``CENTRAL_RELEASE_NOTES`` is on.
 #: 1.7 (prds/158-resources-design-plan.md, task 3): Resources, every endpoint of
 #: the whole plan, answered only while ``CENTRAL_RESOURCES`` is on.
-API_VERSION = "1.7"
+#: 1.8 (prds/179-review-email-templates-plan.md, task 4): the shared email
+#: templates, answered only while ``CENTRAL_TEMPLATES`` is on.
+API_VERSION = "1.8"
 PREFIX = "/central/api/v1"
 
 #: The headers every chapter request carries (the handshake). Each is optional
@@ -275,6 +277,57 @@ ENDPOINTS: dict[str, dict] = {
                                          ("accesses",)),
     "resource_access_member": _resources("/access/member", _MEMBER + ("userId",), _MEMBER_MAY,
                                          ("accesses",)),
+    # Added in 1.8 (prds/179-review-email-templates-plan.md, task 4): the shared
+    # email templates. ``email_templates_version`` is what a chapter's check-in
+    # asks; it fetches ``email_templates`` only when ``version`` changed, then
+    # each file it does not hold by its id. Each template carries id, name,
+    # subject, body, category, revision, releasedAt and attachments (id, name,
+    # contentType, size, digest); ``retired`` lists id, name and retiredAt: the
+    # chapter keeps such a template as its own. A chapter that finds no 1.8, or
+    # a 404 (``CENTRAL_TEMPLATES`` off), keeps what it has.
+    "email_templates_version": {
+        "method": "POST", "path": PREFIX + "/email-templates/version",
+        "requires": (),
+        "optional": (),
+        "answers": ("apiVersion", "majors", "version", "count"),
+        "since": "1.8",
+    },
+    "email_templates": {
+        "method": "POST", "path": PREFIX + "/email-templates",
+        "requires": (),
+        "optional": (),
+        "answers": ("apiVersion", "majors", "version", "templates", "retired"),
+        "since": "1.8",
+    },
+    "email_template_file": {
+        "method": "POST", "path": PREFIX + "/email-templates/files/{file_id}",
+        "requires": (),
+        "optional": (),
+        "answers": ("apiVersion", "majors", "file", "file.id", "file.name", "file.contentType",
+                    "file.size", "file.digest", "file.data"),
+        "since": "1.8",
+    },
+    # The chapter's whole list of local versions, each ``{"id", "madeAt"}``:
+    # the shared template's id and when the chapter made its own wording of it.
+    # Never the wording. It replaces the list sent before.
+    "email_templates_local": {
+        "method": "POST", "path": PREFIX + "/email-templates/local",
+        "requires": ("templates",),
+        "optional": (),
+        "answers": ("apiVersion", "majors", "count"),
+        "since": "1.8",
+    },
+    # Who in this chapter a review waits for, for the chapter's own Reminders
+    # and email (RT7): ``people``, each with ``userId``, ``waiting`` (drafts
+    # the person may approve; ``named`` where the author asked that they be
+    # emailed as well) and ``decided`` (their own drafts, approved or returned). ``userId`` in the request keeps it to one person.
+    "email_template_reviews": {
+        "method": "POST", "path": PREFIX + "/email-templates/reviews",
+        "requires": (),
+        "optional": ("userId",),
+        "answers": ("apiVersion", "majors", "people"),
+        "since": "1.8",
+    },
 }
 
 #: Answer fields retired inside major 1: name -> (endpoint, the version of

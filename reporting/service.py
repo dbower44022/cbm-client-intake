@@ -290,6 +290,15 @@ async def run_once(settings: Any, store: Any, settings_store: Any = None, *, for
                                            now=when)
             except Exception:  # noqa: BLE001 — the courses never stop the check-in
                 log.exception("central services: the courses could not be checked")
+        # Nor are the shared email templates production's (#179).
+        if (connection == FIRST and getattr(settings, "templates_from_central", False)
+                and link.get("token")):
+            try:
+                from comms import template_sync
+
+                await template_sync.check_in(settings, store, transport=transport, force=force, now=when)
+            except Exception:  # noqa: BLE001 — the templates never stop the check-in
+                log.exception("central services: the shared email templates could not be checked")
     return status(settings, link or None, connection)
 
 

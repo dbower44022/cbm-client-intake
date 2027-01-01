@@ -30,6 +30,7 @@ import time
 from datetime import date, datetime, timezone
 from typing import Any, Mapping, Optional
 
+from comms.released_templates import wording
 from core.branding import render_text
 from core.espo import EspoError
 
@@ -58,6 +59,9 @@ BODY = "".join(f"<p>{p}</p>" for p in (
     "working together, and for a time after that.",
     "If you are not sure where to start, tell me what you are working on and I will point you to something useful.",
 ))
+
+# The network's approved wording, where this release carries it (#179).
+SUBJECT, BODY = wording(TEMPLATE, SUBJECT, BODY)
 
 _TOKEN = re.compile(r"\[\[\s*([A-Za-z0-9_]+)\s*\]\]")
 

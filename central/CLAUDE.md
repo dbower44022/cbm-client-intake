@@ -337,6 +337,41 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   `scripts/dev/central_resources_preview.py`. Tests:
   `tests/test_central_resources_review.py` and `tests/test_central_resources_page.py`.
 
+- **Shared email templates (prds/179-review-email-templates-plan.md, task 4,
+  `templates/`).** Behind `CENTRAL_TEMPLATES`, read per request; off, the tab's
+  API and the chapter endpoints answer 404 and the *Marketing* role (key
+  `marketing`) is neither offered nor in force (`access.offered`). The role
+  writes, discusses, approves, releases and retires; Administrator alone does
+  none of it. **The rules of a draft are not here**: they are
+  `comms/template_review.py`, the routes `comms/template_review_routes.py` and
+  the page `frontend/shared/template-editor.js`, the ones a chapter's own
+  templates use. `library.py` answers as the CRM client those rules expect, so
+  a change to what they ask of the CRM needs its answer there.
+  `service.py` holds only what differs:
+  - **The approval is always required.** `SharedRules` says so as a constant;
+    never read it from a setting. A person is `<chapter id>/<user id>`.
+  - **A release that names a listed chapter in plain words is stopped**
+    (`chapters_named`: its name in any capitals, its abbreviation and short name
+    as written); `[[orgName]]` and `[[orgAbbr]]` stand for it. The page says so
+    from the first save, because a change after the approval cancels it.
+  - **Retiring takes a template from no chapter**; the row stays and its name is
+    free. A template in `named_templates()` cannot be retired.
+  - Each release is one `revision` on. An earlier revision's wording is the
+    `released_wording` of its draft.
+  The chapter API 1.8 (`router.py`): `email_templates_version`,
+  `email_templates`, `email_template_file` (only a file a released template
+  carries), `email_templates_local` (the chapter's whole list of local versions,
+  by id and date, never the wording) and `email_template_reviews` (who in that
+  chapter a review waits for; the central system sends no email). The sign-in
+  link takes `&draft=<id>` and opens that draft. Whom an author names to be emailed is told
+  there as `named`; the chapter's side is `comms/template_sync.py`. The starting templates
+  (`starting.py`) are put in review once by
+  `scripts/import_templates_to_central.py`, dry run first. Every action is in the
+  central history, category *Email templates*. Local copy:
+  `scripts/dev/central_templates_preview.py`. Tests:
+  `tests/test_central_templates.py`, `tests/test_central_templates_store_pg.py`
+  and `tests/test_central_templates_browser.py`.
+
 ## How the API is versioned
 
 The rule CS2 and CS4 call for. The central deployment tracks `release`; the
@@ -346,7 +381,7 @@ the central system as well as behind it. `central/contract.py` encodes it and
 frozen record `tests/fixtures/central_api_v1.json`.
 
 1. **The major version is in the path**: `/central/api/v1/…`. The minor
-   version (`contract.API_VERSION`, now `1.7`) counts additions inside a
+   version (`contract.API_VERSION`, now `1.8`) counts additions inside a
    major. Every answer carries `apiVersion` and `majors` (the majors served).
 2. **Inside a major, only additions.** A new endpoint, a new optional request
    field or a new answer field raises the minor. A request never needs a field
@@ -406,7 +441,13 @@ frozen record `tests/fixtures/central_api_v1.json`.
   endpoints), and task 6's `review.py` (the rules of the Resources tab) and
   `editor_router.py` (its API); the page script is `frontend/resources.js` with
   `frontend/resources.css`.
-- `frontend/`: five tabs (History since phase 6; Courses, topic 145, the sixth; Resources, topic 158, the seventh), Reports and Review (support team, committee;
+- `templates/` (topic 179): `store.py` (the six `central_template…` tables and
+  the in-memory twins), `library.py` (the released templates as the editor's
+  rules read them), `service.py` (the rules that differ), `starting.py` (the
+  first drafts), `router.py` (the chapter endpoints) and `editor_router.py` (the
+  tab's API); `frontend/templates.js` puts the shared editor in the tab, each of
+  its ids with `shared-` in front.
+- `frontend/`: five tabs (History since phase 6; Courses, topic 145, the sixth; Resources, topic 158, the seventh; Email templates, topic 179, the eighth), Reports and Review (support team, committee;
   administrators see the tabs; drawn by `reports.js`, which shares
   `app.js`'s helpers through `window.CS`), Chapters (the grid and a
   chapter's page) and People (the grid, Grant a role, Remove a role, Hand

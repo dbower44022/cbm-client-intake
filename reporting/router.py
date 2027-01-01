@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import uuid
 from html import escape
 from urllib.parse import quote
 
@@ -73,11 +74,18 @@ def _page(text: str, status: int) -> HTMLResponse:
 
 
 @router.get("/reporting/open")
-async def open_central(request: Request, system: str = FIRST):
+async def open_central(request: Request, system: str = FIRST, draft: str = ""):
+    """``draft`` is a shared email template's draft to open there first (#179);
+    only an id is passed on."""
     settings = get_settings()
     if system not in CONNECTIONS:
         return _page("This link does not name a central system. Open Central services from the home page.", 404)
-    back = "/?next=/reporting/open" + (quote(f"?system={system}") if system != FIRST else "")
+    try:
+        draft = str(uuid.UUID(draft)) if draft and system == FIRST else ""
+    except ValueError:
+        draft = ""
+    asked = f"?system={system}" if system != FIRST else f"?draft={draft}" if draft else ""
+    back = "/?next=/reporting/open" + quote(asked)
     user = current_user(request)
     if not user:
         return RedirectResponse(back, status_code=303)
@@ -93,7 +101,7 @@ async def open_central(request: Request, system: str = FIRST):
     except service.NotOpened as exc:
         log.info("central services: not opened for %s: %s", user.get("userName"), exc)
         return _page(str(exc), 409)
-    return RedirectResponse(target, status_code=303)
+    return RedirectResponse(target + (f"&draft={draft}" if draft else ""), status_code=303)
 
 
 # --- phase 3: reports (CS8, CS10, CS20) ------------------------------------------------------

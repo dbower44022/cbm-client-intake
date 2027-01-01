@@ -2,7 +2,7 @@
 
 The compose dialogs offer the EspoCRM email templates the signed-in user may
 see; selecting one loads a fully rendered draft. Rendering is EspoCRM's own
-parse action — this app NEVER substitutes placeholders (Decision ET-D1 /
+parse action — this app never substitutes the CRM's placeholders (Decision ET-D1 /
 ET-112 of ``prompts/email templates/…/CRMBuilder-PRD-EmailTemplateIntegration.docx``).
 
 Integration facts, verified live against crm-test (EspoCRM 9.3.6, 2026-07-16,
@@ -42,10 +42,16 @@ closing PRD open issues ET-OI-1 and ET-OI-4):
   that domain's compose; any other category — or none — shows everywhere.
   Zero CRM build: admins just create/assign those categories when they want
   the filtering.
+- **``[[orgName]]`` and ``[[orgAbbr]]``** are the one substitution made here,
+  after the CRM's render, for every email (:func:`fill_org`; #179): a template
+  shared with every chapter names the chapter only by them. Every email takes
+  its template through :func:`parse_template`, and a test fails when one does
+  not. Never ``{{orgName}}``: EspoCRM 10 erases it.
 """
 
 from __future__ import annotations
 
+import html as html_lib
 import logging
 import re
 from typing import Any, Optional
@@ -127,6 +133,21 @@ def sanitize_template_html(html: str) -> str:
     html = _EVENT_ATTR.sub("", html)
     html = _JS_URL.sub(r"\1=\2\2", html)
     return html
+
+
+#: The chapter's own name and its short form, as every template may write them.
+#: The one placeholder of this application's that is filled for every email
+#: (#179, task 5): the events' own ``[[…]]`` names are filled by ``events/``.
+_ORG_TOKEN = re.compile(r"\[\[\s*(orgName|orgAbbr)\s*\]\]")
+
+
+def fill_org(text: str, *, as_html: bool) -> str:
+    from core.branding import abbr
+    from core.config import get_settings
+
+    settings = get_settings()
+    values = {"orgName": settings.organization_name or "", "orgAbbr": abbr(settings)}
+    return _ORG_TOKEN.sub(lambda m: html_lib.escape(values[m[1]]) if as_html else values[m[1]], text)
 
 
 def blank_tokens(raw: str, rendered: str) -> list[str]:
@@ -301,7 +322,8 @@ async def parse_template(
         from core.email_clean import _text_to_html
 
         body = _text_to_html(body)
-    body = _neutralize_fonts(sanitize_template_html(body))
+    subject = fill_org(subject, as_html=False)
+    body = fill_org(_neutralize_fonts(sanitize_template_html(body)), as_html=True)
     names = out.get("attachmentsNames") or {}
     attachments = [
         {"id": aid, "name": names.get(aid) or "attachment"}

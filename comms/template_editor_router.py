@@ -8,6 +8,15 @@ Marketing Management, Submission Admin, Client Administration or Mentor
 Administration. Administrators always pass. Every CRM call runs as the
 signed-in member, so the CRM's grants decide what each member may change.
 
+While ``TEMPLATE_REVIEW`` is on (prds/179-review-email-templates-plan.md) the
+routes that write a wording to the CRM are refused, and the ``/drafts`` routes
+take their place. They are in ``comms/template_review_routes.py``, which the
+central system's tab uses too, and hold no rule of their own:
+``comms/template_review.py`` decides everything, and is given the signed-in member, never a name or an id
+the page sent. Off, the ``/drafts`` routes answer 404. The Discussion's routes
+(a comment, its picture, a file attached to a draft) stand behind the same
+check, so the address of a picture is worth nothing to anyone else.
+
 Every create, save and delete is recorded in ``CActionLog`` (decision 9) by
 ``log_action`` alone: ``EmailTemplate`` has no stream to post a note on, and
 the action log's record link does not list it, so the template's id and name
@@ -21,6 +30,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
 
 from assignments import auth
 from assignments.auth import clear_session, current_user, is_member
@@ -30,6 +40,12 @@ from core.config import get_settings
 from core.espo import EspoError, forbidden_hint, is_forbidden, is_not_found, validation_failure
 
 from . import template_editor as service
+from . import template_reminders as reminders
+from . import template_review as review
+from . import template_sync as sync
+from .template_comments import comment_store
+from .template_drafts import draft_store
+from .template_review_routes import AttachmentIn, Desk, DraftIn, PreviewIn, Seat, add_routes
 
 router = APIRouter(prefix="/email-templates/api", tags=["email-templates"])
 log = logging.getLogger("cbm_intake.comms.template_editor")
@@ -113,6 +129,7 @@ async def _log(user: dict, action: str, tpl: dict, summary: str, fields: Any = N
     from core.action_log import log_action
 
     details: dict[str, Any] = {"templateId": tpl.get("id") or "", "template": tpl.get("name") or ""}
+    details.update({k: tpl[k] for k in ("draftId", "draftVersion") if tpl.get(k)})
     if fields:
         details["fields"] = fields
     if body_changed:
@@ -121,6 +138,94 @@ async def _log(user: dict, action: str, tpl: dict, summary: str, fields: Any = N
         app=APP, category="Email template", action=action,
         parent_type="", parent_id="", summary=summary,
         actor_id=user.get("userId") or "", actor_name=_actor(user), details=details)
+
+
+def _drafts() -> Any:
+    store = draft_store(get_settings())
+    if store is None:
+        # Never a fall back to saving in the CRM: that would skip the review.
+        raise HTTPException(status_code=503, detail=(
+            "Email templates are reviewed before they are released, and drafts need the application's "
+            "database, which is not set up here. Ask a CRM administrator."))
+    return store
+
+
+def _talk() -> Any:
+    return comment_store(get_settings())     # there whenever :func:`_drafts` is
+
+
+def _reader(seat: Seat) -> Any:
+    """The chapter's own key, which reads the team and the addresses; the
+    member's sign-in where there is none."""
+    from portal.router import _org_client
+
+    return _org_client(seat.rules) or seat.client
+
+
+async def _with_shared(tpl: dict[str, Any]) -> dict[str, Any]:
+    """A template's page with what it is of the shared ones (#179, task 5)."""
+    settings = get_settings()
+    if sync.on(settings):
+        tpl["shared"] = sync.about((await sync.rows_by_template(settings)).get(tpl["id"]))
+    return tpl
+
+
+async def _changed_here(client: Any, template_id: str, by: str) -> None:
+    """Best-effort: the next check-in finds a local version by itself."""
+    try:
+        await sync.changed_here(get_settings(), client, template_id, by)
+    except (EspoError, SQLAlchemyError, OSError) as exc:
+        log.warning("template %s: not recorded as a local version yet: %s", template_id, exc)
+
+
+class _Desk(Desk):
+    """A chapter's own templates: the CRM as the signed-in member, the
+    chapter's drafts, and the CRM's action log."""
+
+    async def seat(self, request: Request) -> Seat:
+        user, client = _client(request)
+        settings = get_settings()
+        if not settings.template_review:
+            raise HTTPException(status_code=404, detail="Review of email templates is not switched on.")
+        with self.in_words(request, "The draft could not be opened"):
+            return Seat(user, client, _drafts(), _talk(), review.person(user, settings), settings)
+
+    def refused_by_record(self, request: Request, exc: EspoError, message: str) -> HTTPException:
+        return _crm_failure(request, exc, message)
+
+    async def page(self, seat: Seat, **which: Any) -> dict[str, Any]:
+        return await _with_shared(await super().page(seat, **which))
+
+    async def check_start(self, seat: Seat, body: DraftIn) -> None:
+        await sync.check_change(seat.rules, body.templateId, body.local)
+
+    async def release(self, seat: Seat, draft_id: str, version: int) -> review.Done:
+        done = await super().release(seat, draft_id, version)
+        await _changed_here(seat.client, done.draft["template_id"], seat.who.name)
+        return done
+
+    async def group(self, seat: Seat) -> list[dict[str, str]]:
+        return await reminders.team(_reader(seat), seat.rules)
+
+    async def tell(self, seat: Seat, draft: dict[str, Any]) -> list[str]:
+        return await reminders.tell(seat.rules, _reader(seat), draft["notify"], template=draft["name"],
+                                    by=seat.who.name, draft_id=draft["id"])
+
+    async def record(self, seat: Seat, done: review.Done) -> None:
+        await _log(seat.user, done.action, {"id": done.draft["template_id"], "name": done.draft["name"],
+                                            "draftId": done.draft["id"], "draftVersion": done.draft["version"]},
+                   done.summary, fields=done.fields, body_changed=done.body_changed)
+
+
+desk = _Desk()
+
+
+def _no_direct_save() -> None:
+    """A page opened before the switch went on would still save to the CRM."""
+    if get_settings().template_review:
+        raise HTTPException(status_code=409, detail=(
+            "Email templates are now reviewed before they are released, so nothing was saved. Copy anything you "
+            "typed, reload this page, then save it as a draft."))
 
 
 # --- payloads -----------------------------------------------------------------
@@ -135,16 +240,13 @@ class TemplateIn(BaseModel):
 
 class ChangesIn(BaseModel):
     changes: dict[str, Any] = {}
+    local: bool = False          # the member chose Make a local version (RT6)
 
 
-class AttachmentIn(BaseModel):
-    filename: str = ""
-    contentType: str = ""
-    dataBase64: str = ""
-
-
-class PreviewIn(BaseModel):
-    contactId: str = ""
+class SharedIn(BaseModel):
+    """The shared revision the page showed, and the mark of the chapter's own."""
+    revision: int
+    mark: str = ""
 
 
 # --- routes -------------------------------------------------------------------
@@ -160,8 +262,22 @@ async def door(request: Request) -> dict:
 @router.get("/session")
 async def session(request: Request) -> dict:
     user = _require_user(request)
-    return {"userName": user["userName"], "name": user.get("name") or "",
-            "isAdmin": bool(user.get("isAdmin")), "eventNames": list(service.set_names(service.SET_EVENTS) or ())}
+    out = {"userName": user["userName"], "name": user.get("name") or "",
+           "isAdmin": bool(user.get("isAdmin")), "eventNames": list(service.set_names(service.SET_EVENTS) or ())}
+    if get_settings().template_review:
+        out["review"] = True
+    if sync.on(get_settings()):
+        out["fromCentral"] = True
+    return out
+
+
+async def _rows_with_shared(listed: dict[str, Any]) -> dict[str, Any]:
+    settings = get_settings()
+    if sync.on(settings):
+        shared = await sync.rows_by_template(settings)
+        for row in listed["templates"]:
+            row["shared"] = sync.about(shared.get(row["id"]))
+    return listed
 
 
 @router.get("/templates")
@@ -170,15 +286,22 @@ async def list_templates(
     q: str = Query(default=""),
     category: list[str] = Query(default=[]),  # once, or once for each value (#139)
     set: str = Query(default=""),  # noqa: A002 — the door's filter, ?set=events
+    draft: list[str] = Query(default=[]),  # a draft's state, while templates are reviewed
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=service.PAGE_SIZE, ge=1, le=service.MAX_PAGE),
     orderBy: str = Query(default="name"),
     order: str = Query(default="asc"),
 ) -> dict:
-    _, client = _client(request)
+    user, client = _client(request)
+    settings = get_settings()
+    if settings.template_review:
+        with desk.in_words(request, "The templates could not be listed"):
+            return await _rows_with_shared(await review.list_page(
+                client, _drafts(), states=draft, q=q, category_id=category, which=set, offset=offset, limit=limit,
+                order_by=orderBy, order=order, settings=settings))
     try:
-        return await service.list_page(client, q=q, category_id=category, which=set,
-                                       offset=offset, limit=limit, order_by=orderBy, order=order)
+        return await _rows_with_shared(await service.list_page(
+            client, q=q, category_id=category, which=set, offset=offset, limit=limit, order_by=orderBy, order=order))
     except EspoError as exc:
         raise _crm_failure(request, exc, "The templates could not be listed")
 
@@ -200,9 +323,14 @@ async def contacts(request: Request, q: str = Query(default="")) -> dict:
 
 @router.get("/templates/{template_id}")
 async def read_template(template_id: str, request: Request) -> dict:
-    _, client = _client(request)
+    user, client = _client(request)
+    settings = get_settings()
+    if settings.template_review:
+        seat = await desk.seat(request)
+        with desk.in_words(request, "The template could not be opened"):
+            return await desk.page(seat, template_id=template_id)
     try:
-        return await service.read_one(client, template_id)
+        return await _with_shared(await service.read_one(client, template_id))
     except EspoError as exc:
         raise _crm_failure(request, exc, "The template could not be opened")
 
@@ -210,6 +338,7 @@ async def read_template(template_id: str, request: Request) -> dict:
 @router.post("/templates")
 async def create_template(body: TemplateIn, request: Request) -> dict:
     user, client = _client(request)
+    _no_direct_save()
     try:
         tpl = await service.create(client, body.model_dump(), owner_id=(user or {}).get("userId") or "")
     except service.EditorError as exc:
@@ -224,7 +353,9 @@ async def create_template(body: TemplateIn, request: Request) -> dict:
 @router.put("/templates/{template_id}")
 async def save_template(template_id: str, body: ChangesIn, request: Request) -> dict:
     user, client = _client(request)
+    _no_direct_save()
     try:
+        await sync.check_change(get_settings(), template_id, body.local)
         before, after, sent = await service.update(client, template_id, body.changes)
     except service.EditorError as exc:
         raise _refused(exc)
@@ -235,13 +366,15 @@ async def save_template(template_id: str, body: ChangesIn, request: Request) -> 
 
         await _log(user, "Template saved", after, f"Saved the email template “{after['name']}”",
                    fields=value_changes(before, after, service.LOGGED), body_changed="body" in sent)
-    return {**after, "saved": sent}
+        await _changed_here(client, template_id, _actor(user))
+    return {**await _with_shared(after), "saved": sent}
 
 
 @router.delete("/templates/{template_id}")
 async def delete_template(template_id: str, request: Request) -> dict:
     user, client = _client(request)
     try:
+        await sync.check_delete(get_settings(), template_id)
         before = await service.delete(client, template_id)
     except service.EditorError as exc:
         raise _refused(exc)
@@ -258,13 +391,24 @@ async def delete_template(template_id: str, request: Request) -> dict:
         raise _crm_failure(request, exc, "The template could not be deleted")
     await _log(user, "Template deleted", before, f"Deleted the email template “{before['name']}”",
                fields={k: {"from": before.get(k) or ""} for k in service.LOGGED if before.get(k)})
+    if get_settings().template_review:
+        # Best-effort: the template is gone. A draft left open says so itself.
+        try:
+            done = await review.template_deleted(_drafts(), _talk(), template_id)
+        except (HTTPException, service.EditorError, SQLAlchemyError, OSError) as exc:
+            log.warning("the draft of deleted template %s stays open: %s", template_id, exc)
+        else:
+            if done:
+                await desk.record(await desk.seat(request), done)
     return {"status": "ok", "name": before["name"]}
 
 
 @router.post("/templates/{template_id}/attachments")
-async def add_attachment(template_id: str, body: AttachmentIn, request: Request) -> dict:
+async def add_attachment(template_id: str, body: AttachmentIn, request: Request, local: bool = Query(default=False)) -> dict:
     user, client = _client(request)
+    _no_direct_save()
     try:
+        await sync.check_change(get_settings(), template_id, local)
         tpl = await service.add_attachment(client, template_id, filename=body.filename,
                                            content_type=body.contentType, data_base64=body.dataBase64)
     except service.EditorError as exc:
@@ -273,19 +417,25 @@ async def add_attachment(template_id: str, body: AttachmentIn, request: Request)
         raise _crm_failure(request, exc, "The file could not be attached")
     await _log(user, "Template attachment added", tpl,
                f"Attached “{body.filename}” to the email template “{tpl['name']}”")
-    return tpl
+    await _changed_here(client, template_id, _actor(user))
+    return await _with_shared(tpl)
 
 
 @router.delete("/templates/{template_id}/attachments/{attachment_id}")
-async def remove_attachment(template_id: str, attachment_id: str, request: Request) -> dict:
+async def remove_attachment(template_id: str, attachment_id: str, request: Request, local: bool = Query(default=False)) -> dict:
     user, client = _client(request)
+    _no_direct_save()
     try:
+        await sync.check_change(get_settings(), template_id, local)
         tpl = await service.remove_attachment(client, template_id, attachment_id)
+    except service.EditorError as exc:
+        raise _refused(exc)
     except EspoError as exc:
         raise _crm_failure(request, exc, "The attachment could not be removed")
     await _log(user, "Template attachment removed", tpl,
                f"Removed an attachment from the email template “{tpl['name']}”")
-    return tpl
+    await _changed_here(client, template_id, _actor(user))
+    return await _with_shared(tpl)
 
 
 @router.post("/templates/{template_id}/preview")
@@ -298,3 +448,56 @@ async def preview_template(template_id: str, body: PreviewIn, request: Request) 
         raise _refused(exc)
     except EspoError as exc:
         raise _crm_failure(request, exc, "The preview could not be made")
+
+
+# --- a local version and the shared wording (TEMPLATES_FROM_CENTRAL; RT6) ------
+
+
+def _choosing(request: Request) -> tuple[dict, Any, Any]:
+    user, client = _client(request)
+    settings = get_settings()
+    if not sync.on(settings):
+        raise HTTPException(status_code=404, detail="Shared email templates are not switched on.")
+    return user, client, settings
+
+
+@router.get("/templates/{template_id}/shared")
+async def compare_with_shared(template_id: str, request: Request) -> dict:
+    """This chapter's wording and the shared one, side by side."""
+    _, client, settings = _choosing(request)
+    with desk.in_words(request, "The two wordings could not be read"):
+        return await sync.both(settings, client, template_id)
+
+
+@router.post("/templates/{template_id}/shared/keep")
+async def keep_ours(template_id: str, body: SharedIn, request: Request) -> dict:
+    user, client, settings = _choosing(request)
+    with desk.in_words(request, "Your choice could not be recorded"):
+        row = await sync.keep(settings, review.person(user, settings), template_id, body.revision)
+    await _log(user, "Local version kept", {"id": template_id, "name": row["name"]},
+               f"Kept this chapter's version of “{row['name']}” over shared revision {body.revision}",
+               fields={"keptOver": {"from": row["local"]["kept"], "to": body.revision}})
+    return {"status": "ok"}
+
+
+@router.post("/templates/{template_id}/shared/use")
+async def use_the_shared_one(template_id: str, body: SharedIn, request: Request) -> dict:
+    user, client, settings = _choosing(request)
+    with desk.in_words(request, "The shared wording could not be put into use"):
+        row, before, after = await sync.use_shared(settings, client, review.person(user, settings), template_id,
+                                                   body.revision, body.mark)
+    from core.history import value_changes
+
+    names = {k: ", ".join(a["name"] for a in w["attachments"]) for k, w in (("b", before), ("a", after))}
+    await _log(user, "Shared wording put into use", {"id": template_id, "name": row["name"]},
+               f"Replaced this chapter's version of “{row['name']}” with shared revision {body.revision}",
+               fields=value_changes({**before, "attachments": names["b"], "version": "This chapter's own"},
+                                    {**after, "attachments": names["a"], "version": f"Shared, revision {body.revision}"},
+                                    ("name", "subject", "attachments", "version")),
+               body_changed=before["body"] != after["body"])
+    return {"status": "ok"}
+
+
+# --- drafts and their review (TEMPLATE_REVIEW) --------------------------------
+
+add_routes(router, desk)
