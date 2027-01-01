@@ -5,6 +5,7 @@ Skipped when Playwright's browser is not installed."""
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 import time
@@ -263,6 +264,37 @@ def test_a_draft_does_not_replace_what_was_typed_meanwhile(page, base):
     held[0].fulfill(json={"summary": "Claude's words", "drafted": True, "message": "This is a draft."})
     page.wait_for_selector(f"{OPEN} >> text=Claude's draft was not used")
     assert page.locator(f"{OPEN} textarea").input_value() == "My own words"
+
+
+def _new_version_to_publish(page, base, answer):
+    """Publish opened on a new version of a resource published before."""
+    def work(route):
+        got = route.fetch()
+        r = (data := got.json())["resource"]
+        r["versions"] = [{**r["versions"][0], "id": "v-old", "number": 1, "summary": "What version 1 holds."},
+                         {**r["versions"][0], "number": None, "summary": ""}]
+        r["currentVersionId"] = "v-old"
+        route.fulfill(response=got, json=data)
+    page.route(re.compile(r"/committee/items/[^/]+$"), work)
+    return _publishing(page, base, answer)
+
+
+def test_without_a_draft_a_new_version_starts_with_the_last_summary(page, base):
+    """#175: the assistant is off, so the committee corrects what it wrote before."""
+    off = {"summary": "", "drafted": False, "message": "The assistant is switched off for this chapter."}
+    sent = _new_version_to_publish(page, base, lambda route: route.fulfill(json=off))
+    page.wait_for_selector(f"{OPEN} >> text=starts with the summary of version 1")
+    assert page.locator(f"{OPEN} textarea").input_value() == "What version 1 holds."
+    page.click(f"{OPEN} button:text-is('Publish')")
+    page.wait_for_selector(OPEN, state="detached")
+    assert sent == [("summary", {}), ("summary", {"summary": "What version 1 holds."}), ("publish", None)]
+
+
+def test_a_draft_on_its_way_leaves_the_box_empty(page, base):
+    late = {"summary": "", "drafted": False, "late": True, "message": "A draft is being written now."}
+    _new_version_to_publish(page, base, lambda route: route.fulfill(json=late))
+    page.wait_for_selector(f"{OPEN} >> text=A draft is being written now.")
+    assert page.locator(f"{OPEN} textarea").input_value() == ""
 
 
 def test_a_draft_is_published_and_a_member_finds_it(page, base):
