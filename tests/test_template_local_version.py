@@ -105,6 +105,22 @@ def test_new_shared_wording_is_compared_and_kept_or_used(room):
     assert fields["subject"] == {"from": "Ours", "to": "Theirs at last"} and fields["version"]["to"] == "Shared, revision 3"
 
 
+def test_the_shared_wording_is_not_a_change_in_the_crm(room, monkeypatch):
+    if not room.reviewed:
+        return                          # the line is the review's
+    _change(room, local=True, subject="Ours")
+    _newer(room, subject="Theirs")
+    mark = room.call("GET", "/templates/t2/shared")["ours"]["mark"]
+    room.by(REY).call("POST", "/templates/t2/shared/use", {"revision": 2, "mark": mark})
+    assert room.call("GET", "/templates/t2")["changedOutside"] == []
+    monkeypatch.setenv("TEMPLATES_FROM_CENTRAL", "false")
+    get_settings.cache_clear()
+    assert room.call("GET", "/templates/t2")["changedOutside"] == []
+    # A change by hand after that is still told.
+    room.crm.records["t2"]["subject"] = "By hand"
+    assert "Subject" in room.call("GET", "/templates/t2")["changedOutside"]
+
+
 def test_only_those_who_approve_choose_and_an_open_draft_comes_first(room):
     _change(room, local=True, subject="Ours")
     _newer(room, subject="Theirs")

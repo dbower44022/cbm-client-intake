@@ -194,7 +194,11 @@ class _Desk(Desk):
         return _crm_failure(request, exc, message)
 
     async def page(self, seat: Seat, **which: Any) -> dict[str, Any]:
-        return await _with_shared(await super().page(seat, **which))
+        out = await super().page(seat, **which)
+        # The shared wording arrived by the application, not by hand in the CRM.
+        if out["changedOutside"] and not out["draft"] and await sync.as_written(seat.rules, out):
+            out["changedOutside"] = []
+        return await _with_shared(out)
 
     async def check_start(self, seat: Seat, body: DraftIn) -> None:
         await sync.check_change(seat.rules, body.templateId, body.local)
