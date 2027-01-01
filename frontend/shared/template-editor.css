@@ -54,6 +54,9 @@
 .te__state--returned, .te__state--outside { color: var(--cbm-marker-amber, #7a4a00); }
 .te__state--approved, .te__state--inuse { color: var(--cbm-marker-green, #1d6b34); }
 .te__review ul.te__local { margin: .2rem 0; padding-left: 1.3rem; }
+.te__people { margin: 0; padding: .4rem .8rem .6rem; border: 1px solid var(--cbm-c-blue-150-d7dce2, #d7dce2); border-radius: 6px;
+  display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; max-height: calc(40 * var(--cbm-vh, 1vh)); overflow: auto; }
+.te__people label { display: inline-flex; align-items: center; gap: .4rem; }
 .te__said { white-space: pre-wrap; padding: .5rem .8rem; border-left: 3px solid var(--cbm-marker-amber, #7a4a00); color: var(--cbm-c-blue-900, #111827); }
 /* The two wordings side by side: large, its title and buttons always in sight (UI-18). */
 .te__dlg.te__dlg--wide { width: calc(92 * var(--cbm-vw, 1vw)); max-height: calc(94 * var(--cbm-vh, 1vh)); box-sizing: border-box; }

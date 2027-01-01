@@ -1320,6 +1320,19 @@ async def home_needs(request: Request) -> dict:
         except Exception as exc:  # noqa: BLE001 — this kind only
             failed("declined", exc)
 
+    async def templates() -> None:
+        # RT7 (#179): drafts of email templates waiting for this member, and
+        # their own once decided.
+        if not shows("review", "reviewed"):
+            return
+        try:
+            from comms import template_reminders
+
+            rows = await template_reminders.rows(settings, user)
+            items.extend(needs.template_items([r for r in rows if shows(r["kind"])], now))
+        except Exception as exc:  # noqa: BLE001 — this kind only
+            failed("templates", exc)
+
     async def managed(kind: str, teams: list[str]) -> None:
         # Ruling DR22: the partners and the funders this member manages.
         if rules is None or not rules.on(kind) or not is_member(user, teams):
@@ -1334,7 +1347,7 @@ async def home_needs(request: Request) -> dict:
 
     _, unread, *_ = await asyncio.gather(
         mentoring(), email(), staff(), training(), overdue(), reports(), calls(), declined(),
-        managed("partner", settings.session_partner_allowed_teams_list),
+        templates(), managed("partner", settings.session_partner_allowed_teams_list),
         managed("funder", settings.session_sponsor_allowed_teams_list))
     if rules is None:
         return {"items": needs.ordered(needs.without_keys(items)), "unreadTotal": unread,
@@ -1444,7 +1457,8 @@ async def _not_dismissed(request: Request, settings: Settings, user: dict[str, A
 
 #: The kinds of key ``portal/reminder_store.py`` keeps: a whitelist, so the
 #: table holds only what the Reminders read back.
-_OWN_REMINDERS = frozenset({"contact", "overdue", "notes", "new", "calls", "declined", "staff", "calendar"})
+_OWN_REMINDERS = frozenset({"contact", "overdue", "notes", "new", "calls", "declined", "staff", "calendar",
+                            "review", "reviewed"})
 _REMINDER_KEY = re.compile(r"^([a-z]+):[\x21-\x7e][\x20-\x7e]{0,185}$")
 _RELOAD = "This reminder cannot be dismissed. Reload the page."
 _NO_DATABASE = ("Reminders cannot be dismissed on this application: it has no database. "

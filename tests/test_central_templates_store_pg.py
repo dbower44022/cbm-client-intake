@@ -5,44 +5,19 @@ ones, whose tables are made by the migration itself."""
 from __future__ import annotations
 
 import asyncio
-import importlib.util
-import os
 from datetime import timedelta
-from pathlib import Path
 
 import pytest
 
 from central.templates import store as ts
 from comms.template_comments import CommentStore
 from comms.template_drafts import DraftStore, OpenDraftExists, now
-from core.store import make_async_engine
 
-_URL = os.environ.get("TEST_DATABASE_URL")
-MIGRATION = Path(__file__).resolve().parent.parent / "alembic/versions/0083_central_templates.py"
+from tests.template_tables import URL as _URL
+from tests.template_tables import has_column, tables
+
 TABLES = (ts.central_template, ts.central_template_file, ts.central_template_local, ts.central_template_draft,
           ts.central_template_draft_file, ts.central_template_comment)
-
-
-def _migration():
-    spec = importlib.util.spec_from_file_location(MIGRATION.stem, MIGRATION)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-async def _migrate(step: str) -> None:
-    from alembic.migration import MigrationContext
-    from alembic.operations import Operations
-
-    def go(conn):
-        with Operations.context(MigrationContext.configure(conn)):
-            getattr(_migration(), step)()
-    engine = make_async_engine(_URL)
-    try:
-        async with engine.begin() as conn:
-            await conn.run_sync(go)
-    finally:
-        await engine.dispose()
 
 
 @pytest.fixture(params=["memory", pytest.param("postgres", marks=pytest.mark.skipif(
@@ -51,12 +26,9 @@ async def stores(request):
     if request.param == "memory":
         yield ts.memory_stores()
         return
-    await _migrate("upgrade")
-    try:
+    async with tables():
         yield ts.Stores(ts.LibraryStore(_URL), DraftStore(_URL, (ts.central_template_draft, ts.central_template_draft_file)),
                         CommentStore(_URL, ts.central_template_comment, ts.central_template_draft))
-    finally:
-        await _migrate("downgrade")
 
 
 def _tpl(name="Welcome", **more):
@@ -64,15 +36,9 @@ def _tpl(name="Welcome", **more):
             "created_by_name": "Ann", "released_at": now(), "released_by_name": "Ann", **more}
 
 
-def test_the_migration_follows_the_head_and_matches_the_model():
-    mod = _migration()
-    assert mod.down_revision == "0082_template_comments" and len(mod.revision) <= 32
-    text = MIGRATION.read_text()
+def test_the_migration_matches_the_model():
     for table in TABLES:
-        assert f'"{table.name}"' in text, table.name
-        for c in table.columns:
-            step = c.name.rsplit("_by_id", 1)[0].rsplit("_by_name", 1)[0].rsplit("_at", 1)[0]
-            assert f'"{c.name}"' in text or f'_by("{step}")' in text, c.name
+        assert [c.name for c in table.columns if not has_column(table.name, c.name)] == []
 
 
 async def test_a_release_is_one_revision_on_and_a_retired_template_takes_none(stores):

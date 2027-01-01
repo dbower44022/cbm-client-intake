@@ -5,44 +5,15 @@ whose tables are made by the migration itself."""
 from __future__ import annotations
 
 import asyncio
-import importlib.util
-import os
 from datetime import timedelta
-from pathlib import Path
 
 import pytest
 
 from comms import template_comments as tc
 from comms import template_drafts as td
-from core.store import make_async_engine
 
-_URL = os.environ.get("TEST_DATABASE_URL")
-VERSIONS = Path(__file__).resolve().parent.parent / "alembic/versions"
-MIGRATION = VERSIONS / "0081_email_template_drafts.py"
-COMMENTS = VERSIONS / "0082_template_comments.py"
-
-
-def _migration(path=MIGRATION):
-    spec = importlib.util.spec_from_file_location(path.stem, path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-async def _migrate(step: str) -> None:
-    from alembic.migration import MigrationContext
-    from alembic.operations import Operations
-
-    def run(conn):
-        with Operations.context(MigrationContext.configure(conn)):
-            for path in (MIGRATION, COMMENTS) if step == "upgrade" else (COMMENTS, MIGRATION):
-                getattr(_migration(path), step)()
-    engine = make_async_engine(_URL)
-    try:
-        async with engine.begin() as conn:
-            await conn.run_sync(run)
-    finally:
-        await engine.dispose()
+from tests.template_tables import URL as _URL
+from tests.template_tables import has_column, tables, migration
 
 
 @pytest.fixture(params=["memory", pytest.param("postgres", marks=pytest.mark.skipif(
@@ -51,11 +22,8 @@ async def store(request):
     if request.param == "memory":
         yield td.MemoryDraftStore()
         return
-    await _migrate("upgrade")
-    try:
+    async with tables():
         yield td.DraftStore(_URL)
-    finally:
-        await _migrate("downgrade")
 
 
 def _row(**more):
@@ -65,14 +33,13 @@ def _row(**more):
             "authors": [{"id": "u", "name": "U"}], "created_at": at, "updated_at": at, **more}
 
 
-def test_the_migration_follows_the_head_and_matches_the_model():
-    mod = _migration()
-    assert mod.down_revision == "0080_lead_by_hand" and len(mod.revision) <= 32
-    text = MIGRATION.read_text()
-    for table in (td.email_template_draft, td.email_template_draft_file):
-        for c in table.columns:
-            step = c.name.rsplit("_by_id", 1)[0].rsplit("_by_name", 1)[0].rsplit("_at", 1)[0]
-            assert f'"{c.name}"' in text or f'_by("{step}")' in text, c.name
+def test_the_migrations_follow_each_other_and_match_the_model():
+    from tests.template_tables import test_order
+
+    test_order()
+    assert migration("0081_email_template_drafts").down_revision == "0080_lead_by_hand"
+    for table in (td.email_template_draft, td.email_template_draft_file, tc.email_template_comment):
+        assert [c.name for c in table.columns if not has_column(table.name, c.name)] == []
 
 
 async def test_one_open_draft_for_each_template_even_at_the_same_moment(store):
@@ -142,13 +109,6 @@ def talk(store):
 
 def _said(body="Hi", **more):
     return {"version": 1, "body": body, "author_id": "u", "author_name": "U", **more}
-
-
-def test_the_comments_migration_follows_the_drafts_and_matches_the_model():
-    mod = _migration(COMMENTS)
-    assert mod.down_revision == _migration().revision and len(mod.revision) <= 32
-    text = COMMENTS.read_text()
-    assert all(f'"{c.name}"' in text for c in tc.email_template_comment.columns)
 
 
 async def test_comments_are_listed_without_their_pictures(store, talk):

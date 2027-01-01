@@ -303,6 +303,8 @@ def test_only_the_review_and_its_editor_read_the_drafts():
                and re.search(r"template_drafts|template_review\b(?! *[:=])|email_template_draft", p.read_text(encoding="utf-8"))}
     assert readers == {"comms/template_comments.py", "comms/template_drafts.py", "comms/template_review.py", "comms/template_editor.py",
                        "comms/template_editor_router.py", "comms/template_review_routes.py",
+                       # It reads a draft's name and who sent it, and its email carries no word of it (task 3).
+                       "comms/template_reminders.py",
                        # The central system's shared templates (task 4): it sends no email.
                        "central/templates/editor_router.py", "central/templates/library.py", "central/templates/service.py",
                        "central/templates/store.py", "core/config.py", "core/sandbox_reset.py",

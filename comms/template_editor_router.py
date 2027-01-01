@@ -40,6 +40,7 @@ from core.config import get_settings
 from core.espo import EspoError, forbidden_hint, is_forbidden, is_not_found, validation_failure
 
 from . import template_editor as service
+from . import template_reminders as reminders
 from . import template_review as review
 from .template_comments import comment_store
 from .template_drafts import draft_store
@@ -152,6 +153,14 @@ def _talk() -> Any:
     return comment_store(get_settings())     # there whenever :func:`_drafts` is
 
 
+def _reader(seat: Seat) -> Any:
+    """The chapter's own key, which reads the team and the addresses; the
+    member's sign-in where there is none."""
+    from portal.router import _org_client
+
+    return _org_client(seat.rules) or seat.client
+
+
 class _Desk(Desk):
     """A chapter's own templates: the CRM as the signed-in member, the
     chapter's drafts, and the CRM's action log."""
@@ -166,6 +175,13 @@ class _Desk(Desk):
 
     def refused_by_record(self, request: Request, exc: EspoError, message: str) -> HTTPException:
         return _crm_failure(request, exc, message)
+
+    async def group(self, seat: Seat) -> list[dict[str, str]]:
+        return await reminders.team(_reader(seat), seat.rules)
+
+    async def tell(self, seat: Seat, draft: dict[str, Any]) -> list[str]:
+        return await reminders.tell(seat.rules, _reader(seat), draft["notify"], template=draft["name"],
+                                    by=seat.who.name, draft_id=draft["id"])
 
     async def record(self, seat: Seat, done: review.Done) -> None:
         await _log(seat.user, done.action, {"id": done.draft["template_id"], "name": done.draft["name"],

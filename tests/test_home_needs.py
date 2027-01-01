@@ -948,7 +948,7 @@ def test_the_limit_words_every_limited_kind_and_hidden_rows_really_hide():
     css = (ROOT / "portal/frontend/home.css").read_text()
     assert "var NEED_LIMIT = 3;" in js
     for kind in ("nocontact", "contact", "partner", "funder", "overdue", "notes", "email", "summary", "new", "reportq", "report",
-                 "declined", "feedback", "calendar"):
+                 "declined", "feedback", "calendar", "review", "reviewed"):
         assert kind in js[js.index("var NEED_MORE_WORDS"):js.index("function needMore")]
     assert set(needs.RANK) == {"nocontact", "contact", "partner", "funder", "overdue", "notes", "email", "summary", "new",
                                "staff", "course", "reportq", "report",  # report kinds: central services phase 5
@@ -961,7 +961,9 @@ def test_the_limit_words_every_limited_kind_and_hidden_rows_really_hide():
                                # A client's answer the mentor has not opened (ruling FS7, 12-14-26).
                                "feedback",
                                # A calendar meeting with no session (#178).
-                               "calendar"}
+                               "calendar",
+                               # A draft email template to review, and one's own once decided (#179).
+                               "review", "reviewed"}
     # .cbm-row is display:flex, which beats a bare [hidden] attribute.
     assert ".home2__need[hidden] { display: none; }" in css
     assert "localStorage" not in js[js.index("function needMore"):js.index("function fillNeeds")]

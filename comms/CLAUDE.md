@@ -1,6 +1,6 @@
 # CLAUDE.md — email (`comms/`)
 
-Last Updated: 01-01-27 12:15 · Revision 0.5 — change log at the end.
+Last Updated: 01-01-27 12:34 · Revision 0.6 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the email subsystem's detail.
 
@@ -118,6 +118,7 @@ Behind `TEMPLATE_REVIEW` (off by default; plan `prds/179-review-email-templates-
 - **A draft is never in the CRM**, so no email window and no automatic email can find it. A test lists the only modules that may read the drafts.
 - **The Discussion (task 2).** Anyone who may open the editor may comment, mark a comment dealt with and open it again; commenting makes nobody an author. A comment is never edited and carries the version it was made on. **An approval sends the ids of the open comments it showed, and the server refuses it when another is open.** Comments stay after a release, under *Earlier reviews*, and are deleted with a discarded draft.
 - **Files from members.** What a picture or a file is comes from its own first bytes, never from a name or a type that was sent; anything but PNG, JPEG, GIF and PDF is served only as a download. Every route stands behind the editor's own check of the teams. A file the CRM holds is read as the member, and only when it is one of that draft's.
+- **Telling people (task 3, RT7): `template_reminders.py`.** Everyone who may approve has a *Review* Reminder, worked out from the drafts themselves; the authors have a *Template* one once it is approved or returned. Only the people the author names as the draft is sent (`notify`) get an email, at the address `sender_mailbox` gives them; a training address is never written to, and an email that fails never stops the review. The email carries no word of the draft.
 - **The central system's shared templates go through the same code** (task 4, `central/templates/`): the rules here, the routes of `template_review_routes.py` (each place gives a `Desk`), the stores (`draft_tables`, `comment_table` make a second set of tables) and the page (`template-editor.js`, whose `HOST` holds what differs). A change to any of them changes both; run `tests/test_central_templates.py` too. What a rule reads from the settings comes from the object it is given, so a new one must be on `SharedRules` as well.
 - **The shared scripts** belong to no page, so the central system's tab uses the same ones: `frontend/shared/discussion.js`, and `frontend/shared/picture.js`, which holds the drawing tool and `CBMPicture.capture`, the report form's method of picturing the page. The picture of a draft is made with the invented person, in a frame that may run nothing, and everything that could act is taken out of it first (`disarm`): the library copies what it draws into the page itself.
 
@@ -125,6 +126,7 @@ Behind `TEMPLATE_REVIEW` (off by default; plan `prds/179-review-email-templates-
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.6 | 01-01-27 12:34 | Claude (Claude Code, helper 179-review-email-templates) | The Reminders and the email of a review (#179, task 3). |
 | 0.5 | 01-01-27 12:15 | Claude (Claude Code, helper 179-review-email-templates) | *Review of email templates before release*: the central system's shared templates use the same code (#179, task 4). |
 | 0.4 | 12-31-26 14:09 | Claude (Claude Code, helper 179-review-email-templates) | New section *Review of email templates before release* (#179, tasks 1 and 2). |
 | 0.3 | 12-23-26 00:08 | Claude (Claude Code, helper 164-contact-date) | New section *Email and the last contact date* (#164). |

@@ -139,7 +139,7 @@
     var m = modal(title);
     (Array.isArray(lines) ? lines : String(lines).split("\n")).forEach(function (t) { m.p(t); });
     m.button("Close", true, m.close);
-    m.dlg.showModal();
+    if (!m.dlg.open) m.dlg.showModal();
   }
 
   // --- the list -------------------------------------------------------------------------
@@ -649,7 +649,7 @@
         ". The person or record they name was not found."));
     }
     if ((r.appTokens || []).length) {
-      out.appendChild(el("p", "te__k", (HOST.shared ? "Filled when the email is sent, not here: " : "Filled when an event email is sent, not here: ") + r.appTokens.join(", ") + "."));
+      out.appendChild(el("p", "te__k", "Filled when the email is sent, not here: " + r.appTokens.join(", ") + "."));
     }
   }
 
@@ -888,7 +888,7 @@
       o.call(d).then(function (r) {
         finished = true;
         if (r.closed) showList(); else drawPage(r);
-        savedThenClose(m, go, o.done);
+        if (o.then && (r.told || []).length) o.then(r); else savedThenClose(m, go, o.done);
       }).catch(function (err) {
         if (err.status === 401) { showLogin(); return; }
         if (err.detail && err.detail.crm) { showBoth(err); return; }
@@ -906,10 +906,37 @@
   function named() { return "“" + state.tpl.name + "”"; }
   function versionNow() { return state.page && state.page.draft ? state.page.draft.version : ""; }
 
+  // Everyone in the group has a Reminder; the author may name some of them to
+  // be emailed as well (RT7). Who they may name is the server's answer.
   function sendForReview() {
+    var d = state.page && state.page.draft;
+    if (!d || d.why.send || isDirty() || commentTyped()) { askSend({ people: [] }); return; }
+    var done = window.CBMBusy ? CBMBusy.start($("sendBtn")) : function () {};
+    api("GET", draftPath("/people")).then(askSend, function (err) {
+      if (err.status === 401) { showLogin(); return; }
+      askSend({ people: [], failed: err.message });
+    }).finally(done);
+  }
+  function askSend(who) {
+    var ticks = [];
     act("send", { cannot: "This draft cannot be sent for review", title: "Send " + named() + " for review?",
-      lines: ["Someone else on the " + (state.page ? state.page.reviewers : "") + " reads version " + versionNow() + ", then approves it or returns it with comments."],
-      label: "Send for review", done: "Sent", call: post("/send") });
+      lines: ["Someone else on the " + (state.page ? state.page.reviewers : "") + " reads version " + versionNow() + ", then approves it or returns it with comments.",
+              "Each of them sees it under Reminders on their home page."],
+      fields: function (m) {
+        if (who.failed) { m.p("Nobody can be chosen to get an email as well. " + who.failed, "te__dlg-warn"); return; }
+        if (!who.people.length) return;
+        var set = el("fieldset", "te__people");
+        set.appendChild(el("legend", null, "Email these people as well (optional)"));
+        who.people.forEach(function (p) {
+          var l = el("label"), box = el("input");
+          box.type = "checkbox"; box.value = p.id; ticks.push(box);
+          l.appendChild(box); l.appendChild(el("span", null, p.name)); set.appendChild(l);
+        });
+        m.body.appendChild(set);
+      },
+      label: "Send for review", done: "Sent",
+      call: post("/send", function () { return { notify: ticks.filter(function (b) { return b.checked; }).map(function (b) { return b.value; }) }; }),
+      then: function (r) { if ((r.told || []).length) notice("Sent for review", r.told); } });
   }
   function approveDraft() {
     var d = state.page && state.page.draft;

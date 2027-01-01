@@ -76,6 +76,16 @@ class _Desk(Desk):
     async def page(self, seat: Seat, **which: Any) -> dict[str, Any]:
         return await service.more(stores(), await _chapters(), await super().page(seat, **which))
 
+    async def group(self, seat: Seat) -> list[dict[str, str]]:
+        from ..router import _chapter_names, _people
+
+        return service.marketing(await _people().list(), await _chapter_names())
+
+    async def tell(self, seat: Seat, draft: dict[str, Any]) -> list[str]:
+        """The central system sends no email: each person's own chapter does,
+        from what ``email_template_reviews`` tells it."""
+        return [f"Their own chapter emails them within a few minutes: {', '.join(p['name'] for p in draft['notify'])}."]
+
     async def release(self, seat: Seat, draft_id: str, version: int) -> review.Done:
         return await service.release(seat.client, stores(), seat.who, seat.rules, await _chapters(), draft_id,
                                      version=version)

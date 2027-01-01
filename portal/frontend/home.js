@@ -1127,6 +1127,8 @@
     calendar: ["calendar meeting with no session", "calendar meetings with no session"],
     reportq: ["question about your reports", "questions about your reports"],
     report: ["report update", "report updates"],
+    review: ["email template to review", "email templates to review"],
+    reviewed: ["email template decided on", "email templates decided on"],
     calls: ["call campaign", "call campaigns"],
     declined: ["declined assignment", "declined assignments"],
     feedback: ["new feedback answer", "new feedback answers"],

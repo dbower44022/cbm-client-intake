@@ -314,7 +314,15 @@ def test_who_a_review_waits_for_is_told_to_their_own_chapter(room):
     assert p["userId"] == "u-mark" and p["decided"] == []
     assert (p["waiting"][0]["draftId"], p["waiting"][0]["name"]) == (d["id"], "Welcome")
     assert "Ann Author" in p["waiting"][0]["sentBy"] and p["waiting"][0]["sentAt"]
+    assert p["waiting"][0]["named"] is False
     assert room.ask("email_template_reviews", {"userId": "u-ann"}).json()["people"] == []
+    d = room.act(ANN, d, "take-back")
+    (who,) = room.call(ANN, "GET", f"/drafts/{d['id']}/people")["people"]
+    assert who["name"] == "Mark Marketing (Business Mentors Association)"
+    got = room.call(ANN, "POST", f"/drafts/{d['id']}/send", {"version": 1, "notify": [who["id"]]})
+    assert "Their own chapter emails them" in got["told"][0]
+    (p,) = room.ask("email_template_reviews").json()["people"]
+    assert p["waiting"][0]["named"] is True
     room.act(MARK, d, "return", comment="Shorter, please")
     (p,) = room.ask("email_template_reviews").json()["people"]
     assert p["userId"] == "u-ann" and p["waiting"] == [] and p["decided"][0]["state"] == "returned"

@@ -41,9 +41,9 @@ name, whether an approval is required, where the templates are kept) comes from
 the object given as ``settings``: a chapter's own, or ``SharedRules``. In this
 module "the CRM" is whatever ``client`` answers for.
 
-Left for the later tasks: the Reminders (task 3) read ``submitted_*``,
-``approved_*`` and ``returned_*``; a shared template (task 5) adds its own
-columns to the draft.
+The Reminders and the email to the people an author names (task 3) are
+``template_reminders.py``, which reads ``submitted_*``, ``approved_*``,
+``returned_*`` and ``notify``.
 """
 
 from __future__ import annotations
@@ -635,17 +635,33 @@ def refusals(draft: dict[str, Any], who: Person, settings: Settings) -> dict[str
     return out
 
 
-async def send(store: Any, who: Person, settings: Settings, draft_id: str, *, version: int) -> Done:
+def may_be_named(draft: dict[str, Any], people: Sequence[dict[str, str]]) -> list[dict[str, str]]:
+    """The people of the group an author may name: not the draft's authors,
+    who cannot review it."""
+    authors = {a["id"] for a in _authors(draft)}
+    return [p for p in people if p["id"] not in authors]
+
+
+async def send(store: Any, who: Person, settings: Settings, draft_id: str, *, version: int,
+               notify: Sequence[str] = (), group: Sequence[dict[str, str]] = ()) -> Done:
+    """``notify``: whom the author wants emailed as well (RT7), by id, each of
+    them one of ``group``. Everyone in the group has a Reminder all the same."""
     draft = await _at(store, draft_id, version)
     _may_send(draft, who, settings)
-    got = await _change(store, draft, {"state": REVIEW, **_by("submitted", who)})
-    return _done(draft, got, "Template draft sent for review", f"Sent the draft of “{got['name']}” for review")
+    by_id = {p["id"]: p for p in may_be_named(draft, group)}
+    if any(i not in by_id for i in notify):
+        raise EditorError("Someone you chose to email is no longer among those who can review this draft. Close this, "
+                          "then press Send for review again.", 409)
+    named = [{"id": i, "name": by_id[i]["name"]} for i in dict.fromkeys(notify)]
+    got = await _change(store, draft, {"state": REVIEW, "notify": named, **_by("submitted", who)})
+    more = {"emailed": {"from": "", "to": ", ".join(p["name"] for p in named)}} if named else {}
+    return _done(draft, got, "Template draft sent for review", f"Sent the draft of “{got['name']}” for review", **more)
 
 
 async def take_back(store: Any, who: Person, settings: Settings, draft_id: str, *, version: int) -> Done:
     draft = await _at(store, draft_id, version)
     _may_take_back(draft, who, settings)
-    got = await _change(store, draft, {"state": DRAFT, **_by("submitted", None)})
+    got = await _change(store, draft, {"state": DRAFT, "notify": None, **_by("submitted", None)})
     return _done(draft, got, "Template draft taken back", f"Took the draft of “{got['name']}” back from review")
 
 

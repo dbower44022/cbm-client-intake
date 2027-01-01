@@ -77,6 +77,15 @@ def person(who: dict[str, Any], name: str) -> review.Person:
     return review.Person(key(who["chapterId"], who["userId"]), name, True)
 
 
+def marketing(people: list[dict[str, Any]], chapters: dict[str, str]) -> list[dict[str, str]]:
+    """Everyone with the Marketing role in a chapter still listed, as the
+    review names them, for the author to choose whom to email."""
+    out = [{"id": key(p["chapter_id"], p["user_id"]),
+            "name": f"{p.get('name') or p.get('user_name') or 'Not named'} ({chapters[p['chapter_id']]})"}
+           for p in people if ROLE in p["roles"] and p["chapter_id"] in chapters]
+    return sorted(out, key=lambda p: p["name"].casefold())
+
+
 # --- a chapter's name in plain words ------------------------------------------
 
 _TAG = re.compile(r"<[^>]*>")
@@ -250,7 +259,8 @@ async def reviews(drafts: Any, people: list[dict[str, Any]], chapter_id: str, us
             about = {"draftId": d["id"], "name": d["name"], "version": d["version"]}
             mine = review.is_author(d, me)
             if d["state"] == review.REVIEW and not mine:
-                waiting.append({**about, "sentAt": _iso(d["submitted_at"]), "sentBy": d["submitted_by_name"] or ""})
+                waiting.append({**about, "sentAt": _iso(d["submitted_at"]), "sentBy": d["submitted_by_name"] or "",
+                                "named": me.id in {x["id"] for x in d["notify"] or []}})
             elif d["state"] in (review.APPROVED, review.RETURNED) and mine:
                 step = d["state"]
                 decided.append({**about, "state": step, "at": _iso(d[f"{step}_at"]), "by": d[f"{step}_by_name"] or ""})

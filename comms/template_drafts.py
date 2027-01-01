@@ -67,6 +67,8 @@ def draft_tables(name: str, person: int = 64) -> tuple[Table, Table]:
         *by("created"),
         *by("updated"),
         *by("submitted"),
+        # [{"id", "name"}]: whom the author named to be emailed as well (RT7).
+        Column("notify", JSONB(none_as_null=True)),
         *by("approved"),
         Column("approved_version", Integer),
         *by("returned"),

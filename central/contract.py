@@ -319,8 +319,8 @@ ENDPOINTS: dict[str, dict] = {
     },
     # Who in this chapter a review waits for, for the chapter's own Reminders
     # and email (RT7): ``people``, each with ``userId``, ``waiting`` (drafts
-    # the person may approve) and ``decided`` (their own drafts, approved or
-    # returned). ``userId`` in the request keeps it to one person.
+    # the person may approve; ``named`` where the author asked that they be
+    # emailed as well) and ``decided`` (their own drafts, approved or returned). ``userId`` in the request keeps it to one person.
     "email_template_reviews": {
         "method": "POST", "path": PREFIX + "/email-templates/reviews",
         "requires": (),

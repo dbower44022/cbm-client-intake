@@ -62,6 +62,15 @@ class Desk:
                                                     template_id=out["id"])
         return out
 
+    async def group(self, seat: Seat) -> list[dict[str, str]]:
+        """Everyone who may be asked to review, as ``{"id", "name"}``."""
+        raise NotImplementedError
+
+    async def tell(self, seat: Seat, draft: dict[str, Any]) -> list[str]:
+        """Email the people the author named (``draft["notify"]``), and what
+        to tell the author about it. Never raises."""
+        raise NotImplementedError
+
     async def release(self, seat: Seat, draft_id: str, version: int) -> review.Done:
         return await review.release(seat.client, seat.store, seat.who, seat.rules, draft_id, version=version)
 
@@ -121,6 +130,11 @@ class DraftIn(BaseModel):
 class AtVersion(BaseModel):
     """What every action on a draft names: the version the page showed."""
     version: int
+
+
+class SendIn(AtVersion):
+    """``notify``: the ids of the people to email as well."""
+    notify: list[str] = []
 
 
 class DraftChangesIn(AtVersion):
@@ -209,12 +223,21 @@ def add_routes(router: APIRouter, desk: Desk) -> None:
             done = await review.remove_file(s.store, s.who, draft_id, attachment_id, version=version)
         return await desk.answer(s, done)
 
+    @router.get("/drafts/{draft_id}/people")
+    async def people_to_name(draft_id: str, request: Request) -> dict:
+        """Whom the author may name to be emailed as well (RT7)."""
+        s = await desk.seat(request)
+        with desk.in_words(request, "The people who can review could not be listed"):
+            return {"people": review.may_be_named(await review.load(s.store, draft_id), await desk.group(s))}
+
     @router.post("/drafts/{draft_id}/send")
-    async def send_draft(draft_id: str, body: AtVersion, request: Request) -> dict:
+    async def send_draft(draft_id: str, body: SendIn, request: Request) -> dict:
         s = await desk.seat(request)
         with desk.in_words(request, "The draft could not be sent for review"):
-            done = await review.send(s.store, s.who, s.rules, draft_id, version=body.version)
-        return await desk.answer(s, done)
+            done = await review.send(s.store, s.who, s.rules, draft_id, version=body.version, notify=body.notify,
+                                     group=await desk.group(s) if body.notify else ())
+        told = await desk.tell(s, done.draft) if done.draft["notify"] else []
+        return {**await desk.answer(s, done), "told": told}
 
     @router.post("/drafts/{draft_id}/take-back")
     async def take_back_draft(draft_id: str, body: AtVersion, request: Request) -> dict:
