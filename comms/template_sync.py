@@ -361,6 +361,17 @@ async def rows_by_template(settings: Settings) -> dict[str, dict[str, Any]]:
     return {r["crm"]["id"]: r for r in await shared_store(settings).rows() if r["crm"] and r["retired_at"] is None}
 
 
+async def as_written(settings: Settings, tpl: dict[str, Any]) -> bool:
+    """Whether the CRM holds exactly the shared wording put there last, by the
+    check-in or by *Use the shared one*. Also while switched off: where the
+    wording came from does not change with the switch."""
+    store = shared_store(settings)
+    if store is None:
+        return False
+    return any(r["crm"]["id"] == tpl["id"] and not r["local"] and r["crm"]["mark"] == _mark(review.wording(tpl))
+               for r in await store.rows() if r["crm"])
+
+
 def about(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     """What the page shows of a template that is a shared one."""
     if row is None:
