@@ -1,6 +1,6 @@
 # A client's record — where to find a phone number or an email address
 
-Last Updated: 01-01-27 12:00 · Revision 0.1 — draft for Doug's review; see change log at the end.
+Last Updated: 01-01-27 12:00 · Revision 1.0 — see change log at the end.
 
 For mentors, in **Client Management**. Open the client from your list: click the client's name.
 
