@@ -630,6 +630,18 @@ class Settings(BaseSettings):
     # approval (RT5): no setting turns that off. Off by default, read per
     # request; off, the endpoints answer 404 and the role is not offered.
     central_templates: bool = False
+    # Defects verified and repaired by a program
+    # (prds/170-defect-resolution-plan.md, DR1 to DR8): a new problem waits for
+    # the program, which asks for work at /central/api/repairs with its own
+    # key; a Developer approves each plan and each finished repair, and nothing
+    # here pushes or releases. Off by default, read per request; off, those
+    # addresses answer 404 and the Developer role is not offered.
+    defect_verification: bool = False
+    # What the program may spend on Claude: in a calendar month (UTC), for one
+    # verification and for one repair, in dollars (DR8). 0 stops that work.
+    defect_monthly_budget: float = 50.0
+    defect_verify_ceiling: float = 10.0
+    defect_repair_ceiling: float = 20.0
     # Release notes in Help (prds/132-release-notes-plan.md, task 3, RN1 to
     # RN3): every member reads the executive notes, the System Management
     # Team and CRM administrators the technical ones too, fetched from the

@@ -109,7 +109,7 @@ def test_switched_off_the_endpoints_answer_404_and_the_role_is_not_offered(room,
 def test_courses_and_templates_are_offered_apart():
     assert access.offered(False, True) == ("administrator", "support", "committee", "marketing")
     assert access.offered(True) == ("administrator", "support", "committee", "trainer", "course_approver")
-    assert access.offered(True, True) == access.ROLES
+    assert access.offered(True, True, True) == access.ROLES
 
 
 def test_someone_without_the_role_gets_403_in_words(room):

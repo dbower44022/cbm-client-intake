@@ -242,7 +242,9 @@ AREAS: tuple[Area, ...] = (
            lead="server_admin"),
         _h("Central services",
            "release_notes "
-           "central_services central_only central_courses course_review_monthly_budget course_review_cost_ceiling course_review_model central_release_notes central_templates central_reporting central_services_url central_enrollment_code central_modes central_production_url central_production_enrollment_code report_detail",
+           "central_services central_only central_courses course_review_monthly_budget course_review_cost_ceiling course_review_model central_release_notes central_templates "
+           "defect_verification defect_monthly_budget defect_verify_ceiling defect_repair_ceiling "
+           "central_reporting central_services_url central_enrollment_code central_modes central_production_url central_production_enrollment_code report_detail",
            lead="central_services"),
         _h("Central resources",
            "central_resources resources_file_link_minutes resources_video_link_hours "

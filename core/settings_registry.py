@@ -843,6 +843,25 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "templates tab where the Marketing role writes, discusses, approves and releases "
             "them. Nobody approves their own draft, and no setting turns that off. Off, "
             "chapters are answered Not found, and the role is neither offered nor in force."),
+    _s("defect_verification", GROUP_FEATURES, "Central services — verification of defects",
+       kind="bool",
+       help="A program verifies each new problem that arrives at this central system, from a copy "
+            "without client details, and writes a plan for a repair. A Developer approves the "
+            "plan, and later the finished repair; nothing is released from here. Off, the program "
+            "is answered Not found, nothing of this is shown, and the Developer role is neither "
+            "offered nor in force."),
+    _s("defect_monthly_budget", GROUP_FEATURES, "Central services — verification of defects, monthly limit",
+       kind="float", unit="$",
+       help="What the program may spend on Claude in a calendar month, verifications and repairs "
+            "together. At the limit nothing new starts until the first of the month, and only a "
+            "Developer may allow one more run. 0 stops all of it."),
+    _s("defect_verify_ceiling", GROUP_FEATURES, "Central services — verification of defects, one verification",
+       kind="float", unit="$",
+       help="What one verification may cost at most. Near the month's limit it gets what is left."),
+    _s("defect_repair_ceiling", GROUP_FEATURES, "Central services — verification of defects, one repair",
+       kind="float", unit="$",
+       help="What one repair may cost at most. An approved repair starts only when all of it is "
+            "left of the month's limit."),
     _s("release_notes", GROUP_FEATURES, "Central services — release notes in Help",
        kind="bool",
        help="Help gains a Release notes section: every member reads each week's executive "

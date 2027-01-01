@@ -28,6 +28,8 @@ from assignments.auth import clear_session, current_user
 from core.config import get_settings
 
 from . import access, bootstrap, contract, reports, service, triage
+from .repairs import router as repairs_router
+from .repairs import service as repairs_service
 from .store import chapter_store, people_store, report_store
 
 router = APIRouter(prefix="/central/api", tags=["central"])
@@ -48,9 +50,10 @@ def _on() -> None:
 def _roles_in_force() -> tuple[str, ...]:
     """The roles offered and in force now: the course roles only while
     ``CENTRAL_COURSES`` is on (prds/145-course-editor-plan.md D2), Marketing only
-    while ``CENTRAL_TEMPLATES`` is (#179), read per request."""
+    while ``CENTRAL_TEMPLATES`` is (#179), Developer only while
+    ``DEFECT_VERIFICATION`` is (#170), read per request."""
     settings = get_settings()
-    return access.offered(settings.central_courses, settings.central_templates)
+    return access.offered(settings.central_courses, settings.central_templates, settings.defect_verification)
 
 
 def _people():
@@ -167,7 +170,9 @@ async def session(request: Request) -> dict:
             # The Resources tab (prds/158-resources-design-plan.md, task 6).
             "resourcesOn": bool(get_settings().central_resources),
             # The Email templates tab (prds/179-review-email-templates-plan.md, task 4).
-            "templatesOn": bool(get_settings().central_templates)}
+            "templatesOn": bool(get_settings().central_templates),
+            # The verification and repair of defects (#170).
+            "repairsOn": repairs_router.switched_on()}
 
 
 @router.post("/claim")
@@ -446,7 +451,14 @@ async def report_list(request: Request) -> dict:
                  == (who.get("chapterId"), who.get("userId"))]
         events_by = {r["id"]: await _reports().events(r["id"]) for r in owned}
         alerts = triage.owner_alerts(owned, events_by, who, _today())
-    return {"reports": [_staff_report(r, chapters, who, counts) for r in rows if reports.can_see(who, r)],
+    shown = [_staff_report(r, chapters, who, counts) for r in rows if reports.can_see(who, r)]
+    if reports.sees_all(who) and repairs_router.switched_on():
+        # Where each report's verification and repair stands (#170): for the
+        # support team and the committee, never for a reporter.
+        states = await repairs_service.badges(repairs_router.store(), rows)
+        for r in shown:
+            r["repairWork"] = states[r["id"]]
+    return {"reports": shown,
             "seesAll": reports.sees_all(who), "me": me, "alerts": alerts}
 
 
@@ -707,6 +719,17 @@ async def chapter_report(request: Request):
         return _refused(exc)
     log.info("central services: report %s from %s (%s)", answer["reference"], chapter["name"],
              answer["stored"])
+    if repairs_router.switched_on():
+        # A new problem waits to be verified (#170, DR5). The chapter's answer is
+        # the same with or without it, and a failure here never loses a report.
+        try:
+            row = next(r for r in await _reports().list(chapter_id=chapter["id"],
+                                                        user_id=reports._line((body.get("reporter") or {}).get("userId"), 64))
+                       if r["reference"] == answer["reference"])
+            await repairs_service.arrived(repairs_router.store(), _people(), row)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("central services: report %s was not queued to be verified (%s)", answer["reference"],
+                        type(exc).__name__)
     return answer
 
 
@@ -893,6 +916,10 @@ chapter_router.include_router(_templates_chapter_router)
 from .templates.editor_router import router as _templates_editor_router  # noqa: E402
 
 router.include_router(_templates_editor_router)
+
+# The verification and repair of defects (prds/170-defect-resolution-plan.md),
+# under /central/api/repairs: no part of the chapter API.
+router.include_router(repairs_router.router)
 
 
 # --- release notes (prds/132-release-notes-plan.md, task 1, RN4) ----------------------------
