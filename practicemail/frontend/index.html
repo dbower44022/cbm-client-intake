@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="cbm-org" content="{{org}}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Practice Mailbox · {{org}}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared/tokens.css" />
+  <link rel="stylesheet" href="/shared/panel.css" />
+  <link rel="stylesheet" href="/shared/dialog.css" />
+  <link rel="stylesheet" href="/shared/conversation.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="cbm-page">
+  <!-- The practice mailbox of a training system (#156,
+       prds/156-practice-mailbox-plan.md). Drawn by app.js; every limit is
+       the server's (practicemail/rules.py). -->
+  <main class="cbm-container pm">
+    <header class="pm__header">
+      <h1>Practice Mailbox</h1>
+      <a class="cbm-button cbm-button--secondary" href="/">Home</a>
+    </header>
+
+    <section id="msgView" hidden>
+      <p id="msgText" role="alert"></p>
+      <p>
+        <button type="button" class="cbm-button cbm-button--secondary" id="retryBtn">Try again</button>
+        <a class="cbm-button cbm-button--secondary" href="/">Home</a>
+      </p>
+    </section>
+
+    <div id="mainView" hidden>
+      <div class="pm__bar">
+        <fieldset class="pm__initials">
+          <legend>Your initials</legend>
+          <select id="first" aria-label="First initial"></select>
+          <select id="last" aria-label="Last initial"></select>
+        </fieldset>
+        <label class="pm__field">Show mail of
+          <select id="person"></select>
+        </label>
+        <label class="pm__field">Search
+          <input type="search" id="search" autocomplete="off" />
+        </label>
+        <div class="pm__actions">
+          <button type="button" class="cbm-button cbm-button--secondary" id="checkBtn">Check for new mail</button>
+          <button type="button" class="cbm-button" id="writeBtn">Write</button>
+        </div>
+        <p class="pm__who" id="who"></p>
+      </div>
+
+      <div class="pm__cols">
+        <section class="cbm-panel" aria-labelledby="hList">
+          <div class="cbm-panel__head"><h2 class="cbm-panel__title" id="hList">Mail</h2><span id="count" role="status"></span></div>
+          <div id="listBox">
+            <ul class="pm__list" id="list"></ul>
+            <p class="pm__empty" id="empty" hidden></p>
+          </div>
+        </section>
+        <section class="cbm-panel" id="reader" aria-labelledby="hMail" tabindex="-1">
+          <div class="cbm-panel__head">
+            <h2 class="cbm-panel__title" id="hMail">Email</h2>
+            <button type="button" class="cbm-button cbm-button--secondary" id="replyBtn">Reply</button>
+          </div>
+          <div id="thread" class="pm__thread"><p class="pm__empty">Choose an email from the list to read it.</p></div>
+        </section>
+      </div>
+    </div>
+
+    <footer class="cbm-footer">
+      <p>&copy; <span data-cbm-year>2026</span> {{org}}. All rights reserved.<span class="cbm-footer__version" data-cbm-version></span></p>
+    </footer>
+  </main>
+
+  <!-- busy.js first: it wraps fetch, so it must be in place before any other
+       script can start a request. -->
+  <script src="/shared/busy.js"></script>
+  <script src="/shared/textsize.js"></script>
+  <script src="/shared/dialog.js"></script>
+  <script src="/shared/format.js"></script>
+  <script src="/shared/conversation.js"></script>
+  <script src="app.js"></script>
+  <script src="/shared/footer.js"></script>
+</body>
+</html>

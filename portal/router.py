@@ -43,6 +43,7 @@ from assignments.espo_user import client_for
 from core import attention as attn
 from core.session_kinds import mentoring_only, where_mentoring
 from core.config import Settings, get_settings
+from practicemail import rules as practice_rules
 
 from . import birthday as birthday_check
 
@@ -289,6 +290,10 @@ async def _extra_tiles(payload: dict, user: dict[str, Any], settings: Settings) 
     tile = await _resources_tile(settings)
     if tile:
         payload["apps"].append(tile)
+    if practice_rules.active(settings):
+        # A training system's practice mailbox (#156): every signed-in member's.
+        payload["apps"].append({"title": "Practice Mailbox", "url": "/practicemail/",
+                                "target": "cbm-practicemail"})
     mine = await _my_reports_tile(settings)
     if mine:
         payload["apps"].append(mine)

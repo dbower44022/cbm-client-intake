@@ -70,6 +70,7 @@ ACTIVITY_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "activity" / "f
 SERVERS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "servers" / "frontend"
 CENTRAL_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "central" / "frontend"
 USERS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "users" / "frontend"
+PRACTICEMAIL_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "practicemail" / "frontend"
 MYSETTINGS_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "mysettings" / "frontend"
 REPORTING_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "reporting" / "frontend"
 RESOURCES_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "resources" / "frontend"
@@ -1255,6 +1256,11 @@ def create_app(
         from mysettings import api_router as mysettings_router
 
         app.include_router(mysettings_router)
+        # The practice mailbox page of a training system (#156). Always
+        # mounted; its settings are read per request.
+        from practicemail.router import router as practicemail_router
+
+        app.include_router(practicemail_router)
         # Chapter News (prds/home-page-plan.md § 6): the home page's News
         # section and the publishers' page. Always mounted; CHAPTER_NEWS and
         # HOME_V2 are read per request.
@@ -1685,6 +1691,27 @@ def create_app(
             "/mysettings",
             BrandedStaticFiles(directory=str(MYSETTINGS_FRONTEND_DIR), html=True),
             name="mysettings-frontend",
+        )
+    if settings.assignments_active and PRACTICEMAIL_FRONTEND_DIR.is_dir():
+        # The practice mailbox (#156): the page answers 404 unless a training
+        # system has both settings, as for My settings above.
+        @app.get("/practicemail", include_in_schema=False)
+        @app.get("/practicemail/", include_in_schema=False)
+        @app.get("/practicemail/index.html", include_in_schema=False)
+        async def practicemail_shell() -> HTMLResponse:
+            from practicemail import rules as practice_rules
+
+            live = get_settings()
+            if not practice_rules.active(live):
+                raise HTTPException(status_code=404, detail="Not found.")
+            html = render_branding(
+                (PRACTICEMAIL_FRONTEND_DIR / "index.html").read_text(encoding="utf-8"), live)
+            return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+        app.mount(
+            "/practicemail",
+            BrandedStaticFiles(directory=str(PRACTICEMAIL_FRONTEND_DIR), html=True),
+            name="practicemail-frontend",
         )
     if settings.assignments_active and REPORTING_FRONTEND_DIR.is_dir():
         # My reports (central services, phase 5): the page answers 404 while

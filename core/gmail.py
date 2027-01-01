@@ -234,9 +234,13 @@ class GmailClient:
         return await self._request("GET", "/history", params=params)
 
     async def list_messages(
-        self, query: str, page_token: Optional[str] = None, max_results: int = 100
+        self, query: str, page_token: Optional[str] = None, max_results: int = 100,
+        *, include_spam: bool = False,
     ) -> dict[str, Any]:
+        """``include_spam`` also lists Spam and the bin, which Gmail leaves out."""
         params: dict[str, Any] = {"q": query, "maxResults": max_results}
+        if include_spam:
+            params["includeSpamTrash"] = "true"
         if page_token:
             params["pageToken"] = page_token
         return await self._request("GET", "/messages", params=params)
@@ -372,6 +376,7 @@ class ParsedGmailMessage:
     cc_named: list[tuple[str, str]] = field(default_factory=list)
     label_ids: list[str] = field(default_factory=list)  # e.g. SENT, DRAFT, INBOX
     sent_at: str = ""  # "YYYY-MM-DD HH:MM:SS" UTC (from internalDate)
+    reply_to: str = ""  # the first Reply-To address, lower-case
     snippet: str = ""
     body_text: str = ""
     body_html: str = ""
@@ -510,6 +515,7 @@ def parse_message(raw: dict[str, Any]) -> ParsedGmailMessage:
         cc_named=cc_named,
         label_ids=list(raw.get("labelIds") or []),
         sent_at=sent_at,
+        reply_to=parseaddr(headers.get("reply-to", ""))[1].lower(),
         # Everything read from a mailbox is stored or shown from here, so a
         # client's resources link loses its secret here (#158).
         snippet=hide_client_links(raw.get("snippet", "")),

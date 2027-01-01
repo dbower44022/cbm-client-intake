@@ -38,6 +38,7 @@ from core.email_clean import clean_email
 from core.espo import DryRunEspoClient, EspoApi, EspoClient
 from core.gmail import GmailClient, looks_like_bounce, parse_message
 from core.store import STATUS_HELD_REVIEW, SubmissionStore
+from practicemail.rules import as_person
 
 log = logging.getLogger("cbm_intake.ops.inbound")
 
@@ -92,7 +93,7 @@ async def _capture_thread(
     thread = await gmail.get_thread(thread_id)
     origin = None
     for m in thread.get("messages") or []:  # Gmail orders oldest-first
-        p = parse_message(m)
+        p = as_person(parse_message(m))
         if {"DRAFT", "SPAM", "TRASH"} & set(p.label_ids):
             continue
         if p.from_address == gmail.mailbox:

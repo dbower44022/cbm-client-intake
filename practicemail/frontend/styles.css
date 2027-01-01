@@ -1,0 +1,50 @@
+/* The practice mailbox (prds/156-practice-mailbox-plan.md). Panels are
+   /shared/panel.css, messages /shared/conversation.css, colours
+   /shared/tokens.css. Full width (UI-4); the columns stack below 700px. */
+body { margin: 0; }
+.pm { padding: 1.2rem 1.6rem 2rem; max-width: none; }
+.pm__header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.pm__header h1 { margin: 0; }
+.pm__bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .7rem 1.2rem; margin-bottom: 1rem; }
+.pm__initials { border: 0; margin: 0; padding: 0; min-width: 0; }
+.pm__initials legend, .pm__field { padding: 0; font-size: 14px; color: var(--cbm-slate-700); }
+.pm__field { display: flex; flex-direction: column; }
+.pm__bar select, .pm__bar input, .pm__form select, .pm__form input, .pm__form textarea {
+  box-sizing: border-box; font: inherit; font-size: 16px; min-height: 36px; padding: .3rem .5rem;
+  border: 1px solid var(--cbm-border); border-radius: 4px; background: var(--cbm-panel); color: var(--cbm-text-strong);
+}
+.pm__field select { min-width: min(18rem, 100%); max-width: 100%; }
+.pm__actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-left: auto; }
+.pm__who { flex-basis: 100%; margin: 0; color: var(--cbm-slate-700); overflow-wrap: anywhere; }
+.pm__who:empty { display: none; }
+#reader { scroll-margin-top: 70px; } /* below the shared header, which stays in place */
+#hMail { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.pm__cols { display: grid; grid-template-columns: minmax(18rem, 2fr) minmax(0, 5fr); gap: 1rem; align-items: start; }
+.pm__list { list-style: none; margin: 0; padding: 0; max-height: calc(70 * var(--cbm-vh, 1vh)); overflow-y: auto; }
+.pm__row {
+  display: block; width: 100%; box-sizing: border-box; padding: .6rem .9rem; text-align: left; font: inherit; cursor: pointer;
+  border: 0; border-left: 4px solid transparent; border-bottom: 1px solid var(--cbm-panel-border);
+  background: var(--cbm-panel); color: var(--cbm-text);
+}
+.pm__row:hover { background: var(--cbm-page); }
+.pm__row[aria-current="true"] { border-left-color: var(--cbm-navy); background: var(--cbm-page); }
+.pm__row:focus-visible, #reader:focus-visible { outline: 2px solid var(--cbm-navy); outline-offset: -2px; }
+.pm__row > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm__top { display: flex !important; justify-content: space-between; gap: .6rem; font-size: 14px; color: var(--cbm-slate-700); }
+.pm__top span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.pm__subject { font-weight: 600; color: var(--cbm-text-strong); }
+.pm__small { font-size: 14px; color: var(--cbm-slate-700); }
+.pm__empty { margin: 0; padding: 1rem; color: var(--cbm-slate-700); }
+.pm__thread { padding: .8rem 0 .2rem; min-width: 0; }
+.pm__mail { display: block; width: 100%; height: 6rem; border: 0; background: var(--cbm-c-white, #ffffff); }
+.pm__to { margin: .1rem 0 .4rem; font-size: 14px; color: var(--cbm-slate-700); overflow-wrap: anywhere; }
+.pm__form { display: grid; gap: .8rem; }
+.pm__form label { display: flex; flex-direction: column; gap: .2rem; color: var(--cbm-slate-700); font-size: 14px; }
+.pm__form textarea { min-height: 12rem; resize: vertical; }
+.pm__form p { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .pm { padding: .8rem .8rem 2rem; }
+  .pm__cols { grid-template-columns: minmax(0, 1fr); }
+  .pm__list { max-height: calc(45 * var(--cbm-vh, 1vh)); }
+  .pm__actions { margin-left: 0; }
+}

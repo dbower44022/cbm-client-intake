@@ -499,10 +499,11 @@ def _clean_shared_messages(raw: list, mailbox: str) -> list[dict]:
     delivery bounce on a received message is flagged. Newest first, clamped."""
     from core.email_clean import clean_email
     from core.gmail import looks_like_bounce, parse_message
+    from practicemail.rules import as_person
 
     out: list[dict] = []
     for r in raw:
-        p = parse_message(r)
+        p = as_person(parse_message(r))
         if {"DRAFT", "SPAM", "TRASH"} & set(p.label_ids):
             continue
         sent = p.from_address == mailbox
@@ -822,6 +823,7 @@ async def correspondence(request: Request) -> dict:
 
     from comms import service as comms_service
     from core.gmail import GmailError, looks_like_bounce, parse_message
+    from practicemail.rules import as_person
 
     try:
         gmail = await comms_service.gmail_for_shared_mailbox(settings, settings.ops_mailbox)
@@ -846,7 +848,7 @@ async def correspondence(request: Request) -> dict:
             if isinstance(t, Exception):
                 log.warning("correspondence thread fetch failed (%s): %s", tid, t)
                 continue
-            parts = [parse_message(m) for m in (t.get("messages") or [])]
+            parts = [as_person(parse_message(m)) for m in (t.get("messages") or [])]
             parts = [p for p in parts if not ({"DRAFT", "SPAM", "TRASH"} & set(p.label_ids))]
             if not parts:
                 continue
