@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Practice Mailbox Runbook</title>
-<meta name="claude:search" content="A step-by-step runbook with a done box per step: add the training mail domain to the Association's Google Workspace, its four lines in Cloudflare, one mailbox, the rule that sends every unknown training address to it, and the two settings of the Practice Mailbox page. It has copy buttons, a progress count and a reset button.">
+<meta name="claude:search" content="A step-by-step runbook with a done box per step: add the training mail domain to the Association's Google Workspace, its four lines in Cloudflare, the rule that sends every unknown training address to a mailbox the Association already has, and the three settings of the Practice Mailbox page. It has copy buttons, a progress count and a reset button.">
 <style>
 :root{--bg:#f3f5f8;--panel:#fff;--fg:#1c2733;--muted:#55616e;--line:#d3dae2;--navy:#17375e;--navy-soft:#d6e1ee;--fill:#e8eef6;--warn:#7a3e00;--warn-soft:#fff0dc;--ok-soft:#e4f1e8;--code:#eef2f6}
 @media (prefers-color-scheme:dark){:root{--bg:#11161c;--panel:#19212a;--fg:#e6ebf1;--muted:#a3b0bd;--line:#334050;--navy:#a9c8ee;--navy-soft:#24364b;--fill:#263648;--warn:#ffc27a;--warn-soft:#3b2a13;--ok-soft:#1d3325;--code:#222d39;color-scheme:dark}}
@@ -48,26 +48,24 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 @media (max-width:700px){.row{grid-template-columns:1fr}h1{font-size:1.35rem}}
 </style></head><body><div class="wrap">
 <h1>Set up the practice mailbox for the courses</h1>
-<p class="meta">Last Updated: 01-01-27 17:03 · Revision 0.4 · topic 156 · change log at the end</p>
+<p class="meta">Last Updated: 01-01-27 17:10 · Revision 0.5 · topic 156 · change log at the end</p>
 <div class="bar"><span id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button type="button" id="reset">Reset</button><div id="say" role="status"></div></div>
 <div class="box"><h3>What this does</h3>
-<p>When you finish, every address ending <code class="in">@training.mentorsassociation.org</code> lands in one Google mailbox, and trainees read and answer it on the page <strong>Practice Mailbox</strong>, with the training sign-in they already have.</p>
-<p>It takes about 45 minutes of your time. Google may then need up to 24 hours before mail arrives.</p></div>
-<div class="box caution"><h3>What costs money</h3>
-<p>One step: 5.6, which makes the mailbox. It adds $8.40 a month to the Association's Google bill, plus any tax, until the mailbox is deleted. The Admin console showed $8.40 per user per month on 01-01-27, with 4 licences. Nothing else on this page costs anything.</p></div>
+<p>When you finish, every address ending <code class="in">@training.mentorsassociation.org</code> lands in a Google mailbox the Association already has, Tess Tester's, and trainees read and answer it on the page <strong>Practice Mailbox</strong>, with the training sign-in they already have.</p>
+<p>It takes about 20 minutes of your time. Sections 1 to 4, and the first seven steps of section 5, are done. Google may then need up to 24 hours before mail arrives.</p></div>
+<div class="box"><h3>It costs nothing</h3>
+<p>No step on this page buys anything or makes an account. You decided on 01-01-27 to go on without a new mailbox. Tess Tester is the testers' invented member, so her mailbox holds nothing private. The page shows only the practice mail in it, and never her own.</p></div>
 <div class="box"><h3>Before you start</h3><ul>
 <li>You are at your desktop computer (host name doug-System-Product-Name), with Google Chrome open in an ordinary window. No terminal is used.</li>
 <li>Your password manager is open. It holds your sign-ins to Google as <code class="in">doug.bower@mentorsassociation.org</code> and to Cloudflare as <code class="in">admin@mentorsassociation.org</code>.</li>
-<li>Claude has told you that the release with the Practice Mailbox page is live on the Association's applications.</li>
+<li>Claude has told you that the release with the setting <strong>Training mail domain</strong> is live on the Association's applications.</li>
 <li>“Tell me” on this page means: tell Claude in the terminal session.</li></ul></div>
 <div class="box caution"><h3>The one thing to watch</h3>
 <p>The Association's own mail uses <code class="in">mentorsassociation.org</code>. Every line and every rule you add here holds the word <code class="in">training</code>. If a screen offers to change or remove anything without that word, stop and tell me.</p></div>
 <div class="box"><h3>What happened when it was worked, 01-01-27</h3>
-<p>Claude worked sections 1 to 4 and filled in the form of section 5. Google proved the new name by itself, because <code class="in">mentorsassociation.org</code> is proven already. So the steps in section 2 after <strong>Add domain &amp; start verification</strong>, line 1 of 4 in section 3, and the first two steps of section 4 were not needed.</p></div>
-<div class="box caution"><h3>Changed by Doug, 01-01-27: no new mailbox</h3>
-<p>Doug decided to go on without making a practice mailbox. <strong>Do not work section 5</strong>: no user is made and nothing is bought. The rule of section 6 is made, and sends the mail to <code class="in">tess.tester@mentorsassociation.org</code>, which exists already. Sections 7 and 8 wait for a change to the Practice Mailbox page, and their values are not yet rewritten.</p></div>
+<p>Claude worked sections 1 to 4, and steps 5.1 to 5.7, which made the rule. They need not be worked again: if they are open here, tick them. <strong>Work starts at step 5.8.</strong> Google proved the new name by itself, because <code class="in">mentorsassociation.org</code> is proven already. So the steps in section 2 after <strong>Add domain &amp; start verification</strong>, line 1 of 4 in section 3, and the first two steps of section 4 were not needed.</p></div>
 <div class="box"><h3>Labels I could not check</h3>
-<p>I read Google's and Cloudflare's help pages on 01-01-27. Sections 1 to 4 are now corrected from the screens. Section 6 is corrected from the screens too, and sections 7 and 8 have not been worked. Where a help page does not give a label, the step says “label not checked”. There, pick the button with the same meaning.</p></div>
+<p>I read Google's and Cloudflare's help pages on 01-01-27. Sections 1 to 4 are now corrected from the screens. Steps 5.1 to 5.7 are corrected from the screens too. Steps 5.8 to 5.11 and sections 6 and 7 have not been worked. Where a help page does not give a label, the step says “label not checked”. There, pick the button with the same meaning.</p></div>
 <div class="box"><h3>Who does what</h3>
 <p>Claude works the steps in Doug's Chrome. Doug does these:</p><ul id="hisList"></ul>
 <p>Claude presses these, after Doug has said yes to each:</p><ul id="yesList"></ul>
@@ -75,20 +73,20 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 <div id="steps"></div>
 <div class="box back"><h3>When every step is done</h3>
 <p>Send me this line.</p>
-<div class="entry"><code id="final">156: the practice mailbox is set up, and both tests in section 8 worked.</code><button type="button" id="finalcopy" aria-label="Copy the line to send">Copy</button></div>
+<div class="entry"><code id="final">156: the practice mailbox is set up, and both tests in section 7 worked.</code><button type="button" id="finalcopy" aria-label="Copy the line to send">Copy</button></div>
 <p>Claude then checks that your practice email became a request in Submission Admin from Riley Asker DB.</p></div>
 <div class="box"><h3>Where the labels and values come from</h3><ul>
 <li>Adding the domain: <a href="https://knowledge.workspace.google.com/admin/domains/add-a-user-alias-domain-or-secondary-domain">Google, Add a user alias domain or secondary domain</a></li>
 <li>Proving the domain is ours: <a href="https://knowledge.workspace.google.com/admin/domains/verify-your-domain-with-a-txt-record">Google, Verify your domain with a TXT record</a></li>
 <li>The mail line: <a href="https://knowledge.workspace.google.com/admin/domains/set-up-mx-records-for-google-workspace">Google, Set up MX records</a></li>
 <li>The sender line: <a href="https://knowledge.workspace.google.com/admin/security/set-up-spf">Google, Set up SPF</a></li>
-<li>The mailbox and its cost rule: <a href="https://knowledge.workspace.google.com/admin/users/add-an-account-for-a-new-user">Google, Add an account for a new user</a></li>
 <li>The rule for unknown addresses: <a href="https://knowledge.workspace.google.com/admin/gmail/advanced/set-up-default-routing-for-your-organization">Google, Set up default routing</a></li>
 <li>Adding and deleting a line: <a href="https://developers.cloudflare.com/dns/manage-dns-records/how-to/create-dns-records/">Cloudflare, Create DNS records</a></li>
 <li>The Association's present lines: public lookups, 01-01-27.</li>
 <li>System Settings and the page itself: the application's code.</li></ul>
 <p>Left out on purpose: the signing key for outgoing mail (DKIM). Google lets it be made only 24 to 72 hours after Gmail is switched on, and practice mail goes to the Association's own mailbox, which does not need it.</p></div>
 <div class="box"><h3>Change log</h3><table><tr><th>Rev</th><th>Date</th><th>Author</th><th>Change</th></tr>
+<tr><td>0.5</td><td>01-01-27 17:10</td><td>Claude (Claude Code, helper 156-marketing-courses)</td><td>No step buys anything (Doug, 01-01-27). The section that made a mailbox is gone, and the later sections have moved up by one. Four new steps, 5.8 to 5.11, add the header X-Gm-Original-To to the rule that was made at 17:03. A third setting, Training mail domain.</td></tr>
 <tr><td>0.4</td><td>01-01-27 17:03</td><td>Claude (Claude Code, helper 156-marketing-courses)</td><td>Doug's decision: no practice mailbox is made, so section 5 is not worked. Section 6 worked, with tess.tester@mentorsassociation.org as the recipient, and its labels corrected.</td></tr>
 <tr><td>0.3</td><td>01-01-27 16:47</td><td>Claude (Claude Code, helper 156-marketing-courses)</td><td>Sections 1 to 4 worked in Doug's Chrome, and their labels corrected from the screens. Section 5 corrected as far as the button Continue, which was not pressed. The form of section 6 was opened and cancelled: Pattern match and the choice for non-recognized addresses are there.</td></tr>
 <tr><td>0.2</td><td>01-01-27 16:39</td><td>Claude (Claude Code, helper 156-marketing-courses)</td><td>The Admin console address names the Association's account: the plain address opened doug.bower@cbmentors.org in Doug's Chrome. The price is now as read on the console. No step has been worked yet.</td></tr>
@@ -136,7 +134,7 @@ function setting(name, value, text, warn, kind) {
   var dlg = SETT + ", the box headed **" + name + "**";
   return [
     st("Search for " + name, SETT + ", the tab **Settings**, the box **Search settings**", "Empty the box, then paste the text below into it.", {
-      e: [["Search settings", name]], see: "A row whose **Setting** column reads **" + name + "**. The list shows two settings with names that begin **Practice mailbox**; one ends in **page**.",
+      e: [["Search settings", name]], see: "A row whose **Setting** column reads **" + name + "**. The list can show other settings too. Take the one with exactly this name.",
       no: "If there is no such row, the release is not live yet: stop and tell me.", does: "Shows the setting you need." }),
     st("Open " + name, SETT + ", the tab **Settings**, the column **Setting**", "Click the name **" + name + "**.", {
       see: "A box headed **" + name + "**, with **Value** and **Reason**.", no: "If the heading is different, click **Cancel** and click the right name.", does: "Opens this one setting." }),
@@ -210,24 +208,7 @@ var SECTIONS = [
     see: "**Gmail is activated!** Afterwards **Email setup status** reads **Complete** for MX and SPF. DKIM reads **Missing**, on purpose.", no: "If it does not find the line, wait an hour and try again. After a day, stop and tell me.", does: "Makes Google accept mail for the training domain." })
  ], report: "Send me: “section 4 done”, or the words Google shows if it is still waiting." },
 
-{ title: "5. Not to be worked: make the one mailbox", why: "Doug decided on 01-01-27 to go on without this mailbox. This is the section that costs money: $8.40 a month from step 5.6.", steps: [ google("Go back to"),
-  st("Open the list of users", G + ", the menu at the top left", "Click **Directory**, then **Users**.", {
-    see: "A list that holds `doug.bower@mentorsassociation.org` and `info@mentorsassociation.org`.", no: STOP, does: "Opens the list of the Association's mailboxes." }),
-  st("Click **Add new user**", G + ", **Directory**, **Users**", "Click **Add new user**.", { see: "The page **Add new users**, with three empty rows.", no: STOP, does: "Starts a new mailbox. Nothing is bought yet." }),
-  st("Fill in the form", G + ", **Directory**, **Users**, the new user's form", "Fill in the first row only. Choose the domain from the list beside the @ before you type the address. Google puts `practicemailbox` in the address box by itself: replace it. Leave the secondary email empty.", {
-    e: [["First name", "Practice"], ["Last name", "Mailbox"], ["Primary email, the box before the @", "practice"], ["Primary email, the list after the @", DOM]],
-    see: "`practice` and `@training.mentorsassociation.org`, with **Available** under them.", no: "If the training domain is not in the list, Google is not ready: wait an hour and load the page again. Never choose `mentorsassociation.org` here.", does: "Names the mailbox." }),
-  st("Leave the password to Google", G + ", **Directory**, **Users**, the new user's form, the part about the password", "The page **Add new users** has no password box. If a later screen asks, choose the automatic password" + NC + ".", {
-    see: "No password asked for, or the automatic one chosen.", no: STOP, does: "Gives the mailbox a password that nobody needs. The application opens it, and no person signs in." }),
-  st("Make the mailbox: click **Continue**", G + ", **Directory**, **Users**, the page **Add new users**", "Click **Continue**. It has not been pressed yet, so it is not known whether it makes the mailbox at once or shows one more screen first. Treat it as the press that buys.", { doug: "Only Doug may spend the Association's money.", mark: "BUYS, and CREATES AN ACCOUNT.",
-    warn: ["**This costs money: $8.40 a month**, added to the Association's Google bill by itself, plus any tax.",
-      "To undo it and stop the cost: in **Directory**, **Users**, delete the user **Practice Mailbox**" + NC + "."],
-    see: "Words that the user was added, with **Done**.", no: "If Google asks you to buy a licence or change the plan, stop and tell me its words and price before you accept.", does: "Makes the mailbox." }),
-  st("Click **Done**", G + ", the box about the new user", "Click **Done**. Do not copy or send the password.", {
-    see: "**Practice Mailbox** in the list of users, with `practice@training.mentorsassociation.org`.", no: STOP, does: "Closes the box." })
- ], report: "Send me: “section 5 done”, and any price Google showed." },
-
-{ title: "6. In Google: send every unknown training address to it", why: "Trainees use invented addresses such as riley.js@training.mentorsassociation.org. This rule puts their mail in the one mailbox.", steps: [
+{ title: "5. In Google: send every unknown training address to it", why: "Trainees use invented addresses such as riley.js@training.mentorsassociation.org. This rule puts their mail in Tess Tester's mailbox. It costs nothing.", steps: [
   st("Open Gmail's default routing", G + ", the menu at the top left", "Click **Apps**, then **Google Workspace**, then **Gmail**, then **Default routing**.", {
     see: "The page **Default routing**, with **Configure** or **Add another rule**.", no: STOP, does: "Opens the rules for where mail goes." }),
   st("Start a new rule", G + ", **Gmail**, **Default routing**", "Click **Configure**. If the page shows **Add another rule** instead, click that.", {
@@ -245,18 +226,27 @@ var SECTIONS = [
     see: "That choice selected.", no: STOP, does: "Leaves every real mailbox alone." }),
   st("Click **Save**", G + ", **Default routing**, the box **Add setting**", "Click **Save**.", { yes: "It changes where mail to unknown training addresses goes.",
     warn: ["This changes where mail to unknown training addresses goes, and nothing else. To undo it: in **Default routing**, click **Delete** in the row of this one rule."],
-    see: "**Default routing settings updated**, and one rule in the list: **Enabled**, with the pattern that holds `training`.", no: STOP, does: "Puts the rule in force. Google says it can take up to 24 hours, and is usually quicker." })
- ], report: "Nothing to send. Go on to section 7." },
+    see: "**Default routing settings updated**, and one rule in the list: **Enabled**, with the pattern that holds `training`.", no: STOP, does: "Puts the rule in force. Google says it can take up to 24 hours, and is usually quicker." }),
+  google("Go back to"),
+  st("Open the rule again", G + ", the menu at the top left", "Click **Apps**, then **Google Workspace**, then **Gmail**, then **Default routing**. In the row of the one rule, whose pattern holds `training`, click **Edit**" + NC + ".", {
+    see: "The rule's box, with the pattern that holds `training`, and `tess.tester@mentorsassociation.org` as the recipient.", no: "If either is different, click **Cancel**, and stop and tell me exactly what you see.", does: "Opens the rule to add one tick." }),
+  st("Tick **Add X-Gm-Original-To header**", G + ", **Default routing**, the rule's box, the list under **Modify message**", "Tick **Add X-Gm-Original-To header**. Change nothing else.", {
+    see: "Two ticks in the list: **Add X-Gm-Original-To header**, and **Change envelope recipient** with `tess.tester@mentorsassociation.org`.", no: STOP, does: "Marks each email with the training address it was sent to. The page uses the mark to tell practice mail from Tess Tester's own. Without it, the page shows no mail that arrives." }),
+  st("Save the rule", G + ", **Default routing**, the rule's box", "Click **Save**.", { yes: "It changes the one rule for unknown training addresses.",
+    warn: ["To undo it: open the rule again with **Edit**, take the tick from **Add X-Gm-Original-To header**, and click **Save**."],
+    see: "**Default routing settings updated**, and still one rule in the list: **Enabled**, with the pattern that holds `training`.", no: STOP, does: "Puts the mark in force for new mail. Mail that came before it stays hidden on the page." })
+ ], report: "Nothing to send. Go on to section 6." },
 
-{ title: "7. In System Settings: switch the page on", why: "Two settings. Until both are saved, the page does not exist.", steps: [
+{ title: "6. In System Settings: switch the page on", why: "Three settings, in this order. Until the last is saved, the page does not exist.", steps: [
   st("Open System Settings", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
     e: [["Address", "https://apps.businessmentorsassociation.org/setup/"]], doug: "Only Doug may sign in as Admin, and only if the page asks.", see: "The page **System Settings**, with **Admin** at the top right and the tab **Settings** chosen.",
     no: "If a sign-in box shows, sign in as Admin with the password in your password manager, then load the address `https://apps.businessmentorsassociation.org/setup/` again.", does: "Opens the settings of the Association's applications." }) ].concat(
-  setting("Practice mailbox", "practice@training.mentorsassociation.org", "Names the one mailbox the page may open.", "This names the mailbox. Nobody sees any change until the next setting is saved.", "Paste each value below into its field."),
+  setting("Training mail domain", DOM, "Names the domain whose mail the page may show.", "This names the training addresses' domain. Nobody sees any change until the page is switched on.", "Paste each value below into its field."),
+  setting("Practice mailbox", "tess.tester@mentorsassociation.org", "Names the one mailbox the page may open.", "This names the mailbox. Nobody sees any change until the page is switched on.", "Paste each value below into its field."),
   setting("Practice mailbox page", "On", "Switches the page on.", "Every signed-in member of the Association's applications, trainees included, then has the page **Practice Mailbox**.", "Choose the value below in **Value**, and paste the reason into **Reason**.")
- ), report: "Nothing to send. Go on to section 8." },
+ ), report: "Nothing to send. Go on to section 7." },
 
-{ title: "8. Try it", why: "One email in from outside the page, and one out from it.", steps: [
+{ title: "7. Try it", why: "One email in from outside the page, and one out from it.", steps: [
   st("Open your own Gmail", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
     e: [["Address", "https://mail.google.com/mail/?authuser=doug.bower@mentorsassociation.org"]], doug: "It is Doug's own mailbox, and only Doug may sign in to it, if Google asks.", see: "Your inbox. The tab's title holds `doug.bower@mentorsassociation.org`.", no: "If another mailbox opens, stop and tell me which.", does: "Opens a mailbox outside the page, to send from." }),
   st("Click **Compose**", "Google Chrome, the Gmail tab of `doug.bower@mentorsassociation.org`, the top left", "Click **Compose**.", { see: "An empty message.", no: STOP, does: "Starts the first test." }),
@@ -265,12 +255,12 @@ var SECTIONS = [
   st("Click **Send**", "Google Chrome, the Gmail tab of `doug.bower@mentorsassociation.org`, the new message", "Click **Send**.", { doug: "It sends an email in Doug's name.", see: "The words **Message sent**.", no: STOP, does: "Sends the first test." }),
   st("Open the Practice Mailbox", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
     e: [["Address", "https://apps.businessmentorsassociation.org/practicemail/"]], see: "The page **Practice Mailbox**, with **Your initials**, **Check for new mail** and **Write**.",
-    no: "If it says Google does not let the application open the mailbox, the new mailbox is not ready: wait an hour and click **Try again**. If it still says so after 24 hours, tell me. If it says Not found, a setting is missing: tell me.", does: "Opens the page as a trainee sees it." }),
+    no: "If it says anything about the mailbox or the training mail domain, stop and tell me its words. If it says Not found, a setting is missing: tell me.", does: "Opens the page as a trainee sees it." }),
   st("Choose your initials", PAGE + ", **Your initials**", "Choose D in the first list and B in the second.", {
     e: [["First initial", "D"], ["Last initial", "B"]], see: "**Show mail of** reads **Riley Asker DB**, and below it `riley.db@training.mentorsassociation.org`.", no: STOP, does: "Gives you practice people of your own." }),
   st("Find the test email", PAGE, "Click **Check for new mail**.", {
     see: "**Practice mailbox test 1** in the list. It may take some minutes.",
-    no: "Wait ten minutes and click **Check for new mail** again. Look in your own Gmail too: if an “Address not found” message came back, the rule of section 6 is not in force yet, which can take up to 24 hours. Then, in Gmail, send a new email to `riley.db@training.mentorsassociation.org` with the subject `Practice mailbox test 1`. After 24 hours, tell me.", does: "Proves that mail to an invented address arrives." }),
+    no: "Wait ten minutes and click **Check for new mail** again. Look in your own Gmail too: if an “Address not found” message came back, the rule of section 5 is not in force yet, which can take up to 24 hours. Then, in Gmail, send a new email to `riley.db@training.mentorsassociation.org` with the subject `Practice mailbox test 1`. If no such message came back after an hour, tell me: the header in the rule may be missing. After 24 hours, tell me in any case.", does: "Proves that mail to an invented address arrives." }),
   st("Click **Write**", PAGE, "Click **Write**.", { see: "A box **Write a practice email**, with `info@mentorsassociation.org` already in **To**.", no: STOP, does: "Starts the second test." }),
   st("Fill in the practice email", PAGE + ", the box **Write a practice email**", "Fill in the fields below.", {
     e: [["From (choose it from the list)", "Riley Asker DB, riley.db@training.mentorsassociation.org"], ["To", "info@mentorsassociation.org"], ["Subject", "Practice mailbox test 2"], ["Message", "Do you run any workshops on bookkeeping this spring?"]],
@@ -281,9 +271,19 @@ var SECTIONS = [
  ], report: "Send me the line in the green box below, or the number of the step that did not work." }
 ];
 ;(function () {
-  var KEY = "bma-practice-mailbox-runbook-0.1", done = {}, all = [], timer;
+  var KEY = "bma-practice-mailbox-runbook-0.5", done = {}, all = [], timer;
   var $ = function (id) { return document.getElementById(id); };
-  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  try {
+    done = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (!done) { // Earlier ticks: sections 1 to 4 are the same, and section 6 is now 5.
+      done = {};
+      Object.keys(JSON.parse(localStorage.getItem("bma-practice-mailbox-runbook-0.1") || "{}") || {})
+        .forEach(function (id) {
+          if (/^s[1-4]\./.test(id)) done[id] = 1;
+          else if (/^s6\.[1-7]$/.test(id)) done["s5." + id.slice(3)] = 1;
+        });
+    }
+  } catch (e) { done = {}; }
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
   // **label** is bold, `value` is code; everything else is plain text.
   function rich(node, text) {

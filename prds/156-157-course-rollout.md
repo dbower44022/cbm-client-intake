@@ -1,6 +1,6 @@
 # 156 and 157 — Putting the four courses in service
 
-Last Updated: 01-01-27 13:30 · Revision 0.1 — change log at the end.
+Last Updated: 01-01-27 17:10 · Revision 0.2 — change log at the end.
 
 The three Marketing courses and the Submission Admin course are drafts (0.1) in `training/marketing-leads-course/`, `training/marketing-email-campaign-course/`, `training/marketing-event-seats-course/` and `training/submission-admin-course/`. This page holds what must be true before they are walked, what Doug types, and the tester's list.
 
@@ -12,8 +12,8 @@ If they were released first, Monday's run sheet would read 14 courses and not 10
 
 ## 2. The order
 
-1. Release this branch to `main`, after Monday. The Association serves courses from the release, because *Training courses — from the central system* is off there since 12-22-26.
-2. The runbook `prds/156-practice-mailbox-runbook.html`.
+1. Release this branch to `main`, after Monday. The setting *Training mail domain* may go first: it is alone on the branch `feat/156-existing-mailbox`. The Association serves courses from the release, because *Training courses — from the central system* is off there since 12-22-26.
+2. The runbook `prds/156-practice-mailbox-runbook.html`, from its step 5.8. It buys nothing: the mail goes to Tess Tester's mailbox.
 3. The runbook `prds/157-training-mail-filter-runbook.html`.
 4. The reply template, section 4 below.
 5. *Training sign-ins*, section 3 below.
@@ -105,6 +105,8 @@ Walk the courses in this order, on one day, with initials no trainee uses, such 
 
 - The release is live and sections 2 to 5 of the order above are done.
 - **Practice Mailbox** opens, and a test email has arrived in it.
+- An email to Tess Tester herself does not show there. Give it a subject no course uses: one in a practice conversation hides all of that conversation.
+- Tess Tester is not signed up for the newsletter and is on no campaign's list.
 - Mark Marketing signs in without the page of terms (the acceptances of topic 177).
 - System Settings, read only. On: *Marketing Management*, *Lead qualification ladder*, *Import templates*, *Campaign lists*, *Campaign list screens*, *Campaigns send to lists only*, *Campaign list copies*, *Campaign list query*, *Campaign emails*, *Campaign calls*, *Promote this event*, and the newsletter form (`newsletter_form`).
 - *Personal outreach to leads* was off on 12-22-26. Doug asked for it on 12-22-26 (156, point 5). It sends from a person's own chapter mailbox, and a training person has none. Without it, steps 6.4 and 6.5 of the leads course show only a message.
@@ -154,7 +156,7 @@ Needs: what course 2 needs, and the sign-in *Partner Management*. Use the same i
 Needs: the filter of topic 157, the reply template, and the shared mailbox read every five minutes.
 
 - 1.3: what the queue holds in the morning. Emails of the last two days may be taken in again after the reset. If so, tell the coordinator.
-- 2.6: **the one that matters most.** The email's sender must read *Riley Asker* with the initials, at Riley's own address, and not the practice mailbox.
+- 2.6: **the one that matters most.** The email's sender must read *Riley Asker* with the initials, at Riley's own address, and not *Tess Tester* or her address.
 - 3.2: the words of the question after **Approve**.
 - 4.2: the ready-made answer, with *Riley* in its first line.
 - 4.6 and 4.7: *Reply owed*, then *Waiting on them*.
@@ -166,4 +168,5 @@ Needs: the filter of topic 157, the reply template, and the shared mailbox read 
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 01-01-27 17:10 | Claude (Claude Code, helper 156-marketing-courses) | The practice mail goes to Tess Tester's mailbox, so nothing is bought (Doug, 01-01-27). Two checks for the tester. |
 | 0.1 | 01-01-27 13:30 | Claude (Claude Code, helper 156-practice-mailbox) | First version. |

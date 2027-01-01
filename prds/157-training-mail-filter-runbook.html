@@ -48,10 +48,11 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 @media (max-width:700px){.row{grid-template-columns:1fr}h1{font-size:1.35rem}}
 </style></head><body><div class="wrap">
 <h1>Keep training mail apart in the shared mailbox</h1>
-<p class="meta">Last Updated: 01-01-27 13:29 · Revision 0.1 · topic 157 · change log at the end</p>
+<p class="meta">Last Updated: 01-01-27 17:10 · Revision 0.2 · topic 157 · change log at the end</p>
 <div class="bar"><span id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button type="button" id="reset">Reset</button><div id="say" role="status"></div></div>
 <div class="box"><h3>What this does</h3>
-<p>Trainees write to <code class="in">info@mentorsassociation.org</code> as invented people. A filter gives that mail the label <strong>Training mail</strong> and puts it under the tab <strong>Forums</strong>, out of the way of real work. It costs nothing and takes about 15 minutes.</p></div>
+<p>Trainees write to <code class="in">info@mentorsassociation.org</code> as invented people. A filter gives that mail the label <strong>Training mail</strong> and puts it under the tab <strong>Forums</strong>, out of the way of real work. It costs nothing and takes about 15 minutes.</p>
+<p>Google sends their emails from the mailbox of Tess Tester, the testers' invented member, so the filter names her too.</p></div>
 <div class="box caution"><h3>Never archive it</h3>
 <p>Submission Admin reads only what is in the inbox. A filter that archives would hide every practice email from it, and the course would stop working.</p></div>
 <div class="box"><h3>Before you start</h3><ul>
@@ -74,6 +75,7 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 <li>What Submission Admin reads: the application's code, <code class="in">~/Dropbox/Projects/cbm-client-intake/ops/inbound.py</code>.</li></ul>
 <p>Not confirmed before the last section: that mail under the tab Forums still counts as the inbox. The last section proves it.</p></div>
 <div class="box"><h3>Change log</h3><table><tr><th>Rev</th><th>Date</th><th>Author</th><th>Change</th></tr>
+<tr><td>0.2</td><td>01-01-27 17:10</td><td>Claude (Claude Code, helper 156-marketing-courses)</td><td>The filter names Tess Tester's address too: trainees' emails now leave from her mailbox (#156).</td></tr>
 <tr><td>0.1</td><td>01-01-27 13:29</td><td>Claude (Claude Code, helper 156-practice-mailbox)</td><td>First version. Not yet run by anyone.</td></tr></table></div>
 <div class="tail"></div></div>
 <script>
@@ -103,7 +105,7 @@ var SECTIONS = [
 { title: "3. Make the filter", why: "It acts on new mail only.", steps: [
   st("Click **Show search options**", GW + ", the search box at the top, the icon at its right end", "Click the icon.", { see: "A form with several boxes, and **Create filter** at its foot.", no: STOP, does: "Opens the form that also makes filters." }),
   st("Say which mail it is for", GW + ", the search form, the box **Has the words**" + NC, "Paste the line below into that box. Leave every other box empty.", {
-    e: [["Has the words", "from:(@training.mentorsassociation.org) OR to:(@training.mentorsassociation.org)"]], warn: ["The word `training.` must be there both times. Without it, the filter would catch the Association's own mail."], see: "The line in the box.", no: STOP, does: "Names mail from or to the training addresses." }),
+    e: [["Has the words", "from:(@training.mentorsassociation.org) OR from:(tess.tester@mentorsassociation.org) OR to:(@training.mentorsassociation.org)"]], warn: ["`training.` must be there twice, and `tess.tester` once. Without them, the filter would catch the Association's own mail."], see: "The line in the box.", no: STOP, does: "Names mail from or to the training addresses, and mail from the mailbox that trainees write through." }),
   st("Click **Create filter**", GW + ", the search form, at the foot", "Click **Create filter**.", { see: "A list of things to do with that mail, each with a tick box.", no: STOP, does: "Goes on to what the filter does. Nothing is switched on yet." }),
   st("Tick **Apply the label**", FORM, "Tick **Apply the label**" + NC + ".", { see: "It is ticked, with a list beside it.", no: STOP, does: "Says that a label is wanted." }),
   st("Make the label", FORM + ", the list beside **Apply the label**", "Choose **New label**" + NC + ", paste the name below, and click **Create**.", { e: [["New label name", "Training mail"]], yes: "It adds a label to the shared mailbox.", warn: ["To undo it: in Gmail's settings, **Labels**, remove `Training mail`. The messages stay."], see: "`Training mail` beside **Apply the label**.", no: STOP, does: "Makes the label." }),
