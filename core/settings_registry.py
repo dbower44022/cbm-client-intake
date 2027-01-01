@@ -1430,10 +1430,17 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "Needs the Practice mailbox and the Sandbox address domain; without either, "
             "the page does not exist."),
     _s("practice_mailbox", GROUP_EMAIL, "Practice mailbox", component="both",
-       help="The one Google mailbox the Practice Mailbox page reads and sends as, on the "
-            "training mail domain, such as practice@training.example.org. Mail may go only "
-            "to addresses on that domain, to the shared mailbox, and to whoever wrote. A "
-            "member's mailbox and the shared mailbox are refused."),
+       help="The one Google mailbox the Practice Mailbox page reads and sends as, such as "
+            "practice@training.example.org. Mail may go only to addresses on the training "
+            "mail domain, to the shared mailbox, and to whoever wrote. A member's mailbox "
+            "and the shared mailbox are refused; the one exception is the standing test "
+            "member's, and only with the Training mail domain set."),
+    _s("practice_mail_domain", GROUP_EMAIL, "Training mail domain", component="both",
+       help="The domain of the practice people's addresses, such as training.example.org. "
+            "Blank: the Practice mailbox's own domain. Set it when Google passes that "
+            "domain's mail on to a mailbox at another domain. The page then shows only mail "
+            "that was sent to this domain, and nothing else in that mailbox. It must lie "
+            "beneath the chapter's own mail domain or the mailbox's."),
     _s("ops_reply_template", GROUP_EMAIL, "Canned reply template"),
     _s("ops_inbound_seconds", GROUP_EMAIL, "Inbound poll", kind="int", unit="s",
        component="worker", help="0 turns inbound capture off."),
