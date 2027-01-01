@@ -47,7 +47,7 @@ def test_nothing_stored_is_the_starting_rules():
     rules = _rules("")
     assert [(r.percent, r.days) for r in rules.contact["client"]] == [(200, 31), (300, 60)]
     assert {t.key for t in rr.TYPES if not rules.on(t.key)} == {"partner", "funder"}   # DR22
-    assert rules.days == {"notes": 30, "new": 7, "feedback": 30}
+    assert rules.days == {"notes": 30, "calendar": 14, "new": 7, "feedback": 30}
 
 
 @pytest.mark.parametrize("text", [
@@ -164,7 +164,9 @@ def test_a_change_is_in_force_at_once_and_in_the_history(admin):
     c, store = admin()
     got = c.get("/setup/api/reminders").json()
     assert got["inUse"] and not got["changed"] and got["problem"] is None
-    assert len(got["types"]) == len(rr.TYPES) and len(got["contact"][0]["rules"]) == 2
+    # Calendar joins the tab with CALENDAR_REMINDERS (#178).
+    assert [t["key"] for t in got["types"]] == [t.key for t in rr.TYPES if t.key != "calendar"]
+    assert len(got["contact"][0]["rules"]) == 2
     r = c.put("/setup/api/reminders/types/calls", json={"on": False})
     assert r.status_code == 200 and r.json()["changed"]
     assert not rr.current(get_settings()).on("calls")

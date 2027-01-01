@@ -155,7 +155,10 @@ FEATURES: tuple[Feature, ...] = (
             "googleCalendarEventId", "calendarOrganizerId", "invitationStatus",
             "invitationSentAt", "invitationSentBy", "invitationNote", "invitationMessage",
             "meetingTranscribed")),
-        note="Does nothing until every setting above is on and every field exists.",
+        needs_database=True,
+        note="Members see a Calendar reminder for a coming meeting with no session, and "
+             "switch it off for themselves in My settings. Does nothing until every setting "
+             "above is on and every field exists.",
     ),
     Feature(
         key="meet", name="Meet transcripts", flag="meet_transcripts", component="both",
@@ -312,6 +315,12 @@ def _requirement_rows(feature: Feature, settings: Settings) -> list[dict[str, An
         value = getattr(settings, key, None)
         if account is not None and key in _WEBINAR_FIELDS:
             value = getattr(account, _WEBINAR_FIELDS[key])
+        if isinstance(value, bool):     # a switch this one needs: named as the Settings tab names it
+            from core.settings_registry import BY_KEY
+
+            rows.append({"kind": "setting", "label": f"{BY_KEY[key].label} ({key})", "ok": value,
+                         "detail": "on" if value else "off: switch it on first"})
+            continue
         rows.append({
             "kind": "setting",
             "label": key,

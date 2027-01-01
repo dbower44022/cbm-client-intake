@@ -1,6 +1,6 @@
 # mysettings/ — My settings
 
-Last Updated: 12-13-26 22:53 · Revision 1.3
+Last Updated: 01-01-27 12:10 · Revision 1.4
 
 Every signed-in member's own settings page (`/mysettings/`). Plan and
 rulings MS1 to MS7: `prds/member-settings-plan.md`. Member guide:
@@ -45,6 +45,13 @@ session works in this folder.
   `/portal/home.js`. Never a second list of titles. Chapter News and
   Analytics are listed only where the home page shows them, asked the way
   the home page asks.
+- **The Google Calendar panel** (#178, ruling CW1) is one switch, saved in
+  the preference `calendar.reminders` (`{"on": false}` is off, absent means
+  on). It is drawn only where the member's calendar would be read
+  (`portal.calendar_meetings.applies`) and there is a database; `/me` sends
+  the number of days as `sections.calendarDays`. All its words are
+  `CALENDAR_WORDS` in `app.js`; what they promise is kept by
+  `portal/calendar_meetings.py`.
 - **Out of scope by ruling**: two-step verification (MS4, #98), time zone
   (MS6), themes (MS3), the CRM's own notifications (MS7).
 
@@ -52,6 +59,7 @@ session works in this folder.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.4 | 01-01-27 12:10 | Claude (Claude Code, helper 178) | The Google Calendar panel (#178, task 3). |
 | 1.3 | 12-13-26 22:53 | Claude (Claude Code) | MS2 replaced by MP4 (Doug, 12-13-26): My details is a link to My Profile; the details endpoints are removed. |
 | 1.2 | 12-13-26 22:04 | Claude (Claude Code) | The Home page panel lists the member's home page panels, each with a tick for shown (Doug, 12-13-26). |
 | 1.1 | 12-07-26 23:17 | Claude (Claude Code) | The reset link is the application's own with `APP_PASSWORD_MAIL` on. |

@@ -669,9 +669,11 @@ SETTINGS: tuple[SettingSpec, ...] = (
     _s("calendar_reminders", GROUP_FEATURES, "Calendar meetings without a session", kind="bool",
        help="Needs Google Calendar events, Session invitations (with its fields in the CRM), "
             "New home page, Reminders by rules and My settings; without all of them it does "
-            "nothing. A session can be saved from a meeting a member typed into their own "
-            "Google Calendar: the entry is kept, and saving sends nothing. Read per request: "
-            "no restart."),
+            "nothing. Members see a Calendar reminder for a coming meeting in their own "
+            "Google Calendar with a client, partner or funder that has no session. Each "
+            "member can switch it off in My settings. A session saved from the reminder keeps "
+            "the calendar entry and sends nothing. The days ahead are on the Reminders tab. "
+            "Read per request: no restart."),
     _s("meet_transcripts", GROUP_FEATURES, "Meet transcripts", kind="bool",
        component="both",
        help="Do NOT switch on before the meetings.space.created DWD scope exists — "
