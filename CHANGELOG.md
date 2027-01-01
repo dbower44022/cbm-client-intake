@@ -5,6 +5,30 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.530.1] — 2027-01-01
+
+Members see: nothing. Everything here waits behind a switch that is off, is a
+script, or is for the people who maintain the system.
+
+- **#177, Doug's words** for a person asked to accept the terms again, on the
+  page behind `TERMS_AT_SIGN_IN`: "Our terms have been updated", and
+  "(chapter name) have updated their terms on (date)."
+- **#177, the training people.** `scripts/sandbox/mark_terms_accepted.py`
+  records that the training people of the Association's system accepted the
+  terms and leaves Tom Gold without an acceptance, so that one sign-in shows
+  the page. Run sheet: `prds/177-terms-baseline-run-sheet.md`.
+- **#170, setting up the repair program** on Doug's desktop computer:
+  `scripts/defects/set_up.py` makes a restricted account for it, checks the
+  account and takes everything back. Doug's page
+  `prds/170-defect-resolution-setup.html`, the trial's run sheet, and a
+  section in `DEPLOYMENT.md`. The program is not started by this release.
+- **The root `CLAUDE.md` is shorter**: five sections point to the folder files
+  that already hold their detail. No rule was dropped.
+- No migration, no new setting, no change to any CRM.
+- Checked: the full test suite on the assembled tree (@@). The set-up script
+  has not run on a real computer, nor the training script on a real CRM.
+- Owed: the set-up and the trial of #170; the run sheet of #177.
+
 ## [0.530.0] — 2027-01-01
 
 Members see: in the Training center, the course *Writing email templates* is
