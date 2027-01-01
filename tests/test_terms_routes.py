@@ -27,7 +27,7 @@ USER = {"userId": "u-1", "userName": "maya.owes", "name": "Maya Osei", "token": 
 #: nobody has looked at: public, it joins ``terms.LET_THROUGH``; staff, this.
 STAFF = re.compile(
     r"^/(activity|ambassador|analytics|assignments|campaigns|email-templates|enrichment|events|mentoradmin"
-    r"|mentorprofile|mentorsessions|myemail|mysettings|news|ops|partnersessions|reporting|resources|servers"
+    r"|mentorprofile|mentorsessions|myemail|mysettings|news|ops|partnersessions|practicemail|reporting|resources|servers"
     r"|setup|sponsorsessions|users)/api/|^/directory/(companies|contacts|mentors|partners)/api/"
     r"|^/api/(portal|courses|help)/|^/api/setup/mailing/|^/reporting/open$")
 #: Staff routes that do not answer 401 to a stranger, because they look at

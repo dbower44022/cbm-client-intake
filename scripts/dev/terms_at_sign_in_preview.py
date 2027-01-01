@@ -108,7 +108,10 @@ def build(port: int):
             f"<ul>{people}</ul><h2>Faults</h2><ul>{faults}</ul><h2>Action log</h2><ul>{log or '<li>Empty</li>'}</ul>")
 
     async def reset():
+        from core import terms
+
         crm.reset()
+        terms._ask_again.clear()       # the pause that "the CRM not answering" left behind
         get_settings().terms_at_sign_in = True
         return RedirectResponse("/preview/", 303)
 

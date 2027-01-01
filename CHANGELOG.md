@@ -5,6 +5,56 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.530.0] — 2027-01-01
+
+Members see: in the Training center, the course *Writing email templates* is
+now 2.2: two placeholders, `[[orgName]]` and `[[orgAbbr]]`, the chapter's name
+and its short form, work in every email made from a template, where they worked
+only in the event emails. Nobody has to take it again. Staff who write
+templates read the same on the Email templates page, and the help assistant
+can answer about the page while it is open. Where a page keeps unsaved typing
+as a draft, a draft the server did not keep is now sent again. CRM
+administrators find thirteen new rows in System Settings; everything they
+switch on is off. No other member sees a change.
+
+Everything new below is switched off, in Cleveland and in every chapter.
+
+- **#179, review of email templates.** `TEMPLATE_REVIEW`: the editor saves a
+  draft, a second person approves it, and only a release changes the template
+  in use; drafts have a Discussion with marked-up pictures, and Reminders.
+  `CENTRAL_TEMPLATES`: templates shared by every chapter, written and released
+  on the central system by its Marketing role (central API 1.8).
+  `TEMPLATES_FROM_CENTRAL`: they arrive in a chapter's CRM, and a chapter's
+  own wording is never overwritten.
+- **#170, verification and repair of defects, on the central system.**
+  `DEFECT_VERIFICATION` and `DEFECT_REPAIRS`: a program reads a cleaned copy of
+  each new problem, and a Developer approves its plan and its repair. Nothing
+  there pushes or releases. The program is `scripts/defects/`; the rules it
+  follows are `coordination/defect-repair.md`.
+- **#177, accepting the terms at sign-in.** `TERMS_AT_SIGN_IN`: a person with
+  no recorded acceptance meets one page in front of every application until
+  they accept. It needs two new CRM fields, the chapter's own documents and
+  the provisioning account; a fault lets the person in.
+- **#156, the practice mailbox** of a training system (`PRACTICE_MAIL`,
+  `PRACTICE_MAILBOX`), for the courses' practice emails. The four courses that
+  use it are not in this release.
+- **What is not behind a switch:** the placeholders; the volunteer and member
+  forms record the day the terms were accepted, in a CRM that has the new
+  field `cTermsAcceptedOn` (not recorded as added to any); and the member form, which is on
+  at the Association and not at Cleveland, links the mentor code of ethics as
+  its Code of Conduct and ticks the profile's two agreement boxes (ruling TS3).
+- **Six migrations**, `0081` to `0086`: new tables and nothing else. The
+  nightly reset of the training systems keeps them.
+- **Settings**, all new: the switches above, off; `TEMPLATE_APPROVAL_REQUIRED`,
+  on, read only while templates are reviewed; three spending limits for #170;
+  `TERMS_CHANGED_ON` and `PRACTICE_MAILBOX`, empty.
+- Checked: the full test suite on the assembled tree (@@). The migrations ran
+  up, down and up on PostgreSQL 16 and left the same tables each time, and the
+  stores' own tests ran there. Nothing ran against a real CRM, a real mailbox
+  or a real central system.
+- Owed: each switch on its own go, its live check on the Association first;
+  the CRM fields of #177; the four courses of #156.
+
 ## [0.529.0] — 2027-01-01
 
 Members see: a mentor or co-mentor may find past sessions of their own client

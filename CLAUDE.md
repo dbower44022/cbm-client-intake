@@ -17,7 +17,7 @@ size or it costs every future session. The rule that keeps it small:
 - **Detail about one application belongs in that application's folder**, in
   its own `CLAUDE.md` (`assignments/`, `mentoradmin/`, `sessions/`, `setup/`,
   `campaigns/`, `events/`, `docs/`, `ops/`, `training/`, `users/`, `mysettings/`,
-  `central/`, `reporting/`, `comms/`, `portal/`, `mentorprofile/`, `myemail/`
+  `central/`, `reporting/`, `comms/`, `portal/`, `practicemail/`, `mentorprofile/`, `myemail/`
   so far). Claude Code
   loads it only when a session works in that folder, so a rule another package
   depends on stays here, with a pointer. Keep this file under 80,000
@@ -435,6 +435,9 @@ enforces their ACL and records them as modifier. The dev app (no
   browser's sign-in changes in another tab. A new staff page gets it from
   `busy.js` and `textsize.js` with no work of its own; never send
   `X-CBM-As-User` by hand.
+- **The terms at sign-in** (`TERMS_AT_SIGN_IN`, off; `core/terms.py`, #177):
+  who owes them is refused every staff request. A new public address joins
+  `terms.LET_THROUGH`; `tests/test_terms_routes.py` fails until it is placed.
 - **The new home page** (`HOME_V2`, off by default; plan
   `prds/home-page-plan.md`): **detail `portal/CLAUDE.md`.** Rules other
   packages rely on: its header and panels are ruled in `UI-STANDARDS.md`
@@ -613,6 +616,7 @@ The central role (`CENTRAL_SERVICES`, `prds/central-services-plan.md`): **detail
 The chapter's link to it (`CENTRAL_REPORTING`): **detail `reporting/CLAUDE.md`**.
 **Help's *Report a defect* and *Request an enhancement* (`frontend/shared/header.js`) open the central report form where `reporting.delivery.can_report` holds, and email the alert address elsewhere** (CS8, v0.454.0): a change to Help keeps both paths.
 **The rules of the home page's report Reminders** (`portal/needs.py`, kinds `reportq` and `report`, phase 5) are `reporting.members.reminders`, never re-decided in the portal. Any Reminder with a key can be dismissed (#164; the rule is in `portal/CLAUDE.md`).
+**Defects verified and repaired by a program** (#170, `DEFECT_VERIFICATION`, off): `central/repairs/` (`central/CLAUDE.md`) and the program, `scripts/defects/`; its rules are `coordination/defect-repair.md`.
 
 ### User Administration — `/users`
 
@@ -632,6 +636,10 @@ is saved by the endpoint that owns it; name, phone and photo are not edited
 here — My Profile is their one edit place for every member, and My details
 links to it (ruling MP4 replaces MS2); a hidden home page panel is shown
 again here; a password is never logged, stored or echoed.
+
+### Practice Mailbox — `/practicemail`
+
+A training system's page for the courses' practice email (#156), off. **Detail: `practicemail/CLAUDE.md`.**
 
 ### Workspace Directories — `/directory`
 
@@ -1260,7 +1268,7 @@ holds anything still owed.*
 push that had not happened, and a session shipped a feature to production on
 the strength of it.
 
-- **v0.529.0 (01-01-27) is live on every system `main` deploys**; the
+- **v0.530.0 (01-01-27) is live on every system `main` deploys**; the
   chapters, which track `release`, run release v0.461.0. What each release
   still owes is in `coordination/QUEUE.md` and `OPEN-ITEMS.md` (the
   Association's readiness is #131, the grid conversion #129).
