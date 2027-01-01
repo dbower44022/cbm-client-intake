@@ -5,6 +5,43 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.528.1] — 2027-01-01
+
+Members see: a mentor or co-mentor may find sessions of their own client that
+were not shown to them before, 36 at most in Cleveland's production: on the
+client's Sessions tab, as the client's next session, in the mentor's own
+session figures, and in Reminders when such a session is still marked
+Scheduled after its end or has no notes. Nobody loses a session, and the
+application sends no email and no invitation for it. And a mentor who adds a
+co-mentor is now told when some of the client's earlier sessions could not be
+shared, and that the nightly repair shares them.
+
+- **#176, the nightly repair covers sessions** (Doug, 12-29-26: "yes, repair
+  it every night"; it also answers #109 (4)). On every open engagement the
+  assigned mentor and each co-mentor are added to the sessions that lack
+  them. It only adds. It leaves alone a partner's or funder's session, a
+  session that also belongs to one, and every session of a closed engagement.
+  **It runs whenever the worker starts, so the release itself repairs each
+  system within minutes**, then once a day.
+- **Counted in Cleveland's production 01-01-27, read only:** 486 sessions on
+  open engagements; 2 lack a co-mentor and 34 the assigned mentor. On closed
+  engagements 43, of which 3 lack the assigned mentor; those are not repaired.
+- **System Settings, Operations, *Assignment-stamp audit and heal*** checks
+  sessions too and prints one more line, beginning *Sessions:*.
+- **Adding a co-mentor**: the history note gives the true number of sessions
+  shared, and a failure on the sessions no longer stops the sharing of the
+  client's contacts, profile and company.
+- **Repair assignment does not reach sessions**; symptom D3 of
+  `SYSTEM-ADMIN-TROUBLESHOOTING.md` (1.6) says what does.
+- The training scripts' half of #176 was released in 0.527.1.
+- No migration, no new setting, no change to any CRM's fields or roles.
+- Checked: the full test suite on the assembled tree (10,553 passed, 90
+  skipped). The repair has written to made-up records only; Cleveland's
+  numbers come from its own reading code, with every write refused.
+- Owed: after the release, the worker's line *assignment stamp reconciliation
+  done* on both systems (Cleveland: `sessionsHealed` 36 at most), then the
+  audit's dry run with no session missing anyone.
+
 ## [0.528.0] — 2027-01-01
 
 Members see: in Marketing Management, the Leads list shows that a postcard can
