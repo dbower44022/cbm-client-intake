@@ -4783,7 +4783,7 @@
      "component": "web",
      "editable": true,
      "group": "Presentation",
-     "help": "The volunteer form's Code of Conduct link \u2014 a different document.",
+     "help": "The Code of Conduct every member accepts: on the volunteer and member forms, and on the terms page at sign-in.",
      "key": "policy_mentor_ethics_url",
      "kind": "text",
      "label": "Mentor code of ethics URL",

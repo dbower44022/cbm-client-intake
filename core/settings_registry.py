@@ -1623,7 +1623,7 @@ SETTINGS: tuple[SettingSpec, ...] = (
     _s("policy_client_conduct_url", GROUP_PRESENTATION, "Client code of conduct URL",
        help="Linked from the consent checkbox on the public forms."),
     _s("policy_mentor_ethics_url", GROUP_PRESENTATION, "Mentor code of ethics URL",
-       help="The volunteer form's Code of Conduct link — a different document."),
+       help="The Code of Conduct every member accepts: on the volunteer and member forms, and on the terms page at sign-in."),
     _s("policy_terms_url", GROUP_PRESENTATION, "Terms of use URL"),
     _s("policy_privacy_url", GROUP_PRESENTATION, "Privacy policy URL"),
     _s("chapter_tokens_url", GROUP_WEBSITE, "Chapter design-token override",

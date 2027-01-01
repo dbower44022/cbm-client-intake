@@ -240,7 +240,8 @@ def _combined(name: str, rec: dict[str, Any]) -> Optional[dict[str, Any]]:
         d = _day(g("mentorStartDate"))
         return {"parts": [{"since": d}]} if d else None
     if name == "ethicsAgreementAccepted" and _member_record(rec):
-        # The member form asks for the terms alone (#130, MR3, D3).
+        # A member's completeness asks for the terms alone (#130, D3); members
+        # from before ruling TS3 (#177) never saw the mentor code.
         if g("termsAccepted") is True:
             return {"parts": ["Terms accepted"]}
         return {"parts": ["Terms pending"], "tone": "amber"}

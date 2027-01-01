@@ -33,6 +33,7 @@ from typing import Any, Optional
 
 from campaigns import attribution as attrib
 from campaigns import config as campaign_cfg
+from core import terms
 from core.branding import abbr, render_text
 from core.config import get_settings
 from core.crm_upsert import (
@@ -79,6 +80,8 @@ _CONTACT_FILL_KEYS = (
 #: Consent and opt-in boxes: a tick sets True over a stored False, never the
 #: reverse (Doug's ruling 10-22-26); an unticked box is simply not sent.
 _TRUE_WINS = (C_SMS_OPT_IN, C_TERMS_ACCEPTED, C_PRIVACY_ACCEPTED, C_CODE_OF_CONDUCT)
+#: The date of acceptance: a later one replaces an earlier one (TS4, #177).
+_LATER_WINS = (terms.FIELD,)
 
 # --- CMentorProfile attributes ---
 P_CBM_EMAIL = "cbmEmail"              # varchar — the member's chapter address
@@ -107,7 +110,7 @@ MENTOR_STATUS_NEW = "Candidate"
 MENTOR_TYPE_DEFAULT = "Mentor"
 
 
-async def _contact_payload(sub: VolunteerApplication, san: EnumSanitizer) -> dict:
+async def _contact_payload(sub: VolunteerApplication, client: EspoApi, san: EnumSanitizer) -> dict:
     """The Contact this application describes."""
     payload: dict = {
         "firstName": sub.first_name,
@@ -148,6 +151,7 @@ async def _contact_payload(sub: VolunteerApplication, san: EnumSanitizer) -> dic
     if sub.sms_consent:
         # True-only: an unticked box never flips a prior opt-in (the EV-12 rule).
         payload[C_SMS_OPT_IN] = True
+    payload.update(await terms.submission_date(client, get_settings(), sub))
     return payload
 
 
@@ -159,11 +163,12 @@ async def _find_or_create_mentor_contact(
     On a repeat email the matched Contact is reused and any *empty* field is
     backfilled — never overwriting curated data (see ``find_create_or_fill``).
     """
-    payload = await _contact_payload(sub, san)
+    payload = await _contact_payload(sub, client, san)
     contact_id, action = await find_create_or_fill(
         client, CONTACT,
         match_attr="emailAddress", match_value=str(sub.email),
         create_payload=payload, fill_keys=_CONTACT_FILL_KEYS, true_wins=_TRUE_WINS,
+        later_wins=_LATER_WINS,
     )
     log.info("Contact %s (%s) for %s", contact_id, action, sub.email)
     return contact_id
@@ -374,7 +379,7 @@ async def mentoring_plan(
             kept.append(_PROFILE_LABELS[P_RESUME_ID])
     plan.profile_fill.update({k: True for k in _PROFILE_TERMS if profile.get(k) is not True})
 
-    plan.contact_payload = await _contact_payload(sub, san)
+    plan.contact_payload = await _contact_payload(sub, client, san)
     contact = None
     if profile.get(P_CONTACT_LINK):
         # By the profile's own link, never by the email: an application sent
@@ -422,7 +427,7 @@ async def _add_mentoring(sub: VolunteerApplication, client: EspoApi) -> dict[str
         await find_create_or_fill(
             client, CONTACT, match_attr="id", match_value=plan.contact_id,
             create_payload=plan.contact_payload, fill_keys=_CONTACT_FILL_KEYS,
-            true_wins=_TRUE_WINS)
+            true_wins=_TRUE_WINS, later_wins=_LATER_WINS)
     await store.save_application(found.profile_id, str(sub.add_mentoring_to_profile))
     # Ruling 48: nothing was created here, so only a lead the form named is Converted.
     attr = attrib.Attribution(prospect=lead, contact_id=lead_contact)

@@ -19,9 +19,10 @@
     privacy: "{{policyPrivacy}}",
   };
 
-  // The volunteer (mentor intake) form's "Code of Conduct" is the *mentor* code
-  // of ethics — a different document from the client code the other forms cite.
-  var conductUrl = location.pathname.indexOf("/volunteer/") === 0
+  // Every member's "Code of Conduct" is the *mentor* code of ethics, mentoring
+  // or not (ruling TS3, #177): the volunteer and member forms open it. The
+  // other forms cite the client code, a different document.
+  var conductUrl = /^\/(volunteer|member)\//.test(location.pathname)
     ? URLS.mentorConduct : URLS.conduct;
 
   // Phrases to linkify. "Client Code of Conduct" is listed before "Code of
