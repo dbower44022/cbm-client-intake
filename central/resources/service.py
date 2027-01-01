@@ -661,7 +661,7 @@ async def draft_summary(store: Any, storage: Optional[files.Storage], settings: 
     if limit <= 0 or spent >= limit:
         return answer(summary.OFF if limit <= 0 else summary.SPENT.format(limit=limit))
     if version["id"] in _drafting:
-        return answer(summary.BUSY)
+        return {**answer(summary.BUSY), "late": True}   # one is on its way: the page waits for it
     _drafting.add(version["id"])
     try:
         block, note, tokens = await _material(store, storage, settings, resource, version)

@@ -113,28 +113,48 @@
 
   // --- series (line / area) --------------------------------------------------
   function renderSeries(host, data, viz, extra) {
-    var pts = (data && data.points) || [];
-    if (!pts.length) {
+    if (!((data && data.points) || []).length) {
       host.appendChild(el("p", "anc-empty", "No data in this range."));
       return;
     }
+    // In a panel narrower than the drawing, the drawing would shrink with its
+    // labels to a few pixels (#180): there it is drawn at the panel's own
+    // width. A scroll bar's width is too little to draw again for.
+    var drawn = 0, svg = null;
+    function draw(width) {
+      var W = width > 0 ? Math.max(200, Math.min(SERIES_W, Math.round(width))) : SERIES_W;
+      if (svg && Math.abs(W - drawn) <= 20) return;
+      var next = seriesSvg(data, viz, extra, W);
+      if (svg) svg.replaceWith(next); else host.appendChild(next);
+      svg = next; drawn = W;
+    }
+    draw(host.clientWidth);
+    if (window.ResizeObserver) new ResizeObserver(function (seen) {
+      if (svg && svg.parentNode === host && seen[0].contentRect.width > 0) draw(seen[0].contentRect.width);
+    }).observe(host);
+  }
+
+  var SERIES_W = 640;
+  function seriesSvg(data, viz, extra, W) {
+    var pts = data.points, narrow = W < SERIES_W;
     extra = extra || {};
     // The comparison's earlier period (AU3), drawn by position as a second,
     // lighter line, and the baseline (AU4) as a dashed line.
     var earlier = extra.earlier || [];
     var base = extra.baseline || [];
-    var W = 640, H = 240, padL = 44, padR = 16, padT = 16, padB = 34;
-    var innerW = W - padL - padR, innerH = H - padT - padB;
+    var H = Math.max(160, Math.round(W * 240 / SERIES_W)), padL = 44, padR = 16, padT = 16, padB = 34;
     var max = Math.max.apply(null, pts.map(function (p) { return p.value; })
       .concat(earlier.map(function (p) { return p.value || 0; }))
       .concat(base.map(function (b) { return b || 0; })));
     max = max <= 0 ? 1 : max;
+    if (narrow) padL = Math.max(padL, 16 + 8 * fmtVal(max, data.format).length);
+    var innerW = W - padL - padR, innerH = H - padT - padB;
     var stepX = pts.length > 1 ? innerW / (pts.length - 1) : 0;
     function x(i) { return padL + stepX * i; }
     function y(val) { return padT + innerH - (val / max) * innerH; }
 
     var svg = svgEl("svg", {
-      viewBox: "0 0 " + W + " " + H, class: "anc-svg",
+      viewBox: "0 0 " + W + " " + H, class: "anc-svg" + (narrow ? " anc-svg--narrow" : ""),
       preserveAspectRatio: "xMidYMid meet", role: "img",
     });
     // y baseline + max gridline
@@ -189,7 +209,7 @@
       tx.textContent = pts[i].label;
       svg.appendChild(tx);
     });
-    host.appendChild(svg);
+    return svg;
   }
 
   // --- breakdown (bar / pie) -------------------------------------------------

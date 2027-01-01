@@ -154,6 +154,119 @@ def test_a_copy_never_proved_is_proved_and_not_sent_again(w):
     assert run(w.night())["proved"] == 1 and f["backed_up_at"]
 
 
+# --- a provider that answers 403 for a file that is not there ------------------------------------
+
+
+class Forbidding(SecondStandIn):
+    """As Backblaze answered on 01-01-27: 403 to a HEAD or a GET of a file that
+    is not there. ``refused`` are the files it does not show though they are
+    there; ``no-list`` refuses every list, ``no-search`` only one by prefix."""
+
+    refused: frozenset[str] = frozenset()
+
+    def _answer(self, r):
+        key, prefix = r.url.path.lstrip("/"), r.url.params.get("prefix")
+        signed = "authorization" in r.headers
+        if signed and not key and ("no-list" in self.faults or (prefix and "no-search" in self.faults)):
+            return self._error(403, "AccessDenied")
+        if signed and r.method == "HEAD" and key in self.refused:
+            return self._error(403, "AccessDenied")
+        out = super()._answer(r)
+        return self._error(403, "AccessDenied") if out.status_code == 404 else out
+
+    def _list(self, query):
+        every = self.files
+        self.files = {k: v for k, v in every.items() if k.startswith(query.get("prefix", ""))}
+        try:
+            return super()._list(query)
+        finally:
+            self.files = every
+
+
+@pytest.fixture
+def strict(w):
+    w.second = Forbidding()
+    return w
+
+
+def lists(stand):
+    return [r.url.params.get("prefix") for r in stand.requests if r.url.path == "/" and "authorization" in r.headers]
+
+
+def test_a_403_for_an_absent_file_copies_every_file_once(strict):
+    w = strict
+    fs = [run(w.file()) for _ in range(3)]
+    assert run(w.night()) == {"copied": 3, "proved": 0, "missing": 0, "wrong": 0, "failed": 0}
+    assert w.kept == {f["storage_key"]: w.first.files[f["storage_key"]][0] for f in fs} and not w.told
+    asked = lists(w.second)
+    assert asked[0] is None and None not in asked[1:], "the whole list is read once"
+    assert set(asked[1:]) == {PROBE_KEY, *(f["storage_key"] for f in fs)}
+    w.second.requests.clear()
+    assert set(run(w.night()).values()) == {0} and not w.told and lists(w.second) == [None]
+
+
+def test_a_missing_copy_is_made_again_where_absent_is_403(strict):
+    w = strict
+    f = run(w.file())
+    run(w.night())
+    del w.second.files[f["storage_key"]]
+    assert run(w.night())["missing"] == 1 and f["storage_key"] in w.kept
+    assert len(w.told) == 1 and "A new one was made" in w.told[0]
+
+
+def test_a_longer_name_in_the_list_is_not_the_file(strict):
+    strict.second.files[PROBE_KEY + "x"] = (b"another", PDF, "private")
+    assert run(strict.copies()._stat_or_none(PROBE_KEY)) is None
+
+
+@pytest.mark.parametrize("fault, words", [("no-list", "did not run"), ("no-search", "could not be copied")])
+def test_a_key_that_may_not_list_is_told_and_nothing_is_sent(strict, fault, words):
+    w = strict
+    f = run(w.file())
+    w.second.faults.add(fault)
+    assert run(w.night())["failed"] == 1 and not w.second.files and f["backed_up_at"] is None
+    assert len(w.told) == 1 and words in w.told[0] and "(403" in w.told[0]
+    assert not [r for r in w.second.requests if r.method == "PUT"]
+
+
+def test_a_file_there_that_is_not_shown_is_told_and_never_sent_again(strict):
+    w = strict
+    f = run(w.file())
+    w.second.files[f["storage_key"]] = (b"already here", PDF, "private")
+    w.second.refused = frozenset({f["storage_key"]})
+    assert run(w.night())["failed"] == 1 and w.kept == {f["storage_key"]: b"already here"}
+    assert len(w.told) == 1 and "refused a HEAD request (403)" in w.told[0]
+    assert not [r for r in w.second.requests if r.method == "PUT" and f["storage_key"] in str(r.url)]
+
+
+@pytest.mark.parametrize("status", [400, 401, 405, 410])
+def test_no_other_refusal_asks_the_list(w, status):
+    asked = []
+
+    def answer(r):
+        asked.append(r.method)
+        return httpx.Response(status)
+
+    copies = w.copies(http=httpx.AsyncClient(transport=httpx.MockTransport(answer)))
+    with pytest.raises(StorageError, match=str(status)):
+        run(copies._stat_or_none(PROBE_KEY))
+    assert asked == ["HEAD"]
+
+
+def test_a_404_is_still_enough_and_the_main_storage_still_takes_a_403_as_a_refusal(w):
+    assert run(w.copies()._stat_or_none(PROBE_KEY)) is None
+    assert [r.method for r in w.second.requests] == ["HEAD"]
+    asked = []
+
+    def answer(r):
+        asked.append(r.method)
+        return httpx.Response(403)
+
+    with pytest.raises(StorageError, match="403"):
+        run(w.main(http=httpx.AsyncClient(transport=httpx.MockTransport(answer)))._stat_or_none(PROBE_KEY))
+    assert asked == ["HEAD"]
+
+
 # --- missing and wrong copies -------------------------------------------------------------------
 
 

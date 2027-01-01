@@ -10,7 +10,9 @@ from assignments import stamps
 
 class FakeEspo:
     def __init__(self, engagements=None, records=None, related=None, profiles=None,
-                 partners=None, sponsors=None, teams=None):
+                 partners=None, sponsors=None, teams=None, sessions=None):
+        self.sessions = sessions or []           # CSession rows (#176)
+        self.lists: list[str] = []               # one entry per list request
         self.engagements = engagements or []
         self.profiles = profiles or []           # CMentorProfile roster (phase A)
         self.partners = partners or []           # CPartnerProfile rows (phase C)
@@ -21,7 +23,9 @@ class FakeEspo:
         self.updates: list[tuple[str, str, dict]] = []
 
     async def list(self, entity, *, select=None, max_size=200, offset=0, **kw):
+        self.lists.append(entity)
         rows = {"CEngagement": self.engagements, "CMentorProfile": self.profiles,
+                "CSession": self.sessions,
                 "CPartnerProfile": self.partners, "CSponsorProfile": self.sponsors}[entity]
         return {"list": rows[offset:offset + max_size]}
 
@@ -41,7 +45,7 @@ class FakeEspo:
         self.records.setdefault((entity, record_id), {}).update(payload)
         # A list row or a related row is the same record: keep them in step so
         # a second pass sees what the first wrote (the idempotency tests).
-        for rows in (self.engagements, self.profiles, self.partners, self.sponsors,
+        for rows in (self.engagements, self.profiles, self.partners, self.sponsors, self.sessions,
                      *self.related.values()):
             for row in rows:
                 if row.get("id") == record_id:
@@ -363,3 +367,181 @@ async def test_a_crm_without_the_entity_reads_no_evaluations():
     assert await stamps.evaluations_linked(espo) is False
     await stamps.run_stamp_reconciliation(_settings(), client=espo)
     assert not [u for u in espo.updates if u[0] == "CBusinessEvaluation"]
+
+
+# --- the engagement's sessions (#176, Doug's ruling 12-29-26) -----------------
+
+def _session(sid, users, eng="E1", **over):
+    return {"id": sid, "name": sid, "engagementId": eng, "assignedUsersIds": list(users), **over}
+
+
+def _session_fake(rows, **over):
+    """:func:`_fake` with sessions; each is a record as well as a list row."""
+    espo = _fake(sessions=rows, **over)
+    for row in rows:
+        espo.records[("CSession", row["id"])] = dict(row)
+    return espo
+
+
+def _session_writes(espo):
+    return {r: p["assignedUsersIds"] for e, r, p in espo.updates if e == "CSession"}
+
+
+async def test_a_comentor_gains_the_sessions_they_are_missing_and_nobody_is_removed():
+    espo = _session_fake([
+        _session("S1", ["uM"]),                  # the co-mentor is missing
+        _session("S2", ["uM", "uC"]),            # complete: no write
+        _session("S3", ["uOld", "uC"]),          # someone else stays; the mentor joins
+    ])
+    summary = await stamps.run_stamp_reconciliation(_settings(), client=espo)
+    assert _session_writes(espo) == {"S1": ["uM", "uC"], "S3": ["uOld", "uC", "uM"]}
+    assert (summary["sessionsAudited"], summary["sessionsHealed"]) == (3, 2)
+    # Only the assigned users are sent, so no other field of the session moves.
+    assert all(set(p) == {"assignedUsersIds"} for e, _, p in espo.updates if e == "CSession")
+    again = await stamps.run_stamp_reconciliation(_settings(), client=espo)
+    assert again["sessionsHealed"] == 0
+
+
+async def test_an_ambassador_contact_on_the_client_is_shared_like_any_session():
+    from core.session_kinds import AMBASSADOR_SESSION_TYPE
+
+    espo = _session_fake([_session("S1", ["uM"], sessionType=AMBASSADOR_SESSION_TYPE)])
+    await stamps.run_stamp_reconciliation(_settings(), client=espo)
+    assert _session_writes(espo) == {"S1": ["uM", "uC"]}
+
+
+async def test_sessions_nobody_may_gain_are_left_alone():
+    espo = _session_fake(
+        [
+            _session("S-other", ["uX"], eng="E2"),       # another client's
+            _session("S-closed", ["uM"], eng="E3"),      # a completed engagement's
+            _session("S-unassigned", [], eng="E4"),      # no mentor yet
+            _session("S-partner", ["uP"], eng=None, partnerSessionId="P1"),
+            _session("S-both", ["uM"], partnerSessionId="P1"),   # given two parents by hand
+            _session("S-both2", ["uM"], sponsorProfileId="F1"),
+        ],
+        engagements=[_eng(), _eng(id="E2", mentorProfileId="MP2"),
+                     _eng(id="E3", engagementStatus="Completed"),
+                     _eng(id="E4", mentorProfileId=None)],
+    )
+    espo.records[("CMentorProfile", "MP2")] = {"name": "Xena", "assignedUserId": "uX"}
+    summary = await stamps.run_stamp_reconciliation(_settings(), client=espo)
+    assert _session_writes(espo) == {}
+    assert summary["sessionsSkipped"] == 2
+
+
+async def test_a_replaced_mentor_and_a_removed_comentor_are_not_added_back():
+    """Reassign and Remove take the link away; the repair follows the links."""
+    espo = _session_fake([_session("S1", ["uNew"])])
+    espo.records[("CMentorProfile", "MP1")] = {"name": "New Mentor", "assignedUserId": "uNew"}
+    espo.related[("CEngagement", "E1", "additionalMentors")] = []
+    await stamps.run_stamp_reconciliation(_settings(), client=espo)
+    assert _session_writes(espo) == {}
+
+
+async def test_a_partial_list_row_never_costs_anyone_their_session():
+    """The merge starts from the record itself, not from the swept row."""
+    espo = _session_fake([_session("S1", ["uOld", "uM"])])
+    del espo.sessions[0]["assignedUsersIds"]
+    await stamps.run_stamp_reconciliation(_settings(), client=espo)
+    assert _session_writes(espo) == {"S1": ["uOld", "uM", "uC"]}
+
+
+async def test_the_session_sweep_costs_one_request_per_200_sessions():
+    rows = [_session(f"S{i}", ["uM", "uC"]) for i in range(450)]
+    espo = _session_fake(rows, engagements=[_eng(id=f"E{i}") for i in range(1, 40)])
+    gets: list[str] = []
+    real_get = espo.get
+
+    async def counting_get(entity, record_id, select=None):
+        gets.append(entity)
+        return await real_get(entity, record_id, select)
+
+    espo.get = counting_get
+    summary = await stamps.run_stamp_reconciliation(_settings(), client=espo)
+    assert espo.lists.count("CSession") == 3
+    assert "CSession" not in gets                # complete sessions cost no read
+    assert summary["sessionsAudited"] == 450
+
+
+async def test_one_refused_session_or_client_record_does_not_stop_the_sessions():
+    class Flaky(FakeEspo):
+        async def update(self, entity, record_id, payload):
+            if record_id in ("S1", "C1"):
+                raise EspoError(f"update {entity}/{record_id} failed: HTTP 403")
+            return await super().update(entity, record_id, payload)
+
+    espo = _session_fake([_session("S1", ["uM"]), _session("S2", ["uM"])])
+    espo.__class__ = Flaky
+    summary = await stamps.run_stamp_reconciliation(_settings(), client=espo)
+    assert _session_writes(espo) == {"S2": ["uM", "uC"]}
+    assert summary["errors"] == 2 and summary["sessionsHealed"] == 1
+
+
+async def test_an_unreadable_session_list_leaves_the_rest_of_the_pass_running():
+    class NoSessions(FakeEspo):
+        async def list(self, entity, **kw):
+            if entity == "CSession":
+                raise EspoError("list CSession failed: HTTP 403")
+            return await super().list(entity, **kw)
+
+    espo = _session_fake([_session("S1", ["uM"])])
+    espo.__class__ = NoSessions
+    summary = await stamps.run_stamp_reconciliation(_settings(), client=espo)
+    assert summary["errors"] == 1 and summary["engagementsHealed"] == 1
+
+
+async def test_the_repair_and_a_new_session_name_the_same_people():
+    """One rule: whoever create_session stamps is whoever the repair stamps."""
+    from sessions import service
+    from sessions.config import MENTOR, PARTNER, SPONSOR
+
+    espo = _fake()
+    espo.records[("CEngagement", "E1")]["mentorProfileId"] = "MP1"
+    on_create = await service._engagement_mentor_user_ids(MENTOR, espo, "E1")
+    assert on_create == list(await stamps.entitled_user_ids(espo, _eng()))
+    # and the other parents named here are the ones the session tools write.
+    assert stamps.SESSION_OTHER_PARENTS == (PARTNER.session_parent_fk, SPONSOR.session_parent_fk)
+    assert MENTOR.session_parent_fk == "engagementId"
+
+
+# --- the audit's count (read only without --heal) -----------------------------
+
+async def _audit(monkeypatch, espo, *, heal=False, all_statuses=False):
+    from scripts import audit_assignment_stamps as audit
+
+    monkeypatch.setattr(audit, "get_settings", lambda: _settings(espo_base_url="https://crm.example"))
+    monkeypatch.setattr(audit, "EspoClient", lambda *a, **k: espo)
+    return await audit.run(heal=heal, all_statuses=all_statuses)
+
+
+def _audit_rows():
+    return [
+        _session("S1", ["uM"]), _session("S2", ["uM"]), _session("S3", ["uC"]),
+        _session("S4", ["uM", "uC"]), _session("S5", ["uM"], partnerSessionId="P1"),
+        _session("S6", ["uM"], eng="E3"),
+    ]
+
+
+async def test_the_audit_counts_sessions_missing_a_comentor_and_writes_nothing(monkeypatch, capsys):
+    espo = _session_fake(_audit_rows(), engagements=[_eng(), _eng(id="E3", engagementStatus="Completed")])
+    assert await _audit(monkeypatch, espo) == 1
+    out = capsys.readouterr().out
+    assert ("Sessions: 4 checked, 2 missing a co-mentor, 1 missing the assigned mentor "
+            "(3 session(s) in all); 1 left alone") in out
+    assert "3 of 5 session(s) missing Cici Caver, Matt Mentor (S1, S2, S3)" in out
+    assert espo.updates == []
+
+
+async def test_the_audit_with_all_statuses_reaches_a_closed_engagement(monkeypatch, capsys):
+    espo = _session_fake(_audit_rows(), engagements=[_eng(id="E3", engagementStatus="Completed")])
+    espo.related[("CEngagement", "E3", "additionalMentors")] = [{"name": "Cici Caver", "assignedUsersIds": ["uC"]}]
+    await _audit(monkeypatch, espo, all_statuses=True)
+    assert "Sessions: 1 checked, 1 missing a co-mentor" in capsys.readouterr().out
+
+
+async def test_the_audit_heals_sessions_merge_only(monkeypatch, capsys):
+    espo = _session_fake(_audit_rows())
+    await _audit(monkeypatch, espo, heal=True)
+    assert _session_writes(espo) == {"S1": ["uM", "uC"], "S2": ["uM", "uC"], "S3": ["uC", "uM"]}
+    assert "3 session(s)" in capsys.readouterr().out

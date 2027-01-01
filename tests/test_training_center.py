@@ -258,6 +258,16 @@ def test_updated_is_due_again_after_an_earlier_completion_with_its_change(tmp_pa
     assert _markers(tmp_path, now, state="completed")["updated"] is False
 
 
+def test_a_change_is_given_without_its_marks(tmp_path):
+    """The bar at the top of a page and the Training center show it as text (#180)."""
+    log = LOG.replace("Section 2 is new.", "The line *Showing it* and **Clear** are `new`.").replace("| 2.1 |", "| 1.9 |")
+    c = load_course(_course(tmp_path, rev="2.0", log=log))
+    old = [{"course_id": "small", "revision": "1.0", "completed_at": datetime(2026, 10, 2, tzinfo=timezone.utc)}]
+    words = "The line Showing it and Clear are new."
+    assert service.due(c, old, []) == {"due": True, "again": True, "change": words}
+    assert service.markers(c, {"state": "not_started"}, old, 30, date(2026, 12, 7))["change"] == words
+
+
 def test_a_draft_is_marked_and_never_updated(tmp_path):
     old = [{"course_id": "small", "revision": "0.1",
             "completed_at": datetime(2026, 10, 2, tzinfo=timezone.utc)}]

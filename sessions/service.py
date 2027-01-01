@@ -35,6 +35,7 @@ from assignments.service import (
     assigned_user_id,
     is_assigned_to,
 )
+from assignments import stamps
 from core import assignment_declines, inline_images, login_guard, long_lists
 from core.config import get_settings
 from core.crm_upsert import (
@@ -3158,6 +3159,63 @@ async def _link_or_escalate(
             raise exc from None
 
 
+async def _backfill_sessions(
+    client: SessionClient, engagement_id: str, user_id: str
+) -> tuple[int, int, bool]:
+    """Stamp ``user_id`` on every existing session of the engagement, so a new
+    co-mentor sees the whole session history (CSession read=own).
+
+    Per session best-effort: under edit=own the acting mentor can stamp only
+    sessions they own, and the rest are left for the nightly repair
+    (``assignments.stamps``, #176). Returns ``(carrying, total, listed)``: how
+    many sessions carry the user now, how many there are, and whether the
+    sessions could be read at all."""
+    try:
+        data = await client.list_related(
+            ENGAGEMENT, engagement_id, _ENGAGEMENT_SESSIONS_LINK,
+            select="assignedUsersIds", max_size=_PAGE,
+        )
+    except EspoError as exc:
+        log.warning("co-mentor session stamp: sessions of engagement %s unreadable: %s",
+                    engagement_id, exc)
+        return 0, 0, False
+    rows = data.get("list", [])
+    carrying = 0
+    for s in rows:
+        cur = list(s.get("assignedUsersIds") or [])
+        if user_id not in cur:
+            try:
+                await client.update(SESSION, s["id"], {"assignedUsersIds": cur + [user_id]})
+            except EspoError as exc:
+                log.warning("co-mentor session stamp skipped (session %s): %s", s["id"], exc)
+                continue
+        carrying += 1
+    return carrying, len(rows), True
+
+
+def _missed_sessions_warning(
+    name: str, carrying: int, total: int, listed: bool, eng: dict[str, Any]
+) -> Optional[str]:
+    """What the member is told when a new co-mentor did not get every existing
+    session, or None. The nightly repair is promised only where it runs: an
+    engagement with a mentor, in a status it does not leave out."""
+    if listed and carrying == total:
+        return None
+    what = (
+        f"{total - carrying} of the {total} sessions already on this engagement "
+        "could not be shared with them" if listed
+        else "the sessions already on this engagement could not be shared with them"
+    )
+    repaired = (eng.get("mentorProfileId")
+                and (eng.get("engagementStatus") or "") not in stamps.TERMINAL_STATUSES)
+    then = (
+        "The nightly repair shares them, so look again tomorrow." if repaired
+        else "The nightly repair leaves this engagement out, so ask a system "
+             "administrator to share them."
+    )
+    return f"{name} was added, but {what}. {then}"
+
+
 async def add_comentor(
     client: SessionClient, engagement_id: str, mentor_profile_id: str,
     actor: Optional[str] = None, admin_factory=None, cfg: Optional[DomainConfig] = None,
@@ -3174,7 +3232,8 @@ async def add_comentor(
     profile / company — :func:`_stamp_client_records`) so the co-mentor can work
     them like the assigned mentor. Best-effort (the relate is the source of
     truth); a failure returns a ``warning`` the UI shows instead of silently
-    leaving the co-mentor blind. A stream note on the engagement records what
+    leaving the co-mentor blind, and so does an existing session that could not
+    be stamped (:func:`_backfill_sessions`). A stream note on the engagement records what
     was done (and via which app).
 
     The link itself goes through :func:`_link_or_escalate` — see there for why a
@@ -3220,7 +3279,10 @@ async def add_comentor(
                     "is assigned in Mentor Administration."
                 ),
             }
-        eng = await client.get(ENGAGEMENT, engagement_id, select="assignedUsersIds")
+        eng = await client.get(
+            ENGAGEMENT, engagement_id,
+            select="assignedUsersIds,engagementStatus,mentorProfileId",
+        )
         current = list(eng.get("assignedUsersIds") or [])
         if user_id not in current:
             await client.update(
@@ -3228,23 +3290,9 @@ async def add_comentor(
             )
         # Backfill the engagement's EXISTING sessions so the co-mentor sees the
         # whole session history, not just sessions created from now on (CSession
-        # read=own). Per-session best-effort: under edit=own the acting mentor
-        # can only stamp sessions they own — anything else is logged and skipped.
-        sessions_data = await client.list_related(
-            ENGAGEMENT, engagement_id, _ENGAGEMENT_SESSIONS_LINK,
-            select="assignedUsersIds", max_size=_PAGE,
-        )
-        for s in sessions_data.get("list", []):
-            cur = list(s.get("assignedUsersIds") or [])
-            if user_id in cur:
-                continue
-            try:
-                await client.update(
-                    SESSION, s["id"], {"assignedUsersIds": cur + [user_id]}
-                )
-            except EspoError as exc:
-                log.warning("co-mentor session stamp skipped (session %s): %s",
-                            s["id"], exc)
+        # read=own). A session that could not be stamped is said, below.
+        carrying, sessions_total, listed = await _backfill_sessions(
+            client, engagement_id, user_id)
         # The defect fix (2026-07-16): the co-mentor must also become an
         # assigned user on the engagement's client records, not just the
         # engagement — otherwise the client's contact/profile/company stay
@@ -3272,11 +3320,14 @@ async def add_comentor(
     await post_stream_note(
         client, ENGAGEMENT, engagement_id,
         f"Added co-mentor {name} via the session tools{_by(actor)} — their user "
-        f"was added to the assigned users on the engagement, its sessions, and "
-        f"{stamped}/{total} related client record(s) (contacts / client profile "
-        "/ company).",
+        f"was added to the assigned users on the engagement, "
+        + (f"{carrying}/{sessions_total} of its session(s)" if listed
+           else "none of its sessions (they could not be read)")
+        + f", and {stamped}/{total} related client record(s) (contacts / client "
+        "profile / company).",
     )
-    return {"status": "ok"}
+    warning = _missed_sessions_warning(name, carrying, sessions_total, listed, eng)
+    return {"status": "ok", **({"warning": warning} if warning else {})}
 
 
 async def promote_comanager(

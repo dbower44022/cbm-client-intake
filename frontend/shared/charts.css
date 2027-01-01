@@ -31,6 +31,7 @@
 .anc-svg--pie { max-width: 200px; }
 .anc-grid { stroke: var(--cbm-line, #e2e6ec); stroke-width: 1; }
 .anc-axis { fill: var(--cbm-slate-700, #667); font-size: 11px; }
+.anc-svg--narrow .anc-axis { font-size: 13px; }   /* drawn at its own size, so 13 on the screen (#180) */
 .anc-axis--y { text-anchor: end; }
 .anc-axis--x { text-anchor: middle; }
 .anc-line { fill: none; stroke: var(--cbm-navy, #00205B); stroke-width: 2.5;
