@@ -130,10 +130,16 @@
 
   // --- our chapter's list (RS9) ------------------------------------------------------------------------
   RS.list = function (r, after) {
-    var on = !r.listed;
+    var on = !r.listed, open = r.audience === "public";
+    // One the chapter made is under Our chapter already (#175): say what the press adds.
+    var words = r.owner === "central"
+      ? "“" + r.title + "” will show under Our chapter" + (open ? ", and on your chapter's public Resources page once that page is switched on."
+        : ". Only resources for the Public show on a public page.")
+      : "“" + r.title + "” is under Our chapter already, because your chapter made it. This marks it as on your chapter's list" + (open
+        ? ", and it will show on your chapter's public Resources page once that page is switched on."
+        : ". Only resources for the Public show on a public page.");
     CBMDialog.open({ size: "compact", title: on ? "Put on our chapter's list" : "Take off our chapter's list",
-      body: on ? "“" + r.title + "” will show under Our chapter" + (r.audience === "public" ? ", and on your chapter's public Resources page once that page is switched on."
-          : ". Only resources for the Public show on a public page.")
+      body: on ? words
         : "“" + r.title + "” will leave your chapter's list. The resource itself stays, and members still find it under All chapters.",
       actions: [{ label: on ? "Put on our list" : "Take off our list", main: true, run: function () {
         return post(item(r.id) + "/list", { listed: on }).then(function () { RS.changed(); after(); });

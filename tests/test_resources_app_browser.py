@@ -358,3 +358,14 @@ def test_no_page_scrolls_sideways(page, base, width):
         page.goto(base + "/resources/" + query)
         page.wait_for_selector("section:not([hidden]) :is(tbody tr, .rs__cols, .cbm-bar__none)")
         assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0, query
+
+
+def test_put_on_our_list_says_what_changes(page, base):
+    """A resource the chapter made is under Our chapter already (#175)."""
+    said = page.evaluate("""() => ['chapter', 'central'].map(owner => {
+        RS.list({ id: 'x', title: 'Pricing', owner: owner, audience: 'members', listed: false }, () => {});
+        const d = document.querySelector('dialog[open]'), words = d.innerText;
+        [...d.querySelectorAll('button')].find(b => b.textContent === 'Cancel' || b.textContent === 'Close').click();
+        return words; })""")
+    assert "is under Our chapter already" in said[0] and "marks it as on your chapter's list" in said[0]
+    assert "will show under Our chapter" in said[1]
