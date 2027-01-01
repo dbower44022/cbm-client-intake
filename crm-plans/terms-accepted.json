@@ -1,0 +1,20 @@
+{
+  "name": "terms-accepted",
+  "description": "Topic 177, ruling TS4 and decision D1 (prds/177-terms-at-first-sign-in-plan.md): the date a person last accepted the terms of use, the privacy policy and the code of conduct. One date on the Contact, filled by the registration forms and the terms page, and one on the User, filled by the terms page. Both record types belong to the CRM itself, so the CRM stores each name as cTermsAcceptedOn. Additive only; no link, layout, role or option changes, and no record changes. Neither may be Read-only: the application writes both (ruling 40). Neither may be required. Handoff: terms-accepted-crm-handoff.md.",
+  "fields": [
+    {
+      "entity": "Contact",
+      "name": "termsAcceptedOn",
+      "type": "date",
+      "label": "Terms accepted on",
+      "tooltipText": "The day this person last accepted the terms of use, the privacy policy and the code of conduct. Written by the application. Empty means no date is known."
+    },
+    {
+      "entity": "User",
+      "name": "termsAcceptedOn",
+      "type": "date",
+      "label": "Terms accepted on",
+      "tooltipText": "The day this person last accepted the terms of use, the privacy policy and the code of conduct when signing in. Written by the application. Empty means they have not accepted at sign-in."
+    }
+  ]
+}

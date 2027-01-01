@@ -1,6 +1,6 @@
 # Data model — entity-relationship reference
 
-Last Updated: 12-16-26 01:00 · Revision 1.1 — see change log at the end.
+Last Updated: 01-01-27 12:40 · Revision 1.2 — see change log at the end.
 
 How the data is structured across the two stores this platform uses. Drawn from
 the code (`core/store.py`, `core/schema_contract.py`, `sessions/config.py`, the
@@ -58,6 +58,7 @@ erDiagram
         bool cTermsOfUseAccepted
         bool cPrivacyPolicyAccepted
         bool cCodeOfConductAccepted
+        date cTermsAcceptedOn "last acceptance (topic 177)"
     }
     CClientProfile {
         int numberOfEmployees
@@ -84,6 +85,7 @@ erDiagram
     User {
         string userName
         linkMultiple teams
+        date cTermsAcceptedOn "last acceptance at sign-in (topic 177)"
     }
 
     Account         ||--o{ Contact         : "accountId"
@@ -441,5 +443,6 @@ Other structural traps, all detailed in `CLAUDE.md` § *Gotchas*:
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 01-01-27 12:40 | Claude (Claude Code) | `cTermsAcceptedOn` on Contact and on User (#177, task 1): the date a person last accepted the terms. Planned, not yet applied to any chapter's CRM. The published twin is not yet updated. |
 | 1.1 | 12-16-26 01:00 | Claude (Claude Code) | `CSession`'s invitation fields (#140, task 2): seven fields added to the session diagram with `googleCalendarEventId`, and a paragraph under "One session entity, three parents". This revision line and change log added; the file had none. The published twin is not yet updated. |
 | 1.0 | 08-21-26 | Claude (Claude Code) | Revisions before this log are in the repository's history (`git log -- data-model.md`), from the first ERD (08-20-26) to v0.392.1. |
