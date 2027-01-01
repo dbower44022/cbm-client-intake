@@ -15,7 +15,9 @@ templates read the same on the Email templates page, and the help assistant
 can answer about the page while it is open. Where a page keeps unsaved typing
 as a draft, a draft the server did not keep is now sent again. CRM
 administrators find thirteen new rows in System Settings; everything they
-switch on is off. No other member sees a change.
+switch on is off. On the public member form, which Cleveland has had since
+12-31-26, the Code of Conduct link now opens the mentor code of ethics. No
+other member sees a change.
 
 Everything new below is switched off, in Cleveland and in every chapter.
 
@@ -40,9 +42,10 @@ Everything new below is switched off, in Cleveland and in every chapter.
   use it are not in this release.
 - **What is not behind a switch:** the placeholders; the volunteer and member
   forms record the day the terms were accepted, in a CRM that has the new
-  field `cTermsAcceptedOn` (not recorded as added to any); and the member form, which is on
-  at the Association and not at Cleveland, links the mentor code of ethics as
-  its Code of Conduct and ticks the profile's two agreement boxes (ruling TS3).
+  field `cTermsAcceptedOn` (the Association's, since 01-01-27); and the member
+  form, on at the Association and at Cleveland, links the mentor code of
+  ethics as its Code of Conduct and ticks the profile's two agreement boxes
+  (ruling TS3).
 - **Six migrations**, `0081` to `0086`: new tables and nothing else. The
   nightly reset of the training systems keeps them.
 - **Settings**, all new: the switches above, off; `TEMPLATE_APPROVAL_REQUIRED`,
