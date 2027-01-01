@@ -76,12 +76,17 @@ class Crm:
                 "cbmEmail": "Maya@rivertown.example",
                 "contactRecordId": "c-1" if contact is not None else None, "termsAccepted": True}
         self.fields = {"User": {F: {"type": "date"}}, "Contact": {F: {"type": "date"}}}
+        self.account = "admin"              # the provisioning account's own type
         self.refuse, self.writes, self.down, self.slow, self.drops = set(), [], False, 0, False
 
     async def _ready(self):
         await asyncio.sleep(self.slow)
         if self.down:
             raise EspoError("the CRM is not answering: HTTP 503")
+
+    async def app_user(self):
+        await self._ready()
+        return {"user": {"type": self.account}}
 
     async def metadata(self, key):
         await self._ready()
@@ -230,6 +235,8 @@ def _broken(name):
         crm.fields["User"] = {}
     elif name == "read-only field":
         crm.fields["User"] = {F: {"type": "date", "readOnly": True}}
+    elif name == "the account cannot write":
+        crm.account = "regular"
     elif name == "the account cannot sign in":
         return auth.AuthError("Service account credentials were rejected.")
     elif name == "the person is not there":
@@ -238,6 +245,7 @@ def _broken(name):
 
 
 @pytest.mark.parametrize("fault", ["down", "slow", "no field", "read-only field", "the account cannot sign in",
+                                   "the account cannot write",
                                    "the person is not there"])
 def test_a_fault_lets_the_person_in_and_asks_again_at_the_next_re_read(world, monkeypatch, fault):
     monkeypatch.setattr(terms, "CHECK_SECONDS", 0.05)

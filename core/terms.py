@@ -286,6 +286,11 @@ async def _ask(settings: Any, user_id: str) -> Standing:
     if factory is None:
         raise CannotSay("no provisioning account is set")
     admin = await factory()
+    # Only an administrator may change another person's User record. An account
+    # that reads and cannot write would stop everyone at a page that can never
+    # record their answer.
+    if ((await admin.app_user()).get("user") or {}).get("type") not in ("admin", "super-admin"):
+        raise CannotSay("the provisioning account is not an administrator, so it could not record the answer")
     if not await field_ready(admin, "User"):
         raise CannotSay(f"User.{FIELD} is missing or Read-only")
     user = await admin.get("User", user_id, select=_USER)
