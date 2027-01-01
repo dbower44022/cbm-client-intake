@@ -201,23 +201,29 @@
 
     // Drafts (UI-28): every 30 seconds and when the page is left.
     var d = opts.draft;
-    var timer = null, lastSent = "";
+    // lastSent is what the server has answered that it keeps, so a draft that
+    // was refused or got no answer goes again at the next turn. mayBeKept says
+    // one was sent at all: the page leaving hears no answer, and a draft that
+    // may be there is taken away when nothing is left to keep.
+    var timer = null, lastSent = "", mayBeKept = false, turn = 0;
     function keepDraft(beacon) {
       if (!d) return;
       var ch = changes();
       var body = JSON.stringify({ fields: ch, name: d.name || "", url: d.url || location.href });
       if (body === lastSent) return;
-      if (!Object.keys(ch).length) { if (lastSent) dropDraft(); return; }
-      lastSent = body;
+      if (!Object.keys(ch).length) { if (mayBeKept) dropDraft(); return; }
+      mayBeKept = true;
+      var mine = ++turn;
       if (beacon && navigator.sendBeacon) {
         navigator.sendBeacon(draftUrl(d), new Blob([body], { type: "application/json" }));
       } else {
         fetch(draftUrl(d), { method: "PUT", credentials: "same-origin",
-          headers: { "Content-Type": "application/json" }, body: body }).catch(function () {});
+          headers: { "Content-Type": "application/json" }, body: body })
+          .then(function (r) { if (r.ok && mine === turn) lastSent = body; }, function () {});
       }
     }
     function dropDraft() {
-      lastSent = "";
+      lastSent = ""; mayBeKept = false; turn += 1;
       if (d) fetch(draftUrl(d), { method: "DELETE", credentials: "same-origin" }).catch(function () {});
     }
     function onLeave() { keepDraft(true); }
