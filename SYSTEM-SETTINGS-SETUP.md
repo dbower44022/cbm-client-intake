@@ -1,6 +1,6 @@
 # System Settings (`/setup`) — activation and use
 
-Last Updated: 12-31-26 14:16 · Revision 1.16 — see change log at the end.
+Last Updated: 01-01-27 12:10 · Revision 1.17 — see change log at the end.
 
 The admin-only page that changes this deployment's runtime settings from the
 browser instead of editing a deployment overlay and running `doctl`. Plan and
@@ -257,6 +257,7 @@ This tab decides which reminders show in the **Reminders** panel of members' hom
 - **Reminders by rules** (`HOME_REMINDER_RULES`, off by default, no restart) on. While it is off, members see the earlier reminders, the tab says the rules are not in use, and nothing can be saved there. While it is on, *No-contact threshold* and *Overdue sessions reminder* are not read.
 - **Contact date rules** (`CONTACT_DATE_RULES`, off by default, no restart) on, so that the date of last contact is right. While it is on, contact is an email the mentor or manager sent, from the application or from Gmail; a session created, on the day it was created; or a session completed, on the day it was held. A cancelled or missed session does not count. While it is off, email sent from Gmail does not count.
 - **The cadence choices in the CRM** (`crm-plans/reminder-cadence.json`, `reminder-cadence-crm-handoff.md`). Without them the rules still work, by days alone for a record with no cadence.
+- **For Calendar, the setting Calendar meetings without a session** (`CALENDAR_REMINDERS`) on, with every setting it needs: `GCAL-GOOGLE-SETUP.md`, section *Calendar meetings without a session*. Without it the tab has no Calendar row.
 - **For Partner contact and Funder contact, the status Active in the CRM** (`crm-plans/active-status.json`). Only a partner or funder whose status is Active is reminded about.
 
 #### What members see
@@ -273,6 +274,7 @@ A dismissal covers one thing, so a later reminder on the same subject can still 
 | Partner contact, Funder contact | The same, for an Active partner or funder, shown to its manager and additional managers. Off to begin with | The same |
 | Overdue | A session's time has passed and it is still marked Scheduled. No limit on its age | The session is moved to a new time, and that time passes |
 | Notes | A completed session has no notes, no next steps and no meeting summary. 30 days to begin with | Nothing |
+| Calendar | A meeting in the member's own Google Calendar in the next 14 days (to begin with) is with a client, partner or funder they manage, and has no session | Nothing. Dismissing a repeating meeting dismisses every date of it |
 | New | A client was assigned to the mentor in the last 7 days (to begin with), or is waiting for the mentor to accept | A new assignment |
 | Feedback | A client's feedback has not been opened. 30 days to begin with | Nothing. Each new answer has its own reminder |
 | Question, Report | A report the member sent or follows needs an answer, or has news | A newer change to that report |
@@ -320,7 +322,7 @@ This changes the Reminders panel for every member. To undo it, set the same sett
 1. In System Settings, click the **Reminders** tab. You should see the table *Which reminders show*.
 2. In the reminder's row, click **Change**. You should see a pop-up named after the reminder.
 3. In **Show this reminder**, choose **On** or **Off**.
-4. For Notes, New or Feedback, type the days in **Number of days**: a whole number from 1 to 3,650. The other reminders have no such box.
+4. For Notes, Calendar, New or Feedback, type the days in **Number of days**: a whole number from 1 to 3,650. The other reminders have no such box.
 5. Click **Save**. The button should read *Saved ✓*, the pop-up closes, and the row shows the new choice. If the pop-up stays open, it says in words what to correct.
 
 #### Add a contact rule
@@ -815,6 +817,7 @@ snapshot; Server Administration, `server-administration.md`):
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.17 | 01-01-27 12:10 | Claude (Claude Code, helper 178) | § 4, *Reminders tab*: the Calendar reminder (`CALENDAR_REMINDERS`, #178). |
 | 1.16 | 12-31-26 14:16 | Claude (Claude Code, finishing session 141) | § 7: a marketing list that was not run, and a field that is not offered (#141). |
 | 1.15 | 12-29-26 13:24 | Claude (Claude Code, helper 164-reminder-guides) | § 4: new section *Reminders tab*, with written steps, and two jobs under *Operations tab* (`HOME_REMINDER_RULES`, `CONTACT_DATE_RULES`; #164, task 6). |
 | 1.14 | 12-19-26 10:48 | Claude (Claude Code, helper 124-hosted-engine) | § 4: Figures in team applications (`HOSTED_FIGURES`; topic 124). |
