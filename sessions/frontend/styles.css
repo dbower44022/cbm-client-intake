@@ -1200,6 +1200,10 @@ body.cbm-ui-sessions .sx__modal-card .ui-actsright {
   position: sticky; bottom: 0; background: #FFFFFF; padding: 12px 0; border-top: 1px solid #E3E8EF; z-index: 1;
 }
 
+/* Space below the buttons would show a strip of the scrolled form under them
+   (#180): the buttons' own padding is the space at the foot. */
+body.cbm-ui-sessions .sx__modal-body:has(.ui-actsright) { padding-bottom: 0 !important; }
+
 /* UI-9 (UI_SESSIONS): a contact row's Other Actions ▾ list, fixed to the
    window so the table's scrolling box never cuts it off. */
 .ui-othermenu {

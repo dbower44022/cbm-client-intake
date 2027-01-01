@@ -137,6 +137,9 @@
       var msg = (data && data.detail) || ("Request failed (" + resp.status + ")");
       var err = new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
       err.status = resp.status;
+      // A refusal that carries more than words (a calendar entry's code,
+      // #178) keeps it here; the message above is as it always was.
+      if (msg && typeof msg === "object") err.detail = msg;
       throw err;
     }
     return data;
@@ -1296,6 +1299,7 @@
     showDetail();
     window.scrollTo(0, 0);
     openLinkedConversation(wantTab);
+    openFromCalendar();
   }
 
   // --- Overview tab: facts rail + aggregated session-notes feed ---
@@ -9122,7 +9126,129 @@
     return "t-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
   }
 
-  async function openEditor(sessionId) {
+  // --- a session made from an entry in the member's own Google Calendar ---
+  // (#178, prds/178-calendar-meetings-without-a-session-plan.md, ruling CW3.)
+  // The address ?tab=sessions&fromCalendar=<entry id> opens a new session
+  // filled in from the entry and saves it tied to that entry: Google is asked
+  // to change nothing and to send nothing. While CALENDAR_REMINDERS is off the
+  // server answers 404 and the page opens on the Sessions tab, as before.
+  var calendarEntry = null;   // the entry the open new-session form is tied to
+  var ENTRY_HELP = "This session uses the entry already in your Google Calendar. Saving it sends nothing.";
+
+  function openFromCalendar() {
+    if (!RECORD_ID) return;
+    var q = new URLSearchParams(location.search);
+    var id = q.get("fromCalendar");
+    if (!id) return;
+    // Used once: a save draws the record again, and must not open it afresh.
+    q.delete("fromCalendar");
+    var s = q.toString();
+    try { history.replaceState(history.state, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) {}
+    busyOver($("detailView"), api("/records/" + encodeURIComponent(currentDetail.id) + "/calendarentry/" + encodeURIComponent(id)))
+      .then(function (entry) { return openEditor(null, entry); }, function (e) {
+        if (e.status === 401) { showLogin(); return; }
+        if (e.status === 404) return;   // switched off
+        var why = e.detail && e.detail.calendarEntry;
+        if (!why) { notice("detailNotice", e.message, "error"); return; }
+        entryNotOpened(e.detail.message, why === "tied");
+      });
+  }
+
+  // The entry could not be used: why, and the way on. A meeting that already
+  // has a session is offered no second one.
+  function entryNotOpened(text, tied) {
+    if (tied) {
+      if (window.CBMDialog) CBMDialog.message({ title: "This meeting has a session", text: text + " Look for it in the list of sessions." });
+      else notice("detailNotice", text + " Look for it in the list of sessions.", "warn");
+      return;
+    }
+    var title = "This meeting could not be used";
+    var say = text + " You can add an ordinary session instead.", label = "Add an ordinary session";
+    if (window.CBMDialog) {
+      CBMDialog.open({ title: title, body: say, size: "compact", close: "Cancel", opener: $("newSessionBtn"),
+        actions: [{ label: label, main: true, run: function (h) { h.close(); openEditor(null); return false; } }] });
+    } else openConfirm({ title: title, msg: say, saveLabel: label, onSave: function () { openEditor(null); } });
+  }
+
+  // What the member has changed from what the form was filled in with, in
+  // words: "title", "date", "time", "length". Pure.
+  function entryChanged(was, now) {
+    var out = [];
+    if ((now.name || "").trim() !== (was.name || "").trim()) out.push("title");
+    var a = parseNaive(was.dateStart), b = parseNaive(now.dateStart);
+    if (a && b) {
+      if (a.toDateString() !== b.toDateString()) out.push("date");
+      if (a.getHours() !== b.getHours() || a.getMinutes() !== b.getMinutes()) out.push("time");
+    }
+    if (now.duration && was.duration && now.duration !== was.duration) out.push("length");
+    return out;
+  }
+  // The help under the title (UI-28): what saving does, and, once the form
+  // differs from the entry, that the entry stays as it is. Pure.
+  function entryHelpWords(changed, others, organizer) {
+    if (!changed.length) return ENTRY_HELP;
+    var what = changed.length === 1 ? changed[0]
+      : changed.slice(0, -1).join(", ") + " and " + changed[changed.length - 1];
+    if (others) {
+      return ENTRY_HELP + " The entry is on " + (organizer ? organizer + "'s" : "another person's") +
+        " calendar and keeps its own " + what + ". Ask them to change it there.";
+    }
+    return ENTRY_HELP + " The calendar entry keeps its own " + what + " until you send an update.";
+  }
+  function entryHelpSay() {
+    var p = $("entryHelp");
+    if (!p) return;
+    if (!calendarEntry) { p.remove(); return; }
+    var now = { name: editorFieldValue("name"), dateStart: editorFieldValue("dateStart"), duration: editorFieldValue("duration") };
+    var org = calendarEntry.organizer || {};
+    var text = entryHelpWords(entryChanged(calendarEntry.filled, now), calendarEntry.othersEntry, org.name || org.email);
+    if (p.textContent !== text) p.textContent = text;
+  }
+  function entryHelpDraw() {
+    var box = $("sessionForm").querySelector('[data-field="name"]');
+    if (!calendarEntry || !box) return;
+    var p = document.createElement("p"); p.className = "sxf__help"; p.id = "entryHelp";
+    p.setAttribute("aria-live", "polite");
+    box.setAttribute("aria-describedby", p.id);
+    box.parentNode.insertBefore(p, box.nextSibling);
+    entryHelpSay();
+  }
+  ["input", "change", "click", "keyup"].forEach(function (type) {
+    // The date and time control reports some choices by a press alone.
+    $("sessionForm").addEventListener(type, function () { if (calendarEntry) setTimeout(entryHelpSay, 0); });
+  });
+
+  // The save was refused because the entry can no longer be used: nothing was
+  // saved, and what was typed stays. The question takes the form's own foot,
+  // one pop-up at a time (UI-18), as the past-date question does.
+  function askOrdinary(text, followUpDecision) {
+    var say = text + " Nothing was saved. You can save an ordinary session instead. You are asked before any invitation is sent.";
+    var yes = "Save an ordinary session";
+    function ordinary() {
+      clearEditDraft(sessionDraftKey());
+      calendarEntry = null;
+      entryHelpSay();
+      stashSessionDraft();
+      invEditorStart();
+      saveSession(undefined, followUpDecision);
+    }
+    if (!uiEditorDlg) {
+      openConfirm({ title: "This meeting could not be used", msg: say, saveLabel: yes, cancelLabel: "Cancel", onSave: ordinary });
+      return;
+    }
+    var dlg = uiEditorDlg.el, back = null, going = false;
+    uiEditorDlg.ask(say, [{ label: yes, main: true, run: function () { going = true; back.click(); ordinary(); return false; } }], "Cancel");
+    back = dlg.querySelector(".cbm-dlg__buttons .cbm-dlg__btn--close");
+    back.addEventListener("click", function () {
+      pastStartBack = null;
+      var name = $("sessionForm").querySelector('[data-field="name"]');
+      if (!going && name) name.focus();
+    });
+    pastStartBack = function () { back.click(); };   // Escape does what Cancel does
+  }
+
+  async function openEditor(sessionId, entry) {
+    calendarEntry = null;
     evlReviewRound = null;  // set again by the caller when this is a review session
     pastStartAgreed = null; pastStartBack = null;  // the past-date question (#167)
     editorCreateToken = sessionId ? null : newCreateToken();
@@ -9150,13 +9276,27 @@
         // a Google Meet; clearing the field opts back into a Meet.
         videoMeetingLink: defaultMeetingLink || "",
       };
+      if (entry) {
+        // The entry's own values. Its link, or none: the member's preferred
+        // link was never given to the guests.
+        currentSession.attendees = entry.attendees || [];
+        currentSession.name = entry.title || currentSession.name;
+        currentSession.dateStart = entry.dateStart;
+        currentSession.dateEnd = entry.dateEnd;
+        currentSession.duration = sessionDurationSeconds(currentSession);
+        currentSession.videoMeetingLink = entry.meetingLink || "";
+        calendarEntry = Object.assign({}, entry, { filled: {
+          name: currentSession.name, dateStart: entry.dateStart, duration: currentSession.duration } });
+      }
       $("editorTitle").textContent = "New session";
     }
     hide($("editorNotice"));
     renderForm(currentSession);
     snapshotForm();
     renderAttendees();
-    invEditorStart();   // session invitations (#140): nothing while switched off
+    // Session invitations (#140): nothing while switched off, and nothing for
+    // a session made from a calendar entry, whose save sends nothing (#178).
+    if (calendarEntry) invEditorReset(); else invEditorStart();
     // A stashed draft from an earlier visit (crash, tab close, session
     // expiry) is OFFERED back, never silently applied.
     var oldBar = document.getElementById("sessionDraftBar");
@@ -9185,6 +9325,9 @@
   // the same session (or the record's New-session form) offers them back. ---
   function sessionDraftKey() {
     if (!currentDetail) return null;
+    // A session made from a calendar entry keeps its own draft (#178): an
+    // unfinished ordinary session is never offered on it, nor the reverse.
+    if (calendarEntry) return editDraftKey("CSession", currentDetail.id, "entry-" + calendarEntry.entryId);
     return currentSession && currentSession.id
       ? editDraftKey("CSession", currentSession.id)
       : editDraftKey("CSession", currentDetail.id, "new");
@@ -9267,6 +9410,7 @@
       form.appendChild(panel);
     });
     if (order.length) activateTab(order[0]);
+    entryHelpDraw();
   }
 
   function activateTab(group) {
@@ -9803,6 +9947,9 @@
     if (update && items.some(function (c) { return c.what === "removed"; })) {
       model.notes.push("Google sends each person removed a cancellation.");
     }
+    if (update && p.tied) {
+      model.notes.push("With Send update, the message above replaces any description typed in the calendar entry.");
+    }
     if (opts.section) {
       model.buttons = model.buttons.slice(0, 1);
     } else {
@@ -9848,6 +9995,10 @@
   // session never had an invitation).
   function invSectionState(st, cancelled) {
     st = st || {};
+    if (st.othersEntry && st.hasEvent) {   // #178: never changed or cancelled from here
+      return { kind: "others", button: null, line: "This meeting is on another person's calendar. " +
+        (cancelled ? "Cancelling this session did not cancel it there." : "A change to this session does not change it there.") };
+    }
     if (cancelled) {
       if (st.hasEvent) {
         return { kind: "cancelNotSent", button: null,
@@ -9868,6 +10019,12 @@
         line: "Saved without notifying" + (st.sentAt ? " on " + invDay(st.sentAt) : "") +
           ": the invitees have not been told of the last change." };
     }
+    // Tied to an entry typed in Google Calendar and never updated since
+    // (#178). A session made before #140 has no organizer stored.
+    if (st.hasEvent && !st.status && st.organizerId) {
+      return { kind: "tied", button: "Send update",
+        line: "This session uses an entry typed in Google Calendar. Nothing has been sent from here." };
+    }
     if (st.status === "Sent" || (st.hasEvent && st.status !== "Not invited")) {
       var line = st.sentAt ? "Invitation sent " + invWhen(st.sentAt) : "Invitation sent";
       if (st.sentBy) line += " by " + st.sentBy;
@@ -9880,6 +10037,7 @@
   // section's words. lead: "Session saved." after a save, "" after a send.
   // {text, error} or null where the answer carries no invitation. Pure.
   function invOutcomeWords(cal, lead) {
+    if (cal && cal.failed === "tie") return { text: cal.error, error: true };   // #178
     if (!cal || !cal.invitation) return null;
     var pre = lead ? lead + " " : "";
     var tail = cal.stateError ? " " + cal.stateError : "";
@@ -10578,7 +10736,7 @@
       head.appendChild(b);
     }
     zone.appendChild(head);
-    if (state.kind === "none") return zone;
+    if (state.kind === "none" || state.kind === "others") return zone;
     var list = document.createElement("div"); list.className = "sx__inv-answers";
     list.textContent = st.hasEvent ? "Reading the answers from Google…" : "";
     zone.appendChild(list);
@@ -10653,7 +10811,7 @@
     api("/sessions/invitation/preview", { method: "POST",
       body: JSON.stringify({ sessionId: s.id, timeZone: invTimeZone() }) }).then(function (p) {
       finish();
-      var ask = state.kind === "notNotified" ? "update" : "invitation";
+      var ask = state.kind === "notNotified" || state.kind === "tied" ? "update" : "invitation";
       if (!p || !p.enabled) { notice("viewNotice", "Invitations are not available on this system.", "error"); return; }
       if (ask === "invitation" && p.kind !== "invitation") {
         notice("viewNotice", p.problem || (p.past ? "This session starts in the past, so no invitation can be sent."
@@ -10661,6 +10819,10 @@
         return;
       }
       if (p.problem) { notice("viewNotice", p.problem, "error"); return; }
+      if (state.kind === "tied" && !(p.changes || []).length) {
+        notice("viewNotice", "The calendar entry already has this session's title, time and guests, so there is nothing to send.", "warn");
+        return;
+      }
       invOpenPopup(p, ask, {
         section: true,
         outside: (s.outsideInvitees || []),
@@ -10910,6 +11072,8 @@
       var pastStart = pastStartToAsk(isNew);
       if (pastStart) { askPastStart(pastStart); return; }
     }
+    // A session made from a calendar entry sends nothing, so nothing is asked (#178).
+    if (calendarEntry && calendarDecision === undefined) calendarDecision = "asked";
     // Session invitations (#140): a save pressed while the editor is still
     // asking the server about its invitation waits for the answer.
     if (calendarDecision === undefined && inv.ready) {
@@ -10992,7 +11156,7 @@
             skipCalendar: calendarDecision === "skip",
             skipFollowUpInvite: followUpDecision === "skip",
             submissionToken: editorCreateToken,
-          }, invSaveFields(inv.on, calendarDecision, $("invMessage").value, inv.baseline, inv.transcribe)))
+          }, calendarEntry ? { calendarEntryId: calendarEntry.entryId } : {}, invSaveFields(inv.on, calendarDecision, $("invMessage").value, inv.baseline, inv.transcribe)))
         });
       }
       if (dkey) clearEditDraft(dkey);  // saved => the stashed draft is obsolete
@@ -11055,7 +11219,10 @@
           (fu.error || "unknown error") + ") — add it with the Add Session button.";
       }
       var msg, style = warnExtra ? "error" : noEvent ? "warn" : "success";
-      if (invWords) {
+      if (cal && cal.notice) {   // the entry is another person's (#178): what to ask them
+        msg = "Session saved. " + cal.notice;
+        if (style === "success") style = "warn";
+      } else if (invWords) {
         msg = invWords.text;
         if (invWords.error) style = "error";
       } else if (cal && cal.ok === false && !cal.disabled) {
@@ -11079,6 +11246,10 @@
       return true;
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
+      if (e.detail && e.detail.calendarEntry) {   // #178: the entry cannot be used now
+        askOrdinary(e.detail.message, followUpDecision);
+        return false;
+      }
       // A bare "Request failed (NNN)" means the server (or the platform edge —
       // e.g. a 504) answered without a readable detail. Say what the user
       // actually needs to know: nothing typed is lost, and what to do next.

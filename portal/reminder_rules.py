@@ -55,6 +55,9 @@ TYPES: tuple[ReminderType, ...] = (
     ReminderType("overdue", "Overdue", "A session whose time has passed and is still marked Scheduled."),
     ReminderType("notes", "Notes", "A completed session with no notes. It shows for this many days after the session.",
                  days=30),
+    ReminderType("calendar", "Calendar", "A coming meeting in the member's own Google Calendar with a client, partner "
+                                         "or funder, and no session for it. It shows for meetings in the next number "
+                                         "of days.", days=14),
     ReminderType("new", "New", "A client newly assigned to the mentor. It shows for this many days after the "
                                "assignment, or until the mentor accepts the client.", days=7),
     ReminderType("feedback", "Feedback", "A client's feedback the mentor has not opened. It shows for this many "
@@ -271,6 +274,16 @@ def _with_rules(doc: dict[str, Any], kind: str, rules: list[ContactRule]) -> str
     return _written(doc)
 
 
+def _offered(key: str) -> bool:
+    """Calendar is not on the tab while ``CALENDAR_REMINDERS``, or a setting
+    it needs, is off (#178)."""
+    if key != "calendar":
+        return True
+    from sessions.service import calendar_tie_on
+
+    return calendar_tie_on()
+
+
 def screen(settings: Any) -> dict[str, Any]:
     """What the Reminders tab shows."""
     text = settings.home_reminder_settings or ""
@@ -280,7 +293,7 @@ def screen(settings: Any) -> dict[str, Any]:
         "changed": bool(text.strip()),
         "problem": problem(text),
         "types": [{"key": t.key, "label": t.label, "shows": t.shows, "on": rules.on(t.key),
-                   "days": rules.days.get(t.key)} for t in TYPES],
+                   "days": rules.days.get(t.key)} for t in TYPES if _offered(t.key)],
         "contact": [{"key": k, "label": TYPE_BY_KEY[k].label, "on": rules.on(k),
                      "rules": [{"id": r.id, "percent": r.percent, "days": r.days}
                                for r in sorted(rules.contact[k], key=lambda r: (r.percent, r.days))]}

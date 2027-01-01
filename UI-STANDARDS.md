@@ -1,6 +1,6 @@
 # UI standards
 
-Last Updated: 12-29-26 15:20 · Revision 0.59 — see the change log at the end.
+Last Updated: 01-01-27 12:21 · Revision 0.60 — see the change log at the end.
 
 This file is the one home of the user interface standards for every page this repository serves: the staff and mentor applications, the public forms and the public pages. UI-1 to UI-38 govern the applications; the public forms and pages follow only the rules their own section, Public pages, names (Doug, 12-10-26). A rule about how a page looks or behaves belongs here, and nowhere else. The root `CLAUDE.md` carries one line pointing here.
 
@@ -309,6 +309,7 @@ Build: the training reminder (`frontend/shared/training.js` and `training.css`) 
 - **The whole row shades** while the pointer or the focus is in it.
 - **"Show 2 more overdue sessions" is one button as wide as the panel,** pale navy, darker under the pointer, with a down arrow in line with the ×s that turns up while the rows are open, when it reads "Show fewer overdue sessions". One hidden row is said in the singular: "Show 1 more client to contact".
 - **A session is named by its date alone:** "Session of Oct 23: still marked Scheduled", "Session of Dec 18: no notes yet", with the year when it is not this year or, on an Overdue row, once the session is more than 90 days old (#167).
+- **A Calendar row says that the meeting is in the member's own Google Calendar,** its reason "In your Google Calendar for Tue, Jan 12, 10:00 AM, with no session.", and it is worded as a question when only the title matched (#178; behind `CALENDAR_REMINDERS`).
 - **Chapter News on the home page** uses the same line and the same × for an item that can be dismissed. **I have read this** keeps its filled button. The bar at the top of a page, and the preview on the publishers' Chapter News page, keep the word **Dismiss**.
 - **Every row has its ×,** rightmost. It acts at once, in every open tab and on every computer, for the member who pressed it alone: a colleague's row stays.
 - **A dismissal is final.** There is no list of dismissed reminders and no undo. A later reminder on the same subject, such as the next contact rule for the same client, is a new reminder.
@@ -852,6 +853,7 @@ Test: none yet.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.60 | 01-01-27 12:21 | Claude (Claude Code, helper 178) | UI-19: what a Calendar row on the home page says (ruling CW1, #178). |
 | 0.59 | 12-29-26 15:20 | Claude (Claude Code, helper 141-list-contact-fields) | UI-37 gains one sentence, approved by Doug 12-29-26 (141.12): a marketing list's own column set, chosen by the list's editor and the same for every viewer, is the list's definition and not a hidden column (ruling LF10, `prds/141-list-contact-fields-plan.md`, task 5). UI-35 points to UI-37 and is unchanged. Written on its branch as 0.53 and renumbered at the merge. |
 | 0.58 | 12-25-26 14:03 | Claude (Claude Code, coordinator) | UI-25: the mentor profile shows its active clients and their maximum as two numbers, with no bar (Doug, 12-25-26, #173). |
 | 0.57 | 12-24-26 00:43 | Claude (Claude Code, coordinator) | UI-30: **Resources** is locked at the end of the home page's row, before Public pages (Doug, 12-24-26, #158). |

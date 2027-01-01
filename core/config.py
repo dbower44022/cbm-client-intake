@@ -936,6 +936,15 @@ class Settings(BaseSettings):
     # characters \n start a new line, since System Settings takes one line.
     # Empty = the built-in text of ruling SI8 (sessions/gcal.BUILT_IN_MESSAGE).
     session_invitation_message: str = ""
+    # --- Calendar meetings without a session
+    # (prds/178-calendar-meetings-without-a-session-plan.md). When on, a
+    # session can be saved tied to an entry already in the member's own Google
+    # Calendar, with nothing sent. Read on every request. It does nothing
+    # unless gcal_events, session_invitations (with its seven CRM fields),
+    # home_v2, home_reminder_rules and member_settings are on too
+    # (sessions/service.calendar_tie_on). Off: sessions already tied stay
+    # tied, and an entry another person organizes is still never changed.
+    calendar_reminders: bool = False
 
     # --- Meeting transcripts: Google Meet (prds/meet-transcript-integration.md).
     # When on, every Meet the calendar hook schedules gets auto-transcription

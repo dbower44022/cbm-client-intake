@@ -6,6 +6,7 @@
  * Every save goes to the endpoint that owns the setting, never a copy:
  *   text size     CBMTextSize.set            (/api/portal/preferences/ui.textSize)
  *   digest        /api/portal/preferences/news.digest   {weekly: false} = off
+ *   calendar      /api/portal/preferences/calendar.reminders {on: false} = off
  *   home page     /api/portal/preferences/home.sections {collapsed: [], hidden: []}
  *                 (which panels show, one tick each, and Reset my home page)
  *   reminders     /api/courses/mine, then POST /api/courses/{id}/remind
@@ -276,6 +277,51 @@
     }
   }
 
+  // --- Google Calendar (#178, ruling CW1) -----------------------------------------
+  // Every word of the section. {days} is the number of days the home page
+  // looks ahead, set by an administrator.
+  var CALENDAR_WORDS = {
+    title: "Google Calendar",
+    choice: "Remind me of meetings in my Google Calendar that have no session.",
+    help: "Your home page looks at your calendar for the next {days} for meetings with your clients, partners and "
+      + "funders. Only you see these reminders. Nothing about your other calendar entries is kept.",
+    on: "Saved. You will be reminded of meetings that have no session.",
+    off: "Saved. Your Google Calendar will not be looked at.",
+    unread: "Your choice could not be read, so your calendar is not being looked at. Reload the page to try again.",
+    failed: "Your choice was not saved: ",
+  };
+  function drawCalendar(days) {
+    var body = $("calendarBody"), w = CALENDAR_WORDS;
+    $("hCalendar").textContent = w.title;
+    $("calendarPanel").hidden = false;
+    var lab = el("label", "ms__check"), cb = el("input");
+    cb.type = "checkbox"; cb.checked = true;
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(w.choice));
+    body.appendChild(lab);
+    var help = el("p", "ms__muted ms__help", w.help.replace("{days}", days === 1 ? "day" : days + " days"));
+    help.id = "calendarHelp";
+    cb.setAttribute("aria-describedby", help.id);
+    body.appendChild(help);
+    var msg = el("p", "ms__note"); msg.setAttribute("role", "status");
+    body.appendChild(msg);
+    var changed = false;
+    request(PREFS + "calendar.reminders").then(function (d) {
+      if (!d || !d.stored) throw new Error("not read");
+      if (!changed) cb.checked = d.value == null || d.value.on === true;
+    }).catch(function () { if (!changed) say(msg, w.unread, true); });
+    cb.addEventListener("change", function () {
+      var want = cb.checked;
+      changed = true;
+      say(msg, "");
+      request(PREFS + "calendar.reminders", { method: "PUT", body: { value: { on: want } } })
+        .then(function () { say(msg, want ? w.on : w.off); }, function (e) {
+          cb.checked = !want;
+          say(msg, w.failed + e.message + ".", true);
+        });
+    });
+  }
+
   // --- home page --------------------------------------------------------------
   // Which panels the home page shows (Doug, 12-13-26): one tick per panel
   // this member has, saved in the home page's own preference, home.sections
@@ -435,6 +481,7 @@
     drawDateFormat();
       drawPassword(data.user);
       drawNotifications(data.sections);
+      if (data.sections.calendarDays) drawCalendar(data.sections.calendarDays);
       if (data.sections.homePage) {
         $("homePanel").hidden = false;
         wireHomeReset(drawHomePanels(data.homePanels || []));

@@ -1041,6 +1041,20 @@
     },
     {
      "choices": [],
+     "component": "web",
+     "editable": true,
+     "group": "Features",
+     "help": "Needs Google Calendar events, Session invitations (with its fields in the CRM), New home page, Reminders by rules and My settings; without all of them it does nothing. Members see a Calendar reminder for a coming meeting in their own Google Calendar with a client, partner or funder that has no session. Each member can switch it off in My settings. A session saved from the reminder keeps the calendar entry and sends nothing. The days ahead are on the Reminders tab. Read per request: no restart.",
+     "key": "calendar_reminders",
+     "kind": "bool",
+     "label": "Calendar meetings without a session",
+     "restart": false,
+     "scopable": true,
+     "secret": false,
+     "unit": ""
+    },
+    {
+     "choices": [],
      "component": "both",
      "editable": true,
      "group": "Features",
