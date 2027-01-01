@@ -1,6 +1,6 @@
 # Reminders on your home page — member guide
 
-Last Updated: 01-01-27 12:10 · Revision 1.1 — see change log at the end.
+Last Updated: 12-31-26 14:07 · Revision 1.0 — see change log at the end.
 
 The **Reminders** panel on your home page lists the things that may need you. The most urgent are at the top. When there is nothing, the panel says *No reminders right now.*
 
@@ -20,7 +20,6 @@ The word or number at the left end of the row says which kind it is.
 - **A number of days, such as 45 days.** You have not contacted this client, partner or funder for longer than expected. If you agreed how often to meet, and chose it as the cadence on the record's Details tab, the reminder waits for twice that time; otherwise it waits 31 days. A second one comes at three times the cadence, or 60 days. Contact clears it: send them an email, plan a session with them, or mark the session you held as Completed. An email they sent you does not count. Record a telephone call or a visit as a session. Clients on hold are never listed.
 - **Overdue.** The time of a session has passed and it is still marked Scheduled. Open the session and mark it Completed, Cancelled or No Show, or give it a new date.
 - **Notes.** A session was completed and has no notes. Add session notes or next steps. It goes by itself 30 days after the session.
-- **Calendar.** A meeting in your own Google Calendar, in the next 14 days, looks like one with a client, partner or funder and has no session. Click the row: a new session opens, already filled in. Save it, and the meeting counts as a session. Your calendar entry stays as it is, and nobody is sent anything. If the row asks whether the meeting is with this client and it is not, dismiss it. A meeting that repeats shows one date at a time.
 - **New.** A client was assigned to you. If it says the client is waiting for you to accept, open the client and accept or decline. Otherwise it only tells you, and goes by itself 7 days after the assignment.
 - **Feedback.** A client answered a feedback survey. Open the answer. It goes by itself after 30 days.
 - **Question.** The support team asked you something about a report you sent. Reply to it in My reports.
@@ -39,7 +38,6 @@ The word or number at the left end of the row says which kind it is.
 A dismissal covers only that one reminder, so another about the same subject can appear later:
 
 - **A client, partner or funder** comes back when the second reminder is due, or when you have been in contact and it then goes too long again.
-- **A calendar meeting** does not come back. Dismissing a meeting that repeats dismisses every date of it.
 - **A session** comes back if you move it to a new time and that time passes too.
 - **A staff queue** comes back when something new joins it.
 - **A report** comes back when there is newer news.
@@ -51,7 +49,6 @@ If the panel says your dismissed reminders could not be read, some may show agai
 
 Chapters receive changes at different times. In some chapters:
 
-- Calendar meetings are not listed. Where they are, you can stop them: open My settings and untick **Remind me of meetings in my Google Calendar that have no session.**
 - Only reminders about reports can be dismissed, with a **Dismiss** button. The others go only when the work is done or their time is up.
 - The number of days without contact is the same for every client, whatever cadence you agreed. Partners and funders are not listed.
 - An email you send from Gmail, or a session planned for a later day, does not count as contact. Email sent from the client's record does.
@@ -63,6 +60,5 @@ If a reminder looks wrong, or you want your chapter to use other numbers of days
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
-| 1.1 | 01-01-27 12:10 | Claude (Claude Code, helper 178) | The Calendar reminder (#178). Draft for Doug's review. |
 | 1.0 | 12-31-26 14:07 | Claude (Claude Code, coordinator) | Approved by Doug (164.6). |
 | 0.1 | 12-29-26 13:27 | Claude (Claude Code, helper 164-reminder-guides) | First version (topic 164, task 6). Written from the code, not read on a live screen. Draft for Doug's review. |

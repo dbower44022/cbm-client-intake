@@ -12,9 +12,8 @@ that were not shown to them before, 36 at most in Cleveland's production, on
 the client's Sessions tab and in the mentor's own session figures. A mentor
 who adds a co-mentor is told when some of the client's earlier sessions could
 not be shared, and whether the nightly repair will share them. The help
-assistant can say where a client's phone number is and how to correct it, and
-tells members that some chapters also have a Calendar reminder, which
-Cleveland does not have yet. Small repairs: line charts can be read in a
+assistant can say where a client's phone number is and how to correct it.
+Small repairs: line charts can be read in a
 narrow panel; the windows of Client, Partner and Funder Management show no
 strip of the form below their buttons; My settings fits a narrow window; what
 changed in a training course shows without stray marks. In Marketing
@@ -50,7 +49,9 @@ email and no invitation for any of this.
   sends nothing. Each member can stop it in My settings. While it is off no
   calendar is read for it. It also needs Google Calendar events, Session
   invitations, the new home page, Reminders by rules and My settings. New
-  plan and sections in four guides, drafts for Doug's review.
+  plan, and sections in the two guides for administrators. The members' two
+  guides gain theirs when it is switched on, so that the help assistant does
+  not describe what nobody has. Doug passed the screens (178.1).
 - **#158, the Resources backup copy.** The second storage provider answers
   403 for a file that is not there, and the nightly copy took that as a
   refusal and copied nothing. It now asks the list for that one file first.
