@@ -12,8 +12,7 @@
  *
  * After accepting, the page that was opened loads. A page already in use when
  * the terms became owed (someone signed in again over it) is uncovered
- * instead, so nothing typed there is lost, unless the page was refused
- * something it reads.
+ * instead and never reloaded, so nothing typed there is lost.
  */
 (function () {
   "use strict";
@@ -102,7 +101,7 @@
     page.again();
   };
   function goOn() {
-    if (page.worked && !page.missed) page.drop(); else location.reload();
+    if (page.worked) page.drop(); else location.reload();
   }
   // Accepted in another tab, or the switch turned off: nobody is kept here.
   function look() {

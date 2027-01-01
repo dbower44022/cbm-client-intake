@@ -425,10 +425,11 @@ def says(settings: Any, user: Optional[dict[str, Any]]) -> str:
 
 
 def names_itself(path: str) -> bool:
-    """Whether the answer carries :data:`HEADER`: a staff request, or the
-    session reads and the sign-in, which pass and tell the page to show itself."""
-    return "/api/" in path and (not lets_through(path) or signin_guard.changes_signin(path)
-                                or path.endswith(("/api/session", "/api/portal/session", "/api/portal/me")))
+    """Whether the answer carries :data:`HEADER`: every one a page asks for,
+    those that pass included, so that the page never takes one of them for a
+    sign that the person may go on. Only a staff page acts on it. The page's
+    own two requests say what they mean in their bodies."""
+    return "/api/" in path and not path.startswith("/api/portal/terms")
 
 
 def refusal() -> dict[str, Any]:

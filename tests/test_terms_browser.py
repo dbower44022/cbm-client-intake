@@ -230,19 +230,54 @@ def test_a_pop_up_of_the_page_never_covers_it(tab):
     gone(tab)
 
 
-def test_signing_in_again_over_a_page_loses_nothing_typed(tab):
-    """A page in use when the terms became owed is uncovered, not reloaded."""
+def _unaccept_ines(copy):
+    """Her acceptance taken back in the CRM, so that her next sign-in owes it."""
+    crm = f"http://127.0.0.1:{int(copy.rsplit(':', 1)[1]) + 1}/api/v1"
+    for record, body in (("User/u-ines", {"cTermsAcceptedOn": None}),
+                         ("Contact/c-ines", {"cTermsAcceptedOn": None, "cTermsOfUseAccepted": False})):
+        urllib.request.urlopen(urllib.request.Request(
+            f"{crm}/{record}", json.dumps(body).encode(), {"Content-Type": "application/json"}, method="PUT")).read()
+
+
+@pytest.mark.parametrize("method, address", [("GET", "/mysettings/api/me"), ("POST", "/mysettings/api/password/reset-link")])
+@pytest.mark.parametrize("opened", ["with the switch on", "before the switch went on"])
+def test_signing_in_again_over_a_page_loses_nothing_typed(tab, copy, method, address, opened):
+    """A page in use when the sign-in ended is uncovered, never reloaded,
+    whatever request met the ended sign-in."""
+    if opened != "with the switch on":
+        urllib.request.urlopen(copy + "/preview/switch").read()
     sign_in(tab, "ines.accepted")
     tab.goto("/mysettings/")
     tab.wait_for_function("window.CBMTerms.worked")
+    tab.wait_for_timeout(500)
+    if opened != "with the switch on":
+        urllib.request.urlopen(copy + "/preview/switch").read()
     tab.evaluate("window.kept = 'typed'")
-    tab.evaluate("""() => fetch('/api/portal/login', {method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({username: 'maya.owes', password: 'x'})})""")
+    _unaccept_ines(copy)
+    tab.context.clear_cookies()
+    tab.evaluate("([m, a]) => { window.fetch(a, {method: m}); }", [method, address])
+    tab.fill("dialog input[name=username]", "ines.accepted")
+    tab.fill("dialog input[name=password]", "x")
+    tab.keyboard.press("Enter")
     met(tab)
+    tab.wait_for_timeout(400)
     tab.check("#cbmTermsAgree")
     tab.click(".cbm-terms__accept")
     gone(tab)
     assert tab.evaluate("window.kept") == "typed"
+
+
+def test_a_page_opened_by_someone_who_owes_them_loads_afterwards(tab):
+    """Nothing it was answered counts as use: not the text size, not the session."""
+    sign_in(tab, "maya.owes")
+    met(tab)
+    tab.goto("/mentoradmin/")
+    met(tab)
+    tab.wait_for_timeout(500)
+    assert tab.evaluate("window.CBMTerms.worked") is False
+    tab.check("#cbmTermsAgree")
+    tab.click(".cbm-terms__accept")
+    tab.wait_for_selector("#mentorBody tr")
 
 
 def test_someone_else_signing_in_takes_the_page_away(tab):
