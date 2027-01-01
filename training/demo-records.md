@@ -1,6 +1,6 @@
 # Demo records — what to open, for each kind of user
 
-Last Updated: 12-31-26 15:53 · Revision 2.2 — change log at the end.
+Last Updated: 01-01-27 12:45 · Revision 2.3 — change log at the end.
 
 The training sandbox is **crm-test**: the app at
 `https://cbm-client-intake-svxs3.ondigitalocean.app` over the CRM at
@@ -65,6 +65,7 @@ Read from the Association's CRM, read only under the applications' own key, on t
 - **Four Ambassador reports**, all Joe Mentor's; one names the contact Terrence Boyd, one Rita Referral of Lakeview Florist.
 - **No Chapter News item, no survey response, no business evaluation.**
 - **The records of three courses** (topic 152; `scripts/sandbox/seed_course_records.py`, every field in `prds/152-training-records-plan.md`): the mentors Nora Quinn (Candidate, Incomplete), Tara Bell (Active, 2 clients of 4), Victor Lane (Active, no session for about five months), Wendy Cho (Active, full at 3 of 3), Yusuf Adams (Paused) and Zoe Grant (Resigned); Joe Mentor's clients Maria Lopez and Ben Carter; and eleven supporting clients of Tara Bell, Victor Lane and Wendy Cho. Nobody signs in as the new mentors: their sign-ins have no password.
+- **The acceptance of the terms** (topic 177; not done yet: true from the clean copy of `prds/177-terms-baseline-run-sheet.md`, and only with the switch `TERMS_AT_SIGN_IN` on): every sign-in on this page goes straight in. **`tom.gold@bma.test` (Tom Gold; proposed, Doug chooses) meets the terms page every day**, so sign in as him to show it. Press **Sign Out** there; if somebody accepts, he is asked again after the next morning's reset.
 - **Grants can be entered on a funder** (Funder Management, the Grants tab, as Sally Sponsor; #153). The clean copy holds none.
 - **The CRM holds 48 companies and 83 contacts** under the applications' key; a Mentor Team sign-in's Directories may show fewer.
 
@@ -341,6 +342,7 @@ can be seeded before the next baseline is captured.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.3 | 01-01-27 12:45 | Claude (Claude Code, helper 177-baseline) | Topic 177, on the Association's system only: the training people's acceptance of the terms, and the one sign-in that meets the terms page. True from a clean copy not yet saved. |
 | 2.2 | 12-31-26 15:53 | Claude (Claude Code, helper release-0.527.1) | Topic 152, `OPEN-ITEMS.md` #150 (8), #153 and #176, on the Association's system only, written 12-29-26 as another 2.1: the courses' prepared records, the finished clients without a session ahead, Ashgrove Cabinetry's sessions seen by its co-mentor, the rosters, the event ahead again, the Grants tab, the totals. True from the clean copy of `prds/152-clean-night-run-sheet.md`, a night not yet run; worked out from the scripts, not read on screen. The capture stamp above is changed after that night. |
 | 2.1 | 12-29-26 13:24 | Claude (Claude Code, helper 164-reminder-guides) | Brightline's thread and Fernwood's summary-only session no longer make a Reminder on the home page (#164, rulings DR3 and DR4). |
 | 2.0 | 12-22-26 05:20 | Claude (Claude Code, helper 142-proof) | Topic 142, after the second clean night: the capture stamp (`2026-12-22_044404`, 12-21-26 evening) and the proof's wording: Joe Mentor's Client Management lists eight engagements, his seven plus Ashgrove Cabinetry as co-mentor; the Scheduled session reads 12-31-26, nine days ahead. |

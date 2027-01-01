@@ -1,6 +1,6 @@
 # The training sandbox — nightly reset runbook
 
-Last Updated: 12-29-26 15:22 · Revision 2.2 — change log at the end.
+Last Updated: 01-01-27 12:45 · Revision 2.3 — change log at the end.
 
 crm-test does three jobs now: it is the **pre-production review gate**, the
 **training sandbox**, and the **release-test environment**. This document is
@@ -330,6 +330,16 @@ Before it restores, the script asks the application's health address (`https://a
 
 **What every reset returns to the baseline:** every record, every sign-in with its password and its team memberships, every attachment record. **A sign-in's password changed after the capture returns to the captured password the next morning.** That includes Doug's own sign-in and every administrator's; a password that must stay changed needs a new capture. A sign-in made after the capture is removed (on 12-06-26 a restore removed `crm.config` and `traininghelp` that way); an account that must persist is made before a capture, by script (see *No account is ever created by hand* in `CLAUDE.md`). Roles, teams, email templates and the integration settings are kept tables: a restore never changes them, so an email template made for a test must be deleted by hand.
 
+### The acceptance of the terms (topic 177)
+
+**Not done yet: true from the clean copy that `prds/177-terms-baseline-run-sheet.md` saves.** With the switch `TERMS_AT_SIGN_IN` on, a person whose acceptance of the terms is not recorded meets the terms page at sign-in. The restore puts every sign-in and Contact back as the clean copy holds them, so the acceptances must be in that copy.
+
+- **The training people** are marked by `scripts/sandbox/mark_terms_accepted.py`, all on one date: their sign-ins, their Contacts and their profiles' ticks. Tester Admin and Tess Tester are marked with them. Claudia Reinhart, Owen Pryce, Yusuf Karim and Nora Quinn are left as they are, because an exercise shows what they lack; none has a sign-in.
+- **One sign-in is left without an acceptance**, so that the page can be seen every day: `tom.gold@bma.test` (proposed; Doug chooses). Accepting as him lasts until the next restore.
+- **A real administrator accepts by signing in**; the script never accepts for them and names each one. **An administrator whose acceptance is not in the clean copy is asked again every morning**, accepts, and goes on. Only a new copy ends that.
+- **The weekly move of dates moves the acceptances too**, all by the same number of weeks and never past the day. "Terms last changed on" is a setting and does not move: test it and empty it on the same day, and never leave it set here.
+- **Turn the switch off before putting back a clean copy that holds no acceptances.** Otherwise every trainee meets the page every morning.
+
 ### Holding a night
 
 **The hold** (ruling AB4) is one setting on the Association's System Settings page, heading *Training sandbox*: **Hold the nightly reset through**. Type the date of the last morning the reset should skip, as `YYYY-MM-DD`. The date is read on the UTC clock, so in the evening in the United States type the next morning's date. Only CRM administrators change it. Both halves obey it, it is read on every pass with no restart, and it ends by itself once its date has passed. The health address reports whether a hold is in force and through which date. Use it for a live check that lasts more than a day, or a review whose state must survive the night. The hold was built and released with the reset; its first live test (task 6's check: set it, see both logs show the skip) is still owed.
@@ -360,6 +370,7 @@ uv run python scripts/sandbox/seed_outreach_data.py --env-file $E --apply
 uv run python scripts/sandbox/home_needs_examples.py --env-file $E --apply
 uv run python scripts/sandbox/seed_mentor_directory.py --env-file $E --apply   # the website's 12 mentor profiles
 uv run python scripts/sandbox/seed_course_records.py --env-file $E --apply     # the courses' prepared records (topic 152), after all of the above
+uv run python scripts/sandbox/mark_terms_accepted.py --env-file $E --apply     # the acceptance of the terms (topic 177), after every script that makes a person
 uv run python scripts/sandbox/move_sandbox_domain.py --env-file $E --apply
 uv run python scripts/sandbox/audit_showcase_records.py --env-file $E
 uv run python scripts/sandbox/check_containment.py --env-file $E
@@ -464,6 +475,7 @@ than by default.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.3 | 01-01-27 12:45 | Claude (Claude Code, helper 177-baseline) | Topic 177: *The acceptance of the terms*, and `mark_terms_accepted.py` in the capture's list of scripts. True after the night or sitting of `prds/177-terms-baseline-run-sheet.md`, not yet run. |
 | 2.2 | 12-29-26 15:22 | Claude (Claude Code, helper 152-clean-night) | Topic 152: the five sign-ins and `seed_course_records.py` in the capture's list of scripts, and the option that removes a finished client's session ahead. The capture stamp changes after the night of `prds/152-clean-night-run-sheet.md`. |
 | 2.1 | 12-22-26 10:30 | Claude (Claude Code, helper 150-sitting-faults) | Where *Sandbox address domain* is on System Settings: Platform, Training sandbox (#150). |
 | 2.0 | 12-22-26 05:20 | Claude (Claude Code, helper 142-proof) | Topic 142, after the second clean night: the clean copy is `2026-12-22_044404` (captured 12-21-26 evening, Doug's go 142.12); the copy of 12-18-26 kept at `golden-12-18-26` for an undo and the copy of 12-08-26 at `golden-12-08-26`; the paragraph on the client sessions dated 11-21-26 replaced by the Scheduled session nine days ahead of the capture evening, kept ahead by the date shift. |
