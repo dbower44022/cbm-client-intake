@@ -110,10 +110,11 @@ async def team(reader: Any, settings: Settings) -> list[dict[str, str]]:
 # --- the email ----------------------------------------------------------------
 
 
-def compose(settings: Settings, *, template: str, by: str, url: str, shared: bool = False) -> tuple[str, str]:
-    """Subject and HTML body. No word of the draft is in it."""
+def compose(settings: Settings, *, template: str, by: str, url: str, shared: bool = False, system: str = "") -> tuple[str, str]:
+    """Subject and HTML body. No word of the draft is in it. ``system`` names
+    the central system where this application has two."""
     e, what = html.escape, "shared email template" if shared else "email template"
-    return (f"Please review the {what} “{template}”",
+    return (f"{system + ': ' if system else ''}Please review the {what} “{template}”",
             f"<p>{e(by)} asks you to review the {what} <strong>{e(template)}</strong>"
             f"{'' if shared else e(render_text(' of {{org}}', settings))}.</p>"
             f'<p><a href="{e(url)}">Open the draft</a></p>'
@@ -130,7 +131,7 @@ async def address(reader: Any, settings: Settings, user_id: str) -> str:
 
 
 async def mail(settings: Settings, reader: Any, person: dict[str, str], *, template: str, by: str, url: str,
-               shared: bool = False, send: Optional[Send] = None) -> str:
+               shared: bool = False, system: str = "", send: Optional[Send] = None) -> str:
     """Email one person: ``sent``, or ``training``, ``no-address`` or
     ``failed``. Never raises."""
     from passwords.mail import send_shared
@@ -146,7 +147,8 @@ async def mail(settings: Settings, reader: Any, person: dict[str, str], *, templ
         log.info("template review: %s has a training address, not written to", person["id"])
         return "training"
     try:
-        await (send or send_shared)(settings, [to], *compose(settings, template=template, by=by, url=url, shared=shared))
+        await (send or send_shared)(settings, [to], *compose(settings, template=template, by=by, url=url, shared=shared,
+                                                           system=system))
     except Exception as exc:  # noqa: BLE001 — the review goes on, and the author is told
         log.warning("template review: the email to %s was not sent: %s", person["id"], exc)
         return "failed"

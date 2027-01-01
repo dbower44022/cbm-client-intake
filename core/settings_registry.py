@@ -806,8 +806,9 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="For an application that is itself a central system, such as the Association's test "
             "copy: a second connection, to the production central system, beside this chapter's "
             "own. The worker enrolls it with the production web address and the production "
-            "enrollment code, and Feature readiness shows both. Release notes and shared courses "
-            "stay on the chapter's own connection. It does nothing unless Central services and this chapter's connection are on too. Off, "
+            "enrollment code, and Feature readiness shows both. With Email templates — from the "
+            "central system on, it also asks who a template review there waits for. Release "
+            "notes, shared courses and the templates themselves stay on the chapter's own connection. It does nothing unless Central services and this chapter's connection are on too. Off, "
             "nothing is sent by the second connection, and a report already waiting for "
             "production keeps waiting."),
     _s("central_production_url", GROUP_FEATURES, "Central services — production central system's web address",

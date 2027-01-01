@@ -542,7 +542,8 @@ def report_items(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def template_items(rows: Iterable[dict[str, Any]], now: datetime) -> list[dict[str, Any]]:
     """``rows``: ``comms.template_reminders.rows`` (``kind``, ``state``,
-    ``name``, ``by``, ``at``, ``url``, ``target``, ``key``, ``shared``)."""
+    ``name``, ``by``, ``at``, ``url``, ``target``, ``key``, ``shared``, and
+    ``system``, the central system's word where there are two)."""
     out = []
     for r in rows:
         what = "Shared email template" if r.get("shared") else "Email template"
@@ -555,6 +556,8 @@ def template_items(rows: Iterable[dict[str, Any]], now: datetime) -> list[dict[s
             reason = f"{what} approved{by}. It can be released"
         else:
             reason = f"{what} returned{by}, with comments"
+        if r.get("system"):
+            reason = f"{r['system']}: {reason}"
         out.append(_item(r["kind"], r["name"], reason, r, key=f"{r['kind']}:{r['key']}",
                          age=_days(now, r["at"]) if r.get("at") else 0.0))
     return out

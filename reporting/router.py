@@ -81,10 +81,11 @@ async def open_central(request: Request, system: str = FIRST, draft: str = ""):
     if system not in CONNECTIONS:
         return _page("This link does not name a central system. Open Central services from the home page.", 404)
     try:
-        draft = str(uuid.UUID(draft)) if draft and system == FIRST else ""
+        draft = str(uuid.UUID(draft)) if draft else ""
     except ValueError:
         draft = ""
-    asked = f"?system={system}" if system != FIRST else f"?draft={draft}" if draft else ""
+    parts = ([f"system={system}"] if system != FIRST else []) + ([f"draft={draft}"] if draft else [])
+    asked = "?" + "&".join(parts) if parts else ""
     back = "/?next=/reporting/open" + quote(asked)
     user = current_user(request)
     if not user:

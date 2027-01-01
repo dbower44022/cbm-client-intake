@@ -56,3 +56,11 @@ async def test_the_state_is_one_row(store):
     await store.save_state(result="ok", emailed=["k"])
     got = await store.state()
     assert (got["version"], got["result"], got["reviews"], got["emailed"]) == ("v1", "ok", [{"userId": "u"}], ["k"])
+
+
+async def test_production_has_a_state_row_of_its_own(store):
+    await store.save_state(version="v1", reviews=[{"userId": "u"}])
+    await store.save_state(st.PRODUCTION_ID, reviews=[], emailed=["p"])
+    assert (await store.state())["reviews"] == [{"userId": "u"}] and not (await store.state()).get("emailed")
+    got = await store.state(st.PRODUCTION_ID)
+    assert (got["reviews"], got["emailed"]) == ([], ["p"])
