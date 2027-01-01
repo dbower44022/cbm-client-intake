@@ -48,7 +48,7 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 @media (max-width:700px){.row{grid-template-columns:1fr}h1{font-size:1.35rem}}
 </style></head><body><div class="wrap">
 <h1>Set up the practice mailbox for the courses</h1>
-<p class="meta">Last Updated: 01-01-27 16:39 · Revision 0.2 · topic 156 · change log at the end</p>
+<p class="meta">Last Updated: 01-01-27 16:47 · Revision 0.3 · topic 156 · change log at the end</p>
 <div class="bar"><span id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button type="button" id="reset">Reset</button><div id="say" role="status"></div></div>
 <div class="box"><h3>What this does</h3>
 <p>When you finish, every address ending <code class="in">@training.mentorsassociation.org</code> lands in one Google mailbox, and trainees read and answer it on the page <strong>Practice Mailbox</strong>, with the training sign-in they already have.</p>
@@ -62,8 +62,10 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 <li>“Tell me” on this page means: tell Claude in the terminal session.</li></ul></div>
 <div class="box caution"><h3>The one thing to watch</h3>
 <p>The Association's own mail uses <code class="in">mentorsassociation.org</code>. Every line and every rule you add here holds the word <code class="in">training</code>. If a screen offers to change or remove anything without that word, stop and tell me.</p></div>
+<div class="box"><h3>What happened when it was worked, 01-01-27</h3>
+<p>Claude worked sections 1 to 4 and filled in the form of section 5. Google proved the new name by itself, because <code class="in">mentorsassociation.org</code> is proven already. So the steps in section 2 after <strong>Add domain &amp; start verification</strong>, line 1 of 4 in section 3, and the first two steps of section 4 were not needed.</p></div>
 <div class="box"><h3>Labels I could not check</h3>
-<p>I read Google's and Cloudflare's help pages on 01-01-27. I did not see the screens themselves. Where a help page does not give a label, the step says “label not checked”. There, pick the button with the same meaning.</p></div>
+<p>I read Google's and Cloudflare's help pages on 01-01-27. Sections 1 to 4 are now corrected from the screens. Sections 5 and 6 are corrected as far as their first forms, and sections 7 and 8 have not been worked. Where a help page does not give a label, the step says “label not checked”. There, pick the button with the same meaning.</p></div>
 <div class="box"><h3>Who does what</h3>
 <p>Claude works the steps in Doug's Chrome. Doug does these:</p><ul id="hisList"></ul>
 <p>Claude presses these, after Doug has said yes to each:</p><ul id="yesList"></ul>
@@ -85,6 +87,7 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 <li>System Settings and the page itself: the application's code.</li></ul>
 <p>Left out on purpose: the signing key for outgoing mail (DKIM). Google lets it be made only 24 to 72 hours after Gmail is switched on, and practice mail goes to the Association's own mailbox, which does not need it.</p></div>
 <div class="box"><h3>Change log</h3><table><tr><th>Rev</th><th>Date</th><th>Author</th><th>Change</th></tr>
+<tr><td>0.3</td><td>01-01-27 16:47</td><td>Claude (Claude Code, helper 156-marketing-courses)</td><td>Sections 1 to 4 worked in Doug's Chrome, and their labels corrected from the screens. Section 5 corrected as far as the button Continue, which was not pressed. The form of section 6 was opened and cancelled: Pattern match and the choice for non-recognized addresses are there.</td></tr>
 <tr><td>0.2</td><td>01-01-27 16:39</td><td>Claude (Claude Code, helper 156-marketing-courses)</td><td>The Admin console address names the Association's account: the plain address opened doug.bower@cbmentors.org in Doug's Chrome. The price is now as read on the console. No step has been worked yet.</td></tr>
 <tr><td>0.1</td><td>01-01-27 13:29</td><td>Claude (Claude Code, helper 156-practice-mailbox)</td><td>First version, with the list of who does what. Not yet run by anyone. It replaces the Fastmail runbook, which was never published.</td></tr></table></div>
 <div class="tail"></div></div>
@@ -152,8 +155,8 @@ var SECTIONS = [
     see: "A list of lines, and a button **Add record**.", no: STOP, does: "Shows every line of the domain." }),
   st("Check the five lines that carry the Association's mail", CFW, "Find these five lines. Change nothing.", {
     list: FIVE, see: "All five, and no line whose name holds the word `training`.", no: "If one is missing, or a line named `training` is there already, stop and tell me.", does: "Proves you are in the right place and the training name is free." }),
-  st("Click **Import and Export**", CFW, "Click **Import and Export**" + NC + ".", { see: "A choice that holds **Export**.", no: STOP, does: "Opens the part that makes a copy." }),
-  st("Click **Export**", CFW + ", **Import and Export**", "Click **Export**. Do not use Import.", {
+  st("Find the button **Export**", CFW, "Find **Import** and **Export**, two separate buttons beside **Add record**. Click neither yet.", { see: "**Export**, to the left of **Add record**.", no: STOP, does: "Finds the button that makes a copy." }),
+  st("Click **Export**", CFW, "Click **Export**. Do not use Import.", {
     see: "A file downloaded to `~/Downloads/`.", no: STOP, does: "Saves every line of the domain in one file, to go back to." })
  ], report: "Nothing to send. Leave the Cloudflare tab open and go on to section 2." },
 
@@ -165,8 +168,8 @@ var SECTIONS = [
     warn: ["**User alias domain** would give every member of the Association a second address at the training domain. Do not choose it."],
     see: "**Secondary domain** chosen.", no: STOP, does: "Makes a domain with mailboxes of its own." }),
   st("Click **Add domain & start verification**", G + ", **Manage domains**, the box that opened", "Click **Add domain & start verification**.", { yes: "It adds a domain to the Association's Google account.",
-    warn: ["This adds the domain to the Association's Google account. To undo it: in **Manage domains**, remove `training.mentorsassociation.org`" + NC + "."],
-    see: "Google's setup tool, about proving that you own the domain.", no: "If Google says the domain is verified already, tick this step, the next three, and the three steps of line 1 in section 3. For anything else, stop and tell me exactly what you see.", does: "Adds the domain and starts the proof." }),
+    warn: ["This adds the domain to the Association's Google account. To undo it: in **Manage domains**, click **Remove** in the row `training.mentorsassociation.org`."],
+    see: "The list of domains again. Load the page once more: the row `training.mentorsassociation.org` reads **Secondary Domain** and **Verified**.", no: "If Google's setup tool opens about proving the domain, go on to the next step. If the row reads **Verified**, tick this step, the next three, and the three steps of line 1 in section 3. For anything else, stop and tell me exactly what you see.", does: "Adds the domain and starts the proof." }),
   st("Click **Get started**", "Google Chrome, the tab with Google's setup tool", "Click **Get started**.", {
     see: "A question about where the domain is registered or hosted.", no: "If it goes straight to a TXT record, tick this step and the next one.", does: "Begins the proof." }),
   st("Choose Cloudflare", "Google Chrome, the tab with Google's setup tool", "Choose **Cloudflare** from the list, then click **Continue**.", {
@@ -178,7 +181,7 @@ var SECTIONS = [
 
 { title: "3. In Cloudflare: add the four lines", why: "Every name holds the word training, so the Association's own mail is not affected.", steps: [].concat(
   line(1, "TXT", "training", [], "content starting `google-site-verification=`", "Proves to Google that the name is ours.", true),
-  line(2, "MX", "training", [["Mail server" + " (label not checked)", "smtp.google.com"], ["Priority", "1"]], "content `smtp.google.com`, priority 1", "Sends mail for the training addresses to Google."),
+  line(2, "MX", "training", [["Mail server", "smtp.google.com"], ["Priority", "1"]], "content `smtp.google.com`, priority 1", "Sends mail for the training addresses to Google."),
   line(3, "TXT", "training", [["Content", "v=spf1 include:_spf.google.com ~all"]], "content `v=spf1 include:_spf.google.com ~all`", "Says that Google may send mail for the training addresses."),
   line(4, "TXT", "_dmarc.training", [["Content", "v=DMARC1; p=none;"]], "content `v=DMARC1; p=none;`", "Gives the training addresses a mail policy of their own, so a stricter one for the Association later does not catch them."),
   [ st("Check the Association's five lines again", CFW, "Find these five lines. Change nothing.", {
@@ -196,24 +199,24 @@ var SECTIONS = [
   st("Click **Confirm**", "Google Chrome, the tab with Google's setup tool", "Click **Confirm**.", {
     see: "Words that the domain is verified. It can take up to an hour.", no: "If Google cannot find the line yet, wait an hour and click **Confirm** again. After a day, stop and tell me.", does: "Completes the proof." }),
   google("Go back to"), domains(),
-  st("Click **Activate Gmail**", G + ", **Manage domains**, the row `training.mentorsassociation.org`", "Click **Activate Gmail** in that row.", { yes: "It starts mail for the training addresses.",
+  st("Click **Activate Gmail**", G + ", **Manage domains**, the row `training.mentorsassociation.org`", "Click **Action needed** in that row. On the page **Email setup status**, click **Activate Gmail** in the row MX.", { yes: "It starts mail for the training addresses.",
     warn: ["Be sure it is the row with `training.` in it."],
-    see: "Instructions about an MX record that names `smtp.google.com`.", no: "If the row says Gmail is active already, tick this step and the next one.", does: "Starts Gmail for the training addresses." }),
-  st("Say that the mail line is there", "Google Chrome, the tab with Google's instructions", "Go through the instructions to the last button, which confirms or activates" + NC + ". Add nothing in Cloudflare: the line it asks for, type MX, name `training`, content `smtp.google.com`, is there already.", { yes: "Its last button makes Google accept mail for the training addresses.",
+    see: "A box **Activate Gmail**, with **Set up MX record** chosen.", no: "If the row says Gmail is active already, tick this step and the next one.", does: "Starts Gmail for the training addresses." }),
+  st("Say that the mail line is there", "Google Chrome, the tab with Google's instructions", "Click **Next** in the box **Activate Gmail**, then **Done** on the page that opens. Add nothing in Cloudflare: the line it asks for, type MX, name `training`, content `smtp.google.com`, is there already.", { yes: "**Next** makes Google accept mail for the training addresses.",
     warn: ["Google may say to delete other MX lines. Delete none. The other MX line, for `mentorsassociation.org`, is the Association's own mail."],
-    see: "Words that Gmail is active, or is being activated, for the training domain.", no: "If it does not find the line, wait an hour and try again. After a day, stop and tell me.", does: "Makes Google accept mail for the training domain." })
+    see: "**Gmail is activated!** Afterwards **Email setup status** reads **Complete** for MX and SPF. DKIM reads **Missing**, on purpose.", no: "If it does not find the line, wait an hour and try again. After a day, stop and tell me.", does: "Makes Google accept mail for the training domain." })
  ], report: "Send me: “section 4 done”, or the words Google shows if it is still waiting." },
 
 { title: "5. In Google: make the one mailbox", why: "This is the section that costs money: $8.40 a month from step 5.6.", steps: [ google("Go back to"),
   st("Open the list of users", G + ", the menu at the top left", "Click **Directory**, then **Users**.", {
     see: "A list that holds `doug.bower@mentorsassociation.org` and `info@mentorsassociation.org`.", no: STOP, does: "Opens the list of the Association's mailboxes." }),
-  st("Click **Add new user**", G + ", **Directory**, **Users**", "Click **Add new user**.", { see: "A form with a first name, a last name and a primary email.", no: STOP, does: "Starts a new mailbox. Nothing is bought yet." }),
-  st("Fill in the form", G + ", **Directory**, **Users**, the new user's form", "Fill in the three boxes, and choose the domain from the list beside the @. Leave the secondary email and the phone number empty.", {
+  st("Click **Add new user**", G + ", **Directory**, **Users**", "Click **Add new user**.", { see: "The page **Add new users**, with three empty rows.", no: STOP, does: "Starts a new mailbox. Nothing is bought yet." }),
+  st("Fill in the form", G + ", **Directory**, **Users**, the new user's form", "Fill in the first row only. Choose the domain from the list beside the @ before you type the address. Google puts `practicemailbox` in the address box by itself: replace it. Leave the secondary email empty.", {
     e: [["First name", "Practice"], ["Last name", "Mailbox"], ["Primary email, the box before the @", "practice"], ["Primary email, the list after the @", DOM]],
-    see: "The address reads `practice@training.mentorsassociation.org`.", no: "If the training domain is not in the list, Google is not ready: wait an hour and load the page again. Never choose `mentorsassociation.org` here.", does: "Names the mailbox." }),
-  st("Leave the password to Google", G + ", **Directory**, **Users**, the new user's form, the part about the password", "In the part that holds the password, choose the automatic one" + NC + ". If that part is closed, click it first.", {
-    see: "The automatic password chosen.", no: STOP, does: "Gives the mailbox a password that nobody needs. The application opens it, and no person signs in." }),
-  st("Click **Add New User**", G + ", **Directory**, **Users**, the new user's form", "Click **Add New User**.", { doug: "Only Doug may spend the Association's money.", mark: "BUYS, and CREATES AN ACCOUNT.",
+    see: "`practice` and `@training.mentorsassociation.org`, with **Available** under them.", no: "If the training domain is not in the list, Google is not ready: wait an hour and load the page again. Never choose `mentorsassociation.org` here.", does: "Names the mailbox." }),
+  st("Leave the password to Google", G + ", **Directory**, **Users**, the new user's form, the part about the password", "The page **Add new users** has no password box. If a later screen asks, choose the automatic password" + NC + ".", {
+    see: "No password asked for, or the automatic one chosen.", no: STOP, does: "Gives the mailbox a password that nobody needs. The application opens it, and no person signs in." }),
+  st("Make the mailbox: click **Continue**", G + ", **Directory**, **Users**, the page **Add new users**", "Click **Continue**. It has not been pressed yet, so it is not known whether it makes the mailbox at once or shows one more screen first. Treat it as the press that buys.", { doug: "Only Doug may spend the Association's money.", mark: "BUYS, and CREATES AN ACCOUNT.",
     warn: ["**This costs money: $8.40 a month**, added to the Association's Google bill by itself, plus any tax.",
       "To undo it and stop the cost: in **Directory**, **Users**, delete the user **Practice Mailbox**" + NC + "."],
     see: "Words that the user was added, with **Done**.", no: "If Google asks you to buy a licence or change the plan, stop and tell me its words and price before you accept.", does: "Makes the mailbox." }),
