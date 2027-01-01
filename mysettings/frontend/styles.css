@@ -9,7 +9,7 @@
 .ms__home { color: var(--cbm-blue-700, #1F5C99); font-weight: 500; }
 .ms__who { color: var(--cbm-slate-700, #4B5563); font-size: .9rem; }
 .ms__sm { padding: .35rem .7rem; font-size: .85rem; }
-.ms__panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr)); gap: 1rem; align-items: start; }
+.ms__panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(26rem, 100%), 1fr)); gap: 1rem; align-items: start; }
 .ms__panel--wide { grid-column: 1 / -1; }
 .ms__body { padding: .8rem 1rem 1rem; }
 .ms__lead { margin: 0 0 .7rem; color: var(--cbm-slate-700, #4B5563); }
@@ -25,7 +25,7 @@
 .ms__h3:first-child { margin-top: 0; }
 .ms__rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--cbm-panel-border, #E3E8EF); }
 .ms__rows li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--cbm-panel-border, #E3E8EF); }
-.ms__access { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: .4rem 2rem; }
+.ms__access { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr)); gap: .4rem 2rem; }
 .ms__chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
 .ms__chip { display: inline-block; padding: .2rem .7rem; border-radius: 999px; background: #E6EEF7; color: #1F3B5C; font-size: .9rem; }
 .ms__muted { color: var(--cbm-slate-700, #4B5563); }

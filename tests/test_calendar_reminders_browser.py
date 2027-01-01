@@ -233,3 +233,12 @@ def test_the_rows_may_come_before_the_list(member):
     member.rows()
     kinds = member.kinds()
     assert kinds[kinds.index("Calendar") - 1] == "Question"
+
+
+def test_my_settings_fits_the_window(member):
+    member.page.goto(member.base + SETTINGS)
+    member.page.wait_for_selector("#calendarPanel", state="visible")
+    assert member.page.evaluate(
+        "[...document.querySelectorAll('.ms__panel')].filter(p => p.offsetWidth"
+        " && p.getBoundingClientRect().right > innerWidth).map(p => p.textContent.trim().slice(0, 20))") == []
+    assert member.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
