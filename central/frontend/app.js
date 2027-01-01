@@ -861,8 +861,11 @@
   function showMember() {
     $("pageView").hidden = true; $("msgView").hidden = true;
     var extra = me.roles.filter(function (r) { return r !== "administrator"; });
-    $("memberRoles").textContent = extra.length
-      ? "The screens for your role arrive in a later release." : "";
+    // The Developer role opens nothing by itself (#170, DR3).
+    $("memberRoles").textContent = !extra.length ? ""
+      : extra.length === 1 && extra[0] === "developer"
+        ? "The Developer role works together with the Support team or the Committee role. Ask a central services administrator for one of them."
+        : "The screens for your role arrive in a later release.";
     $("memberView").hidden = false;
     document.title = "Central services";
   }

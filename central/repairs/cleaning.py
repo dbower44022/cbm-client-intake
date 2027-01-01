@@ -257,6 +257,8 @@ class Cleaner:
             s = p.sub(MARKS["address"], s)
         s = _MONEY.sub(MARKS["money"], s)
         s = _VERSION.sub(lambda m: keep(m.group(0)), s)
+        # The CRM's own refusal of a long list; "Max" alone could be a person.
+        s = re.sub(r"\bMax size\b", lambda m: keep(m.group(0)), s)
         s = _DIGITS.sub(_digits_mark, s)
         s = _DATE.sub(MARKS["date"], s)
         s = _SPOKEN.sub(MARKS["phone"], s)

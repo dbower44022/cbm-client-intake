@@ -78,6 +78,7 @@ def test_awkward_text_loses_what_it_must_and_keeps_the_rest(text, never, still):
     "TypeError: Cannot read properties of undefined (reading 'name')",
     "Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON",
     "On v0.525.1 the grid shows 12 rows and the API answers 500. CEngagement has no CSession.",
+    "Max size should not exceed 200. Use offset and limit.",
     "The Partner Management page says Not found. I clicked Save, then Close, on Monday at 2:30 PM.",
 ])
 def test_what_a_defect_is_found_by_stays(text):

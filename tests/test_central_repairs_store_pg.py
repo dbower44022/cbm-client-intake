@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import uuid
 from contextlib import asynccontextmanager
 from datetime import timedelta
@@ -19,11 +20,13 @@ from core.config import Settings
 from core.store import dispose_shared_engines
 from tests.central_fakes import MemoryPeopleStore, MemoryReportStore
 from tests.repairs_world import FOUND, PNG, at, repair
-from tests.test_survey_migration_pg import _alembic, _one, _plain
+from tests.test_survey_migration_pg import ROOT, _alembic, _one, _plain
 
 _URL = os.environ.get("TEST_DATABASE_URL")
 SCRATCH = "cbm_defects_test_" + os.environ.get("PYTEST_XDIST_WORKER", "main")
-BEFORE = "0083_central_templates"
+_MIGRATION = (ROOT / "alembic/versions/0090_defect_verification.py").read_text()
+#: Read from the migration, whose parent the coordinator may renumber.
+BEFORE = re.search(r'^down_revision = "(\w+)"', _MIGRATION, re.M).group(1)
 real = pytest.mark.skipif(not _URL, reason="set TEST_DATABASE_URL to run")
 WHO = {"chapterId": "c1", "userId": "u1", "name": "Devon Eloper", "chapterName": "Lakeside", "roles": ["support", "developer"]}
 
