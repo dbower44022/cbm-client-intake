@@ -463,6 +463,10 @@ def test_the_manage_view_says_every_member_sees_the_home_page():
 # --- Chapter Analytics: every member (R4), and nothing else opens --------------------
 
 def test_every_member_sees_chapter_analytics_on_the_new_home_page(monkeypatch):
+    # One session of this year: the panel reads "this year", whatever the year.
+    this_year = dict(SESSIONS[0], id="this-year", status="Completed", sessionType=None,
+                     dateStart=datetime.now(timezone.utc).strftime("%Y-01-01 00:00:00"))
+    monkeypatch.setitem(globals(), "SESSIONS", [*SESSIONS, this_year])
     c = _home(monkeypatch)                       # a mentor, outside the Analytics team
     body = c.get("/analytics/api/portal").json()
     assert body["available"] is True and body["heading"] == "Chapter Analytics"

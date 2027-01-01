@@ -34,11 +34,10 @@ the CRM that is added later, chapter by chapter.
 - **One migration**, `0080_lead_by_hand`: one new table, emptied by the
   training system's nightly reset. No new setting.
 - **No CRM was changed.** The choice is `scripts/plans/lead-by-hand-option.json`.
-- Checked: the full test suite on the assembled tree: 10,537 passed, 90
-  skipped and **one failed**, a test of the home page's Chapter Analytics. It
-  fails the same way on 0.527.1: its made-up sessions are dated 2026 and it
-  reads "this year", so it has failed since 1 January. The application is not
-  at fault, and nothing in this release touches it.
+- **A test that broke with the new year** is repaired: the home page's Chapter
+  Analytics test had made-up sessions of 2026 and read "this year". The
+  application was not at fault.
+- Checked: the full test suite on the assembled tree (10,538 passed).
   The migration ran up, down and up on a local PostgreSQL 16, and the new
   tests ran against it. Nothing ran against a real CRM.
 - Owed: the choice on the Association's CRM and the live check there, then
