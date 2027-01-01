@@ -7,8 +7,10 @@ deploy marker on App Platform.
 
 ## [0.530.1] — 2027-01-01
 
-Members see: nothing. Everything here waits behind a switch that is off, is a
-script, or is for the people who maintain the system.
+Members see: nothing on a screen. The help assistant can now explain the
+Calendar reminder and how to stop it, and says that only some chapters have
+it. Everything else here waits behind a switch that is off, is a script, or is
+for the people who maintain the system.
 
 - **#177, Doug's words** for a person asked to accept the terms again, on the
   page behind `TERMS_AT_SIGN_IN`: "Our terms have been updated", and
@@ -22,6 +24,9 @@ script, or is for the people who maintain the system.
   account and takes everything back. Doug's page
   `prds/170-defect-resolution-setup.html`, the trial's run sheet, and a
   section in `DEPLOYMENT.md`. The program is not started by this release.
+- **#178, the members' guides**: the Calendar reminder in
+  `home-reminders-guide.md` and *Google Calendar* in `my-settings.md`, for the
+  chapters that switch it on. Drafts for Doug's review.
 - **The root `CLAUDE.md` is shorter**: five sections point to the folder files
   that already hold their detail. No rule was dropped.
 - No migration, no new setting, no change to any CRM.
