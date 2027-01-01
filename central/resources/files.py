@@ -88,6 +88,10 @@ class StorageNotFound(StorageError):
     """There is no such file."""
 
 
+class StorageForbidden(StorageError):
+    """The store answered 403."""
+
+
 class StorageChanged(StorageError):
     """The file is not the one that was checked."""
 
@@ -373,13 +377,15 @@ class Storage:
         if r.status_code >= 300:
             raise _refusal("PUT", r)
 
-    async def listing(self) -> dict[str, StoredFile]:
-        """Every file in the bucket by its key, without its type. It reads and
-        changes nothing. A key this module did not make is listed too."""
+    async def listing(self, prefix: str = "") -> dict[str, StoredFile]:
+        """Every file in the bucket by its key, without its type, or only those
+        whose key starts with ``prefix``. It reads and changes nothing. A key
+        this module did not make is listed too."""
         out: dict[str, StoredFile] = {}
         token = ""
         while True:
-            params = {"list-type": "2", **({"continuation-token": token} if token else {})}
+            params = {"list-type": "2", **({"prefix": prefix} if prefix else {}),
+                      **({"continuation-token": token} if token else {})}
             r = await self._send("GET", f"https://{self.host}/?{_query(params)}", lambda: signed_headers(
                 **self._sign, method="GET", path="/", params=params, now=self._clock()))
             if r.status_code != 200:
@@ -542,7 +548,8 @@ def _refusal(method: str, r: httpx.Response) -> StorageError:
     if r.status_code == 412:
         return StorageChanged("The file was replaced after it was checked.")
     words = f"{r.status_code} {code}".strip()
-    return StorageError(f"The file storage refused a {method} request ({words}).")
+    kind = StorageForbidden if r.status_code == 403 else StorageError
+    return kind(f"The file storage refused a {method} request ({words}).")
 
 
 # --- from the settings ----------------------------------------------------

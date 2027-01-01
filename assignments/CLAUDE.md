@@ -1,6 +1,6 @@
 # assignments/ — Client Administration
 
-Last Updated: 12-25-26 14:03 · Revision 1.14
+Last Updated: 12-29-26 13:48 · Revision 1.15
 
 Detail for the Client Administration application (`/assignments`): the engagement grid, Assign and Reassign, the mentor roster and the editable engagement popup.
 
@@ -194,6 +194,16 @@ full-height grid with a Status filter, and assigns each to a mentor.
   listed and every earlier mark stays on that engagement's mentor lists. The History tab shows the decline with the
   reason as a recorded value. Reminders: `portal/needs.py`, kind `declined`.
 
+## The nightly repair covers sessions (`stamps.py`, #176)
+
+Doug, 12-29-26: "yes, repair it every night." The nightly pass and `scripts/audit_assignment_stamps.py` also merge the engagement's mentor and co-mentors onto its sessions.
+
+- **Who gains a session is the rule a new session follows** (`sessions.service._engagement_mentor_user_ids`): the assigned mentor and every co-mentor, whatever the session's type, Ambassador Contacts included. A test holds the two together. A replaced mentor or a removed co-mentor is not in the CRM's links, so neither is added back.
+- **Never read or never changed:** a partner's or funder's session; a session that has a partner or funder besides its engagement (`has_other_parent`); a session of an engagement with no mentor or in `TERMINAL_STATUSES`. The audit's `--all-statuses` reaches the last kind.
+- **One sweep of all engagement sessions, 200 a request**, never one request per engagement. A session that looks incomplete is read again before the merge, so a partial row never removes anyone.
+- **Repair assignment does not reach sessions**; Reassign does.
+- `related_records` stays without sessions: `sessions/manager_access.py` uses it to work out what a manager reaches.
+
 ## Filters and "Not set" (UI-31, #137)
 
 Available Mentors' Type is declared by `field`, so it offers "Not set" while a mentor has no type. Has capacity is a computed Yes or No and is never blank. A filter's declaration says what it is (`several`, `one`, `steps`, `typed`), never how it looks.
@@ -202,6 +212,7 @@ Available Mentors' Type is declared by `field`, so it offers "Not set" while a m
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.15 | 12-29-26 13:48 | Claude (Claude Code, helper 176-first-week-findings) | The nightly repair covers sessions (#176). |
 | 1.14 | 12-25-26 14:03 | Claude (Claude Code, coordinator) | The mentor pop-up's Client Preferences section (Doug, 12-25-26, #173). |
 | 1.13 | 12-22-26 10:30 | Claude (Claude Code, helper 150-sitting-faults) | Available never goes below 0; Available Mentors is read again after an Assign or Reassign (#150). |
 | 1.12 | 12-15-26 14:20 | Claude (Claude Code) | New section *Filters and "Not set" (UI-31, #137)* (open item 137, task 3, v0.485.0). |

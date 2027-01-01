@@ -11,7 +11,8 @@ self-healing reconciliation). It walks every ASSIGNED engagement, derives who
 *should* hold access — the assigned mentor's User plus every co-mentor's
 (``mentorProfile`` + ``additionalMentors``, the CRM's own links as the source
 of truth) — and compares against the actual ``assignedUsers`` on the
-engagement, its contacts, the client profile, and the company.
+engagement, its contacts, the client profile, the company and its sessions.
+The line beginning ``Sessions:`` counts the sessions missing a co-mentor.
 
 Default is a READ-ONLY report. ``--heal`` merges the missing users into each
 record's ``assignedUsersIds`` (merge-only — never removes anyone; the single
@@ -88,11 +89,14 @@ async def run(heal: bool, all_statuses: bool) -> int:
     print()
 
     engagements = await stamps.all_engagements(client)
+    sessions = await stamps.sessions_by_engagement(client)
     print(f"Auditing {len(engagements)} engagement(s) on {base}\n")
 
     audited = skipped_unassigned = skipped_status = 0
     broken_engagements = 0
-    healed_records = 0
+    healed_records = healed_sessions = 0
+    sessions_audited = sessions_missing = sessions_skipped = session_errors = 0
+    sessions_no_comentor = sessions_no_mentor = 0
     findings: list[str] = []
 
     for eng in engagements:
@@ -105,7 +109,7 @@ async def run(heal: bool, all_statuses: bool) -> int:
             continue
         audited += 1
         try:
-            entitled = await stamps.entitled_user_ids(client, eng)
+            mentor_uid, entitled = await stamps.mentor_and_entitled(client, eng)
             if not entitled:
                 findings.append(
                     f"⚠ {eng.get('name')!r} ({eng['id']}, {status}): mentor profile "
@@ -114,6 +118,36 @@ async def run(heal: bool, all_statuses: bool) -> int:
                 )
                 continue
             broken_here = False
+            short: list[str] = []   # this engagement's sessions missing someone
+            absent: dict[str, None] = {}   # who, in order, once each
+            for row in sessions.get(eng["id"], []):
+                if stamps.has_other_parent(row):
+                    sessions_skipped += 1
+                    continue
+                sessions_audited += 1
+                try:
+                    current, missing = await stamps.missing_on_session(client, row, entitled)
+                    if not missing:
+                        continue
+                    sessions_missing += 1
+                    sessions_no_comentor += any(u != mentor_uid for u in missing)
+                    sessions_no_mentor += mentor_uid in missing
+                    short.append(row["id"])
+                    absent.update(dict.fromkeys(entitled[u] for u in missing))
+                    if heal:
+                        await stamps.merge_missing(
+                            client, stamps.SESSION, row["id"], current, missing)
+                        healed_sessions += 1
+                except EspoError as exc:
+                    session_errors += 1
+                    findings.append(f"⚠ {eng.get('name')!r}: session {row['id']} failed: {exc}")
+            if short:
+                broken_here = True
+                findings.append(
+                    f"✗ {eng.get('name')!r} ({eng['id']}, {status}): {len(short)} of "
+                    f"{len(sessions[eng['id']])} session(s) missing {', '.join(absent)} "
+                    f"({', '.join(short)})"
+                )
             for entity, record_id, label in await stamps.related_records(client, eng):
                 current, missing = await stamps.missing_on(
                     client, entity, record_id, entitled
@@ -146,15 +180,23 @@ async def run(heal: bool, all_statuses: bool) -> int:
         f"{skipped_status} terminal-status skipped; "
         f"{broken_mentor_contacts} mentor own-Contact(s) missing their User."
     )
+    print(
+        f"Sessions: {sessions_audited} checked, {sessions_no_comentor} missing a "
+        f"co-mentor, {sessions_no_mentor} missing the assigned mentor "
+        f"({sessions_missing} session(s) in all); {sessions_skipped} left alone "
+        f"(also a partner's or funder's), {session_errors} failed."
+    )
     if heal:
         print(
             f"Healed {healed_records} engagement record(s) + "
+            f"{healed_sessions} session(s) + "
             f"{healed_mentor_contacts} mentor Contact(s) (merge-only; nothing removed)."
         )
     elif broken_engagements or broken_mentor_contacts:
         print("Re-run with --heal to merge the missing users (mentor own-Contacts "
               "can also be healed by /mentoradmin's Update Mentor Status; "
-              "engagements by right-click → Repair assignment).")
+              "client records by right-click → Repair assignment; sessions only "
+              "here or by the nightly repair).")
     return 1 if (broken_engagements or broken_mentor_contacts) else 0
 
 

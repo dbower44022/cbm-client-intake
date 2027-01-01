@@ -978,8 +978,14 @@ async def _story(cfg, crm, google):
 async def test_switch_off_or_fields_absent_is_exactly_as_before(cfg, case, google, monkeypatch):
     """The baseline is the switch off on a CRM with none of the fields, which
     is the code path of v0.491.0. Each case must give the same answers, key
-    for key, ask Google the same things, and never read or write an
-    invitation field."""
+    for key, ask Google the same things, and never write an invitation field.
+
+    One read is allowed, and only for a session that already holds a calendar
+    event id whose event is about to be changed: ``calendarOrganizerId``. That
+    field marks an entry ANOTHER person organizes (#178), which must never be
+    changed or cancelled, and a session tied while the switch was on is still
+    tied after it goes off. A session with no event id costs not one read
+    more, and neither does a CRM without the field."""
     plain = {k: v for k, v in META.items() if k not in SEVEN}
     base_crm = Crm(cfg, meta=plain)
     base, base_calls, base_cals = await _story(cfg, base_crm, google)
@@ -1017,8 +1023,14 @@ async def test_switch_off_or_fields_absent_is_exactly_as_before(cfg, case, googl
         assert "invitation" not in answer and "invitationsEnabled" not in answer
         assert not (set(answer["calendar"]) & {"action", "invitation", "fields", "reason"})
     assert not any(set(u[2]) & set(SEVEN) for u in crm.updates)
-    assert not any(f in select for _, select in crm.selects for f in SEVEN)
-    assert crm.selects == base_crm.selects                 # not one read more
+    whose = ("CSession", "calendarOrganizerId")
+    # Of the story's six saves three change an event that exists: the second
+    # member's change, the save that sends the attendees, and the cancel. The
+    # two creates and the save of the session with no event read nothing more.
+    assert crm.selects.count(whose) == (3 if "calendarOrganizerId" in meta else 0)
+    rest = [s for s in crm.selects if s != whose]
+    assert not any(f in select for _, select in rest for f in SEVEN)
+    assert rest == base_crm.selects                        # and not one read more
 
 
 async def test_the_switch_is_read_on_every_request(google, monkeypatch):

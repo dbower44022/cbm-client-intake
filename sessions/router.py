@@ -204,6 +204,10 @@ class SessionIn(BaseModel):
     # ``invitationMessage`` is the "Message to invitees"; None = not sent.
     invitation: Optional[str] = None
     invitationMessage: Optional[str] = None
+    # The id of an entry already in the member's own Google Calendar, on a
+    # CREATE only (#178): the session is tied to it and nothing is sent.
+    # Ignored while CALENDAR_REMINDERS is off, and on an update.
+    calendarEntryId: Optional[str] = None
     # The transcript choice (#140, task 6; ruling SI7): true = Transcribe this
     # meeting, false = Do not transcribe this meeting, None = no choice made.
     meetingTranscribed: Optional[bool] = None
@@ -2887,6 +2891,33 @@ def make_router(cfg: DomainConfig) -> APIRouter:
             headers={"Cache-Control": "private, max-age=31536000, immutable"},
         )
 
+    def _entry_refused(exc: service.CalendarEntryRefused) -> HTTPException:
+        """409 with a code beside the words, so the page can offer an
+        ordinary session in place of a tied one (#178)."""
+        return HTTPException(
+            status_code=409, detail={"calendarEntry": exc.code, "message": str(exc)})
+
+    @router.get("/records/{parent_id}/calendarentry/{entry_id}")
+    async def calendar_entry(parent_id: str, entry_id: str, request: Request) -> dict:
+        """One entry of the signed-in member's OWN Google Calendar, described
+        for a new session on this record (#178): see ``gcal.describe_entry``.
+        The mailbox is the sign-in's; nothing in the request can name one.
+        Reads only; records nothing. 404 while CALENDAR_REMINDERS is off."""
+        user = _require_user(request)
+        if not service.calendar_tie_on():
+            raise HTTPException(status_code=404, detail="Not found")
+        settings = get_settings()
+        from sessions import gcal  # lazy — gcal imports sessions.service
+
+        try:
+            return await gcal.describe_entry(
+                settings, cfg, client_for(settings, user), user["userId"],
+                parent_id, entry_id)
+        except service.CalendarEntryRefused as exc:
+            raise _entry_refused(exc)
+        except EspoError as exc:
+            raise _crm_failure(request, exc, "Could not read the calendar entry")
+
     @router.post("/records/{parent_id}/sessions")
     async def create_session(parent_id: str, body: SessionIn, request: Request) -> dict:
         user = _require_user(request)
@@ -2924,6 +2955,7 @@ def make_router(cfg: DomainConfig) -> APIRouter:
         client, parent_id: str, body: SessionIn, user: dict, request: Request,
     ) -> dict:
         """The actual create (``cfg`` comes from the enclosing router)."""
+        entry_id = (body.calendarEntryId or "").strip()
         try:
             result = await service.create_session(
                 cfg, client, parent_id, body.changes, body.attendees,
@@ -2938,7 +2970,10 @@ def make_router(cfg: DomainConfig) -> APIRouter:
                 invitation_message=body.invitationMessage,
                 actor_name=user.get("name") or "",
                 meeting_transcribed=body.meetingTranscribed,
+                **({"calendar_entry": entry_id} if entry_id else {}),
             )
+        except service.CalendarEntryRefused as exc:
+            raise _entry_refused(exc)
         except service.SessionError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         except EspoError as exc:

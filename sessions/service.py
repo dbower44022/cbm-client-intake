@@ -35,6 +35,7 @@ from assignments.service import (
     assigned_user_id,
     is_assigned_to,
 )
+from assignments import stamps
 from core import assignment_declines, inline_images, login_guard, long_lists
 from core.config import get_settings
 from core.crm_upsert import (
@@ -1687,6 +1688,50 @@ def invitations_switch_on() -> bool:
     return bool(getattr(get_settings(), "session_invitations", False))
 
 
+# --- a session tied to an entry already in Google Calendar (#178) -------------
+#
+# prds/178-calendar-meetings-without-a-session-plan.md, rulings CW1 to CW5. The
+# entry's id goes in CAL_FIELD and ORGANIZER_FIELD says whose calendar holds
+# it, with INV_STATUS_FIELD blank until a first update is sent. An entry that
+# ANOTHER person organizes is marked in ORGANIZER_FIELD: OTHERS_ENTRY_MARK and
+# then the user id of the member who tied it, on whose calendar it can be read.
+# The mark fits the field (varchar 24), needs no new field, and is what keeps
+# the application from ever changing that entry, whatever the switches say.
+OTHERS_ENTRY_MARK = "other:"
+
+#: What CALENDAR_REMINDERS cannot work without (the plan's "Where it is on").
+CALENDAR_TIE_NEEDS = (
+    "gcal_events", "session_invitations", "home_v2", "home_reminder_rules", "member_settings")
+
+
+def calendar_tie_on() -> bool:
+    """``CALENDAR_REMINDERS`` and every setting it needs, read on every call."""
+    settings = get_settings()
+    return all(getattr(settings, key, False)
+               for key in ("calendar_reminders", *CALENDAR_TIE_NEEDS))
+
+
+def is_others_entry(session: dict[str, Any]) -> bool:
+    """Whether the session's calendar entry is organized by another person."""
+    return str(session.get(ORGANIZER_FIELD) or "").startswith(OTHERS_ENTRY_MARK)
+
+
+def calendar_owner(session: dict[str, Any]) -> str:
+    """The user id of the member on whose calendar the session's entry is
+    read, without the mark; "" when none is stored."""
+    return str(session.get(ORGANIZER_FIELD) or "").strip().removeprefix(OTHERS_ENTRY_MARK)
+
+
+class CalendarEntryRefused(Exception):
+    """A calendar entry a session cannot be saved from, in words. ``code`` is
+    ``gone``, ``tied``, ``allDay``, ``repeating`` or ``unreadable``. Nothing
+    has been written when it is raised."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
 def invitation_fields_present(fields: Any) -> bool:
     """Whether the CRM's ``entityDefs.CSession.fields`` holds all seven
     invitation fields. Fewer than seven is the same as none."""
@@ -1701,16 +1746,19 @@ def invitation_summary(rec: dict[str, Any]) -> dict[str, Any]:
         v = rec.get(name)
         return v if v not in ("", None) else None
 
-    return {
+    summary = {
         "status": val(INV_STATUS_FIELD),
         "sentAt": val(INV_SENT_AT_FIELD),
         "sentBy": val(INV_SENT_BY_FIELD),
         "note": val(INV_NOTE_FIELD),
         "message": val(INV_MESSAGE_FIELD),
-        "organizerId": val(ORGANIZER_FIELD),
+        "organizerId": calendar_owner(rec) or None,
         "transcribed": val(TRANSCRIBED_FIELD),
         "hasEvent": bool(rec.get(CAL_FIELD)),
     }
+    if is_others_entry(rec):  # only then, so any other session reads as before (#178)
+        summary["othersEntry"] = True
+    return summary
 
 
 def check_invitation_choice(choice: Optional[str]) -> Optional[str]:
@@ -2529,8 +2577,17 @@ async def create_session(
     invitation_message: Optional[str] = None,
     actor_name: str = "",
     meeting_transcribed: Optional[bool] = None,
+    calendar_entry: Optional[str] = None,
 ) -> dict[str, Any]:
     """Create a ``CSession`` linked to ``parent_id`` and return it (with id).
+
+    ``calendar_entry`` is the id of an entry already in the member's own
+    Google Calendar (#178, ruling CW3). The entry is read again as the member
+    and :class:`CalendarEntryRefused` is raised, before anything is written,
+    when it cannot be used. The session is then created with the entry's id
+    and organizer in place, and Google is asked to change nothing and to send
+    nothing, whatever ``invitation`` says. Ignored where
+    :func:`calendar_tie_on` is false.
 
     ``invitation`` / ``invitation_message`` / ``actor_name`` belong to session
     invitations (#140) and are used only when that feature is present on the
@@ -2563,6 +2620,11 @@ async def create_session(
     payload[cfg.session_parent_fk] = parent_id
     payload.setdefault("sessionType", cfg.default_session_type)
     payload.setdefault("status", "Scheduled")  # CRM status vocabulary: Scheduled/Completed/Cancelled/No Show
+    tie: Optional[dict[str, str]] = None
+    if calendar_entry and owner_user_id and settings is not None and calendar_tie_on():
+        from sessions import gcal  # lazy — gcal imports this module
+
+        tie = await gcal.tie_values(settings, client, owner_user_id, calendar_entry)
     if owner_user_id:
         payload.setdefault("assignedUserId", owner_user_id)
         team = await _engagement_mentor_user_ids(cfg, client, parent_id)
@@ -2571,6 +2633,8 @@ async def create_session(
             [owner_user_id] + [u for u in team if u != owner_user_id],
         )
     await _sanitize_enum_payload(client, payload)
+    if tie:
+        payload.update(tie)
     created = await client.create(SESSION, payload)
     # A new partner or funder session carries every manager of its parent
     # (#111, MANAGER_OWN_ACCESS; best-effort, under the org-wide key — the
@@ -2648,7 +2712,11 @@ async def create_session(
     no_event = skip_calendar or invitation in (
         INVITE_WITHOUT_INVITING, INVITE_WITHOUT_NOTIFYING)
     declined = {"ok": True, "skipped": True, "declined": True}
-    if no_event and not inv_on:
+    if tie:
+        from sessions import gcal  # lazy — gcal imports this module
+
+        session["calendar"] = gcal.tied_result(session, tie)
+    elif no_event and not inv_on:
         session["calendar"] = declined
     elif settings is not None and owner_user_id:
         from sessions import gcal  # lazy — gcal imports this module
@@ -3091,6 +3159,63 @@ async def _link_or_escalate(
             raise exc from None
 
 
+async def _backfill_sessions(
+    client: SessionClient, engagement_id: str, user_id: str
+) -> tuple[int, int, bool]:
+    """Stamp ``user_id`` on every existing session of the engagement, so a new
+    co-mentor sees the whole session history (CSession read=own).
+
+    Per session best-effort: under edit=own the acting mentor can stamp only
+    sessions they own, and the rest are left for the nightly repair
+    (``assignments.stamps``, #176). Returns ``(carrying, total, listed)``: how
+    many sessions carry the user now, how many there are, and whether the
+    sessions could be read at all."""
+    try:
+        data = await client.list_related(
+            ENGAGEMENT, engagement_id, _ENGAGEMENT_SESSIONS_LINK,
+            select="assignedUsersIds", max_size=_PAGE,
+        )
+    except EspoError as exc:
+        log.warning("co-mentor session stamp: sessions of engagement %s unreadable: %s",
+                    engagement_id, exc)
+        return 0, 0, False
+    rows = data.get("list", [])
+    carrying = 0
+    for s in rows:
+        cur = list(s.get("assignedUsersIds") or [])
+        if user_id not in cur:
+            try:
+                await client.update(SESSION, s["id"], {"assignedUsersIds": cur + [user_id]})
+            except EspoError as exc:
+                log.warning("co-mentor session stamp skipped (session %s): %s", s["id"], exc)
+                continue
+        carrying += 1
+    return carrying, len(rows), True
+
+
+def _missed_sessions_warning(
+    name: str, carrying: int, total: int, listed: bool, eng: dict[str, Any]
+) -> Optional[str]:
+    """What the member is told when a new co-mentor did not get every existing
+    session, or None. The nightly repair is promised only where it runs: an
+    engagement with a mentor, in a status it does not leave out."""
+    if listed and carrying == total:
+        return None
+    what = (
+        f"{total - carrying} of the {total} sessions already on this engagement "
+        "could not be shared with them" if listed
+        else "the sessions already on this engagement could not be shared with them"
+    )
+    repaired = (eng.get("mentorProfileId")
+                and (eng.get("engagementStatus") or "") not in stamps.TERMINAL_STATUSES)
+    then = (
+        "The nightly repair shares them, so look again tomorrow." if repaired
+        else "The nightly repair leaves this engagement out, so ask a system "
+             "administrator to share them."
+    )
+    return f"{name} was added, but {what}. {then}"
+
+
 async def add_comentor(
     client: SessionClient, engagement_id: str, mentor_profile_id: str,
     actor: Optional[str] = None, admin_factory=None, cfg: Optional[DomainConfig] = None,
@@ -3107,7 +3232,8 @@ async def add_comentor(
     profile / company — :func:`_stamp_client_records`) so the co-mentor can work
     them like the assigned mentor. Best-effort (the relate is the source of
     truth); a failure returns a ``warning`` the UI shows instead of silently
-    leaving the co-mentor blind. A stream note on the engagement records what
+    leaving the co-mentor blind, and so does an existing session that could not
+    be stamped (:func:`_backfill_sessions`). A stream note on the engagement records what
     was done (and via which app).
 
     The link itself goes through :func:`_link_or_escalate` — see there for why a
@@ -3153,7 +3279,10 @@ async def add_comentor(
                     "is assigned in Mentor Administration."
                 ),
             }
-        eng = await client.get(ENGAGEMENT, engagement_id, select="assignedUsersIds")
+        eng = await client.get(
+            ENGAGEMENT, engagement_id,
+            select="assignedUsersIds,engagementStatus,mentorProfileId",
+        )
         current = list(eng.get("assignedUsersIds") or [])
         if user_id not in current:
             await client.update(
@@ -3161,23 +3290,9 @@ async def add_comentor(
             )
         # Backfill the engagement's EXISTING sessions so the co-mentor sees the
         # whole session history, not just sessions created from now on (CSession
-        # read=own). Per-session best-effort: under edit=own the acting mentor
-        # can only stamp sessions they own — anything else is logged and skipped.
-        sessions_data = await client.list_related(
-            ENGAGEMENT, engagement_id, _ENGAGEMENT_SESSIONS_LINK,
-            select="assignedUsersIds", max_size=_PAGE,
-        )
-        for s in sessions_data.get("list", []):
-            cur = list(s.get("assignedUsersIds") or [])
-            if user_id in cur:
-                continue
-            try:
-                await client.update(
-                    SESSION, s["id"], {"assignedUsersIds": cur + [user_id]}
-                )
-            except EspoError as exc:
-                log.warning("co-mentor session stamp skipped (session %s): %s",
-                            s["id"], exc)
+        # read=own). A session that could not be stamped is said, below.
+        carrying, sessions_total, listed = await _backfill_sessions(
+            client, engagement_id, user_id)
         # The defect fix (2026-07-16): the co-mentor must also become an
         # assigned user on the engagement's client records, not just the
         # engagement — otherwise the client's contact/profile/company stay
@@ -3205,11 +3320,14 @@ async def add_comentor(
     await post_stream_note(
         client, ENGAGEMENT, engagement_id,
         f"Added co-mentor {name} via the session tools{_by(actor)} — their user "
-        f"was added to the assigned users on the engagement, its sessions, and "
-        f"{stamped}/{total} related client record(s) (contacts / client profile "
-        "/ company).",
+        f"was added to the assigned users on the engagement, "
+        + (f"{carrying}/{sessions_total} of its session(s)" if listed
+           else "none of its sessions (they could not be read)")
+        + f", and {stamped}/{total} related client record(s) (contacts / client "
+        "profile / company).",
     )
-    return {"status": "ok"}
+    warning = _missed_sessions_warning(name, carrying, sessions_total, listed, eng)
+    return {"status": "ok", **({"warning": warning} if warning else {})}
 
 
 async def promote_comanager(

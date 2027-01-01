@@ -87,6 +87,11 @@ rulings DR1 to DR22) the list differs in five ways:
   Each rule here gives its row a ``key`` that names exactly what a dismissal
   covers; :func:`dismissible` turns it into the row's Dismiss.
 - Which types show, and their days, come from the rules, not from settings.
+- **Calendar** (navy; #178): a coming meeting in the member's own Google
+  Calendar that has no session. Rules, words and read:
+  ``portal/calendar_meetings.py``. It has an address of its own, so the list
+  never waits for Google. It ranks after Question and before New, the soonest
+  meeting first.
 """
 
 from __future__ import annotations
@@ -100,7 +105,7 @@ from typing import Any, Iterable, Optional
 from portal import reminder_rules
 
 #: Urgency, most urgent first (answer 7).
-RANK = {"nocontact": 0, "contact": 0, "partner": 0.1, "funder": 0.2, "overdue": 1, "notes": 2, "email": 3, "reportq": 3.5, "summary": 4,
+RANK = {"nocontact": 0, "contact": 0, "partner": 0.1, "funder": 0.2, "overdue": 1, "notes": 2, "email": 3, "reportq": 3.5, "calendar": 3.7, "summary": 4,
         "new": 5, "feedback": 5.2, "report": 5.5, "calls": 5.8, "declined": 5.9, "staff": 6, "course": 7}
 #: Each kind's chip colour and word (plan § 5.3). No contact's word is the
 #: day count, set per row.
@@ -116,6 +121,7 @@ CHIP = {
     "new": ("navy", "New"),
     "feedback": ("navy", "Feedback"),
     "reportq": ("amber", "Question"),
+    "calendar": ("navy", "Calendar"),
     "report": ("navy", "Report"),
     "calls": ("navy", "Calls"),
     "declined": ("purple", "Declined"),
@@ -537,6 +543,11 @@ def without_keys(items: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     """The rows as they are with HOME_REMINDER_RULES off: only a report row
     and a feedback row carry a Dismiss of their own."""
     return [{k: v for k, v in i.items() if k not in ("key", "count")} for i in items]
+
+
+def ranked_before(kind: str) -> list[str]:
+    """The kinds listed above ``kind``, for rows that arrive after the list."""
+    return [k for k, n in RANK.items() if n < RANK[kind]]
 
 
 def ordered(items: list[dict[str, Any]]) -> list[dict[str, Any]]:

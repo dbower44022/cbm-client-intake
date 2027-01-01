@@ -666,6 +666,14 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "is replaced by the organizer's name, {{chapter}} by the chapter's name and "
             "{{member_email}} by the organizer's chapter email address. Type \\n where a "
             "new line starts. Empty uses the built-in message."),
+    _s("calendar_reminders", GROUP_FEATURES, "Calendar meetings without a session", kind="bool",
+       help="Needs Google Calendar events, Session invitations (with its fields in the CRM), "
+            "New home page, Reminders by rules and My settings; without all of them it does "
+            "nothing. Members see a Calendar reminder for a coming meeting in their own "
+            "Google Calendar with a client, partner or funder that has no session. Each "
+            "member can switch it off in My settings. A session saved from the reminder keeps "
+            "the calendar entry and sends nothing. The days ahead are on the Reminders tab. "
+            "Read per request: no restart."),
     _s("meet_transcripts", GROUP_FEATURES, "Meet transcripts", kind="bool",
        component="both",
        help="Do NOT switch on before the meetings.space.created DWD scope exists — "
@@ -1973,6 +1981,7 @@ INTEGRATION_TAGS: dict[str, tuple[str, str]] = {
     "gcal_retry_attempts": ("google_workspace", "calendar"),
     "session_invitations": ("google_workspace", "calendar"),
     "session_invitation_message": ("google_workspace", "calendar"),
+    "calendar_reminders": ("google_workspace", "calendar"),
     "meet_transcripts": ("google_workspace", "meet"),
     "meet_transcripts_poll_seconds": ("google_workspace", "meet"),
     "transcript_give_up_days": ("google_workspace", "meet"),

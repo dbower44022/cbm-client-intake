@@ -265,3 +265,50 @@ def test_a_new_dynamic_list_opens_with_no_message(lists, open_page, query):
     message.wait_for(state="visible")
     assert "press + Records matching conditions" in message.inner_text()
     assert page.locator("#lv_eWho button:visible", has_text="+ Records matching conditions").count() == 1
+
+
+READY = "#lv_rows tr:has-text('Ready-made')"
+
+
+def test_a_ready_made_list_opens_with_no_message_to_close(lists, open_page):
+    """It says on the page that it cannot be changed (#180)."""
+    page = open_page(lists, "/campaigns/?query=on#lists")
+    page.locator(READY).first.dblclick()
+    page.wait_for_selector("#lv_eReady", state="visible")
+    page.wait_for_timeout(500)
+    assert page.locator(DLG).count() == 0
+    assert "cannot be changed" in page.inner_text("#lv_eReady")
+    # Changing it is still refused in words.
+    page.locator("#lv_eWho button:visible", has_text="+ Records matching conditions").first.click()
+    page.wait_for_selector(DLG)
+    assert "cannot be changed" in page.inner_text(DLG)
+
+
+@pytest.mark.parametrize("where", ["edit", "preview", "members"])
+def test_counted_follows_a_refresh_at_once(lists, open_page, where):
+    """With every later reading of the list held back, the new time is there (#180)."""
+    page = open_page(lists, "/campaigns/?query=on#lists")
+    row = page.locator(READY).first
+    row.wait_for()
+    list_id = row.get_attribute("data-id")
+    if where == "members":
+        page.goto(f"{lists}/campaigns/lists/{list_id}/members")
+        button, place = "#lm_refreshBtn", "#lm_sum"
+    elif where == "edit":
+        row.dblclick()
+        button, place = "#lv_eRefreshBtn", "#lv_eLive"
+    else:
+        row.click()
+        if not page.is_visible("#lv_preview"):
+            page.locator("button:visible", has_text="Show preview").click()
+        button, place = "#lv_preview button:text-is('Refresh')", "#lv_preview"
+    page.wait_for_selector(button)
+    page.wait_for_timeout(500)
+    page.route(f"**/lists/{list_id}/refresh", lambda route: route.fulfill(json={
+        "run": None, "countedAt": "2031-05-06T12:00:00+00:00",
+        "counts": {"people": 77, "email": 7, "text": 5, "postcard": 3, "notReachable": 0}}))
+    page.route("**/api/lists", lambda route: None)
+    page.route(f"**/api/lists/{list_id}", lambda route: None)
+    page.click(button)
+    page.wait_for_function("p => document.querySelector(p).textContent.includes('2031')", arg=place, timeout=5000)
+    assert "77" in page.inner_text(place)

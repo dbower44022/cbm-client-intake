@@ -1,6 +1,6 @@
 # Resources — user guide
 
-Last Updated: 12-24-26 01:51 · Revision 0.1 — draft for Doug's review; see change log at the end.
+Last Updated: 01-01-27 12:00 · Revision 0.2 — draft for Doug's review; see change log at the end.
 
 ## What this guide covers
 
@@ -164,7 +164,7 @@ A client has no sign-in. You send them a link of their own, and it opens the res
 
 ### Send the link
 
-1. Open the client's engagement in **Client Management** and click the **Resources** tab.
+1. Open the client's engagement in **Client Management** and click the **Resources** tab. If the engagement has no **Resources** tab, your chapter does not have this yet.
 2. Click **Send resources link**.
 3. Under **To**, choose the client. A contact who cannot be sent a link has the reason beside the name.
 4. Read the email on the right. It goes from your own address, exactly as shown. The client's own address takes the place of "…" when you send it.
@@ -406,4 +406,5 @@ The central history says that a removal was made, and never whose. The chapter's
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 01-01-27 12:00 | Claude (Claude Code, helper 175-180-small-faults) | Part 2: what it means when an engagement has no Resources tab (#175). |
 | 0.1 | 12-24-26 01:51 | Claude (Claude Code, helper 158-guide) | First version (topic 158, task 11), written from the code of release 0.522.0 and checked on its local copies. |

@@ -346,6 +346,8 @@
     try {
       var res = await api(listPath("/refresh"), { method: "POST", timeoutMs: 300000 });
       var c = res.counts || {};
+      st.list.counts = res.counts; st.list.countedAt = res.countedAt;
+      renderSummary();   // at once, not after the list is read again (#180)
       notice("Counted: " + plural(c.people, "person", "people") + " — email " + num(c.email) + ", text " + num(c.text) + ", postcard " + num(c.postcard) + ".", "ok");
       await loadList();
       await loadMembers();

@@ -1260,7 +1260,7 @@ holds anything still owed.*
 push that had not happened, and a session shipped a feature to production on
 the strength of it.
 
-- **v0.528.0 (01-01-27) is live on every system `main` deploys**; the
+- **v0.529.0 (01-01-27) is live on every system `main` deploys**; the
   chapters, which track `release`, run release v0.461.0. What each release
   still owes is in `coordination/QUEUE.md` and `OPEN-ITEMS.md` (the
   Association's readiness is #131, the grid conversion #129).

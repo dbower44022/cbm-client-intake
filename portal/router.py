@@ -448,6 +448,12 @@ def _home_payload(user: dict[str, Any], request: Request, settings: Settings) ->
             # (prds/training-center-plan.md, decision 9). Read per request.
             "trainingCenter": bool(settings.training_courses and settings.training_center),
         }
+        # The Calendar Reminders have a read of their own (#178); the page
+        # asks for it only where there is something to read.
+        from portal import calendar_meetings
+
+        if calendar_meetings.applies(user, settings):
+            payload["home"]["calendarReminders"] = True
     return payload
 
 
@@ -1343,6 +1349,54 @@ async def home_needs(request: Request) -> dict:
             "unavailable": sorted(unavailable), "dismissalsUnread": bool(unread_dismissals)}
 
 
+@router.get("/home/needs/calendar")
+async def home_needs_calendar(request: Request) -> dict:
+    """The Calendar Reminders (#178; ``portal/calendar_meetings.py``): the
+    member's own coming meetings in Google Calendar that have no session. A
+    read of its own, so Reminders never waits for Google. 404 while
+    CALENDAR_REMINDERS, or a setting it needs, is off.
+
+    ``items`` and ``dismissalsUnread`` as in :func:`home_needs`; ``after``
+    names the kinds these rows come after; ``unavailable`` is ``["calendar"]``
+    when something could not be read. Nothing but the kind of a failure is
+    logged."""
+    from datetime import datetime, timezone
+
+    from portal import calendar_meetings, needs
+    from sessions.service import calendar_tie_on
+
+    settings = get_settings()
+    if not calendar_tie_on():
+        raise HTTPException(status_code=404, detail="Not found.")
+    user = current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    unread: list[str] = []
+    answer: dict[str, Any] = {"items": [], "after": needs.ranked_before("calendar"), "unavailable": [],
+                              "dismissalsUnread": False}
+    if not calendar_meetings.applies(user, settings):
+        return answer
+    uid = user.get("userId") or ""
+    if not await calendar_meetings.wanted(getattr(request.app.state, "submission_store", None), uid):
+        calendar_meetings.forget(uid)
+        return answer
+
+    def not_read(store: str, exc: BaseException) -> None:
+        log.warning("calendar meetings: dismissed reminders not read: %s", type(exc).__name__)
+        unread.append(store)
+
+    try:
+        items, whole = await calendar_meetings.find(
+            settings, user, client_for(settings, user), datetime.now(timezone.utc),
+            lambda: _member_records(request, settings, user))
+    except Exception as exc:  # noqa: BLE001 — these rows only; an entry may be in the words
+        log.warning("calendar meetings: not read: %s %s", type(exc).__name__, getattr(exc, "kind", ""))
+        return {**answer, "unavailable": ["calendar"]}
+    items = await _not_dismissed(request, settings, user, items, not_read)
+    return {**answer, "items": needs.ordered(needs.dismissible(items)),
+            "unavailable": [] if whole else ["calendar"], "dismissalsUnread": bool(unread)}
+
+
 # --- dismissing a Reminder (HOME_REMINDER_RULES; #164) ------------------------
 
 
@@ -1395,7 +1449,7 @@ async def _not_dismissed(request: Request, settings: Settings, user: dict[str, A
 
 #: The kinds of key ``portal/reminder_store.py`` keeps: a whitelist, so the
 #: table holds only what the Reminders read back.
-_OWN_REMINDERS = frozenset({"contact", "overdue", "notes", "new", "calls", "declined", "staff"})
+_OWN_REMINDERS = frozenset({"contact", "overdue", "notes", "new", "calls", "declined", "staff", "calendar"})
 _REMINDER_KEY = re.compile(r"^([a-z]+):[\x21-\x7e][\x20-\x7e]{0,185}$")
 _RELOAD = "This reminder cannot be dismissed. Reload the page."
 _NO_DATABASE = ("Reminders cannot be dismissed on this application: it has no database. "
@@ -1435,6 +1489,7 @@ async def home_reminder_dismiss(body: DismissReminderIn, request: Request) -> di
         raise HTTPException(status_code=400, detail=_RELOAD)
     kind, rest = match.group(1), body.key.split(":", 1)[1]
     uid = user.get("userId") or ""
+    said = kind if kind == "calendar" else body.key     # never an entry's id in the log (#178)
 
     def owned(store: Any) -> Any:
         if store is None:
@@ -1477,10 +1532,11 @@ async def home_reminder_dismiss(body: DismissReminderIn, request: Request) -> di
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001 — said on the page, the row stays
-        log.warning("reminder %s not dismissed for %s: %s", body.key, user.get("userName"), exc)
+        log.warning("reminder %s not dismissed for %s: %s", said, user.get("userName"),
+                    type(exc).__name__ if kind == "calendar" else exc)
         raise HTTPException(status_code=502, detail=(
             "The dismissal could not be saved just now. Try again in a minute."))
-    log.info("reminder dismissed: %s by %s", body.key, user.get("userName"))
+    log.info("reminder dismissed: %s by %s", said, user.get("userName"))
     return {"dismissed": body.key}
 
 
@@ -1503,6 +1559,10 @@ PREFERENCE_KEYS = frozenset({
     # The member's date format on screen (UI-32): "short" (Dec 9, 2026, the
     # default), "numeric" (12/09/2026) or "iso" (2026-12-09).
     "ui.dateFormat",
+    # Whether the home page may look in the member's own Google Calendar for
+    # meetings with no session (#178): {"on": false} is the opt-out; absent
+    # means yes.
+    "calendar.reminders",
 })
 #: A preference is a few choices, never a document.
 MAX_PREFERENCE_BYTES = 2048

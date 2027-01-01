@@ -75,6 +75,7 @@ async def me(request: Request) -> dict:
     except Exception as exc:  # noqa: BLE001 — the cached membership still answers
         log.warning("my settings: membership refresh failed for %s: %s", user.get("userName"), exc)
 
+    from portal import calendar_meetings, reminder_rules
     from portal.router import _apps_for, _directories_for, _home_sections
 
     store = getattr(request.app.state, "submission_store", None)
@@ -93,6 +94,10 @@ async def me(request: Request) -> dict:
             "homePage": bool(settings.home_v2),
             "newsDigest": bool(settings.chapter_news and settings.news_digest),
             "trainingReminders": bool(settings.training_courses),
+            # How many days of the member's Google Calendar the home page
+            # looks at (#178); absent where it looks at none.
+            **({"calendarDays": reminder_rules.current(settings).days["calendar"]}
+               if store is not None and calendar_meetings.applies(user, settings) else {}),
         },
         # The keys of the home page panels this member is entitled to, by the
         # home page's own rule, for the Home page panel's list of what is

@@ -145,7 +145,8 @@ AREAS: tuple[Area, ...] = (
            "gdrive_max_file_mb gdrive_reconcile_seconds",
            lead="gdrive_docs"),
         _h("Calendar",
-           "gcal_events gcal_retry_attempts session_invitations session_invitation_message",
+           "gcal_events gcal_retry_attempts session_invitations session_invitation_message "
+           "calendar_reminders",
            lead="gcal_events"),
         _h("Resources",
            "resources resources_public_page resources_client_links resources_client_grace_days "

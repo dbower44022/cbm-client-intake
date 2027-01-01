@@ -1,6 +1,6 @@
 # Google-side setup for session calendar events (v0.40.0) — step by step
 
-Last Updated: 12-23-26 01:55 · Revision 1.2 — change log at the end.
+Last Updated: 01-01-27 12:10 · Revision 1.3 — change log at the end.
 
 Session invitations (`SESSION_INVITATIONS`, #140), which change what a member sees when a session's invitation is sent, are in the section *Session invitations* below.
 
@@ -97,6 +97,7 @@ anything.
   the session editor's busy-slot lookup reads the manager's own calendar via
   `events.list`, which the same `calendar.events` scope covers. It activates
   with the same `GCAL_EVENTS` flag; nothing separate to authorize.
+- **No extra scope for the Calendar reminders** (`CALENDAR_REMINDERS`): they read each member's own calendar through the same `events.list` and the same `calendar.events` scope.
 - **No Meet-specific API or scope** — Meet links are created through the
   Calendar API (`conferenceData.createRequest`), covered by
   `calendar.events`. Only prerequisite: the **Google Meet service is ON** for
@@ -229,6 +230,64 @@ The member then chooses **Transcribe this meeting** or **Do not transcribe this 
 - A person invited with **Invite someone else** gets no access to the record, the session or its notes.
 - **Do not transcribe this meeting** stops only automatic transcription; anyone in the meeting may still start a transcript by hand.
 
+## Calendar meetings without a session (`CALENDAR_REMINDERS`, #178)
+
+A member who types a client meeting straight into Google Calendar sees a **Calendar** reminder on the home page, and can save the meeting as a session without a second invitation going out. Clients, partners and funders are covered alike. Plan and rulings: `prds/178-calendar-meetings-without-a-session-plan.md` (rulings CW1 to CW5).
+
+### What it needs
+
+The switch does nothing until all of these are on:
+
+- **Google Calendar events** (`GCAL_EVENTS`)
+- **Session invitations** (`SESSION_INVITATIONS`), with its seven fields in the system of record
+- **New home page** (`HOME_V2`)
+- **Reminders by rules** (`HOME_REMINDER_RULES`)
+- **My settings** (`MEMBER_SETTINGS`), because that is where a member stops it
+- **The application's database**, which keeps each member's choice
+
+System Settings, the **Feature readiness** tab, card *Calendar meetings without a session*, lists each one with a tick or a cross.
+
+**Internal domains** (`COMMS_INTERNAL_DOMAINS`) should name the chapter's own domains. An address in one of them, or in the domain of the member's own mailbox, never counts as a client's.
+
+### Switching it on
+
+Tell the mentors first. The reading starts for everyone at once, and each member can stop it: the guide for them is the section *Google Calendar* in `my-settings.md`.
+
+1. In System Settings, click the **Settings** tab, click in the search box and type the line below. You should see the setting **Calendar meetings without a session**.
+
+   ```
+   calendar_reminders
+   ```
+
+2. Click the name **Calendar meetings without a session**. You should see a pop-up with that title.
+3. In **Value**, choose **On**.
+4. In **Reason**, type the line below.
+
+   ```
+   Calendar reminders switched on
+   ```
+
+5. Click **Save**. The pop-up closes, and the setting's row should show **On**. It is in force at once: no restart.
+6. Click the **Feature readiness** tab and find the card *Calendar meetings without a session*. Every line should have a tick. If one has a cross, the feature is doing nothing yet: switch on what that line names.
+
+The number of days ahead, 14 to begin with, is **Calendar** on the **Reminders** tab.
+
+To undo it, set the setting back to **Off**. The reminders, the section in My settings and the row on the Reminders tab go, and no calendar is read. A session already saved from a calendar entry stays tied to it.
+
+### What is read and what is kept
+
+- **Read:** each member's own primary calendar, as that member, when they open the home page, for the coming days only. Left out are cancelled entries, all-day entries, entries marked free, entries the member declined, and entries that already have a session.
+- **Matched:** against the records the member manages or co-manages, in the statuses the email sync uses. A guest who is a current contact of the record comes first; otherwise the title must hold the company's name, or a contact's first and last name.
+- **Kept:** nothing about an entry that matches nobody, in the database or in a log. What matched stays in the web process's memory for ten minutes at most. A dismissal stores the entry's id, never its title. Log lines carry counts.
+- **Not read at all:** the calendar of a member who switched it off, or whose choice cannot be read.
+- **Shown to the member alone.** No administrator's screen shows another member's entries.
+
+### What the member sees
+
+The row says *In your Google Calendar for Tue, Jan 12, 10:00 AM, with no session.* When only the title matched, it asks: *Is 'Rivera Bakery' in your Google Calendar, Tue, Jan 12, 10:00 AM, a meeting with this client?*
+
+The row opens a new session filled in from the entry. Under its title the form says: *This session uses the entry already in your Google Calendar. Saving it sends nothing.* A later change in the application changes that same entry and tells the guests. An entry that another person organizes is never changed from here; the page says whose calendar it is on, in words such as *This meeting is on Ana Rivera's calendar. Ask them to move it there.*
+
 ## Troubleshooting
 
 | Symptom (app log / UI notice) | Cause / fix |
@@ -244,12 +303,15 @@ The member then chooses **Transcribe this meeting** or **Do not transcribe this 
 | With Session invitations on, *Others invited* and *Message to invitees* never appear | The system of record lacks one of the seven invitation fields. Read the fields on `CSession` in the CRM's metadata |
 | "The invitation was not sent: Google was busy and refused the request after several tries." | Google's rate limit outlasted the retries (`GCAL_RETRY_ATTEMPTS`). Wait a minute, then open the session and press **Send again** |
 | "Session saved, but the invitation could not be changed." naming the organizer | The organizer's chapter mailbox is gone (the member left). The event is never moved to another calendar, so the application cannot change it. Ask the Google Workspace administrator about the departed member's calendar, and tell the invitees directly |
+| No Calendar reminder for a meeting that should have one | Check, in this order: the Feature readiness card; the member's choice in My settings; that the entry is on the member's main calendar, has a start time, is not marked free and is within the days ahead; that the guest's address is on a current contact of a record the member manages; that the record has no Scheduled session at that time. A new entry can take ten minutes to show |
+| "Some items could not be read and are not shown." under Reminders, on every load | Look in the web log for `calendar meetings:`. It names the kind of failure and nothing about the entries |
 | A funder manager's **Create and add to this session** is refused | The Funder Manager role's Assignment Permission is `no` (found on the Association's Sponsor Manager Role, 12-17-26). The role needs Contact create and an Assignment Permission of `team` or `all`; a role change needs its own handoff and Doug's go |
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.3 | 01-01-27 12:10 | Claude (Claude Code, helper 178) | New section *Calendar meetings without a session* (#178): what it needs, switching it on, what is read and kept, what the member sees; two troubleshooting rows. |
 | 1.2 | 12-23-26 01:55 | Claude (Claude Code, helper 167-past-session-dates) | The question before a Scheduled session is saved with a date in the past (#167). |
 | 1.1 | 12-17-26 17:48 | Claude (Claude Code) | Session invitations (#140, v0.491.0 to v0.503.0): switching them on, what the member sees (Others invited, Invite someone else, Message to invitees, the Send invitation and Send update pop-ups, the Invitation section, the words after a save), what an invitee receives, the transcript choice and its limit, what to tell members, four troubleshooting rows. Two earlier paragraphs gain a sentence on the organizer's mailbox and on members who cannot be invited. Revision header and change log added. |
 | 1.0 | — | — | The document as it stood before the revision header was added. |

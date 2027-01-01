@@ -130,10 +130,16 @@
 
   // --- our chapter's list (RS9) ------------------------------------------------------------------------
   RS.list = function (r, after) {
-    var on = !r.listed;
+    var on = !r.listed, open = r.audience === "public";
+    // One the chapter made is under Our chapter already (#175): say what the press adds.
+    var words = r.owner === "central"
+      ? "“" + r.title + "” will show under Our chapter" + (open ? ", and on your chapter's public Resources page once that page is switched on."
+        : ". Only resources for the Public show on a public page.")
+      : "“" + r.title + "” is under Our chapter already, because your chapter made it. This marks it as on your chapter's list" + (open
+        ? ", and it will show on your chapter's public Resources page once that page is switched on."
+        : ". Only resources for the Public show on a public page.");
     CBMDialog.open({ size: "compact", title: on ? "Put on our chapter's list" : "Take off our chapter's list",
-      body: on ? "“" + r.title + "” will show under Our chapter" + (r.audience === "public" ? ", and on your chapter's public Resources page once that page is switched on."
-          : ". Only resources for the Public show on a public page.")
+      body: on ? words
         : "“" + r.title + "” will leave your chapter's list. The resource itself stays, and members still find it under All chapters.",
       actions: [{ label: on ? "Put on our list" : "Take off our list", main: true, run: function () {
         return post(item(r.id) + "/list", { listed: on }).then(function () { RS.changed(); after(); });
@@ -294,6 +300,13 @@
           await post(version(r.id, v.id) + "/publish");
           RS.changed(); RS.route();
         } }] });
+    // No draft will come: the published version's summary is the start, for the committee to correct (#175).
+    function startFromLast(why) {
+      var last = r.versions.filter(function (x) { return x.id === r.currentVersionId; })[0];
+      if (!last || !last.summary || words.value.trim()) { note.textContent = why; return; }
+      words.value = was = last.summary;
+      note.textContent = why + " The box starts with the summary of version " + last.number + ". Correct it for this version before you publish.";
+    }
     // A draft of the summary is made once a version, when it is opened for approval.
     if (!v.summary) {
       note.textContent = "Claude is writing a draft of the summary. This can take up to a minute and a half. You can write it yourself meanwhile.";
@@ -301,11 +314,12 @@
       post(version(r.id, v.id) + "/summary", {}, 110000).then(function (d) {
         if (d.summary && words.value.trim()) { note.textContent = "Claude's draft was not used, because you wrote your own."; return; }
         if (d.summary) { words.value = was = v.summary = d.summary; unseen = false; }
-        note.textContent = d.message;
+        if (d.summary || d.late) note.textContent = d.message;
+        else startFromLast(d.message);
       }, function (e) {
-        note.textContent = e.timeout || e.status === 504 || e.status === 524 || e instanceof TypeError
-          ? "No answer came yet. Close this window, then choose Publish again in a minute or two: a finished draft is kept and will be here. You can also write the summary by hand."
-          : "No draft was written: " + e.message + " Write the summary by hand.";
+        if (e.timeout || e.status === 504 || e.status === 524 || e instanceof TypeError)
+          note.textContent = "No answer came yet. Close this window, then choose Publish again in a minute or two: a finished draft is kept and will be here. You can also write the summary by hand.";
+        else startFromLast("No draft was written: " + e.message + " Write the summary by hand.");
       });
     }
   }

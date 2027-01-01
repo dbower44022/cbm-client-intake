@@ -166,6 +166,7 @@
       ["Areas of expertise", checked("areas_of_expertise").join(", ") || "—"],
       ["Languages", checked("fluent_languages").join(", ") || "—"],
       ["How heard", val("how_did_you_hear") || "—"],
+      ["Felony conviction", val("felony_conviction") || "—"],
     ];
     const dl = document.createElement("dl");
     rows.forEach(([k, v]) => {
@@ -180,6 +181,12 @@
     review.innerHTML = "";
     review.appendChild(dl);
   }
+
+  // These two are answered on the review step itself, under the summary, so
+  // the summary follows them (#180).
+  ["how_did_you_hear", "felony_conviction"].forEach((id) => {
+    document.getElementById(id).addEventListener("change", () => onShowStep(4));
+  });
 
   // --- payload (token + honeypot added by the wizard) ---
   function buildPayload() {

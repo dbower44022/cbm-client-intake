@@ -605,6 +605,20 @@ def test_a_draft_is_made_once_kept_as_a_draft_and_counted_against_the_chapter(wo
     assert sent["model"] == "claude-sonnet-5-6" and "tools" not in sent
 
 
+def test_a_draft_already_being_written_is_said_to_be_on_its_way(world, claude):
+    """The page then leaves the box for it, instead of the last version's words (#175)."""
+    from central.resources import service
+
+    up = Up(world)
+    sweep(world)
+    service._drafting.add(up.v)
+    try:
+        r = ask(world, up)
+    finally:
+        service._drafting.discard(up.v)
+    assert (r["summary"], r["late"], r["message"]) == ("", True, summary.BUSY) and claude.calls == []
+
+
 def test_without_a_key_the_reviewer_writes_it_by_hand(world, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "")
     get_settings.cache_clear()

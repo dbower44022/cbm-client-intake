@@ -375,7 +375,7 @@
     function tab(name, count) {
       var active = name === state.area;
       return '<button type="button" class="su__subtab' + (active ? " is-active" : "")
-        + (narrowed && !count ? " is-empty" : "") + '" data-area="' + esc(name) + '" role="tab"'
+        + '" data-area="' + esc(name) + '" role="tab"'
         + ' aria-selected="' + (active ? "true" : "false") + '">' + esc(name)
         + (narrowed ? ' <span class="su__count">(' + count + ")</span>" : "") + "</button>";
     }

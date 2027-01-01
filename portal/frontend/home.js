@@ -923,17 +923,65 @@
     var on = document.activeElement, was = on && on.closest && on.closest(".home2__need");
     var key = was && needs.body.contains(was) ? was.dataset.dismiss : "";
     var piece = key && on.classList.contains("home2__dismiss") ? ".home2__dismiss" : ".cbm-row__name";
+    var more = on && needs.body.contains(on) ? on.dataset.more : "";
     state.greet.needs = fillNeeds(needs.body, {
-      items: items, unavailable: needs.data.unavailable, dismissalsUnread: needs.data.dismissalsUnread });
+      items: items, unavailable: needs.data.calendarMissing ? ["calendar"] : needs.data.unavailable,
+      dismissalsUnread: needs.data.dismissalsUnread || needs.data.calendarUnread });
     apply();
     greetText();
     if (key) needs.body.querySelectorAll(".home2__need").forEach(function (li) {
       if (li.dataset.dismiss === key && !li.hidden) li.querySelector(piece).focus({ preventScroll: true });
     });
+    more = more && needs.body.querySelector('[data-more="' + more + '"]');
+    if (more) more.focus({ preventScroll: true });
+  }
+  // The Calendar rows (#178) come by a read of their own, so the list is
+  // drawn without waiting for Google and they take their place in it when
+  // they arrive: after the kinds the server names in `after`. Read again when
+  // the member comes back to this tab, where a session may have been saved
+  // from one of them. A row dismissed here never returns with an older answer.
+  var CALENDAR_URL = "/api/portal/home/needs/calendar";
+  var calendar = { on: false, answer: null, shown: "", gone: {} };
+  function placeCalendar() {
+    var d = calendar.answer;
+    if (!d || !needs.data) return;
+    var text = JSON.stringify(d);
+    if (calendar.shown === text) return;
+    calendar.shown = text;
+    var items = needs.data.items.filter(function (it) { return it.kind !== "calendar"; });
+    var rows = (d.items || []).filter(function (it) { return !calendar.gone[it.dismiss]; });
+    var missing = (d.unavailable || []).length > 0, was = needs.data;
+    if (!rows.length && items.length === was.items.length && missing === !!was.calendarMissing
+        && !!d.dismissalsUnread === !!was.calendarUnread) return;     // nothing to draw
+    var at = 0;
+    while (at < items.length && d.after.indexOf(items[at].kind) >= 0) at++;
+    items.splice.apply(items, [at, 0].concat(rows));
+    needs.data.items = items;
+    needs.data.calendarMissing = missing;
+    needs.data.calendarUnread = !!d.dismissalsUnread;
+    // The rows may have moved under the pointer: a press meant for the row
+    // that was there does nothing.
+    needs.pressed = Date.now();
+    drawNeeds();
+  }
+  function readCalendar() {
+    if (!calendar.on) return;
+    fetch(CALENDAR_URL, { credentials: "same-origin" }).then(function (r) {
+      if (r.status === 404) return { items: [], after: [] };     // switched off since
+      if (!r.ok) throw new Error("the server answered " + r.status);
+      return r.json();
+    }).catch(function () {
+      // Rows already shown stay; otherwise the panel says some are missing.
+      return calendar.answer || { items: [], after: [], unavailable: ["calendar"] };
+    }).then(function (d) { calendar.answer = d; placeCalendar(); });
   }
   function dropNeeds(gone) {
     if (!needs.data) return;
-    needs.data.items = needs.data.items.filter(function (it) { return !it.dismiss || !gone(it.dismiss); });
+    needs.data.items = needs.data.items.filter(function (it) {
+      if (!it.dismiss || !gone(it.dismiss)) return true;
+      if (it.kind === "calendar") calendar.gone[it.dismiss] = true;
+      return false;
+    });
     drawNeeds();
   }
   if (dismissChannel) dismissChannel.onmessage = function (ev) {
@@ -1076,6 +1124,7 @@
     email: ["email waiting for a reply", "emails waiting for a reply"],
     summary: ["meeting summary to review", "meeting summaries to review"],
     "new": ["newly assigned client", "newly assigned clients"],
+    calendar: ["calendar meeting with no session", "calendar meetings with no session"],
     reportq: ["question about your reports", "questions about your reports"],
     report: ["report update", "report updates"],
     calls: ["call campaign", "call campaigns"],
@@ -1093,6 +1142,7 @@
     var li = el("li", "cbm-row home2__more");
     var btn = el("button", "home2__morebtn");
     btn.type = "button";
+    btn.setAttribute("data-more", kind);
     var words = NEED_MORE_WORDS[kind] || ["reminder", "reminders"];
     var closed = "Show " + extra.length + " more " + words[extra.length === 1 ? 0 : 1];
     var fewer = "Show fewer " + words[1];
@@ -1177,6 +1227,8 @@
       needs.body = body;
       needs.data = { items: data.items || [], unavailable: data.unavailable, dismissalsUnread: data.dismissalsUnread };
       drawNeeds();
+      calendar.shown = "";
+      placeCalendar();
       // My Email's unread count came from the same inbox run.
       var n = data.unreadTotal;
       if (n && state.hooks.badge) state.hooks.badge("/myemail/", n, n + " unread conversation" + (n === 1 ? "" : "s"));
@@ -1609,6 +1661,7 @@
     if (document.visibilityState !== "visible" || !state.view) return;
     loadPrefs();
     rereadMentoring();
+    readCalendar();
   });
 
   // --- render -------------------------------------------------------------------
@@ -1714,6 +1767,8 @@
     loadMentoring(frames);
     loadMyEvents(frames, now);
     loadNeeds(frames);
+    calendar = { on: !!(frames.needs && home.calendarReminders), answer: null, shown: "", gone: {} };
+    readCalendar();
     loadMine(frames);
     loadChapter(frames);
     return { analyticsBody: frames.analytics ? frames.analytics._body : null,
