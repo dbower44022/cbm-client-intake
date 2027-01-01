@@ -31,6 +31,12 @@ def test_the_guides_follow_the_application():
     assert agent.guides_for("/nowhere/") == agent.guides_for("/")
 
 
+def test_help_in_client_management_says_where_a_phone_number_is():
+    """Neither model could answer "What is the phone number of my client?" (item 174)."""
+    asked = agent.opening("/mentorsessions/record/E1", "Client Management", "What is the phone number of my client?")
+    assert '<guide name="client-record.md">' in asked and "## The client's phone number" in asked
+
+
 def test_only_listed_guides_can_be_read():
     assert agent.read_guide("../.env") == "That guide is not in the list."
     assert agent.read_guide("CLAUDE.md") == "That guide is not in the list."
