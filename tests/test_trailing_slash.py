@@ -32,6 +32,9 @@ def full_app(monkeypatch):
         "ESPO_BASE_URL": "http://crm.invalid",
         "ESPO_API_KEY": "k",
         "DATABASE_URL": "postgresql://u:p@127.0.0.1:1/db",
+        # The practice mailbox exists only on a training system (#156).
+        "PRACTICE_MAILBOX": "practice@training.example.org",
+        "SANDBOX_ADDRESS_DOMAIN": "bma.test",
     }.items():
         monkeypatch.setenv(key, value)
     get_settings.cache_clear()

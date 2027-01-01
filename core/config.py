@@ -352,6 +352,13 @@ class Settings(BaseSettings):
     # domain, and creates their CRM login with no welcome email. Acts only
     # while sandbox_address_domain is also set (core/sandbox_addresses.py).
     training_mentors: bool = False
+    # The practice mailbox page of a training system (#156, ruling 156.7;
+    # practicemail/rules.py): trainees read and answer practice mail in the
+    # application. Both, and sandbox_address_domain, must be set; otherwise
+    # the page answers 404 and no menu names it. The mailbox is a real Google
+    # mailbox on a training mail domain, never a member's or the shared one.
+    practice_mail: bool = False
+    practice_mailbox: str = ""
     alert_check_seconds: int = 300          # how often the worker evaluates thresholds
     # WEB-side worker-liveness watch (2026-07-23): the web process checks the
     # worker's heartbeat row and alerts (email/webhook, same channels) when it

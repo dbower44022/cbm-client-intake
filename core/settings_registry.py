@@ -1424,6 +1424,16 @@ SETTINGS: tuple[SettingSpec, ...] = (
             "for them, gives them an address on that domain, and creates their CRM "
             "login without a welcome email. Acts only while the Sandbox address domain "
             "is set. Read per request."),
+    _s("practice_mail", GROUP_EMAIL, "Practice mailbox page", kind="bool", component="both",
+       help="For a training system only. On: every signed-in member has the page Practice "
+            "Mailbox, where trainees read and answer the practice emails of the courses. "
+            "Needs the Practice mailbox and the Sandbox address domain; without either, "
+            "the page does not exist."),
+    _s("practice_mailbox", GROUP_EMAIL, "Practice mailbox", component="both",
+       help="The one Google mailbox the Practice Mailbox page reads and sends as, on the "
+            "training mail domain, such as practice@training.example.org. Mail may go only "
+            "to addresses on that domain, to the shared mailbox, and to whoever wrote. A "
+            "member's mailbox and the shared mailbox are refused."),
     _s("ops_reply_template", GROUP_EMAIL, "Canned reply template"),
     _s("ops_inbound_seconds", GROUP_EMAIL, "Inbound poll", kind="int", unit="s",
        component="worker", help="0 turns inbound capture off."),
