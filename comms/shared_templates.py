@@ -5,8 +5,10 @@
   last, where it is in this chapter's CRM (``crm``) and, when the chapter has
   its own wording of it, since when (``local``).
 - ``shared_template_file``: the files those wordings carry.
-- ``shared_template_state``: one row: the version received, what the last
-  check said, and who a review at the central system waits for.
+- ``shared_template_state``: one row (:data:`STATE_ID`): the version received,
+  what the last check said, and who a review at the central system waits for.
+  A second row, :data:`PRODUCTION_ID`, only where there is a second connection,
+  says the same of the reviews at the production central system (179.5).
 
 This module only stores; the rules are in ``template_sync.py``.
 """
@@ -23,7 +25,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from core.config import Settings
 from core.store import metadata, shared_engine
 
-STATE_ID = "shared"
+STATE_ID, PRODUCTION_ID = "shared", "production"
 
 shared_template = Table(
     "shared_template",
@@ -87,15 +89,15 @@ class SharedStore:
             await conn.execute(pg_insert(shared_template).values(**row).on_conflict_do_update(
                 index_elements=[shared_template.c.id], set_=values))
 
-    async def state(self) -> dict[str, Any]:
+    async def state(self, row_id: str = STATE_ID) -> dict[str, Any]:
         async with self._engine.begin() as conn:
             row = (await conn.execute(select(shared_template_state).where(
-                shared_template_state.c.id == STATE_ID))).mappings().first()
+                shared_template_state.c.id == row_id))).mappings().first()
         return dict(row) if row else {}
 
-    async def save_state(self, **values: Any) -> None:
+    async def save_state(self, row_id: str = STATE_ID, **values: Any) -> None:
         async with self._engine.begin() as conn:
-            await conn.execute(pg_insert(shared_template_state).values(id=STATE_ID, **values).on_conflict_do_update(
+            await conn.execute(pg_insert(shared_template_state).values(id=row_id, **values).on_conflict_do_update(
                 index_elements=[shared_template_state.c.id], set_=values))
 
     async def file_ids(self) -> set[str]:
@@ -127,6 +129,7 @@ class MemorySharedStore:
         self.data: dict[str, dict[str, Any]] = {}
         self.files: dict[str, dict[str, Any]] = {}
         self.now: dict[str, Any] = {}
+        self.states: dict[str, dict[str, Any]] = {STATE_ID: self.now}
 
     async def rows(self) -> list[dict[str, Any]]:
         return sorted((copy.deepcopy(r) for r in self.data.values()), key=lambda r: r["name"])
@@ -135,11 +138,11 @@ class MemorySharedStore:
         blank = {c.name: None for c in shared_template.columns} | {"problem": ""}
         self.data[row["id"]] = {**self.data.get(row["id"], blank), **copy.deepcopy(row)}
 
-    async def state(self) -> dict[str, Any]:
-        return copy.deepcopy(self.now)
+    async def state(self, row_id: str = STATE_ID) -> dict[str, Any]:
+        return copy.deepcopy(self.states.get(row_id, {}))
 
-    async def save_state(self, **values: Any) -> None:
-        self.now.update(copy.deepcopy(values))
+    async def save_state(self, row_id: str = STATE_ID, **values: Any) -> None:
+        self.states.setdefault(row_id, {}).update(copy.deepcopy(values))
 
     async def file_ids(self) -> set[str]:
         return set(self.files)

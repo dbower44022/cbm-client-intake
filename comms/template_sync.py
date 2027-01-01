@@ -27,6 +27,10 @@ email takes a template, fills them, and a test fails when another way is made.
 **Reviews at the central system** (RT7): this chapter's people with the
 Marketing role have their Reminders from the answer kept at each check-in, and
 the ones an author named get an email from here, once for each sending.
+An application with a second connection, to the production central system,
+asks that one who its reviews wait for and nothing else
+(:func:`check_production_reviews`; ruling 179.5). Each row and email then names
+its system, and each system's answer is kept apart.
 """
 
 from __future__ import annotations
@@ -45,7 +49,7 @@ from core.espo import EspoError, is_forbidden
 
 from . import template_editor as editor
 from . import template_review as review
-from .shared_templates import shared_store
+from .shared_templates import PRODUCTION_ID, STATE_ID, shared_store
 from .template_drafts import now as _now
 from .template_editor import EditorError
 
@@ -54,6 +58,7 @@ log = logging.getLogger("cbm_intake.comms.template_sync")
 CHECK_SECONDS = 300
 #: The browser tab Central services opens in.
 CENTRAL_TARGET = "cbm-central"
+PRODUCTION_TARGET = "cbm-central-production"
 
 OLDER = "The central system runs an older version that has no shared email templates. What was received stays in use."
 OFF = "The central system does not offer shared email templates. What was received stays in use."
@@ -160,6 +165,33 @@ async def check_in(settings: Settings, links: Any, *, transport: Any = None, for
     except (KeyError, ValueError) as exc:
         log.warning("shared templates: the central system's answer cannot be used: %s", exc)
         await store.save_state(checked_at=when, result="error", message=f"The shared templates could not be read: {exc}." + KEPT)
+
+
+async def check_production_reviews(settings: Settings, links: Any, *, transport: Any = None, force: bool = False,
+                                   now: Optional[datetime] = None, crm: Any = None) -> None:
+    """The second connection's one question (ruling 179.5): who here a review
+    at the production central system waits for. Nothing else is asked or sent,
+    and the answer is kept apart from the first connection's."""
+    from reporting.service import Unavailable, ask_central, usable
+    from reporting.store import PRODUCTION
+
+    store = shared_store(settings) if settings.templates_from_central and links is not None else None
+    if store is None or not usable(settings, await links.get(), PRODUCTION):
+        return
+    when = now or _now()
+    last = (await store.state(PRODUCTION_ID)).get("checked_at")
+    if not force and last is not None and when - last < timedelta(seconds=CHECK_SECONDS):
+        return
+    try:
+        people = (await ask_central(settings, links, "email_template_reviews", {}, transport=transport)).get("people")
+    except Unavailable as exc:
+        off = getattr(exc, "status", None) == 404
+        log.info("shared templates: the production central system's reviews were not read: %s", exc)
+        await store.save_state(PRODUCTION_ID, checked_at=when, result="off" if off else "unreachable", message=str(exc),
+                               **({"reviews": []} if off else {}))
+        return
+    await store.save_state(PRODUCTION_ID, checked_at=when, result="ok", message="", reviews=people or [])
+    await _email_named(settings, store, crm or own_client(settings), PRODUCTION_ID)
 
 
 # --- the CRM ------------------------------------------------------------------
@@ -432,8 +464,23 @@ async def use_shared(settings: Settings, client: Any, who: review.Person, templa
 # --- Reminders and the named people's email (RT7) -----------------------------
 
 
+async def _systems(settings: Settings) -> list[tuple[str, str]]:
+    """Each central system whose reviews are told here: the row its answer is
+    kept in, and the word that names it, ``""`` while there is one system."""
+    from reporting import members
+    from reporting.store import FIRST, PRODUCTION
+
+    if not await members.in_effect(settings):
+        return [(STATE_ID, "")]
+    return [(PRODUCTION_ID, members.SYSTEM_WORDS[PRODUCTION]), (STATE_ID, members.SYSTEM_WORDS[FIRST])]
+
+
+def _draft_path(draft_id: str, row_id: str) -> str:
+    return f"/reporting/open?{'system=production&' if row_id == PRODUCTION_ID else ''}draft={draft_id}"
+
+
 async def reminders(settings: Settings, user: dict[str, Any], *, chooses: bool) -> list[dict[str, Any]]:
-    """This member's Reminders about shared templates: the reviews at the
+    """This member's Reminders about shared templates: the reviews at each
     central system that wait for them or were decided, and, for those who
     ``chooses``, new shared wording of a template the chapter has its own
     version of."""
@@ -441,14 +488,19 @@ async def reminders(settings: Settings, user: dict[str, Any], *, chooses: bool) 
         return []
     store = shared_store(settings)
     out = []
-    for p in (await store.state()).get("reviews") or []:
-        if p.get("userId") != user.get("userId"):
-            continue
-        for d, kind in [(d, "review") for d in p.get("waiting") or []] + [(d, "reviewed") for d in p.get("decided") or []]:
-            at = d.get("sentAt") if kind == "review" else d.get("at")
-            out.append({"kind": kind, "shared": True, "state": d.get("state") or review.REVIEW, "name": d["name"],
-                        "by": d.get("sentBy") or d.get("by") or "", "at": datetime.fromisoformat(at) if at else None,
-                        "url": f"/reporting/open?draft={d['draftId']}", "target": CENTRAL_TARGET, "key": f"{d['draftId']}:{at}"})
+    for row_id, system in await _systems(settings):
+        there = row_id == PRODUCTION_ID
+        for p in (await store.state(row_id)).get("reviews") or []:
+            if p.get("userId") != user.get("userId"):
+                continue
+            for d, kind in [(d, "review") for d in p.get("waiting") or []] + [(d, "reviewed") for d in p.get("decided") or []]:
+                at = d.get("sentAt") if kind == "review" else d.get("at")
+                # The starting templates' drafts have the same ids in both systems, so the key names production's.
+                out.append({"kind": kind, "shared": True, "system": system, "state": d.get("state") or review.REVIEW,
+                            "name": d["name"], "by": d.get("sentBy") or d.get("by") or "",
+                            "at": datetime.fromisoformat(at) if at else None, "url": _draft_path(d["draftId"], row_id),
+                            "target": PRODUCTION_TARGET if there else CENTRAL_TARGET,
+                            "key": f"{'production:' if there else ''}{d['draftId']}:{at}"})
     if chooses:
         for template_id, r in (await rows_by_template(settings)).items():
             if about(r)["compare"]:
@@ -458,25 +510,25 @@ async def reminders(settings: Settings, user: dict[str, Any], *, chooses: bool) 
     return out
 
 
-async def _email_named(settings: Settings, store: Any, crm: Any) -> None:
+async def _email_named(settings: Settings, store: Any, crm: Any, row_id: str = STATE_ID) -> None:
     """Email the people an author at the central system named, once each time a
     draft is sent. One that fails is tried at the next check."""
     from .template_reminders import mail
 
     if crm is None or not (settings.ops_mailbox or "").strip():
         return
-    state = await store.state()
+    state, system = await store.state(row_id), dict(await _systems(settings)).get(row_id, "")
     asked = {f"{d['draftId']}:{d.get('sentAt')}:{p['userId']}": (p, d) for p in state.get("reviews") or []
              for d in p.get("waiting") or [] if d.get("named")}
     done = [k for k in state.get("emailed") or [] if k in asked]
     for key, (p, d) in asked.items():
         if key in done:
             continue
-        url = f"{(settings.app_base_url or '').rstrip('/')}/reporting/open?draft={d['draftId']}"
+        url = f"{(settings.app_base_url or '').rstrip('/')}{_draft_path(d['draftId'], row_id)}"
         if await mail(settings, crm, {"id": p["userId"]}, template=d["name"], by=d.get("sentBy") or "A colleague", url=url,
-                      shared=True) != "failed":
+                      shared=True, system=system) != "failed":
             done.append(key)
-            await store.save_state(emailed=done)
-    await store.save_state(emailed=done)
+            await store.save_state(row_id, emailed=done)
+    await store.save_state(row_id, emailed=done)
 
 

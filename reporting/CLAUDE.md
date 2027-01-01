@@ -36,6 +36,10 @@ Plan and rulings: `prds/central-services-plan.md`. The central role is
     falls back. Rows from before revision 0078 go by the first.
   - **Release notes, shared courses and shared email templates use the first only**: the second is
     asked nothing outside `service.PRODUCTION_ENDPOINTS`.
+  - **Ruling 179.5 (Doug, 01-01-27) widens the second by one question**: with
+    `TEMPLATES_FROM_CENTRAL` also on, it asks who a template review waits for or
+    was decided for (`email_template_reviews`), and never for a template
+    (`comms/template_sync.check_production_reviews`).
   - `service.run_all` and `delivery.deliver_all` run both side by side; one
     failing or slow never stops the other. The worker and *Check now* call
     these, never `run_once` or `deliver_due` alone.

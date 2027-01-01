@@ -18,10 +18,11 @@ phase 1): enroll once, then check in.
 
 **Two connections** (``CENTRAL_MODES``, prds/169-central-modes-plan.md task
 1). Every application has the first. One that is itself a central system may
-hold a second, to the production central system, for reports, *My reports* and
-the way in to the central screens, and for nothing else
-(:data:`PRODUCTION_ENDPOINTS`): release notes and the shared courses always
-use the first. Each has its own address, code and token. A function given a
+hold a second, to the production central system, for reports, *My reports*,
+the way in to the central screens and who a template review waits for (ruling
+179.5), and for nothing else (:data:`PRODUCTION_ENDPOINTS`): release notes, the
+shared courses and the shared email templates always use the first. Each has
+its own address, code and token. A function given a
 link store works on that store's connection (``store.connection_of``); one
 given only the link's row takes ``connection``. :func:`run_all` runs both, and
 one failing never stops the other.
@@ -59,7 +60,7 @@ CODE_KEYS = {FIRST: CODE_KEY, PRODUCTION: "central_production_enrollment_code"}
 #: (plan, "Two connections"). An endpoint not listed is refused on it.
 PRODUCTION_ENDPOINTS = frozenset({
     "handoff", "report", "reports_mine", "report_summaries", "report_reply", "report_seen",
-    "report_follow", "reports_following"})
+    "report_follow", "reports_following", "email_template_reviews"})
 ACTOR = "Central services connection"
 STATUS_WORDS = {"enrolling": "Enrolling", "active": "Active", "suspended": "Suspended",
                 "left": "Left the network"}
@@ -290,13 +291,15 @@ async def run_once(settings: Any, store: Any, settings_store: Any = None, *, for
                                            now=when)
             except Exception:  # noqa: BLE001 — the courses never stop the check-in
                 log.exception("central services: the courses could not be checked")
-        # Nor are the shared email templates production's (#179).
-        if (connection == FIRST and getattr(settings, "templates_from_central", False)
+        # Nor are the shared email templates production's (#179): it is asked
+        # only who its reviews wait for (ruling 179.5).
+        if (getattr(settings, "templates_from_central", False)
                 and link.get("token")):
             try:
                 from comms import template_sync
 
-                await template_sync.check_in(settings, store, transport=transport, force=force, now=when)
+                check = template_sync.check_in if connection == FIRST else template_sync.check_production_reviews
+                await check(settings, store, transport=transport, force=force, now=when)
             except Exception:  # noqa: BLE001 — the templates never stop the check-in
                 log.exception("central services: the shared email templates could not be checked")
     return status(settings, link or None, connection)

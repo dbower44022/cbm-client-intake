@@ -1,6 +1,6 @@
 # 169 · Central services on the Association: reports to Production or Testing
 
-Last Updated: 12-24-26 00:55 · Revision 1.1 — finished; see change log at the end.
+Last Updated: 01-01-27 16:31 · Revision 1.2 — finished; see change log at the end.
 
 ## The problem, in Doug's words
 
@@ -46,7 +46,7 @@ Verified 12-23-26 by reading the code or the live logs, unless marked.
 
 ## The design
 
-**Two connections.** The present connection stays as it is and is Testing. A second connection, to production, is added beside it with its own address, enrollment code and token. It carries only reports, *My reports* and the way in to the Central services screens. Release notes and shared courses always use the first connection.
+**Two connections.** The present connection stays as it is and is Testing. A second connection, to production, is added beside it with its own address, enrollment code and token. It carries only reports, *My reports* and the way in to the Central services screens. Release notes and shared courses always use the first connection. Widened by Doug's ruling 179.5 (01-01-27, "A, let it ask about waiting reviews"): the second connection also asks who a review of a shared email template waits for, and never fetches or sends a template.
 
 **The Association keeps its central role.** The test copy goes on receiving Testing reports and holding its courses (topic 145) and release notes (topic 132). Their testing is unaffected.
 
@@ -188,6 +188,7 @@ Written from the code: production central at v0.461.0, the Association at v0.521
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 1.2 | 01-01-27 16:31 | Claude (Claude Code, helper 179-review-email-templates) | Ruling 179.5: the second connection also asks who a template review waits for (#179). |
 | 1.1 | 12-24-26 00:55 | Claude (Claude Code, helper 169-central-modes) | Task 3's live steps written out: the order, who does each, the readings, the undo, the words of each go, the time between the code and the switch, and the check reports. Doug's steps are `prds/169-connect-runbook.html`. No ruling changed. |
 | 1.0 | 12-23-26 19:20 | Claude (Claude Code) | Ruling CM7: one required choice on each report replaces the mode. CM1, CM2 and the header label are withdrawn; the open question on training sign-ins is closed by it. Design and task 2 rewritten. |
 | 0.1 | 12-23-26 13:19 | Claude (Claude Code) | First draft, from the discussion with Doug on 12-23-26: rulings CM1 to CM6, one open question, three tasks. |

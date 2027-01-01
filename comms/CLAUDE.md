@@ -1,6 +1,6 @@
 # CLAUDE.md — email (`comms/`)
 
-Last Updated: 01-01-27 12:45 · Revision 0.7 — change log at the end.
+Last Updated: 01-01-27 16:31 · Revision 0.8 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the email subsystem's detail.
 
@@ -125,6 +125,7 @@ Behind `TEMPLATE_REVIEW` (off by default; plan `prds/179-review-email-templates-
   - **A member changes a shared template only as a local version** (`check_change`, the request's `local`), through the chapter's own review; `changed_here` records it at the release or the save. It is not deleted here: it would arrive again.
   - New shared wording of a template with a local version is a *Wording* Reminder; the Marketing Admin Team keeps its own or uses the shared one.
   - A failed check changes nothing in use. System Settings' central card says how the last one went.
+  - **Where there is a second connection (#169), production's reviews are told here too** (ruling 179.5): `check_production_reviews` asks that one question, keeps the answer in the state row `production`, and each Reminder and email then says *Production* or *Testing* and opens its own system.
   - **`released_templates.json`** is the approved wording this release carries for a chapter with no connection; only `scripts/export_templates_from_central.py` writes it, at a release.
 - **The central system's shared templates go through the same code** (task 4, `central/templates/`): the rules here, the routes of `template_review_routes.py` (each place gives a `Desk`), the stores (`draft_tables`, `comment_table` make a second set of tables) and the page (`template-editor.js`, whose `HOST` holds what differs). A change to any of them changes both; run `tests/test_central_templates.py` too. What a rule reads from the settings comes from the object it is given, so a new one must be on `SharedRules` as well.
 - **The shared scripts** belong to no page, so the central system's tab uses the same ones: `frontend/shared/discussion.js`, and `frontend/shared/picture.js`, which holds the drawing tool and `CBMPicture.capture`, the report form's method of picturing the page. The picture of a draft is made with the invented person, in a frame that may run nothing, and everything that could act is taken out of it first (`disarm`): the library copies what it draws into the page itself.
@@ -133,6 +134,7 @@ Behind `TEMPLATE_REVIEW` (off by default; plan `prds/179-review-email-templates-
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.8 | 01-01-27 16:31 | Claude (Claude Code, helper 179-review-email-templates) | Reviews at the production central system, asked by the second connection (ruling 179.5). |
 | 0.7 | 01-01-27 12:45 | Claude (Claude Code, helper 179-review-email-templates) | The chapter's name in every email, and shared templates in a chapter (#179, task 5). |
 | 0.6 | 01-01-27 12:34 | Claude (Claude Code, helper 179-review-email-templates) | The Reminders and the email of a review (#179, task 3). |
 | 0.5 | 01-01-27 12:15 | Claude (Claude Code, helper 179-review-email-templates) | *Review of email templates before release*: the central system's shared templates use the same code (#179, task 4). |
