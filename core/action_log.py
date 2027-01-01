@@ -168,6 +168,8 @@ ACT_JOB_APPLIED = "Maintenance Job Applied"
 ACT_INTEGRATION_TESTED = "Integration Test Run"
 # Training courses (TR10, phase 4): the mentor profile's Training completed box.
 ACT_TRAINING_COMPLETED = "Training Completed Ticked"
+# The terms page at sign-in (#177): the person's own acceptance.
+ACT_TERMS_ACCEPTED = "Terms Accepted"
 
 _NAME_MAX = 250  # CActionLog.name is a varchar — keep the one-liner within it.
 

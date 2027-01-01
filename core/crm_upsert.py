@@ -360,6 +360,7 @@ async def find_create_or_fill(
     select_extra: Iterable[str] = (),
     on_match: Optional[Callable[[dict[str, Any]], Awaitable[Any]]] = None,
     true_wins: Iterable[str] = (),
+    later_wins: Iterable[str] = (),
 ) -> tuple[str, str]:
     """Find ``entity`` by ``match_attr == match_value``; create or null-fill.
 
@@ -368,6 +369,11 @@ async def find_create_or_fill(
     for consent and opt-in boxes (Doug's ruling 10-22-26): a person's own
     later tick is dated evidence and overrides their earlier opt-out, whereas
     an unticked box writes nothing at all (the caller omits the key).
+
+    ``later_wins`` names date keys (``YYYY-MM-DD``) where a later desired date
+    replaces an earlier stored one, never the reverse: the date a person
+    accepted the terms (ruling TS4, #177). They need not be in ``fill_keys``,
+    and one the payload does not carry is not read either.
 
     ``fill_keys`` limits which fields participate in the null-fill on a match
     (defaults to every key in ``create_payload``). Pass it to exclude the match
@@ -384,7 +390,8 @@ async def find_create_or_fill(
     value in a ``droppable`` field costs that field, not the submission.
     """
     keys = list(fill_keys) if fill_keys is not None else list(create_payload.keys())
-    select = ",".join(dict.fromkeys(["id", *keys, *select_extra]))
+    later = [k for k in later_wins if create_payload.get(k)]
+    select = ",".join(dict.fromkeys(["id", *keys, *later, *select_extra]))
     by_detail = entity == "Contact" and match_attr in ("emailAddress", "phoneNumber")
     if by_detail:
         # The shared lookup (#136). Off, it is the find_one below, unchanged.
@@ -411,6 +418,9 @@ async def find_create_or_fill(
     for k in true_wins:
         if create_payload.get(k) is True and existing.get(k) is False:
             fill[k] = True
+    for k in later:
+        if str(create_payload[k]) > str(existing.get(k) or ""):
+            fill[k] = create_payload[k]
     if fill:
         rest = await _fill_details(client, existing["id"], fill) if entity == "Contact" else fill
         if rest:

@@ -1,6 +1,6 @@
 # CLAUDE.md — the portal and the home page (`portal/`)
 
-Last Updated: 01-01-27 12:34 · Revision 0.12 — change log at the end.
+Last Updated: 01-01-27 12:58 · Revision 0.13 — change log at the end.
 
 Loaded when a session works in this folder. The root `CLAUDE.md` keeps the rules other packages rely on; `UI-STANDARDS.md` keeps every user interface rule. This page is the new home page's detail; sign-in and the team gates stay in the root file.
 
@@ -88,6 +88,16 @@ Plan and rulings CW1 to CW5: `prds/178-calendar-meetings-without-a-session-plan.
 - **On the page** `placeCalendar` in `home.js` puts the rows after the kinds the answer names in `after`, and reads them again when the member comes back to the tab.
 - Local copy of the whole path: `scripts/dev/calendar_reminders_preview.py`, page `/start`.
 
+## The terms at sign-in (`TERMS_AT_SIGN_IN`, #177)
+
+Plan and rulings: `prds/177-terms-at-first-sign-in-plan.md`. Off by default, read per request; off, everyone goes through at once.
+
+- **`core/terms.py` is the one rule**: who has accepted (`standing`), when it is asked (`at_sign_in`, `at_refresh`), what accepting writes (`accept`). No screen decides it again.
+- **A new public address joins `terms.LET_THROUGH`**, the one list of what is never refused to a person who owes the terms. `tests/test_terms_routes.py` asks every route the application has, and fails on an address nobody has placed.
+- **A fault lets the person in** (the CRM failing or slow, no field, no provisioning account, the chapter's documents not set), and it is asked again when membership is next re-read. Never turn one into a refusal.
+- **Only the person's own press accepts.** No script, job or screen does it for anyone.
+- The page is `frontend/shared/terms.js`, loaded by `busy.js` when a staff answer carries `X-CBM-Terms: required`; its two requests are `portal/terms_router.py`. Local copy: `scripts/dev/terms_at_sign_in_preview.py`.
+
 ## Tabs, links and the older home page (moved from the root `CLAUDE.md`, 12-18-26)
 
 - The home page opens each application in a **stable named browser tab**, so
@@ -103,6 +113,7 @@ Plan and rulings CW1 to CW5: `prds/178-calendar-meetings-without-a-session-plan.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.13 | 01-01-27 12:58 | Claude (Claude Code, helper 177-terms-at-first-sign-in) | New section *The terms at sign-in* (#177, task 3). |
 | 0.12 | 01-01-27 12:34 | Claude (Claude Code, helper 179-review-email-templates) | New section *The Reminders of an email template's review* (#179, task 3). |
 | 0.11 | 01-01-27 12:10 | Claude (Claude Code, helper 178) | New section *The Calendar Reminder* (#178, task 3). |
 | 0.10 | 12-27-26 15:05 | Claude (Claude Code, coordinator) | My clients is read again when the member comes back to the page (#169, report 17B69304). |

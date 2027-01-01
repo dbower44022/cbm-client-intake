@@ -207,6 +207,7 @@
       // back blank) — noted on the count line so blanks aren't read as zeros.
       metricsAvailable = res.metricsAvailable !== false;
       mentorTypeOptions = res.mentorTypeOptions || [];
+      termsAvailable = "termsAvailable" in res ? res.termsAvailable : null;
       rosterLoaded = true;
       // The member's remembered filters are in place before the first draw.
       if (rosterGrid && rosterGrid.bar) await rosterGrid.bar.ready;
@@ -214,6 +215,7 @@
       renderTable();
       // Blank client counts must not be read as zeros.
       if (!metricsAvailable) notice("listNotice", "Client counts are unavailable: your account cannot read engagements.", "warn");
+      else if (termsAvailable === false) notice("listNotice", "Who has accepted the terms could not be read, so that filter is missing. Reload the page to try again.", "warn");
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       notice("listNotice", e.message, "error");
@@ -252,6 +254,7 @@
   // every type the CRM has. All three are compared by `field` in the browser.
   var mentorTypeOptions = [];   // the CRM's full mentorType list
   var rosterLoaded = false;
+  var termsAvailable = null;    // null: the terms page is off; false: not readable now
   function rosterFilters() {
     return [
       { key: "status", label: "Status", kind: "several", field: "status",
@@ -260,6 +263,11 @@
         options: function () { return distinct(function (m) { return [m.recordStatus]; }); } },
       { key: "type", label: "Type", kind: "several", was: "one", field: "mentorType",
         options: function () { return withOptions(mentorTypeOptions, distinct(function (m) { return [m.mentorType]; })); } },
+      // Who has accepted the terms (#177), while the page at sign-in is on.
+      // One value: a Yes or No question.
+      { key: "terms", label: "Terms accepted", kind: "one", why: "yes-no", field: "termsAccepted", notSet: false,
+        when: function () { return termsAvailable === true; },
+        options: [{ value: "Yes", label: "Yes" }, { value: "No", label: "No" }] },
     ];
   }
   // What the search reads: every column the roster shows, and the expertise
@@ -878,6 +886,11 @@
       var day = m.appliedToMentor.date;
       roItem(box, "Applied to mentor", (window.CBMFormat ? CBMFormat.date(day) : fmtDate(day)) +
         ", submission " + m.appliedToMentor.reference);
+    }
+    if (m.terms) {   // while the terms page at sign-in is on (#177)
+      roItem(box, "Terms accepted on", m.terms.parts.map(function (p) {
+        return p.date ? (window.CBMFormat ? CBMFormat.date(p.date) : fmtDate(p.date)) : p;
+      }).join(""));
     }
     // status
     roItem(box, "Mentoring status", badge(m.mentorStatus));

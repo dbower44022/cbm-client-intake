@@ -30,7 +30,7 @@ from . import boot_overrides
 from . import client_errors
 from . import network_standard as _network_standard
 from . import receipts
-from . import signin_guard
+from . import signin_guard, terms
 from . import store as store_mod
 from .branding import BrandedStaticFiles, render_page as render_branding
 from .config import Settings, get_settings, override_values, overrides_version
@@ -883,6 +883,30 @@ def create_app(
     if settings.assignments_active:
 
         @app.middleware("http")
+        async def _terms_guard(request: Request, call_next):
+            """A person who has not accepted the terms does nothing else until
+            they have (TERMS_AT_SIGN_IN, core/terms.py). Registered first, so it
+            runs inside the other two: a page opened for someone else is told
+            that, and a session the TTL cleared passes to the gate's 401. Read
+            per request; off, every answer is as it was."""
+            from assignments import auth as staff_auth
+
+            path, user = request.url.path, staff_auth.current_user(request)
+            if (not terms.lets_through(path) and terms.owes(settings, user)
+                    and not terms.may_change_settings(user, path)):
+                log.info("terms: refused %s %s for %s", request.method, path, (user or {}).get("userName"))
+                if "/api/" not in path:
+                    return RedirectResponse("/", status_code=303)
+                return JSONResponse(status_code=409, content=terms.refusal(),
+                                    headers={terms.HEADER: terms.says(settings, user)})
+            response = await call_next(request)
+            if terms.names_itself(path):
+                user = staff_auth.current_user(request)
+                if user and terms.active(settings, user):
+                    response.headers[terms.HEADER] = terms.says(settings, user)
+            return response
+
+        @app.middleware("http")
         async def _signin_guard(request: Request, call_next):
             """A page acts only as the person it was opened for (SIGNIN_GUARD,
             core/signin_guard.py). Registered before the membership TTL so it
@@ -1206,6 +1230,7 @@ def create_app(
         from directory import make_router as make_directory_router
         from myemail import api_router as myemail_router
         from portal import api_router as portal_router
+        from portal.terms_router import router as terms_router
         from sessions import DOMAINS as SESSION_DOMAINS
         from sessions import make_router as make_sessions_router
 
@@ -1283,6 +1308,7 @@ def create_app(
         app.include_router(mentoradmin_router)
         app.include_router(mentorprofile_router)
         app.include_router(portal_router)
+        app.include_router(terms_router)
         # Analytics app (prds/analytics-app-plan.md) — mounted only when enabled.
         if settings.analytics_active:
             from analytics import api_router as analytics_router

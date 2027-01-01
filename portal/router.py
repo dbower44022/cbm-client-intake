@@ -41,6 +41,7 @@ from assignments.auth import (
 )
 from assignments.espo_user import client_for
 from core import attention as attn
+from core import terms
 from core.session_kinds import mentoring_only, where_mentoring
 from core.config import Settings, get_settings
 
@@ -489,12 +490,15 @@ def _home_payload_v1(
 async def _birthdays(user: dict[str, Any], settings: Settings) -> Any:
     """What this sign-in should celebrate: the viewer's OWN birthday and/or
     today's other CBM members, for the "wish them a happy birthday" notice.
+    Nothing for a person who still owes the terms: it names other members.
 
     Every signed-in member is in scope (CBM member = their ``CMentorProfile``,
     whatever team they're on) — a user with no member record simply has no own
     greeting, but still sees the announcement. The roster read is cached
     process-wide for the day, so this costs no CRM call per request; it never
     raises."""
+    if terms.owes(settings, user):
+        return None
     return await birthday_check.greetings_for(settings, user)
 
 
@@ -510,6 +514,7 @@ async def login(body: LoginIn, request: Request) -> dict:
         # door had no log at all). Username only — never the password.
         log.warning("portal login FAILED for %s: %s", body.username, exc)
         raise HTTPException(status_code=401, detail=str(exc))
+    user = await terms.at_sign_in(settings, user)
     set_session(request, user)
     log.info("portal login ok: %s (admin=%s)", user["userName"], user.get("isAdmin"))
     payload = await _extra_tiles(_home_payload(user, request, settings), user, settings)

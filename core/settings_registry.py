@@ -1120,6 +1120,18 @@ SETTINGS: tuple[SettingSpec, ...] = (
        help="When someone signs in or out in one tab, every other open tab of that "
             "browser stops and offers to reload, instead of quietly acting as the new "
             "person. A request from a page opened for someone else is refused."),
+    _s("terms_at_sign_in", GROUP_FEATURES, "Accept the terms at sign-in", kind="bool",
+       help="A member who has not accepted the terms of use, the privacy policy and the "
+            "code of conduct is asked to, once, before any application opens. Off, "
+            "everyone goes straight in at once. Needs this chapter's own document "
+            "addresses under Policies, the CRM's Terms accepted on fields and the "
+            "provisioning account."),
+    _s("terms_changed_on", GROUP_FEATURES, "Terms last changed on",
+       help="The day this chapter's terms of use, privacy policy or mentor code of "
+            "ethics last changed, as YYYY-MM-DD. Anyone who accepted before that day, "
+            "or on no known day, is asked once more at their next sign-in. Leave it "
+            "empty to ask nobody again. Works only while Accept the terms at sign-in is "
+            "on."),
     _s("chapter_news", GROUP_FEATURES, "Chapter News", kind="bool",
        help="News that publishers write and every member sees on the new home page, "
             "with past news, items to acknowledge and the Chapter News page for "
@@ -1679,7 +1691,7 @@ SETTINGS: tuple[SettingSpec, ...] = (
     _s("policy_client_conduct_url", GROUP_PRESENTATION, "Client code of conduct URL",
        help="Linked from the consent checkbox on the public forms."),
     _s("policy_mentor_ethics_url", GROUP_PRESENTATION, "Mentor code of ethics URL",
-       help="The volunteer form's Code of Conduct link — a different document."),
+       help="The Code of Conduct every member accepts: on the volunteer and member forms, and on the terms page at sign-in."),
     _s("policy_terms_url", GROUP_PRESENTATION, "Terms of use URL"),
     _s("policy_privacy_url", GROUP_PRESENTATION, "Privacy policy URL"),
     _s("chapter_tokens_url", GROUP_WEBSITE, "Chapter design-token override",

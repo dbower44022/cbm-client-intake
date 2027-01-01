@@ -98,8 +98,7 @@ def test_how_did_you_hear_is_optional():
 
 
 def test_the_form_asks_no_mentoring_question():
-    """MR3: no mentor code, no ethics agreement, none of the volunteer form's
-    mentoring answers."""
+    """MR3: one consent box, and none of the volunteer form's mentoring answers."""
     fields = set(MemberApplication.model_fields)
     for mentoring in ("why_volunteer", "work_experience", "resume", "areas_of_expertise",
                       "industry_experience", "fluent_languages", "linkedin_profile",
@@ -168,8 +167,8 @@ async def test_a_new_person_becomes_a_member_contact_and_a_member_candidate(hold
     assert profile["termsAccepted"] is True
     assert profile["contactRecordId"] == ids["contactId"]
     assert profile["name"] == "Pat Office"
-    # MR3: never the mentor code or the ethics agreement.
-    assert "mentorCodeAccepted" not in profile and "ethicsAgreementAccepted" not in profile
+    # Ruling TS3 (#177), which changes MR3: a member's code of conduct is the mentor code.
+    assert profile["mentorCodeAccepted"] is True and profile["ethicsAgreementAccepted"] is True
     assert ids["mentorProfileId"]
 
 

@@ -7,10 +7,12 @@ Decision D5 of ``prds/130-member-registration-plan.md``:
   10-22-26), and ``Member`` is appended through ``merge_contact_type``, which
   removes ``Prospect`` (fact F21) and nothing else.
 * One mentor profile: ``mentorType`` ``Member``, ``mentorStatus``
-  ``Candidate``, ``termsAccepted`` true, and ``mentoringWhyInterested`` holding
+  ``Candidate``, ``termsAccepted``, ``mentorCodeAccepted`` and
+  ``ethicsAgreementAccepted`` true, and ``mentoringWhyInterested`` holding
   the help answer as its first line, then the person's own words (MR9). The
-  mentor code and the ethics agreement are never set: the form does not ask
-  for them (MR3).
+  form's Code of Conduct is the mentor code of ethics, for every member
+  (ruling TS3 of topic 177, which changes MR3).
+* The Contact's date of acceptance, where the CRM has the field (TS4).
 * The optional "How did you hear" goes to ``howDidYouHearAboutCBM`` and
   ``Contact.cHowDidYouHear``, each through the enum sanitizer.
 * A lead is recorded Converted, its Lead Source ``Member application``
@@ -28,6 +30,7 @@ import logging
 
 from campaigns import attribution as attrib
 from campaigns import config as campaign_cfg
+from core import terms
 from core.config import get_settings
 from core.crm_upsert import (
     MentorProfileConflict,
@@ -67,6 +70,8 @@ _CONTACT_FILL_KEYS = (
 #: Consent and opt-in boxes: a tick sets True over a stored False, never the
 #: reverse; an unticked box is not sent.
 _TRUE_WINS = (C_SMS_OPT_IN, C_TERMS_ACCEPTED, C_PRIVACY_ACCEPTED, C_CODE_OF_CONDUCT)
+#: The date of acceptance: a later one replaces an earlier one (TS4, #177).
+_LATER_WINS = (terms.FIELD,)
 
 # --- CMentorProfile attributes ---
 P_CONTACT_LINK = "contactRecordId"
@@ -75,6 +80,8 @@ P_TYPE = "mentorType"
 P_WHY = "mentoringWhyInterested"      # wysiwyg: the MR9 text
 P_HOW_HEARD = "howDidYouHearAboutCBM"
 P_TERMS = "termsAccepted"
+P_MENTOR_CODE = "mentorCodeAccepted"
+P_ETHICS = "ethicsAgreementAccepted"
 P_DESCRIPTION = "description"         # a note of any value the CRM refused
 
 CONTACT_TYPE_MEMBER = "Member"
@@ -150,6 +157,7 @@ async def _find_or_create_member_contact(
             payload[C_HOW_HEARD] = how_heard
     if sub.sms_consent:
         payload[C_SMS_OPT_IN] = True
+    payload.update(await terms.submission_date(client, get_settings(), sub))
 
     async def _relabel(existing: dict) -> None:
         await merge_contact_type(client, existing, CONTACT_TYPE_MEMBER)
@@ -158,6 +166,7 @@ async def _find_or_create_member_contact(
         client, CONTACT,
         match_attr="emailAddress", match_value=str(sub.email),
         create_payload=payload, fill_keys=_CONTACT_FILL_KEYS, true_wins=_TRUE_WINS,
+        later_wins=_LATER_WINS,
         select_extra=(C_CONTACT_TYPE,), on_match=_relabel,
     )
     log.info("Contact %s (%s) for a member registration", contact_id, action)
@@ -175,6 +184,8 @@ async def _create_member_profile(
         P_TYPE: MENTOR_TYPE_MEMBER,
         P_WHY: about_text(sub.help_with, sub.about_yourself),
         P_TERMS: bool(sub.terms_accepted),
+        P_MENTOR_CODE: bool(sub.terms_accepted),
+        P_ETHICS: bool(sub.terms_accepted),
     }
     if sub.how_did_you_hear:
         how_heard = await san.enum(MENTOR_PROFILE, P_HOW_HEARD, sub.how_did_you_hear)

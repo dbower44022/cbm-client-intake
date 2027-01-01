@@ -1,6 +1,6 @@
 # users/ — User Administration
 
-Last Updated: 12-14-26 02:30 · Revision 2.3
+Last Updated: 01-01-27 13:06 · Revision 2.4
 
 Detail for User Administration (`/users/`): CRM user accounts edited and
 examined from the application (never created: see below). Plan and rulings:
@@ -136,11 +136,13 @@ examined from the application (never created: see below). Plan and rulings:
   — the CRM purges its tokens, so an empty `lastAccess` is not "never" —
   and a sign-in the CRM could not report is never listed as never signed
   in. Administrators are not a no-team problem: they pass every check.
+- **Who has accepted the terms at sign-in** (#177, TS6; while `TERMS_AT_SIGN_IN` is on): the accounts' filter *Terms accepted* and the day in *Sign-in and record*. The CRM cannot answer the filter, so the whole list is read and the batch cut here (`chosen` of `list_users`). Decided by `core/terms.py` alone (`everyone`, `of_user`), never here; off, nothing on the screen changes. An answer that cannot be read is said in words, never shown as *No*.
 
 ## Change log
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.4 | 01-01-27 13:06 | Claude (Claude Code, helper 177-terms-at-first-sign-in) | Who has accepted the terms (#177, task 4). |
 | 2.3 | 12-14-26 02:30 | Claude (Claude Code) | The grids converted to the grid standard: Status and Type in place of the one Show list, scroll-loading in place of Previous and Next, the list's Other Actions declared to the toolbar; Logins and their Contacts, the Permissions tables and Account health. |
 | 2.2 | 12-14-26 01:30 | Claude (Claude Code) | New Account removed altogether (Doug's ruling 12-14-26 01:25); no account is ever created by hand, in an application or in the CRM; system accounts come from scripts. Replaces 2.1's tick. |
 | 2.1 | 12-14-26 00:50 | Claude (Claude Code) | New Account never makes a person; the Not a person tick (Doug's decision 12-14-26). |

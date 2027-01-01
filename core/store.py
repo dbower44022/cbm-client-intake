@@ -351,6 +351,7 @@ class Claimed:
     attempt_count: int
     # See the ``delivery_overrides`` column; the worker merges it over payload.
     overrides: Optional[dict[str, Any]] = None
+    received_at: Optional[datetime] = None
 
 
 def _now() -> datetime:
@@ -792,6 +793,7 @@ class PostgresStore:
                 submission.c.progress,
                 submission.c.attempt_count,
                 submission.c.delivery_overrides,
+                submission.c.received_at,
             )
         )
         async with self._engine.begin() as conn:
@@ -800,6 +802,7 @@ class PostgresStore:
             Claimed(
                 id=r[0], form_slug=r[1], submission_token=r[2],
                 payload=r[3], progress=r[4], attempt_count=r[5], overrides=r[6],
+                received_at=r[7],
             )
             for r in rows
         ]
