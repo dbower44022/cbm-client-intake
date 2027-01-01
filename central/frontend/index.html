@@ -65,6 +65,7 @@
         <button type="button" class="cs__tab" role="tab" id="tabHistory" data-view="history">History</button>
         <button type="button" class="cs__tab" role="tab" id="tabCourses" data-view="courses" hidden>Courses</button>
         <button type="button" class="cs__tab" role="tab" id="tabResources" data-view="resources" hidden>Resources</button>
+        <button type="button" class="cs__tab" role="tab" id="tabTemplates" data-view="templates" hidden>Email templates</button>
       </nav>
 
       <!-- The Courses tab (prds/145-course-editor-plan.md, task 5), drawn by
@@ -242,6 +243,13 @@
         </div>
       </section>
 
+      <!-- The Email templates tab (prds/179-review-email-templates-plan.md,
+           task 4): templates.js puts the shared template editor in it. -->
+      <section id="templatesView" hidden>
+        <p class="cs__note" id="templatesNoRole" hidden></p>
+        <div class="te te--tab" id="templatesBody"></div>
+      </section>
+
       <!-- The reports (phases 3 and 4, CS11): every report in full, for the
            support team and the committee. The toolbar, the filter panel, the
            count and the search are the shared ones (UI-31, /shared/gridbar.js):
@@ -401,6 +409,7 @@
   <script src="reports.js"></script>
   <script src="courses.js"></script>
   <script src="resources.js"></script>
+  <script src="templates.js"></script>
   <script src="/shared/footer.js"></script>
 </body>
 </html>

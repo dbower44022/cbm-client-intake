@@ -18,6 +18,7 @@ route answers 404):
 from __future__ import annotations
 
 import logging
+import uuid
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -46,8 +47,10 @@ def _on() -> None:
 
 def _roles_in_force() -> tuple[str, ...]:
     """The roles offered and in force now: the course roles only while
-    ``CENTRAL_COURSES`` is on (prds/145-course-editor-plan.md D2), read per request."""
-    return access.offered(get_settings().central_courses)
+    ``CENTRAL_COURSES`` is on (prds/145-course-editor-plan.md D2), Marketing only
+    while ``CENTRAL_TEMPLATES`` is (#179), read per request."""
+    settings = get_settings()
+    return access.offered(settings.central_courses, settings.central_templates)
 
 
 def _people():
@@ -162,7 +165,9 @@ async def session(request: Request) -> dict:
             # while CENTRAL_COURSES is on, read per request.
             "coursesOn": bool(get_settings().central_courses),
             # The Resources tab (prds/158-resources-design-plan.md, task 6).
-            "resourcesOn": bool(get_settings().central_resources)}
+            "resourcesOn": bool(get_settings().central_resources),
+            # The Email templates tab (prds/179-review-email-templates-plan.md, task 4).
+            "templatesOn": bool(get_settings().central_templates)}
 
 
 @router.post("/claim")
@@ -605,7 +610,9 @@ def _refusal_page(text: str, status: int) -> HTMLResponse:
 
 
 @handoff_router.get("/central/handoff")
-async def handoff(request: Request, ticket: str = ""):
+async def handoff(request: Request, ticket: str = "", draft: str = ""):
+    """``draft`` is a shared email template's draft to open first (#179): a
+    chapter's Reminder adds it to the address. Only an id is ever followed."""
     _on()
     try:
         session = await access.redeem(_store(), _people(), ticket)
@@ -614,6 +621,11 @@ async def handoff(request: Request, ticket: str = ""):
         return _refusal_page(exc.detail, exc.status)
     request.session[access.SESSION_KEY] = session
     log.info("central services: %s of %s signed in", session["userId"], session["chapterName"])
+    if draft and get_settings().central_templates:
+        try:
+            return RedirectResponse(f"/central/?view=templates&draft={uuid.UUID(draft)}", status_code=303)
+        except ValueError:
+            log.info("central services: a sign-in link named no draft that could be one")
     return RedirectResponse("/central/", status_code=303)
 
 
@@ -871,6 +883,16 @@ chapter_router.include_router(_resources_chapter_router)
 from .resources.editor_router import router as _resources_editor_router  # noqa: E402
 
 router.include_router(_resources_editor_router)
+
+# The shared email templates (prds/179-review-email-templates-plan.md, task 4):
+# the chapter API at 1.8, and the Email templates tab's API under
+# /central/api/email-templates.
+from .templates.router import chapter_router as _templates_chapter_router  # noqa: E402
+
+chapter_router.include_router(_templates_chapter_router)
+from .templates.editor_router import router as _templates_editor_router  # noqa: E402
+
+router.include_router(_templates_editor_router)
 
 
 # --- release notes (prds/132-release-notes-plan.md, task 1, RN4) ----------------------------

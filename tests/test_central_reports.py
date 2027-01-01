@@ -503,7 +503,9 @@ def test_the_access_comes_from_the_sign_in_never_from_the_page(monkeypatch):
 
 def test_the_screenshot_is_drawn_by_the_vendored_library_without_the_form_or_passwords():
     js = (ROOT / "frontend" / "shared" / "reportform.js").read_text()
-    assert "/shared/vendor/modern-screenshot/modern-screenshot.js" in js and "domToJpeg" in js
+    picture = (ROOT / "frontend" / "shared" / "picture.js").read_text()
+    assert "/shared/vendor/modern-screenshot/modern-screenshot.js" in picture and "domToJpeg" in picture
+    assert "window.CBMPicture.capture()" in js and 'hasAttribute("data-cbm-noshot")' in picture
     assert 'setAttribute("data-cbm-noshot"' in js and "password|hidden|file" in js
     lib = ROOT / "frontend" / "shared" / "vendor" / "modern-screenshot"
     assert (lib / "modern-screenshot.js").exists() and "MIT" in (lib / "LICENSE.txt").read_text()

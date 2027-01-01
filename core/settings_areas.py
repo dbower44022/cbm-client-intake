@@ -105,7 +105,7 @@ AREAS: tuple[Area, ...] = (
     )),
     Area(AREA_STAFF, (
         _h("Staff and mentor tools",
-           "assignments_enabled home_v2 ui_look ui_popups ui_header ui_grids filter_several ui_pilot ui_sessions ui_courses ui_help member_settings home_no_contact_days home_overdue_sessions home_reminder_rules home_reminder_settings signin_guard chapter_news news_digest news_digest_weekday news_digest_hour ambassador_program ambassador_free_mail_domains ambassador_edit_days ambassador_delivery_seconds training_courses training_center training_new_days training_system_url training_signins training_hidden_courses courses_from_central training_help training_help_monthly_budget training_help_model training_system_crm_url training_system_api_key record_quick_add record_history_tab activity_page email_template_editor "
+           "assignments_enabled home_v2 ui_look ui_popups ui_header ui_grids filter_several ui_pilot ui_sessions ui_courses ui_help member_settings home_no_contact_days home_overdue_sessions home_reminder_rules home_reminder_settings signin_guard chapter_news news_digest news_digest_weekday news_digest_hour ambassador_program ambassador_free_mail_domains ambassador_edit_days ambassador_delivery_seconds training_courses training_center training_new_days training_system_url training_signins training_hidden_courses courses_from_central training_help training_help_monthly_budget training_help_model training_system_crm_url training_system_api_key record_quick_add record_history_tab activity_page email_template_editor template_review template_approval_required "
            "mentor_preview_shared grants_enabled",
            lead="assignments_enabled"),
         _h("Mentor logins",
@@ -242,7 +242,7 @@ AREAS: tuple[Area, ...] = (
            lead="server_admin"),
         _h("Central services",
            "release_notes "
-           "central_services central_only central_courses course_review_monthly_budget course_review_cost_ceiling course_review_model central_release_notes central_reporting central_services_url central_enrollment_code central_modes central_production_url central_production_enrollment_code report_detail",
+           "central_services central_only central_courses course_review_monthly_budget course_review_cost_ceiling course_review_model central_release_notes central_templates central_reporting central_services_url central_enrollment_code central_modes central_production_url central_production_enrollment_code report_detail",
            lead="central_services"),
         _h("Central resources",
            "central_resources resources_file_link_minutes resources_video_link_hours "

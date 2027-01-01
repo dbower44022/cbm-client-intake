@@ -544,6 +544,15 @@ class Settings(BaseSettings):
     # Submission Admin and the staff email windows. Off: no door shows and
     # /email-templates/api answers 404. Read per request.
     email_template_editor: bool = False
+    # Review email templates before release (prds/179-review-email-templates-plan.md):
+    # the template editor saves drafts in the application's database, a second
+    # person approves one, and only a release writes to the CRM
+    # (comms/template_review.py). Off: the editor saves to the CRM at once, and
+    # drafts already made are kept, unused. Needs a database. Read per request.
+    template_review: bool = False
+    # Whether a chapter's own templates need that approval (ruling RT5). Off,
+    # an author may release a draft unreviewed. Read per request.
+    template_approval_required: bool = True
     # Server Administration (prds/server-admin-plan.md): the page at /servers/,
     # the agent's report endpoint and the worker's silence alarm and roll-up.
     # Off: all of it answers 404 and the worker skips it. Read per request.
@@ -614,6 +623,13 @@ class Settings(BaseSettings):
     # that issues the key. Off by default, read per request; off, both
     # endpoints answer 404 and the console command refuses.
     central_release_notes: bool = False
+    # Shared email templates held on the central system
+    # (prds/179-review-email-templates-plan.md, task 4): the Email templates
+    # tab, the Marketing role that writes and approves them, and the chapter
+    # API's template endpoints (API 1.8). A shared template always needs an
+    # approval (RT5): no setting turns that off. Off by default, read per
+    # request; off, the endpoints answer 404 and the role is not offered.
+    central_templates: bool = False
     # Release notes in Help (prds/132-release-notes-plan.md, task 3, RN1 to
     # RN3): every member reads the executive notes, the System Management
     # Team and CRM administrators the technical ones too, fetched from the

@@ -106,10 +106,12 @@ Plan and rulings: `prds/central-services-plan.md`. The central role is
   `alert_stuck` raises the alert once for a report 24 hours old or refused.
   System Settings' central card counts what waits; *Check now* sends all.
   A waiting report cannot be edited.
-- **The screenshot** is drawn by the vendored modern-screenshot
-  (`frontend/shared/vendor/modern-screenshot/`, MIT, in `NOTICE`), with the
-  form marked `data-cbm-noshot` so it is left out. `pageFonts` puts the page's
-  web fonts into it; a picture drawn before that (#172) shows wrapped,
+- **The screenshot** is made by `CBMPicture.capture` in
+  `frontend/shared/picture.js`, which the email templates' Discussion uses too
+  (#179), with the vendored modern-screenshot
+  (`frontend/shared/vendor/modern-screenshot/`, MIT, in `NOTICE`) and the
+  form marked `data-cbm-noshot` so it is left out. `pageFonts`, in the same
+  file, puts the page's web fonts into it; a picture drawn before that (#172) shows wrapped,
   overlapping words the member did not have. Embedded frames come out
   blank. The page's state and values are read before the form opens;
   passwords, and any field named like a password, secret or token, never.

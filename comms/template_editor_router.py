@@ -8,6 +8,15 @@ Marketing Management, Submission Admin, Client Administration or Mentor
 Administration. Administrators always pass. Every CRM call runs as the
 signed-in member, so the CRM's grants decide what each member may change.
 
+While ``TEMPLATE_REVIEW`` is on (prds/179-review-email-templates-plan.md) the
+routes that write a wording to the CRM are refused, and the ``/drafts`` routes
+take their place. They are in ``comms/template_review_routes.py``, which the
+central system's tab uses too, and hold no rule of their own:
+``comms/template_review.py`` decides everything, and is given the signed-in member, never a name or an id
+the page sent. Off, the ``/drafts`` routes answer 404. The Discussion's routes
+(a comment, its picture, a file attached to a draft) stand behind the same
+check, so the address of a picture is worth nothing to anyone else.
+
 Every create, save and delete is recorded in ``CActionLog`` (decision 9) by
 ``log_action`` alone: ``EmailTemplate`` has no stream to post a note on, and
 the action log's record link does not list it, so the template's id and name
@@ -21,6 +30,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
 
 from assignments import auth
 from assignments.auth import clear_session, current_user, is_member
@@ -30,6 +40,10 @@ from core.config import get_settings
 from core.espo import EspoError, forbidden_hint, is_forbidden, is_not_found, validation_failure
 
 from . import template_editor as service
+from . import template_review as review
+from .template_comments import comment_store
+from .template_drafts import draft_store
+from .template_review_routes import AttachmentIn, Desk, PreviewIn, Seat, add_routes
 
 router = APIRouter(prefix="/email-templates/api", tags=["email-templates"])
 log = logging.getLogger("cbm_intake.comms.template_editor")
@@ -113,6 +127,7 @@ async def _log(user: dict, action: str, tpl: dict, summary: str, fields: Any = N
     from core.action_log import log_action
 
     details: dict[str, Any] = {"templateId": tpl.get("id") or "", "template": tpl.get("name") or ""}
+    details.update({k: tpl[k] for k in ("draftId", "draftVersion") if tpl.get(k)})
     if fields:
         details["fields"] = fields
     if body_changed:
@@ -121,6 +136,52 @@ async def _log(user: dict, action: str, tpl: dict, summary: str, fields: Any = N
         app=APP, category="Email template", action=action,
         parent_type="", parent_id="", summary=summary,
         actor_id=user.get("userId") or "", actor_name=_actor(user), details=details)
+
+
+def _drafts() -> Any:
+    store = draft_store(get_settings())
+    if store is None:
+        # Never a fall back to saving in the CRM: that would skip the review.
+        raise HTTPException(status_code=503, detail=(
+            "Email templates are reviewed before they are released, and drafts need the application's "
+            "database, which is not set up here. Ask a CRM administrator."))
+    return store
+
+
+def _talk() -> Any:
+    return comment_store(get_settings())     # there whenever :func:`_drafts` is
+
+
+class _Desk(Desk):
+    """A chapter's own templates: the CRM as the signed-in member, the
+    chapter's drafts, and the CRM's action log."""
+
+    async def seat(self, request: Request) -> Seat:
+        user, client = _client(request)
+        settings = get_settings()
+        if not settings.template_review:
+            raise HTTPException(status_code=404, detail="Review of email templates is not switched on.")
+        with self.in_words(request, "The draft could not be opened"):
+            return Seat(user, client, _drafts(), _talk(), review.person(user, settings), settings)
+
+    def refused_by_record(self, request: Request, exc: EspoError, message: str) -> HTTPException:
+        return _crm_failure(request, exc, message)
+
+    async def record(self, seat: Seat, done: review.Done) -> None:
+        await _log(seat.user, done.action, {"id": done.draft["template_id"], "name": done.draft["name"],
+                                            "draftId": done.draft["id"], "draftVersion": done.draft["version"]},
+                   done.summary, fields=done.fields, body_changed=done.body_changed)
+
+
+desk = _Desk()
+
+
+def _no_direct_save() -> None:
+    """A page opened before the switch went on would still save to the CRM."""
+    if get_settings().template_review:
+        raise HTTPException(status_code=409, detail=(
+            "Email templates are now reviewed before they are released, so nothing was saved. Copy anything you "
+            "typed, reload this page, then save it as a draft."))
 
 
 # --- payloads -----------------------------------------------------------------
@@ -137,16 +198,6 @@ class ChangesIn(BaseModel):
     changes: dict[str, Any] = {}
 
 
-class AttachmentIn(BaseModel):
-    filename: str = ""
-    contentType: str = ""
-    dataBase64: str = ""
-
-
-class PreviewIn(BaseModel):
-    contactId: str = ""
-
-
 # --- routes -------------------------------------------------------------------
 
 
@@ -160,8 +211,11 @@ async def door(request: Request) -> dict:
 @router.get("/session")
 async def session(request: Request) -> dict:
     user = _require_user(request)
-    return {"userName": user["userName"], "name": user.get("name") or "",
-            "isAdmin": bool(user.get("isAdmin")), "eventNames": list(service.set_names(service.SET_EVENTS) or ())}
+    out = {"userName": user["userName"], "name": user.get("name") or "",
+           "isAdmin": bool(user.get("isAdmin")), "eventNames": list(service.set_names(service.SET_EVENTS) or ())}
+    if get_settings().template_review:
+        out["review"] = True
+    return out
 
 
 @router.get("/templates")
@@ -170,12 +224,19 @@ async def list_templates(
     q: str = Query(default=""),
     category: list[str] = Query(default=[]),  # once, or once for each value (#139)
     set: str = Query(default=""),  # noqa: A002 — the door's filter, ?set=events
+    draft: list[str] = Query(default=[]),  # a draft's state, while templates are reviewed
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=service.PAGE_SIZE, ge=1, le=service.MAX_PAGE),
     orderBy: str = Query(default="name"),
     order: str = Query(default="asc"),
 ) -> dict:
-    _, client = _client(request)
+    user, client = _client(request)
+    settings = get_settings()
+    if settings.template_review:
+        with desk.in_words(request, "The templates could not be listed"):
+            return await review.list_page(client, _drafts(), states=draft, q=q, category_id=category, which=set,
+                                          offset=offset, limit=limit, order_by=orderBy, order=order,
+                                          settings=settings)
     try:
         return await service.list_page(client, q=q, category_id=category, which=set,
                                        offset=offset, limit=limit, order_by=orderBy, order=order)
@@ -200,7 +261,12 @@ async def contacts(request: Request, q: str = Query(default="")) -> dict:
 
 @router.get("/templates/{template_id}")
 async def read_template(template_id: str, request: Request) -> dict:
-    _, client = _client(request)
+    user, client = _client(request)
+    settings = get_settings()
+    if settings.template_review:
+        seat = await desk.seat(request)
+        with desk.in_words(request, "The template could not be opened"):
+            return await desk.page(seat, template_id=template_id)
     try:
         return await service.read_one(client, template_id)
     except EspoError as exc:
@@ -210,6 +276,7 @@ async def read_template(template_id: str, request: Request) -> dict:
 @router.post("/templates")
 async def create_template(body: TemplateIn, request: Request) -> dict:
     user, client = _client(request)
+    _no_direct_save()
     try:
         tpl = await service.create(client, body.model_dump(), owner_id=(user or {}).get("userId") or "")
     except service.EditorError as exc:
@@ -224,6 +291,7 @@ async def create_template(body: TemplateIn, request: Request) -> dict:
 @router.put("/templates/{template_id}")
 async def save_template(template_id: str, body: ChangesIn, request: Request) -> dict:
     user, client = _client(request)
+    _no_direct_save()
     try:
         before, after, sent = await service.update(client, template_id, body.changes)
     except service.EditorError as exc:
@@ -258,12 +326,22 @@ async def delete_template(template_id: str, request: Request) -> dict:
         raise _crm_failure(request, exc, "The template could not be deleted")
     await _log(user, "Template deleted", before, f"Deleted the email template “{before['name']}”",
                fields={k: {"from": before.get(k) or ""} for k in service.LOGGED if before.get(k)})
+    if get_settings().template_review:
+        # Best-effort: the template is gone. A draft left open says so itself.
+        try:
+            done = await review.template_deleted(_drafts(), _talk(), template_id)
+        except (HTTPException, service.EditorError, SQLAlchemyError, OSError) as exc:
+            log.warning("the draft of deleted template %s stays open: %s", template_id, exc)
+        else:
+            if done:
+                await desk.record(await desk.seat(request), done)
     return {"status": "ok", "name": before["name"]}
 
 
 @router.post("/templates/{template_id}/attachments")
 async def add_attachment(template_id: str, body: AttachmentIn, request: Request) -> dict:
     user, client = _client(request)
+    _no_direct_save()
     try:
         tpl = await service.add_attachment(client, template_id, filename=body.filename,
                                            content_type=body.contentType, data_base64=body.dataBase64)
@@ -279,6 +357,7 @@ async def add_attachment(template_id: str, body: AttachmentIn, request: Request)
 @router.delete("/templates/{template_id}/attachments/{attachment_id}")
 async def remove_attachment(template_id: str, attachment_id: str, request: Request) -> dict:
     user, client = _client(request)
+    _no_direct_save()
     try:
         tpl = await service.remove_attachment(client, template_id, attachment_id)
     except EspoError as exc:
@@ -298,3 +377,8 @@ async def preview_template(template_id: str, body: PreviewIn, request: Request) 
         raise _refused(exc)
     except EspoError as exc:
         raise _crm_failure(request, exc, "The preview could not be made")
+
+
+# --- drafts and their review (TEMPLATE_REVIEW) --------------------------------
+
+add_routes(router, desk)
