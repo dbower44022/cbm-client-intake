@@ -52,6 +52,7 @@ TRAINING_SIGNINS = (
     "partner.manager@bma.test",
     "sally.sponsor@bma.test",
     "mark.marketing@bma.test",
+    "tom.gold@bma.test",
 )
 
 SET_COMMAND = "uv run python scripts/tester/set_credentials.py"
