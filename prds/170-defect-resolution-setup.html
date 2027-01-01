@@ -20,7 +20,7 @@ button{font-family:inherit;font-size:14px;font-weight:600;line-height:1;height:3
 button:hover{background:var(--navy-soft)}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.9rem 1rem;margin:.8rem 0}
 .box h3{margin:.2rem 0 .4rem;font-size:1.05rem;color:var(--navy)}
-.box li{margin:.3rem 0;max-width:78ch}.box p{margin:.4rem 0;max-width:78ch}
+.box li{margin:.3rem 0;max-width:78ch;overflow-wrap:anywhere}.box p{margin:.4rem 0;max-width:78ch;overflow-wrap:anywhere}
 .box ul,.box ol{padding-left:1.3rem;margin:.3rem 0}
 .caution{background:var(--warn-soft);border-color:var(--warn)}
 .caution h3{color:var(--warn)}
@@ -48,16 +48,18 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 @media (max-width:700px){.row{grid-template-columns:1fr}h1{font-size:1.35rem}}
 </style></head><body><div class="wrap">
 <h1>Set up the program that verifies and repairs defects</h1>
-<p class="meta">Last Updated: 01-01-27 13:37 · Revision 0.1 · topic 170 · change log at the end</p>
+<p class="meta">Last Updated: 01-01-27 13:56 · Revision 0.2 · topic 170 · change log at the end</p>
 <div class="bar"><span id="progress">0 of 0 done</span><div class="meter"><span id="meter"></span></div><button type="button" id="reset">Reset</button><div id="say" role="status"></div></div>
 <div class="box"><h3>What this does</h3>
 <p>A script makes a restricted account on your desktop computer and puts the program in it. Then you make the program's two keys and paste each one into the terminal. A last command checks that the account can do its work and nothing more.</p>
 <p>The program is not started on this page.</p></div>
 <div class="box"><h3>What it costs, and when</h3><ul>
-<li>Nothing on this page costs money, unless the Claude account has no credit. Anthropic's smallest purchase is $5.</li>
-<li>Claude is paid for only once the program is started, in the trial. Each verification may then cost at most $10 and each repair at most $20. The central system stops at $50 a month.</li>
+<li>Nothing on this page costs money. A workspace, a limit and a key are free.</li>
+<li>If the Claude Console asks you to buy credit, stop and tell me. I could not check whether the Association's account has any.</li>
+<li>Spending starts only when the program is started, in the trial, by a command that is not on this page. Each verification may then cost at most $10 and each repair at most $20. The central system stops at $50 a month.</li>
 <li>In section 2 you set a second limit of $50 a month at Anthropic. It holds even if the program or the central system has a fault.</li></ul></div>
 <div class="box"><h3>Before you start</h3><ul>
+<li>It takes about 30 minutes, about five of them waiting.</li>
 <li>You are at your desktop computer (host name doug-System-Product-Name).</li>
 <li>Claude has told you that two things are ready: the release that holds the program, and the switch for the verification of defects on the Association's test system.</li>
 <li>You know the password you use for <code class="in">sudo</code> on this computer.</li>
@@ -72,15 +74,15 @@ table{border-collapse:collapse;font-size:.93rem;width:100%}td,th{border-top:1px 
 <div class="entry"><code id="final">170: the repair program's account is set up, and the check says READY.</code><button type="button" id="finalcopy" aria-label="Copy the line to send">Copy</button></div>
 <p>The trial comes next. Claude gives you its one command when everything is ready.</p></div>
 <div class="box"><h3>To take everything back</h3>
-<p>One line removes both accounts, their folders, the keys on this computer, the firewall's rule and the service. Use the terminal window of section 1, in the folder <code class="in">~/Dropbox/Projects/cbm-client-intake</code>. It asks you to type <code class="in">remove</code> first.</p>
+<p>One line removes both accounts, their folders, the program's disk file, the keys on this computer, the firewall's rule and the service. Copies inside this computer's Timeshift snapshots go when Timeshift deletes those. Use the terminal window of section 1, in the folder <code class="in">~/Dropbox/Projects/cbm-client-intake</code>. It asks you to type <code class="in">remove</code> first.</p>
 <div class="entry"><code id="undo">sudo python3 scripts/defects/set_up.py remove</code><button type="button" id="undocopy" aria-label="Copy the line that removes everything">Copy</button></div>
-<p>Then delete the key <code class="in">bma-defects</code> in the Claude Console, on the page <strong>API keys</strong>.</p></div>
+<p>Then delete the key <code class="in">bma-defects</code> in the Claude Console, on the page <strong>API keys</strong> (https://platform.claude.com/keys/api-keys). Deleting a key cannot be undone. Once it is deleted, no copy of it works.</p></div>
 <div class="box"><h3>Where the values come from</h3><ul>
-<li>The script: <code class="in">~/Dropbox/Projects/cbm-client-intake/scripts/defects/set_up.py</code>. It was tested against a stand-in for the computer. It has never run on a real one.</li>
+<li>The script: <code class="in">~/Dropbox/Projects/cbm-client-intake/scripts/defects/set_up.py</code>. It ran whole in a closed container, set up and removed, where four parts were stand-ins: the firewall, the disk, the service and its walls. It has never run on a real computer.</li>
 <li>The Claude Console's labels: Anthropic's documentation, read on 01-01-27, at https://platform.claude.com/docs/en/manage-claude/workspaces and https://platform.claude.com/docs/en/get-api-key. Claude has not seen those screens.</li>
 <li>The limits of $10, $20 and $50: your ruling DR8.</li></ul></div>
 <div class="box"><h3>Change log</h3><table><tr><th>Rev</th><th>Date</th><th>Author</th><th>Change</th></tr>
-<tr><td>0.1</td><td>01-01-27 13:37</td><td>Claude (Claude Code, helper 170)</td><td>First version, for the coordinator's check. Not yet run by anyone.</td></tr></table></div>
+<tr><td>0.1</td><td>01-01-27 13:37</td><td>Claude (Claude Code, helper 170)</td><td>First version, for the coordinator's check. Not yet run by anyone.</td></tr><tr><td>0.2</td><td>01-01-27 13:56</td><td>Claude (Claude Code, helper 170)</td><td>The script installs no package and makes the program a disk of its own; the texts follow. The check has 29 lines. What cannot be undone is said. A claim about Anthropic's smallest purchase, which could not be checked, is gone.</td></tr></table></div>
 <div class="tail"></div></div>
 <script>
 "use strict";
@@ -100,13 +102,13 @@ var SECTIONS = [
   st("Show the steps", HERE, PASTE, {
     e: [["Command", "sudo python3 scripts/defects/set_up.py do"]],
     see: "Linux may first ask for your password; type it and press Enter. Nothing shows while you type. Then a list of seven numbered steps, and a line that begins **Type yes**.",
-    no: "If it says **FAILED**, or that the file is not there, stop and tell me the last lines.", does: "Lists what the script will do. Nothing has changed yet." }),
+    no: "If it says that the file is not there, or anything else, stop and tell me the last lines.", does: "Lists what the script will do. Nothing has changed yet." }),
   st("Let it do them", MINE + ", the line that begins **Type yes**", "Type the word below and press Enter.", {
     e: [["Answer", "yes"]],
-    warn: ["This changes your computer. It makes two accounts nobody can sign in to, `cbm-defects` and `cbm-defects-files`; installs bubblewrap and PostgreSQL 16 where they are missing; adds a firewall rule for the first account alone; and copies the six training members' passwords to it. Your own files and your own network are not touched.",
+    warn: ["This changes your computer. It makes two accounts nobody can sign in to, `cbm-defects` and `cbm-defects-files`; makes a file of at most 20 GB that serves as the program's own disk; adds a firewall rule for the first account alone; adds services that start with the computer; and copies the six training members' passwords to that account. It installs no package. Your own files and your own network are not touched.",
       "To undo it: the line under **To take everything back**, near the end of this page."],
-    see: "Lines from `[1 of 7]` to `[7 of 7]`, with a lot of download text between them, and at the end **DONE. The program is not started.** It takes about 5 to 15 minutes.",
-    no: "If it says **FAILED**, stop and tell me the last ten lines. They hold no password.", does: "Makes the account, its folders, the program, the firewall rule and the service." })
+    see: "Lines from `[1 of 7]` to `[7 of 7]`, with a lot of download text between them, and at the end **DONE. The program is not started.** It takes about 2 to 10 minutes.",
+    no: "If it says **FAILED**, stop and tell me the last ten lines. They hold no password.", does: "Makes the accounts, the disk, the folders, the program, the firewall rule and the service." })
   ], report: "Nothing to send if it says DONE. Leave the window open and go on to section 2." },
 { title: "2. In the Claude Console: a key with its own limit", why: "The program gets a workspace of its own, so that its limit holds for it alone.", steps: [
   st("Open the page for a new workspace", "Google Chrome, an ordinary window, a new tab, the address bar", "Paste the address below and press Enter.", {
@@ -115,7 +117,7 @@ var SECTIONS = [
   st("Name the workspace", CON + ", the page **Create workspace**, the box for the name", "Paste the name below. Leave the color as it is.", {
     e: [["Name", "bma-defects"]], see: "The box reads `bma-defects`.", no: STOP, does: "Names the place the program's spending is counted in." }),
   st("Make the workspace", CON + ", the page **Create workspace**", "Click **Create workspace**.", {
-    warn: ["This adds a workspace to the account. It costs nothing.", "To undo it: open `https://platform.claude.com/settings/workspaces` and archive `bma-defects`."],
+    warn: ["This adds a workspace to the account. It costs nothing.", "To undo it: open `https://platform.claude.com/settings/workspaces`, open the **More actions** menu (three dots) of `bma-defects` and click **Archive workspace**. Archiving cannot itself be undone."],
     see: "The workspace `bma-defects` exists.", no: STOP, does: "Makes the workspace." }),
   st("Open the spend limits", CON + ", the address bar", "Paste the address below and press Enter.", {
     e: [["Address", "https://platform.claude.com/spending/spend-limits"]], see: "The page **Spend limits**, with a part named **Workspace limits**.", no: STOP, does: "Opens the page that holds the limits." }),
@@ -140,7 +142,7 @@ var SECTIONS = [
   st("Choose where the key works", FORM + ", the setting **Scope**", "Choose the workspace below. Do not choose **Organization**.", {
     e: [["Scope", "bma-defects"]], see: "**Scope** shows `bma-defects`.", no: STOP, does: "Puts the key under the limit of $50 a month." }),
   st("Make the key", FORM, "Click the button that creates the key.", {
-    warn: ["This makes a key that can spend money on this account, up to the limit. It is shown only once: leave this tab open until the key is saved.", "To undo it: on the page **API keys**, find `bma-defects` and click **Delete**."],
+    warn: ["This makes a key that can spend money on this account, up to the limit. It is shown only once: leave this tab open until the key is saved.", "To undo it: on the page **API keys**, find `bma-defects` and choose **Delete**. That is permanent."],
     see: "The full key, once, with a way to copy it.", no: STOP, does: "Makes the key." }),
   st("Ask for the Claude key's place", HERE, PASTE, {
     e: [["Command", "sudo python3 scripts/defects/set_up.py key claude"]], see: "The line **Paste the Claude key and press Enter. Nothing shows while you paste:** Linux may ask for your own password before it.", no: STOP, does: "Opens the one place that takes the key. It waits there until you paste." }),
@@ -173,13 +175,13 @@ var SECTIONS = [
 { title: "4. In the terminal: check the account", why: "The check changes nothing and costs nothing.", steps: [
   st("Run the check", HERE, PASTE, {
     e: [["Command", "sudo python3 scripts/defects/set_up.py check"]],
-    see: "25 lines that each begin **Holds:**, then a last line that ends **READY: the account is as it should be.** It takes up to two minutes.",
+    see: "29 lines that each begin **Holds:**, then a last line that ends **READY: the account is as it should be.** It takes up to two minutes.",
     no: "If any line begins **FAILS:**, or the last line says **NOT READY**, stop and send me every line that begins **FAILS:**. They hold no key.", does: "Tries, as the program's account, everything it must be able to do and everything it must not." }),
   st("Close your own terminal window", MINE + ". Not the window where Claude runs", "Close the window.", { see: "No window shows a key.", no: STOP, does: "Takes the central system's key off the screen." })
   ], report: "Send me the line in the green box below." }
 ];
 ;(function () {
-  var KEY = "bma-defects-setup-runbook-0.1", done = {}, all = [], timer;
+  var KEY = "bma-defects-setup-runbook-0.2", done = {}, all = [], timer;
   var $ = function (id) { return document.getElementById(id); };
   try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }

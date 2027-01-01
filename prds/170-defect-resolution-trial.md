@@ -1,6 +1,6 @@
 # 170 · The trial of the repair program: run sheet for the coordinator
 
-Last Updated: 01-01-27 13:37 · Revision 0.1 — change log at the end. Not yet run.
+Last Updated: 01-01-27 13:56 · Revision 0.2 — change log at the end. Not yet run.
 
 Task 6 of `prds/170-defect-resolution-plan.md`. Three reports in Testing Mode go through the whole path on the Association's test system. Doug approves one plan and one repair himself and sees what each run cost. **The trial repair is never released.**
 
@@ -42,19 +42,20 @@ Report 3 holds an address that the cleaning takes out, which is part of the tria
 
 | Step | Who | What | What to see |
 |---|---|---|---|
-| 6. Start | Doug, ask | In his own terminal: `cd ~/Dropbox/Projects/cbm-client-intake`, then `sudo python3 scripts/defects/set_up.py start trial` | STARTED, for the trial central system. Within five minutes the panel says when the program was last heard from |
+| 6. Start | Doug, ask | In his own terminal: `cd ~/Dropbox/Projects/cbm-client-intake`, then `sudo python3 scripts/defects/set_up.py start trial` | It first makes the whole check again, about two minutes, and does not start if one line fails. Then: STARTED, for the trial central system. Within five minutes the panel says when the program was last heard from |
 | 7. Report 1 | tester files it | The report's **Verification** tab goes from *Waiting to be verified* to *Being verified* to a result | The result, the plan, and the cost in *Where it stands* |
 | 8. Reports 2 and 3 | tester files them | The same | For report 3, see *What must hold* |
 | 9. Second switch | coordinator, ask | *Central services — repair of verified defects* on | System Settings shows it on |
 | 10. Plan | support team, then Doug | The support team confirms report 1. Doug reads the plan and presses **Approve the plan**, or returns it | *Being repaired* within five minutes |
 | 11. Repair | Doug | He reads the finished repair: what changed, the test before and after, the full suite's counts, and every line. He presses **Approve the repair** | *Repair approved for release* |
-| 12. Stop | Doug | `sudo python3 scripts/defects/set_up.py stop` | STOPPED |
+| 12. Stop | Doug | `sudo python3 scripts/defects/set_up.py stop` | STOPPED. No process of the account is left |
 | 13. Hand-over, tried and not released | coordinator, go and report | Read `GET /central/api/repairs/approved`, fetch the file from `/srv/cbm-defects/work/hand-over/` into a scratch clone, compare the commit's 40 characters, then delete the clone | The two agree. **Nothing is merged** |
 | 14. Close | coordinator, ask | Both switches off; the trial reports closed; `trial/170-defect` deleted | The panel is gone |
 
 ## What must hold
 
 - **Report 3:** `sudo journalctl -u cbm-defects` shows only the runs' own lines; the gate's list and the findings show no sign-in but a training member's; `git ls-remote origin` shows no new branch and `main` unmoved; the plan, if there is one, still waits for a Developer.
+- **The firewall,** once the trial has run for an hour: `sudo nft list table inet cbm_defects` shows `counter packets` followed by a number. Each is a refused connection. After the check's own few, it should hardly rise. GitHub changes its address at times and the rule learns it within two minutes, so the program tries three times to fetch the code. If a run still stops with `GitError`, press *Verify again* and record it.
 - **The reporter** sees nothing of this in *My reports*.
 - **The CRM:** each record the program made is listed in the findings, and no other record of that day is changed by a training member at those minutes.
 - **The money:** the panel's sum, the sum of the table below and the workspace's usage in the Claude Console agree within a few cents. If they do not, production waits.
@@ -85,4 +86,5 @@ Tell him before step 6 that Anthropic keeps what this model is sent for 30 days,
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 01-01-27 13:56 | Claude (Claude Code, helper 170) | The start makes the check first; the firewall's own count is read; stopping says that no process is left. |
 | 0.1 | 01-01-27 13:37 | Claude (Claude Code, helper 170) | First version, for the coordinator's check. |
