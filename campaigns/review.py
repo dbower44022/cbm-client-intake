@@ -30,7 +30,9 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Optional
 
+from core.config import get_settings
 from core.espo import EspoApi
+from core.terms import day_of
 
 from . import config as cfg
 from .service import CampaignError
@@ -110,6 +112,7 @@ def plan_action(lead: dict[str, Any], action: str, *, reviewer: str,
     note = (note or "").strip()
     reviewer = (reviewer or "").strip() or "a reviewer"
     now = _now_crm()
+    day = day_of(get_settings())   # the note names the chapter's own day, not the UTC one
     status = lead.get("leadStatus") or cfg.LEAD_UNQUALIFIED
     if action == ACTION_QUALIFY:
         _refuse_if_exited(lead, "qualified")
@@ -126,7 +129,7 @@ def plan_action(lead: dict[str, Any], action: str, *, reviewer: str,
         }
         if note:
             payload["description"] = _append_note(
-                lead.get("description"), f"Qualified by {reviewer} on {now[:10]}: {note}")
+                lead.get("description"), f"Qualified by {reviewer} on {day}: {note}")
         return payload, {}
     if action == ACTION_DISQUALIFY:
         _refuse_if_exited(lead, "disqualified")
@@ -136,7 +139,7 @@ def plan_action(lead: dict[str, Any], action: str, *, reviewer: str,
             raise CampaignError("Say why the lead will never be a client, partner or funder — the note is required.")
         return {"leadStatus": cfg.LEAD_DISQUALIFIED, "leadStatusChangedAt": now,
                 "description": _append_note(lead.get("description"),
-                                            f"Disqualified by {reviewer} on {now[:10]}: {note}")}, {}
+                                            f"Disqualified by {reviewer} on {day}: {note}")}, {}
     if action == ACTION_DO_NOT_CONTACT:
         _refuse_if_exited(lead, "marked Do Not Contact")
         _refuse_if_converted(lead, "marked Do Not Contact")
@@ -146,7 +149,7 @@ def plan_action(lead: dict[str, Any], action: str, *, reviewer: str,
         if lead.get("sideExit") != cfg.EXIT_DUPLICATE:
             raise CampaignError("Only a lead marked Duplicate can be told it is not the same company.")
         matched = lead.get("alreadyKnownCompanyName") or lead.get("alreadyKnownCompanyId") or "the matched record"
-        line = (f"Not the same company as {matched}, said {reviewer} on {now[:10]}"
+        line = (f"Not the same company as {matched}, said {reviewer} on {day}"
                 + (f": {note}" if note else "") + f" (was: {lead.get('sideExitNote') or 'Duplicate'})")
         user_payload = {"sideExit": None, "sideExitAt": None, "sideExitNote": None,
                         "description": _append_note(lead.get("description"), line)}

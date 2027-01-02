@@ -566,3 +566,12 @@ def test_the_call_screen_offers_the_leads_own_email_and_a_cancel():
     from pathlib import Path
     js = (Path(__file__).resolve().parents[1] / "campaigns" / "frontend" / "calls.js").read_text()
     assert '["email", "Email", r.email || ""]' in js and '"Cancel"' in js
+
+
+def test_a_reviews_note_names_the_chapters_day_not_the_utc_one(monkeypatch):
+    """Nine in the evening in Cleveland is already the next day in UTC (#156)."""
+    monkeypatch.setattr(review, "day_of", lambda settings: "2027-01-01")
+    monkeypatch.setattr(review, "_now_crm", lambda: "2027-01-02 02:12:00")
+    user, _ = review.plan_action(_p(), review.ACTION_DISQUALIFY, reviewer="Mark", note="A franchise")
+    assert "Disqualified by Mark on 2027-01-01: A franchise" in user["description"]
+    assert user["leadStatusChangedAt"] == "2027-01-02 02:12:00"

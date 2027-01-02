@@ -526,6 +526,8 @@
           factRow(host, "Status", raw.status || "—");
         }
       }
+      // Hosting is for an online event; the CRM holds a default on every one.
+      if (spec.name === "hostedBy" && raw.format === "In-Person") return;
       factRow(host, spec.label, factValue(spec, raw, event));
     });
     // What the app derives from the record, after what the record stores.

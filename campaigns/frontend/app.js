@@ -532,7 +532,7 @@
     var partners = pickList("partners", "Partners", f.partnerOptions, [], "The partners this campaign is for. A client who arrives through it is credited to every one.");
     var funders = f.fundersAvailable ? pickList("funders", "Funders", f.funderOptions, [], "The funders paying for or sponsoring this campaign.") : null;
     rel.appendChild(events); rel.appendChild(partners); if (funders) rel.appendChild(funders); body.appendChild(rel);
-    body.appendChild(el("p", "cm__hint", "The list, the content and the dates are set on the campaign's page, which opens in its own tab."));
+    body.appendChild(el("p", "cm__hint", "The list, the content and the dates are set on the campaign's page, which opens next."));
     openModal("New campaign", body, async function () {
       if (!kind.value) { modalMsg("Choose the campaign's channel.", "error"); return; }
       if (!name.value.trim()) { modalMsg("Give the campaign a name.", "error"); return; }
@@ -957,6 +957,7 @@
     if (!emails.length) {
       body.appendChild(el("p", null, "No email has gone to \u201c" + res.listName + "\u201d from Constant Contact in the last 30 days. Send the notice there to that list, then come back and pick it."));
       openModal("Pick the email", body, async function () { closeModal(); }, "Close");
+      modal.guard = function () { return true; };   // Escape closes it (UI-18)
       return;
     }
     body.appendChild(el("p", null, "The emails sent from Constant Contact to \u201c" + res.listName + "\u201d in the last 30 days. Pick the one this campaign sent."));
@@ -973,6 +974,7 @@
       var out = await api("/campaigns/" + encodeURIComponent(c.id) + "/pick-email", { method: "POST", body: { emailId: picked.value }, timeoutMs: 70000 });
       closeModal(); notice("Picked \u201c" + out.email.name + "\u201d. The campaign is now Running.", "ok"); loadRecord();
     }, "Pick this email");
+    modal.guard = function () { return true; };   // Escape closes it (UI-18)
   });
 
   $("emailSignoffBtn").addEventListener("click", function () {
@@ -1264,7 +1266,7 @@
       var c = l.counts || {};
       tr.appendChild(el("td", "num", c.visits || 0)); tr.appendChild(el("td", "num", c.late || 0)); tr.appendChild(el("td", "num", c.scans || 0));
       var subs = c.submissions || {}; var keys = Object.keys(subs);
-      tr.appendChild(el("td", null, keys.length ? keys.map(function (k) { return k + ": " + subs[k]; }).join(", ") : "—"));
+      tr.appendChild(el("td", null, keys.length ? keys.map(function (k) { return formTitle(k) + ": " + subs[k]; }).join(", ") : "—"));
       var qTd = el("td"); var img = el("img", "cm__qr"); img.alt = "QR code for " + l.name;
       img.src = API + "/campaigns/" + encodeURIComponent(RECORD_ID) + "/links/" + encodeURIComponent(l.id) + "/qr.png"; qTd.appendChild(img); tr.appendChild(qTd);
       var aTd = el("td");
@@ -1338,6 +1340,16 @@
     } catch (e) { notice(e.message, "error"); }
   }
 
+  // A response in the words the screens use: the form by its title, and the
+  // intake status in Submission Admin's words (ops/frontend/app.js).
+  function formTitle(slug) {
+    var d = (state.session.formDestinations || []).filter(function (x) { return x.slug === slug; })[0];
+    return d ? d.title : slug === "event-registration" ? "Event registration" : slug === "info-email" ? "Email" : slug;
+  }
+  var INTAKE_WORDS = { pending: "Received", processing: "Received", retry: "Received", completed: "Completed",
+    needs_attention: "Error", held_honeypot: "Held-Spam", held_review: "Held-Email", held_duplicate: "Held-Duplicate",
+    held_company: "Held-Company", held_mentor: "Held-Duplicate", discarded: "Discarded" };
+
   function renderResponses() {
     var r = state.responses || { responses: [], totals: {} }, rec = state.record || {};
     var sum = rec.touchSummary || {};
@@ -1347,14 +1359,14 @@
     var calls = (rec.callBreakdown || {}).callConversions || 0;
     var t = [["Responded", r.responded || 0], ["Converted", (r.converted || 0) + calls],
              ["Became a client, partner or funder", r.became || 0]];
-    t = t.concat(Object.keys(r.totals || {}).map(function (k) { return [k, r.totals[k]]; }));
+    t = t.concat(Object.keys(r.totals || {}).map(function (k) { return [formTitle(k), r.totals[k]]; }));
     if ((rec.campaign || {}).campaignKind === "Postcard") t = t.concat([["Pieces", sum.pieces], ["Delivered", sum.delivered], ["Returned", sum.returned], ["Scanned", sum.scanned]]);
     if ((rec.campaign || {}).campaignKind === "SMS") t = t.concat([["Texts sent", (sum.sent || 0) + (sum.delivered || 0)], ["Delivered", sum.delivered]]);
     tiles($("responseTiles"), t);
     var body = $("responseRows"); body.innerHTML = "";
     (r.responses || []).forEach(function (x) {
       var tr = el("tr");
-      tr.appendChild(el("td", null, fmtDate(x.receivedAt))); tr.appendChild(el("td", null, x.form)); tr.appendChild(el("td", null, x.status));
+      tr.appendChild(el("td", null, fmtDate(x.receivedAt))); tr.appendChild(el("td", null, formTitle(x.form))); tr.appendChild(el("td", null, INTAKE_WORDS[x.status] || x.status));
       tr.appendChild(el("td", "cm__short", x.linkToken || "—")); tr.appendChild(el("td", null, x.email || "—"));
       var recTd = el("td");
       // Through to the record each door created: the engagement opens in
@@ -2857,7 +2869,7 @@
     factRow(b, "City", gap(p, "mailingAddressCity", { label: "City" }));
     factRow(b, "State", gap(p, "mailingAddressState", { label: "State" }));
     factRow(b, "ZIP", gap(p, "mailingAddressPostalCode", { label: "ZIP" }));
-    factRow(b, "Address status", plain(p.addressStatus));
+    factRow(b, "Address status", plain(cardAddress(p) ? p.addressStatus : ""));   // "Usable" says nothing of no address
     var s = $("ld_person"); s.innerHTML = "";
     factRow(s, "First name", gap(p, "firstName", { label: "First name" }));
     factRow(s, "Last name", gap(p, "lastName", { label: "Last name" }));
