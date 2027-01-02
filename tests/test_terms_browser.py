@@ -4,9 +4,6 @@ application and an invented CRM (``scripts/dev/terms_at_sign_in_preview.py``).""
 from __future__ import annotations
 
 import json
-import os
-import re
-import socket
 import subprocess
 import sys
 import urllib.request
@@ -14,28 +11,16 @@ from pathlib import Path
 
 import pytest
 
+from tests.browser_pages import local_only, two_ports
+
 ROOT = Path(__file__).resolve().parent.parent
 RECORD = "/mentorsessions/record/abc123?tab=sessions"
-
-
-def _two_ports() -> int:
-    """Two free ports side by side, in a range of this test process's own."""
-    mine = int(re.sub(r"\D", "", os.environ.get("PYTEST_XDIST_WORKER", "")) or 0)
-    for port in range(20200 + 20 * mine, 20220 + 20 * mine, 2):
-        with socket.socket() as a, socket.socket() as b:
-            try:
-                a.bind(("127.0.0.1", port))
-                b.bind(("127.0.0.1", port + 1))
-                return port
-            except OSError:
-                continue
-    pytest.skip("no two free ports")
 
 
 @pytest.fixture(scope="module")
 def copy():
     """The local copy, in a process of its own so that its settings stay there."""
-    port = _two_ports()
+    port = two_ports()
     run = subprocess.Popen([sys.executable, str(ROOT / "scripts/dev/terms_at_sign_in_preview.py"), "--port", str(port)],
                            cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     try:
@@ -69,9 +54,11 @@ def chrome():
 def tab(copy, chrome):
     urllib.request.urlopen(copy + "/preview/reset").read()
     context = chrome.new_context(base_url=copy)
+    local_only(context, copy)                   # every tab of it: a network that comes or goes cuts nothing off
     page = context.new_page()
     page.set_default_timeout(10000)
     yield page
+    context.unroute_all(behavior="ignoreErrors")
     context.close()
 
 

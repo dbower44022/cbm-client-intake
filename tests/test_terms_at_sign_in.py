@@ -251,6 +251,7 @@ def _broken(name):
                                    "the account cannot write",
                                    "the person is not there"])
 def test_a_fault_lets_the_person_in_and_asks_again_at_the_next_re_read(world, monkeypatch, fault):
+    patience = terms.CHECK_SECONDS
     monkeypatch.setattr(terms, "CHECK_SECONDS", 0.05)
     world.settings.membership_refresh_seconds = 0
     world.crm = _broken(fault)
@@ -259,6 +260,7 @@ def test_a_fault_lets_the_person_in_and_asks_again_at_the_next_re_read(world, mo
     world.c.get("/api/portal/session")                        # still broken: still in
     assert world.try_it() == 200
     world.crm = Crm(contact={})                               # the CRM answers again
+    monkeypatch.setattr(terms, "CHECK_SECONDS", patience)     # a busy computer is not a slow CRM
     world.c.get("/api/portal/session")
     assert world.try_it() == 409
 
