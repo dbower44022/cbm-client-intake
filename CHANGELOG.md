@@ -5,6 +5,52 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.530.2] — 2027-01-01
+
+Members see: where training courses are switched on, people who can open
+Marketing Management find three new courses, and people who can open Submission
+Admin find one. All four are marked *Draft* and remind nobody. Marketing
+Management has the **Training** button the other applications have. CRM
+administrators find one new row in System Settings, *Training mail domain*. No
+other member sees a change.
+
+- **#156, #157, four training courses**, revision 0.1, for the Marketing Admin
+  Team: *Marketing — finding and qualifying leads*, *Marketing — running an
+  email campaign*, *Marketing — filling the seats at an event* and *Submission
+  Admin — answering the chapter's front door*. The first has a practice file
+  of five invented businesses. Nobody has walked them on a screen yet. Where a
+  chapter takes its courses from the central system, they appear only after
+  they are imported there.
+- **#156, the practice mailbox may be one the chapter already has**
+  (`PRACTICE_MAIL`, off). The new setting *Training mail domain*
+  (`PRACTICE_MAIL_DOMAIN`, empty) names the domain of the practice people's
+  addresses; the page then shows only mail sent to that domain, and nothing
+  else in that mailbox. The one member's mailbox allowed is the standing test
+  member's. The page also has a button, **Copy this address**.
+- **#179, #169, the second connection** (`CENTRAL_MODES` with
+  `TEMPLATES_FROM_CENTRAL`, for the Association only) also asks the production
+  central system who a template review waits for. The Reminder and the email
+  say Production or Testing, and open that system.
+- **#179, a repair.** The Email templates page no longer says "Changed in the
+  CRM" about shared wording that the application itself wrote there.
+- **#157**: `scripts/seed_info_request_reply.py` creates the ready-made answer
+  to an information request, once. It has been run nowhere.
+- Runbooks: `prds/156-practice-mailbox-runbook.html`,
+  `prds/157-training-mail-filter-runbook.html` and
+  `prds/156-157-course-rollout.md`.
+- The two scripts that load templates and courses into the central system now
+  say `.venv/bin/python`; a bare `python` does not work in the container.
+- Tests: the terms page's browser tests failed in full runs because the
+  browser drops its requests when a network interface comes or goes. They now
+  run as the other browser tests do.
+- No migration, one new setting, no change to any CRM.
+- Checked: the full test suite on the assembled tree (11,631 passed, 114
+  skipped, 1 failed). The one that failed, the postcard check in
+  `tests/test_campaign_new_lead.py`, passed in three runs of its file alone.
+  Nothing here was run against a real CRM for this release.
+- Owed: a walk of the four courses on the Association's system, after the two
+  runbooks.
+
 ## [0.530.1] — 2027-01-01
 
 Members see: nothing on a screen. The help assistant can now explain the

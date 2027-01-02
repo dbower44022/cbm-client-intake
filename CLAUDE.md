@@ -1245,7 +1245,7 @@ holds anything still owed.*
 **Confirm what is pushed against the remote, never against this section.**
 `git log origin/main..main` is the answer; this section has been wrong before.
 
-- **v0.530.1 (01-01-27) is live on every system `main` deploys**; the
+- **v0.530.2 (01-01-27) is live on every system `main` deploys**; the
   chapters, which track `release`, run release v0.461.0. What each release
   still owes is in `coordination/QUEUE.md` and `OPEN-ITEMS.md` (the
   Association's readiness is #131, the grid conversion #129).
