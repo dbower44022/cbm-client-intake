@@ -288,6 +288,14 @@
   border-top: 1px solid var(--cbm-border, #e3e8ef); }
 .ma__editmsg { margin: 0 auto 0 0; color: var(--cbm-marker-red, #9b1c1c); font-weight: 700; font-size: 14px; }
 
+/* A question in the foot, in place of its buttons (UI-18, #147). */
+.ma__editfoot.is-asking > :not(.ma__editask) { display: none; }
+.ma__editask { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: 10px; }
+.ma__editaskwords { flex: 1 1 20rem; min-width: 0; max-height: calc(35 * var(--cbm-vh, 1vh)); overflow-y: auto; }
+.ma__editaskwords p { margin: 0 0 4px; color: var(--cbm-text); }
+.ma__editaskwords #maEditAskTitle { font-weight: 700; color: var(--cbm-navy); }
+.ma__editaskwords ul { margin: 0 0 4px; padding-left: 1.2rem; }
+
 /* An approval refused (#130): a long message never squeezes the buttons. */
 .ma__editfoot.is-refused > button { flex: none; white-space: nowrap; }
 @media (max-width: 700px) {

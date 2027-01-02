@@ -485,7 +485,7 @@
     var msg = document.createElement("p"); msg.className = "ma__editmsg"; msg.id = "maEditMsg"; msg.hidden = true;
     msg.setAttribute("role", "alert");
     foot.appendChild(msg);
-    foot.appendChild(cancel); foot.appendChild($("saveBtn"));
+    foot.appendChild($("saveBtn")); foot.appendChild(cancel);   // Cancel rightmost (UI-18)
     card.appendChild(foot); pop.appendChild(card);
     pop.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); pilotCancel(); } });
     // The field tabs and their now-empty panels go.
@@ -519,6 +519,7 @@
   }
   function pilotClose() { if (pilotPop) pilotPop.hidden = true; }
   function pilotCancel() {
+    if (footBack) { footBack(); return; }   // Escape over a question goes back to the form
     var labels = unsavedFieldLabels();
     if (!labels.length) { pilotClose(); return; }
     modalConfirm({
@@ -709,7 +710,6 @@
     function close() { overlay.remove(); document.removeEventListener("keydown", onKey); }
     function onKey(e) { if (e.key === "Escape") close(); }
     btn.addEventListener("click", close);
-    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
     document.addEventListener("keydown", onKey);
     card.appendChild(btn); overlay.appendChild(card); document.body.appendChild(overlay);
     btn.focus();
@@ -876,7 +876,6 @@
     function close() { overlay.remove(); document.removeEventListener("keydown", onKey); }
     function onKey(e) { if (e.key === "Escape") close(); }
     btn.addEventListener("click", close);
-    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
     document.addEventListener("keydown", onKey);
     var actions = document.createElement("div"); actions.className = "modal-actions";
     actions.appendChild(btn);
@@ -1631,7 +1630,6 @@
     }
     card.appendChild(view);
     overlay.appendChild(card);
-    overlay.addEventListener("click", function (e) { if (e.target === overlay) overlay.remove(); });
     document.body.appendChild(overlay);
   }
 
@@ -2052,7 +2050,10 @@
 
   // Generic confirm modal. `opts`: {title, intro, items[], outro, cancelLabel,
   // confirmLabel, onConfirm, onCancel}. Cancel is the safe/default action (focused).
+  // Asked from the open Edit pop-up, the question is in that pop-up's foot, in
+  // place of its buttons: one pop-up at a time (UI-18, #147).
   function modalConfirm(opts) {
+    if (pilotPop && !pilotPop.hidden) { footConfirm(opts); return; }
     var prev = document.getElementById("confirmModal"); if (prev) prev.remove();
     var overlay = document.createElement("div"); overlay.id = "confirmModal"; overlay.className = "modal-overlay";
     var card = document.createElement("div"); card.className = "modal-card";
@@ -2071,11 +2072,43 @@
     function onKey(e) { if (e.key === "Escape") close(); }
     cancel.addEventListener("click", function () { close(); if (opts.onCancel) opts.onCancel(); });
     ok.addEventListener("click", function () { close(); opts.onConfirm(); });
-    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
     document.addEventListener("keydown", onKey);
-    actions.appendChild(cancel); actions.appendChild(ok); card.appendChild(actions);
+    actions.appendChild(ok); actions.appendChild(cancel); card.appendChild(actions);
     overlay.appendChild(card); document.body.appendChild(overlay);
     cancel.focus();
+  }
+
+  var footBack = null;   // the open question's way back; Escape takes it
+  function footConfirm(opts) {
+    var foot = $("maEditMsg").parentNode;
+    if (footBack) footBack();
+    $("maEditMsg").hidden = true;
+    var box = document.createElement("div"); box.className = "ma__editask";
+    box.setAttribute("role", "alertdialog"); box.setAttribute("aria-labelledby", "maEditAskTitle");
+    var words = document.createElement("div"); words.className = "ma__editaskwords"; box.appendChild(words);
+    function line(text, id) {
+      if (!text) return;
+      var p = document.createElement("p"); p.textContent = text; if (id) p.id = id; words.appendChild(p);
+    }
+    line(opts.title, "maEditAskTitle");
+    line(opts.intro);
+    if (opts.items && opts.items.length) {
+      var ul = document.createElement("ul");
+      opts.items.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+      words.appendChild(ul);
+    }
+    line(opts.outro);
+    var ok = document.createElement("button"); ok.type = "button"; ok.className = "cbm-button"; ok.textContent = opts.confirmLabel;
+    var back = document.createElement("button"); back.type = "button";
+    back.className = "cbm-button cbm-button--secondary"; back.textContent = opts.cancelLabel;
+    function done() { box.remove(); foot.classList.remove("is-asking"); footBack = null; }
+    footBack = function () { done(); $("saveBtn").focus(); if (opts.onCancel) opts.onCancel(); };
+    ok.addEventListener("click", function () { done(); opts.onConfirm(); });
+    back.addEventListener("click", function () { footBack(); });
+    var acts = document.createElement("div"); acts.className = "modal-actions";
+    acts.appendChild(ok); acts.appendChild(back); box.appendChild(acts);
+    foot.classList.add("is-asking"); foot.appendChild(box);
+    back.focus();
   }
 
   // An approval that was not made (#130, MR6). From the Edit pop-up it is said
