@@ -17,6 +17,13 @@
 @media (max-width: 700px) {
   .cbm-grid.cbm-grid--boxed { width: max-content; min-width: 100%; }
   .cbm-grid.cbm-grid--boxed td { max-width: 24ch; }
+  /* A grid whose page gave it no such box is its own: it scrolls sideways
+     inside the window, and no column is narrower than its longest word. */
+  .cbm-grid:not(.cbm-grid--boxed):not(.cbm-grid--fit):not([hidden]) {
+    display: block; width: auto !important; max-width: 100%; overflow-x: auto;
+  }
+  .cbm-grid:not(.cbm-grid--boxed):not(.cbm-grid--fit) td { overflow-wrap: break-word; }
+  .cbm-grid:not(.cbm-grid--boxed):not(.cbm-grid--fit) td:not(.cbm-grid__pick) { min-width: 8ch; }
 }
 .cbm-grid__ind { margin-left: .3em; font-size: .85em; color: var(--cbm-navy, #173B60); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* The handle sits wholly inside its own heading. A pinned (sticky) heading

@@ -871,6 +871,9 @@ body.sx--resizing { cursor: col-resize; user-select: none; }
 .sx__doc-acts .cbm-button + .cbm-button { margin-left: 0.35rem; }
 .sx__doc-acts .cbm-button[disabled] { opacity: 0.55; cursor: not-allowed; }
 .sx__doc-file { word-break: break-all; }
+/* In a narrow window the list scrolls sideways, so a file's name keeps its
+   words (#171). */
+@media (max-width: 700px) { .sx__doc-file { word-break: normal; } }
 /* DOC-07: archived rows (dimmed, never gone). Include archived is an item
    of the grid's Options. */
 .sx__doc-archived-row td { opacity: 0.62; }
