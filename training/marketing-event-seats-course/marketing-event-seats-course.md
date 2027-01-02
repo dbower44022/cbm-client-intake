@@ -1,6 +1,6 @@
 # Marketing — filling the seats at an event
 
-Last Updated: 01-01-27 13:29 · Revision 0.1 — see change log at the end.
+Last Updated: 01-01-27 21:39 · Revision 0.2 — see change log at the end.
 
 This course teaches the Marketing Admin Team to promote a workshop from the event itself, and to see which campaign brought each person in, through to who came. Take *Marketing — running an email campaign* first. This course does not teach again how to build a list or sign a campaign off. It takes about 45 minutes.
 
@@ -18,6 +18,8 @@ This course teaches the Marketing Admin Team to promote a workshop from the even
 **Everything you make is removed in the night,** when the training system is reset. Finish the course in one day.
 
 **A box with XX or xx:** copy it, paste it, then replace XX with your initials, for example *JS*, or xx with your initials in small letters, for example *js*.
+
+**Other trainees use the same sign-in, and a list opens the way it was last left.** If a list looks short, or longer than a step says, click **Clear** beside **Filter**.
 
 Never type a real person's email address into the training system.
 
@@ -52,7 +54,7 @@ Address:
 ### 1.3 Start an event
 
 - **Where:** Event Administration, the button **+ New event**.
-- **Action:** click **+ New event**. Paste the title below. Under **Format**, choose **In-Person**.
+- **Action:** click **+ New event**. Paste the title below. Under **Event type**, choose **In Person Event**. Under **Format**, choose **In-Person**.
 
 Title:
 
@@ -60,14 +62,14 @@ Title:
 XX Practice: Cash flow basics
 ```
 
-- **You should see:** the pop-up **New event**, with your title.
+- **You should see:** the pop-up **New event**, with your title, the type and the format. An event cannot be saved without a type.
 - **If not:** Press **I need help** on this step and say what you see.
 - **What it does:** starts an event of your own.
 
 ### 1.4 Set when and where
 
 - **Where:** the pop-up **New event**, **Schedule** and **Place & capacity**.
-- **Action:** under **Starts**, choose a day next week and 6:00 PM. Paste the location below.
+- **Action:** under **Starts**, choose a day next week. Click the box **Time** beside it and choose **6:00 PM**. Paste the location below.
 
 Location:
 
@@ -85,13 +87,13 @@ Practice room, 100 Main Street
 - **Action:** tick **Cuyahoga Small Business Alliance**.
 
 - **You should see:** the partner ticked.
-- **If not:** If there is no such group yet, save the event first, click **Edit** and look again.
+- **If not:** Scroll down. The group is near the foot of the pop-up.
 - **What it does:** records who the event is run with.
 
 ### 1.6 Show it and save
 
 - **Where:** the pop-up **New event**.
-- **Action:** tick **Show this event**, leave **Audience** at **Public**, and click **Save**.
+- **Action:** under **Publishing**, tick **Show this event** and leave **Audience** at **Public**. Click **Create event**.
 
 - **You should see:** the event's own page, with the button **Promote this event** at the top.
 - **If not:** Read the message: it names the field to fix.
@@ -100,7 +102,7 @@ Practice room, 100 Main Street
 ### 1.7 Promote it
 
 - **Where:** the event's page, the button **Promote this event**.
-- **Action:** click **Promote this event**. Tick **Email** and **Calls** only, and take the ticks off **Text** and **Postcard**. Leave the names and the lists as they are, and click **Make the campaigns**.
+- **Action:** click **Promote this event**. Leave **Email** ticked and tick **Calls**. Take the tick off **Postcard**, and off **Text** if it has one. Leave the names and the lists as they are, and click **Make the campaigns**.
 
 - **You should see:** *Made 2 draft campaigns.*
 - **If not:** Read the message: it names the channel that could not work. Nothing was made.
@@ -126,9 +128,9 @@ A promoted draft already has its list and its link. Name the partner on it too. 
 - **Where:** the event's tab **Campaigns**.
 - **Action:** click the name of the Email row.
 
-- **You should see:** the campaign's page, in a new tab.
+- **You should see:** the campaign's page, in the place of Event Administration.
 - **If not:** Press **I need help** on this step and say what you see.
-- **What it does:** opens the draft.
+- **What it does:** opens the draft. **← Back to Event Administration** returns to the list of events.
 
 ### 2.2 Name the partner
 
@@ -191,7 +193,7 @@ XX Practice: Cash flow basics
 
 ### 3.4 Copy the campaign's address
 
-- **Where:** the email campaign's page, in its own tab, the tab **Links**.
+- **Where:** the browser tab with the email campaign's page, the tab **Links**.
 - **Action:** click the first **Copy**, beside the short address.
 
 - **You should see:** **Copied** on the button.
@@ -210,7 +212,7 @@ XX Practice: Cash flow basics
 ### 3.6 Open it as Morgan
 
 - **Where:** the tab **Practice Mailbox**, **Show mail of**.
-- **Action:** choose Morgan Baker with your initials, and click the email.
+- **Action:** choose Morgan Baker with your initials, and click the email *XX Practice: Cash flow basics*.
 
 - **You should see:** your invitation.
 - **If not:** Press **Check for new mail** after a minute.
@@ -257,8 +259,8 @@ Baker XX
 
 ### 3.10 See the credit
 
-- **Where:** Event Administration, your event, the tab **Campaigns**.
-- **Action:** click **Refresh**. If nothing has changed, wait a minute and click it again.
+- **Where:** the browser tab with the email campaign's page.
+- **Action:** click **← Back to Event Administration**. Click your event in the list, and then its tab **Campaigns**. If nothing has changed, wait a minute and click **Refresh**.
 
 - **You should see:** 1 under **Registered** in the Email row.
 - **If not:** Press **I need help** on this step and say what you see.
@@ -342,7 +344,7 @@ After the event, the same tab shows how many people from each campaign attended.
 ### 5.1 Move your event into the past
 
 - **Where:** Event Administration, your event, the button **Edit**.
-- **Action:** click **Edit**. Under **Starts**, choose today and a time about an hour ago. Click **Save**.
+- **Action:** click **Edit**. Under **Starts**, choose today. Click the box with the time and choose a time about an hour ago, or type one under **Other time** and press Enter. Click **Save**.
 
 - **You should see:** the event, dated today.
 - **If not:** If it offers **Save anyway**, click that.
@@ -393,10 +395,10 @@ The partner named on a campaign has a manager in the chapter. That person sees t
 ### 6.2 Open the partner
 
 - **Where:** the private window, the home page.
-- **Action:** click **Partner Management**, and open **Cuyahoga Small Business Alliance**.
+- **Action:** click **Partner Management**. In the column **Partner**, click **Cuyahoga Small Business Alliance**.
 
-- **You should see:** the partner's record.
-- **If not:** Press **I need help** on this step and say what you see.
+- **You should see:** the partner's record, in a new tab.
+- **If not:** If a small window with the company opens, close it. You clicked the name in the column **Company**.
 - **What it does:** opens the record the manager works from.
 
 ### 6.3 Read its campaigns
@@ -414,4 +416,5 @@ The partner named on a campaign has a manager in the chapter. That person sees t
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 01-01-27 21:39 | Claude (Claude Code, tester) | Walked on the Association's live system (release 0.530.2, initials QT) by the tester, and corrected to what the screens show: the event type, which the CRM requires, the time box, **Create event**, the channels ticked at first, the way back from the campaign, and the partner's name in the list. New: a note on the shared sign-in. |
 | 0.1 | 01-01-27 13:29 | Claude (Claude Code, helper 156-practice-mailbox) | First draft in the application's form, from the draft agreed with Doug on 12-20-26. Trainees do not sign in to Constant Contact, and they follow the link from the Practice Mailbox. The step in Partner Management has its own sign-in and comes last. |

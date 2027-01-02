@@ -1,6 +1,6 @@
 # Marketing — finding and qualifying leads
 
-Last Updated: 01-01-27 13:29 · Revision 0.1 — see change log at the end.
+Last Updated: 01-01-27 21:39 · Revision 0.2 — see change log at the end.
 
 This course teaches the Marketing Admin Team to bring new businesses into Marketing Management and get them ready to contact. A **lead** is a business or a person from outside the chapter that it may want to reach. You import five practice leads, add one by hand, judge them, find the right person at one, and turn that one into a company and a contact the chapter knows. It takes about 60 minutes.
 
@@ -20,6 +20,8 @@ The course *Marketing — running an email campaign* follows this one.
 **Everything you make is removed in the night,** when the training system is reset. Finish the course in one day.
 
 **A box with XX or xx:** copy it, paste it, then replace XX with your initials, for example *JS*, or xx with your initials in small letters, for example *js*.
+
+**Other trainees use the same sign-in, and a list opens the way it was last left.** If a list looks short, or longer than a step says, click **Clear** beside **Filter**.
 
 Never type a real person's email address into the training system.
 
@@ -63,7 +65,7 @@ Address:
 - **Action:** use Find and Replace to replace XX with your initials everywhere, the small xx in the web addresses and the email too. Save the file, and keep the CSV format.
 
 - **You should see:** five rows. Each has your initials in the business name or the street, and a number such as *JS-0001*.
-- **If not:** If the program saved it in its own format, save it again as CSV.
+- **If not:** If a small xx is left, replace that as well. Capital letters in the web addresses do no harm. If the program saved it in its own format, save it again as CSV.
 - **What it does:** makes these five businesses yours. The number is how the import knows a row again, so no two trainees share one.
 
 ### 1.4 Open Marketing Management
@@ -111,10 +113,10 @@ XX practice leads
 ### 1.8 Undo the import
 
 - **Where:** the same pop-up, then the tab **Imports**, the list **History**, the row of your batch.
-- **Action:** click **Close**. In your row, click **Undo this import**, then click it again within 15 seconds, when it reads **Press again to undo**.
+- **Action:** click **Close**. In your row, click **Undo this import**. Read the message and click **Close**. Then click the same button again, which now reads **Press again to undo**.
 
 - **You should see:** a message that says *Undone: 5 leads deleted, 0 left for a person to decide.*
-- **If not:** If some were left, somebody worked on them after the import. The row names them.
+- **If not:** The button waits 15 seconds. If it reads **Undo this import** again, start the step again. If some leads were left, somebody worked on them after the import. The row names them.
 - **What it does:** takes back a wrong import. It removes only leads that nobody has worked on since.
 
 ### 1.9 Import the file again
@@ -141,7 +143,7 @@ XX practice leads 2
 - **If not:** Press **I need help** on this step and say what you see.
 - **What it does:** opens the list on just this import.
 
-**Checkpoint:** type how many leads your second import wrote.
+**Checkpoint:** type how many leads your second import wrote, the duplicate included.
 
 ## 2. Add one lead by hand
 
@@ -204,7 +206,7 @@ The list shows every lead and loads more as you scroll. A lead is *Unqualified*,
 ### 3.1 Find your leads
 
 - **Where:** Marketing Management, the tab **Leads**, the search box.
-- **Action:** click **Clear** in the toolbar. Then type your initials and a space and the word *Practice*.
+- **Action:** click **Clear** beside **Filter**. Then type your initials and a space and the word *Practice*.
 
 - **You should see:** five leads: your Bakery, Plumbing, Tailors, Florist and Cafe.
 - **If not:** Press **I need help** on this step and say what you see.
@@ -239,14 +241,14 @@ XX practice leads 2
 - **Where:** the **Leads** list, the box at the left of one of your rows.
 - **Action:** tick the box, read the buttons that appear above the list, then click **Clear selection**. Press nothing else.
 
-- **You should see:** **Assign to…**, **Disqualify…**, **Do Not Contact…**, **AI research…** and **Clear selection**.
+- **You should see:** **Select all 5 matching**, **Assign to…**, **Disqualify…**, **Do Not Contact…**, **AI research…** and **Clear selection**.
 - **If not:** Press **I need help** on this step and say what you see.
 - **What it does:** shows how to decide many leads at once. Each one is checked again first, and skipped if somebody has changed it since.
 
 ### 3.5 Clear the filter
 
 - **Where:** the **Leads** toolbar.
-- **Action:** click **Clear**.
+- **Action:** click **Clear** beside **Filter**.
 
 - **You should see:** every lead again.
 - **If not:** Press **I need help** on this step and say what you see.
@@ -261,7 +263,7 @@ Unqualified leads wait on the **Review** tab. Somebody finds a website or an ema
 ### 4.1 Open the queue
 
 - **Where:** Marketing Management, the tab **Review**.
-- **Action:** check that **Judge Unqualified leads** is chosen. Click **Filter**, open **Batch**, and tick the batch below.
+- **Action:** check that **Judge Unqualified leads** is chosen. Click **Clear** beside **Filter**. Click **Filter**, open **Batch**, and tick the batch below.
 
 Batch:
 
@@ -291,7 +293,7 @@ https://xxflorist.example
 ### 4.3 Open Brightline Bakehouse
 
 - **Where:** Marketing Management, the tab **Leads**.
-- **Action:** click **Filter**, open **Batch**, tick *XX practice leads 2* with your initials, and click the name **Brightline Bakehouse**.
+- **Action:** click **Clear** beside **Filter**. Click **Filter**, open **Batch**, tick *XX practice leads 2* with your initials, and click the name **Brightline Bakehouse**.
 
 - **You should see:** the lead's page. Beside its level it reads *Duplicate*, and **Where it came from** names the company it matched.
 - **If not:** Press **I need help** on this step and say what you see.
@@ -315,9 +317,9 @@ Same name, another street. Checked by phone.
 ### 4.5 Disqualify it
 
 - **Where:** the same page, the part **Review**.
-- **Action:** click **Disqualify…**, paste the reason below, and click **Disqualify**.
+- **Action:** click **Disqualify…**, paste the reason below into the box, and click **Disqualify**.
 
-Reason:
+Why will it never be a client, partner or funder?:
 
 ```
 Closed down. The sign is still up.
@@ -340,7 +342,7 @@ A Qualified lead is a business worth contacting, but a call or an email needs a 
 ### 5.1 Switch to the second list
 
 - **Where:** Marketing Management, the tab **Review**.
-- **Action:** click **Find contacts for Identified leads**. Click **Filter**, open **Batch**, and tick the batch below.
+- **Action:** click **← Back to Marketing Management**, then **Review**, then **Find contacts for Identified leads**. The list keeps the filter from the first list, so *Filtered by: Batch* shows already. Only if it does not, click **Filter**, open **Batch**, and tick the batch below.
 
 Batch:
 
@@ -402,7 +404,7 @@ Last name:
 Manager XX
 ```
 
-- **You should see:** a message that says *still Identified; it still needs* a phone or an email. The row stays.
+- **You should see:** a message that says *still Identified; it still needs a phone or an email.* Click **Close**. The row stays.
 - **If not:** Press **I need help** on this step and say what you see.
 - **What it does:** shows the rule: a name alone is not enough to reach somebody.
 
@@ -456,10 +458,10 @@ Terrence Boyd
 ### 6.4 Look at a personal email
 
 - **Where:** the lead's page, the button **Email**.
-- **Action:** click **Email**, read the window, and close it. Send nothing.
+- **Action:** click **Email**, read the window, and click **Cancel**. Send nothing.
 
-- **You should see:** a message addressed to Pat alone.
-- **If not:** If it says that personal outreach is not switched on here, or that you have no chapter mailbox, read that and go on. The training person has no mailbox of their own.
+- **You should see:** the window **New email**, addressed to Pat alone. Under **From** it says that there is no chapter mailbox on your profile. That is right here: the training person has none.
+- **If not:** If it says that personal outreach is not switched on here, read that and go on.
 - **What it does:** shows how you write to one person. It goes out from your own chapter mailbox, and the answer is filed on the lead.
 
 ### 6.5 Log a call
@@ -483,7 +485,7 @@ Terrence Boyd
 ### 6.7 Read what was made
 
 - **Where:** the lead's page, the group **Where it came from**.
-- **Action:** read the last lines.
+- **Action:** read the lines below **Qualified by**.
 
 - **You should see:** *Converted to company* with your Practice Bakery, and *Converted to contact* with Pat Owner.
 - **If not:** Press **I need help** on this step and say what you see.
@@ -495,4 +497,5 @@ Terrence Boyd
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 01-01-27 21:39 | Claude (Claude Code, tester) | Walked on the Association's live system (release 0.530.2, initials QT) by the tester, and corrected to what the screens show: the message before an import is undone, the filter that stays on in Review, the reason box, the personal email window, and which Clear to press. New: a note on the shared sign-in. |
 | 0.1 | 01-01-27 13:29 | Claude (Claude Code, helper 156-practice-mailbox) | First draft in the application's form, from the draft agreed with Doug on 12-20-26. New: a lead added by hand. Corrected to the screens as they are: the import's words, the starter file, the judging of a duplicate on its own page, and the levels. |

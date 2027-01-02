@@ -1,6 +1,6 @@
 # Marketing — running an email campaign
 
-Last Updated: 01-01-27 13:29 · Revision 0.1 — see change log at the end.
+Last Updated: 01-01-27 21:39 · Revision 0.2 — see change log at the end.
 
 This course teaches the Marketing Admin Team to run an email campaign: build the list of who to reach, create the campaign, sign it off, follow an email to a registration, and read the results. Take *Marketing — finding and qualifying leads* first. It takes about 60 minutes.
 
@@ -19,6 +19,8 @@ The chapter's campaign emails are written and sent in Constant Contact, its emai
 **Everything you make is removed in the night,** when the training system is reset. Finish the course in one day.
 
 **A box with XX or xx:** copy it, paste it, then replace XX with your initials, for example *JS*, or xx with your initials in small letters, for example *js*.
+
+**Other trainees use the same sign-in, and a list opens the way it was last left.** If a list looks short, or longer than a step says, click **Clear** beside **Filter**.
 
 Never type a real person's email address into the training system.
 
@@ -82,7 +84,7 @@ Last Name:
 Asker XX
 ```
 
-- **You should see:** *You're signed up.*
+- **You should see:** *You're signed up*
 - **If not:** If the page is not found, tell whoever runs the training system.
 - **What it does:** makes a contact who agreed to receive marketing email. That tick is what lets a campaign email somebody.
 
@@ -118,7 +120,7 @@ Last Name:
 Baker XX
 ```
 
-- **You should see:** *You're signed up.*
+- **You should see:** *You're signed up*
 - **If not:** If the page is not found, tell whoever runs the training system.
 - **What it does:** makes a contact who agreed to receive marketing email. That tick is what lets a campaign email somebody.
 
@@ -154,7 +156,7 @@ Last Name:
 Up XX
 ```
 
-- **You should see:** *You're signed up.*
+- **You should see:** *You're signed up*
 - **If not:** If the page is not found, tell whoever runs the training system.
 - **What it does:** makes a contact who agreed to receive marketing email. That tick is what lets a campaign email somebody.
 
@@ -200,7 +202,7 @@ XX practice list
 ### 2.4 Add the type of contact
 
 - **Where:** the same group, its first condition.
-- **Action:** press **Choose a field**, search for the field below, and choose it. Set the test to **includes any of** and tick **Prospect**.
+- **Action:** press **Choose a field**, search for the field below, and choose it. Several fields have this name. The first is the right one: it has only *Contact* under its name. Leave the test at **includes any of**, and tick **Prospect**.
 
 Find a field:
 
@@ -208,14 +210,14 @@ Find a field:
 Contact type
 ```
 
-- **You should see:** a condition that reads *Contact type includes any of Prospect*.
+- **You should see:** a condition on *Contact Type*, with the test *includes any of* and **Prospect** ticked.
 - **If not:** Press **I need help** on this step and say what you see.
 - **What it does:** leaves out mentors, clients and partners. A group of contacts must always say which types it reaches.
 
-### 2.5 Add your initials
+### 2.5 Name your own people
 
 - **Where:** the same group, the button **+ Condition**.
-- **Action:** click **+ Condition**, press **Choose a field**, search for the field below, and choose it. Set the test to **contains**, and paste the value below.
+- **Action:** click **+ Condition**, press **Choose a field** in the new row, search for the field below, and choose the first. Set the test to **is one of (separate with commas)**, and paste the value below.
 
 Find a field:
 
@@ -226,25 +228,25 @@ Last Name
 Value:
 
 ```
-XX
+Asker XX, Baker XX, Up XX
 ```
 
-- **You should see:** a second condition on *Last Name*.
+- **You should see:** a second condition, on *Last name*.
 - **If not:** Press **I need help** on this step and say what you see.
 - **What it does:** keeps the list to your own people.
 
 ### 2.6 Add the consent
 
 - **Where:** the same group, the button **+ Condition**.
-- **Action:** click **+ Condition**, press **Choose a field**, search for the field below, and choose the one about marketing. Set the test to **is ticked**.
+- **Action:** click **+ Condition**, press **Choose a field** in the new row, search for the field below, and choose the first. Leave the test at **is ticked**.
 
 Find a field:
 
 ```
-Marketing
+Marketing Opt In
 ```
 
-- **You should see:** *With these changes: 3 people*.
+- **You should see:** *3 people* under *With these changes*, at the right.
 - **If not:** If it counts fewer, wait a minute: a sign-up takes a moment to become a contact. Then change nothing and press **Save list**.
 - **What it does:** keeps only people who agreed to marketing email.
 
@@ -301,8 +303,8 @@ Name:
 XX practice: spring workshops
 ```
 
-- **You should see:** the campaign's own page, in a new tab, at the stage *Draft*.
-- **If not:** If the browser stopped the new tab, open the campaign from the list.
+- **You should see:** the campaign's own page, at the stage *Draft*. It takes the place of the list. **← Back to Marketing Management** returns to the list.
+- **If not:** Open the campaign from the list.
 - **What it does:** makes the campaign. Nothing is sent. A partner named here would be credited with every client the campaign brings in.
 
 ### 3.2 Add a link
@@ -323,7 +325,7 @@ Workshops page
 ### 3.3 Choose the list
 
 - **Where:** the campaign's page, the tab **Audience and content**, **Who this campaign reaches**.
-- **Action:** under **List**, choose *XX practice list* with your initials. Click **Use this list**.
+- **Action:** under **List**, choose *XX practice list (dynamic)* with your initials. Click **Use this list**.
 
 - **You should see:** *List chosen. Build the list to see who it reaches.*
 - **If not:** Do not choose a ready-made list: other trainees' people are on it.
@@ -334,7 +336,7 @@ Workshops page
 - **Where:** the same tab, **Email list**.
 - **Action:** click **Build the list**.
 
-- **You should see:** *The email will reach 2 people.*
+- **You should see:** a message that ends *The email will reach 2 people.*
 - **If not:** If it asks for a copy in Constant Contact, go back to the list and switch the copy on.
 - **What it does:** runs the search again and counts who can be emailed today.
 
@@ -362,9 +364,9 @@ Number of people:
 ### 4.2 See where the sent email is chosen
 
 - **Where:** the same place, the button **Pick the email**.
-- **Action:** click **Pick the email**, read the pop-up, and close it.
+- **Action:** click **Pick the email**, read the pop-up, and click **Close**.
 
-- **You should see:** *No email has gone to your list from Constant Contact in the last 30 days.*
+- **You should see:** *No email has gone to* your list *from Constant Contact in the last 30 days.*
 - **If not:** If the campaign could not be signed off, a message says to sign it off first. Go on.
 - **What it does:** shows the last step of a real campaign. After you send the email in Constant Contact, it is listed here. You choose it, and the campaign moves to *Sent*.
 
@@ -402,7 +404,7 @@ XX practice: spring workshops
 
 ### 5.3 Copy the campaign's address
 
-- **Where:** the campaign's page, in its own tab, the tab **Links**, the row *Workshops page*.
+- **Where:** the browser tab with your campaign's page, the tab **Links**, the row *Workshops page*.
 - **Action:** click the first **Copy**, beside the short address. Do not copy the longer one.
 
 - **You should see:** **Copied** on the button.
@@ -421,7 +423,7 @@ XX practice: spring workshops
 ### 5.5 Open it as Morgan
 
 - **Where:** the tab **Practice Mailbox**, **Show mail of**.
-- **Action:** choose Morgan Baker with your initials. Click the email in the list.
+- **Action:** choose Morgan Baker with your initials. Click the email *XX practice: spring workshops* in the list.
 
 - **You should see:** your email, as Morgan received it.
 - **If not:** Press **Check for new mail** after a minute.
@@ -478,7 +480,7 @@ Baker XX
 ### 5.10 Read the responses
 
 - **Where:** the campaign's page, the tab **Responses**.
-- **Action:** click **Responses**. If nothing shows, wait a minute and click it again.
+- **Action:** click **Responses**. If nothing shows, or the row has no link **Registration** yet, wait a minute, click **Overview**, and click **Responses** again.
 
 - **You should see:** **Responded** 1, and a row with Morgan's address and a link **Registration**.
 - **If not:** Press **I need help** on this step and say what you see.
@@ -506,7 +508,7 @@ A campaign's results are worked out afresh each time you look. They count only w
 - **Where:** the campaign's page, the tab **Results**.
 - **Action:** click **Results**.
 
-- **You should see:** the campaign's own figures.
+- **You should see:** the campaign's own figures, with 1 beside **Responded** and 1 beside **Registered**.
 - **If not:** If it says that no dashboard has been set up, go on.
 - **What it does:** shows how far people came: responded, converted, became a client, partner or funder.
 
@@ -527,4 +529,5 @@ A campaign's results are worked out afresh each time you look. They count only w
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 01-01-27 21:39 | Claude (Claude Code, tester) | Walked on the Association's live system (release 0.530.2, initials QT) by the tester, and corrected to what the screens show: which of several fields with one name to choose, the campaign opening in the same tab, and the responses and results. The list names the three people in full, because initials such as KE also match Asker and Baker. New: a note on the shared sign-in. |
 | 0.1 | 01-01-27 13:29 | Claude (Claude Code, helper 156-practice-mailbox) | First draft in the application's form, from the draft agreed with Doug on 12-20-26. Trainees do not sign in to Constant Contact. Each makes a list of their own three people, and sends one practice email from the Practice Mailbox to follow a link to a registration. |

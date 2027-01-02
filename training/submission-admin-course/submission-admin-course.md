@@ -1,6 +1,6 @@
 # Submission Admin — answering the chapter's front door
 
-Last Updated: 01-01-27 13:29 · Revision 0.1 — see change log at the end.
+Last Updated: 01-01-27 21:39 · Revision 0.2 — see change log at the end.
 
 This course teaches the Marketing Admin Team to look after the chapter's front door: what arrives through the public forms and the chapter's shared mailbox. You make two arrivals of your own, decide them, answer one, follow the conversation until it is closed, and handle the cases the system holds for a person. It takes about 45 minutes.
 
@@ -19,6 +19,8 @@ The mentor, volunteer, partner and funder forms make their records and close the
 **Everything you make is removed in the night,** when the training system is reset. Finish the course in one day.
 
 **A box with XX or xx:** copy it, paste it, then replace XX with your initials, for example *JS*, or xx with your initials in small letters, for example *js*.
+
+**Other trainees use the same sign-in, and a list opens the way it was last left.** If a list looks short, or longer than a step says, click **Clear** beside **Filter**.
 
 Never type a real person's email address into the training system.
 
@@ -77,7 +79,7 @@ Address:
 - **If not:** Press **I need help** on this step and say what you see.
 - **What it does:** shows when a colleague is already on a request, and which ones have gone quiet.
 
-**Checkpoint:** type how many submissions the count beside Clear shows.
+**Checkpoint:** type how many submissions the count beside Clear shows, or 0 if the queue is empty.
 
 ## 2. Make two arrivals
 
@@ -191,10 +193,10 @@ An email waits until a person decides it. **Approve** makes it a real request: t
 ### 3.2 Approve it
 
 - **Where:** the email's page, the button **Approve**.
-- **Action:** click **Approve**, and confirm it.
+- **Action:** click **Approve**. The button changes to **Create CRM records?** Click it again.
 
-- **You should see:** **Intake status** moves to *Received*, and within a minute to *Completed*. **Response status** reads *New*.
-- **If not:** Click **← Back** and then **Refresh** to see it change.
+- **You should see:** *Received* beside the title. Click **← Back**, wait a minute and click **Refresh**: **Intake status** reads *Completed* and **Response status** reads *Reply owed*, because Riley wrote last.
+- **If not:** Wait, and click **Refresh** again.
 - **What it does:** makes the email a real request, with Riley as its contact.
 
 **Discard ▾: read this, and do not press it.** Its reasons are Spam, Junk / solicitation, Duplicate, Not actionable, and Other with a note. Who decided, when and why are recorded. A wrong discard is undone with **Re-drive**.
@@ -228,8 +230,8 @@ Answers go out from the shared mailbox, in the chapter's name and not in yours. 
 - **Where:** the message window.
 - **Action:** read the message, and click **Send**.
 
-- **You should see:** a note that it was sent, and the message in the conversation.
-- **If not:** Press **I need help** on this step and say what you see.
+- **You should see:** *Sent.* for a moment. Then click **Refresh** beside **Email history**, and the message is in the conversation.
+- **If not:** Do not send it a second time. Click **Refresh** again.
 - **What it does:** answers Riley from the shared mailbox.
 
 ### 4.4 Read it as Riley
@@ -276,8 +278,8 @@ Message:
 Yes, our workshops are open to everyone. The spring programme is on our website.
 ```
 
-- **You should see:** **Response status** reads *Waiting on them*.
-- **If not:** Click **Refresh** in the queue.
+- **You should see:** *Sent.* for a moment. Then click **← Back** and **Refresh**: **Response status** reads *Waiting on them*.
+- **If not:** Wait, and click **Refresh** again.
 - **What it does:** answers in the same conversation.
 
 **Checkpoint:** type the Response status your request showed after Riley wrote back.
@@ -289,7 +291,7 @@ Colleagues talk about a request in its **Discussion**, which the person never se
 ### 5.1 Leave a note
 
 - **Where:** the request, the tab **Overview**, **Discussion**.
-- **Action:** paste the note below into the box, and click **Comment**.
+- **Action:** open your form request and paste the note below into the box. Click **Comment**.
 
 Note:
 
@@ -385,9 +387,9 @@ I run a small bakery. How does mentoring work, and what does it cost?
 ### 6.3 Discard the duplicate
 
 - **Where:** Submission Admin, the new row at *Held-Duplicate*.
-- **Action:** click **Refresh**, and open the row. Read why it is held. Click **Discard ▾**, then **Duplicate**, then **Discard submission**.
+- **Action:** click **← Back** if a request is open. Click **Refresh**, and open the row. Its message is the one you sent before. Click **Discard ▾**, then **Duplicate**, then **Discard submission**.
 
-- **You should see:** *Discarded*, with the reason.
+- **You should see:** *Discarded* beside the title, and *Closed — Duplicate*.
 - **If not:** Press **I need help** on this step and say what you see.
 - **What it does:** keeps one request for one person. **Approve** is for a second request that is really a new one.
 
@@ -460,7 +462,7 @@ Baker XX
 ### 6.8 Decide the company
 
 - **Where:** Submission Admin, the new row at *Held-Company*.
-- **Action:** click **Refresh**, and open the row. Read why it is held. Click **Company ▾**. Paste the name below into the box, and click **Different company — create it under that name**.
+- **Action:** click **← Back** if a request is open. Click **Refresh**, and open the row. On the tab **Details**, read **Why it is held**. Click **Company ▾**. Paste the name below into the box, and click **Different company — create it under that name**.
 
 Name:
 
@@ -468,8 +470,8 @@ Name:
 Brightline Bakehouse (Lakewood XX)
 ```
 
-- **You should see:** **Intake status** moves to *Received*, then to *Completed*.
-- **If not:** Press **I need help** on this step and say what you see.
+- **You should see:** *Received* beside the title, and a message that begins *Delivering as*. Within a minute the request is *Completed* and closes itself, so it leaves the queue.
+- **If not:** To find it again, click **Filter** and **Show everything**. Click **Clear** afterwards.
 - **What it does:** keeps two businesses with one name apart. **Same company** is for when it is the one on file, and then the new website is set aside.
 
 **Error: read this.** The row says what happened and how to fix it. **Re-drive** sends it again. It is always safe, and goes on from whatever was made already.
@@ -495,4 +497,5 @@ Not every email to the shared mailbox is a request. When staff write to somebody
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.2 | 01-01-27 21:39 | Claude (Claude Code, tester) | Walked on the Association's live system (release 0.530.2, initials QT) by the tester, and corrected to what the screens show: the second press on Approve, the Response status after it, Refresh after an answer is sent, where the reason for a hold is read, and a request that closes itself. New: a note on the shared sign-in. |
 | 0.1 | 01-01-27 13:29 | Claude (Claude Code, helper 156-practice-mailbox) | First draft in the application's form, from the draft agreed with Doug on 12-20-26. Riley's emails are written and read on the Practice Mailbox. The company clash uses the partner form. |
