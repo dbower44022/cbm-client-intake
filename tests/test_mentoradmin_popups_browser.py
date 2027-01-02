@@ -5,7 +5,7 @@ pop-up is in that pop-up's foot, never in a second one over it."""
 from __future__ import annotations
 
 from tests.test_busy_press_browser import (  # noqa: F401 (fixtures)
-    ROOT, WIDTHS, _edit, _shot, admin, browser, close, pytestmark)
+    ROOT, WIDTHS, _edit, _open, _shot, admin, browser, close, pytestmark)
 
 
 @WIDTHS
@@ -35,4 +35,21 @@ def test_a_click_outside_closes_no_pop_up(admin, browser):  # noqa: F811
     page = _edit(browser, admin, 1440)
     page.mouse.click(5, 890)
     assert page.is_visible(".ma__editpop")
+    close(page)
+
+
+def test_a_failed_archive_says_why_and_the_reload_does_not_clear_it(admin, browser):  # noqa: F811
+    page = _open(browser, admin, "/mentoradmin/?mentor=m1")
+    page.route("**/documents/*/archive", lambda r: r.fulfill(
+        status=502, json={"detail": "Google Drive did not answer. Nothing was moved."}))
+    page.locator("button", has_text="Documents").first.click()
+    row = page.locator("#mdocBody button", has_text="Archive").first
+    row.click()
+    with page.expect_response(lambda r: r.url.endswith("/documents/refresh")):
+        page.get_by_role("button", name="Really archive?").click()
+    said = page.get_by_text("Google Drive did not answer. Nothing was moved.").first
+    said.wait_for()
+    page.wait_for_timeout(300)
+    assert said.is_visible()
+    page.locator("#mdocBody button", has_text="Archive").first.wait_for()
     close(page)

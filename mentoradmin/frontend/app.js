@@ -1513,7 +1513,8 @@
       loadMentorDocs();
     }).catch(function (e) {
       if (e.status === 401) { showLogin(); return; }
-      $("mdocError").textContent = e.message; show($("mdocError"));
+      // Not in mdocError: the reload below clears it before it can be read (#147).
+      notice("detailNotice", e.message, "error");
       loadMentorDocs();  // re-render — the row's true state may have changed
     }).finally(free);
   }
