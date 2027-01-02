@@ -1188,7 +1188,9 @@
     return true;
   }
 
-  window.CBMBusy = { start: start, hold: hold, held: held, fetch: fetchWithTimeout, loading: loading };
+  window.CBMBusy = { start: start, fetch: fetchWithTimeout, loading: loading };
+  window.CBMBusy.hold = hold;
+  window.CBMBusy.held = held;
   window.CBMBusy.recentFailures = recentFailures;
   window.CBMBusy.recentRequests = recentRequests;
   window.CBMBusy.recentBodies = recentBodies;
