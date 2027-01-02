@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from assignments import auth, service
 from core.config import Settings, get_settings
 from core.espo import EspoError
+from tests import pictures
 
 
 class FakeClient:
@@ -94,7 +95,7 @@ class FakeClient:
         return "att-9"
 
     async def download_attachment(self, attachment_id):
-        return b"png-bytes", "image/png"
+        return pictures.PNG, "image/png"
 
     async def metadata_enum_options(self, entity, field):
         return self._enum_options.get((entity, field))
@@ -1598,9 +1599,13 @@ def _settings(teams="", roles=""):
     )
 
 
-def _app_user(monkeypatch, payload, status=200):
+def _app_user(monkeypatch, payload, status=200, headers=None):
     class FakeResp:
         status_code = status
+
+        def __init__(self):
+            self.headers = headers or {}
+
         def json(self):
             return payload
 
@@ -1690,6 +1695,20 @@ async def test_auth_rejects_bad_credentials(monkeypatch):
     _app_user(monkeypatch, {"message": "unauthorized"}, status=401)
     with pytest.raises(auth.AuthError):
         await auth.authenticate(_settings(teams="Client Administration Team"), "jdoe", "wrong")
+
+
+async def test_auth_says_when_the_crm_wants_a_second_step(monkeypatch):
+    """Only after the password matched (#98); a wrong password keeps the plain
+    words, so nobody learns whether an account exists or has two steps."""
+    _app_user(monkeypatch, {"status": "secondStepRequired", "message": "enterTotpCode"},
+              status=401, headers={"X-Status-Reason": "second-step-required"})
+    with pytest.raises(auth.AuthError) as refused:
+        await auth.authenticate(_settings(), "jdoe", "right", gate=False)
+    assert "two-step verification" in str(refused.value)
+    _app_user(monkeypatch, {}, status=401)
+    with pytest.raises(auth.AuthError) as refused:
+        await auth.authenticate(_settings(), "jdoe", "wrong", gate=False)
+    assert str(refused.value) == "Invalid username or password."
 
 
 async def test_auth_ungated_accepts_any_active_internal_user(monkeypatch):
@@ -1883,14 +1902,14 @@ async def test_upload_inline_image_is_gated_on_the_live_field_type():
     with pytest.raises(service.AssignError):
         await service.upload_inline_image(
             client, filename="x", content_type="image/png",
-            data_base64="aGk=", field="description",
+            data_base64=pictures.b64(pictures.PNG), field="description",
         )
     assert client.uploads == []
     # description converted => stored as an Inline Attachment on CEngagement.
     client = FakeClient(engagement_fields=_WYSIWYG_ENG_FIELDS)
     res = await service.upload_inline_image(
         client, filename="shot.png", content_type="image/png",
-        data_base64="aGk=", field="description",
+        data_base64=pictures.b64(pictures.PNG), field="description",
     )
     assert res == {"id": "att-9"}
     assert client.uploads == [

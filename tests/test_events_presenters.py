@@ -23,6 +23,7 @@ from events import service
 from forms import ALL_SPECS
 
 from tests.test_events_service import make_event
+from tests import pictures
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKETING = {"userName": "marcus", "name": "Marcus Admin", "userId": "u-1",
@@ -51,7 +52,7 @@ class PresenterCrm:
         self.updated: list[tuple[str, str, dict]] = []
         self.deleted: list[tuple[str, str]] = []
         self.uploads: list[dict] = []
-        self.attachments = {"att-mentor": (b"PHOTO", "image/jpeg")}
+        self.attachments = {"att-mentor": (pictures.JPEG, "image/jpeg")}
         self._seq = 0
 
     def _pool(self, entity):
@@ -200,7 +201,7 @@ async def test_adding_a_mentor_copies_biography_title_and_photo_once():
     assert payload["photoId"] != "att-mentor"
     assert c.uploads[-1]["relatedType"] == cfg.PRESENTER_ENTITY
     assert c.uploads[-1]["field"] == cfg.PRESENTER_PHOTO_FIELD
-    assert c.attachments[payload["photoId"]][0] == b"PHOTO"
+    assert c.attachments[payload["photoId"]][0] == pictures.JPEG
     assert row["id"]
     # Nothing on the Contact or the profile was written.
     assert all(e not in ("Contact", "CMentorProfile") for e, _, _ in c.updated)
@@ -327,10 +328,10 @@ async def test_photo_upload_binds_to_the_entry_and_a_bad_type_is_refused():
                                           content_type="image/svg+xml", data_base64="AA==")
     updated = await service.set_presenter_photo(
         c, "ev1", row["id"], filename="sam.png", content_type="image/png",
-        data_base64=base64.b64encode(b"PNG").decode(),
+        data_base64=base64.b64encode(pictures.PNG).decode(),
     )
     assert updated["photoId"] == c.uploads[-1]["id"]
-    assert (await service.get_presenter_photo(c, "ev1", row["id"]))[0] == b"PNG"
+    assert (await service.get_presenter_photo(c, "ev1", row["id"]))[0] == pictures.PNG
     cleared = await service.clear_presenter_photo(c, "ev1", row["id"])
     assert cleared["photoId"] is None
 

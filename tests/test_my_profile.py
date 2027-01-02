@@ -21,6 +21,7 @@ from core.config import Settings, get_settings
 from core.espo import EspoError
 from forms import info_request
 from mentorprofile import service
+from tests import pictures
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "mentorprofile" / "frontend"
@@ -92,7 +93,7 @@ class Crm:
         return "att1"
 
     async def download_attachment(self, attachment_id):
-        return b"PNG", "image/png"
+        return pictures.PNG, "image/png"
 
 
 def _groups(fields):
@@ -218,7 +219,7 @@ async def test_a_member_cannot_store_an_image_in_a_mentoring_field():
     crm = Crm(mentor_type="Member")
     with pytest.raises(service.MentorProfileError):
         await service.upload_inline_image(crm, "u1", filename="x", content_type="image/png",
-                                          data_base64="aGk=", field="mentorProfessionalBio")
+                                          data_base64=pictures.b64(pictures.PNG), field="mentorProfessionalBio")
     assert crm.uploads == []
 
 
@@ -294,7 +295,7 @@ async def test_a_sign_in_the_crm_will_not_let_edit_itself_is_told_and_nothing_is
     assert "administrator" in str(e.value) and crm.updates == []
     with pytest.raises(service.MentorProfileError):
         await service.set_own_photo(crm, "u1", filename="a.png", content_type="image/png",
-                                    data_base64="aGk=", user={"isAdmin": False})
+                                    data_base64=pictures.b64(pictures.PNG), user={"isAdmin": False})
     assert crm.uploads == []
 
 
@@ -302,16 +303,16 @@ async def test_a_sign_in_the_crm_will_not_let_edit_itself_is_told_and_nothing_is
 async def test_the_photo_of_a_sign_in_with_no_member_record_is_its_own_picture():
     crm = Crm(profile=False)
     out = await service.set_own_photo(crm, "u1", filename="a.png", content_type="image/png",
-                                      data_base64="aGk=", user={"isAdmin": False})
+                                      data_base64=pictures.b64(pictures.PNG), user={"isAdmin": False})
     assert out == {"profilePhotoId": "att1", "signin": True}
     assert crm.uploads[0]["related_type"] == "User" and crm.uploads[0]["field"] == "avatar"
     assert crm.updates == [("User", "u1", {"avatarId": "att1"})]
-    assert await service.get_own_photo(crm, "u1") == (b"PNG", "image/png")
+    assert await service.get_own_photo(crm, "u1") == (pictures.PNG, "image/png")
     assert await service.clear_own_photo(crm, "u1", user={"isAdmin": False}) is True
     # A member typed Member keeps the mentor profile's photo, as a mentor does.
     member = Crm(mentor_type="Member")
     out = await service.set_own_photo(member, "u1", filename="a.png", content_type="image/png",
-                                      data_base64="aGk=")
+                                      data_base64=pictures.b64(pictures.PNG))
     assert out == {"profilePhotoId": "att1"}
     assert member.updates == [("CMentorProfile", "m1", {"profilePhotoId": "att1"})]
 
@@ -408,7 +409,7 @@ def test_the_sign_ins_own_changes_are_recorded_with_old_and_new_values(monkeypat
     with TestClient(create_app([info_request.SPEC])) as c:
         r = c.put("/mentorprofile/api/profile", json={"changes": {"lastName": "Persons"}})
         assert r.status_code == 200 and "userChanges" not in r.json()
-        png = {"filename": "a.png", "contentType": "image/png", "dataBase64": "aGk="}
+        png = {"filename": "a.png", "contentType": "image/png", "dataBase64": pictures.b64(pictures.PNG)}
         assert c.post("/mentorprofile/api/photo", json=png).json() == {"profilePhotoId": "att1"}
         assert c.delete("/mentorprofile/api/photo").status_code == 200
     assert [x["action"] for x in logged] == ["Own details changed", "Own picture changed",
@@ -632,11 +633,11 @@ async def test_a_member_whose_role_cannot_read_profiles_still_gets_and_saves_the
     assert saved["record"]["description"] == "Chess." and client.used_key
 
     out = await service.set_own_photo(client, "u1", filename="a.png", content_type="image/png",
-                                      data_base64="aGk=")
+                                      data_base64=pictures.b64(pictures.PNG))
     assert out == {"profilePhotoId": "att1"}
     assert key.uploads[0]["related_type"] == "CMentorProfile"
     assert key.updates[-1] == ("CMentorProfile", "m1", {"profilePhotoId": "att1"})
-    assert await service.get_own_photo(client, "u1") == (b"PNG", "image/png")
+    assert await service.get_own_photo(client, "u1") == (pictures.PNG, "image/png")
     assert await service.clear_own_photo(client, "u1") is False
     assert key.updates[-1] == ("CMentorProfile", "m1", {"profilePhotoId": None})
 
@@ -657,8 +658,8 @@ async def test_a_member_with_the_grant_is_never_escalated():
     await service.get_own_profile(client, "u1")
     await service.update_own_profile(client, "u1", {"description": "Chess."})
     await service.set_own_photo(client, "u1", filename="a.png", content_type="image/png",
-                                data_base64="aGk=")
-    assert await service.get_own_photo(client, "u1") == (b"PNG", "image/png")
+                                data_base64=pictures.b64(pictures.PNG))
+    assert await service.get_own_photo(client, "u1") == (pictures.PNG, "image/png")
     assert crm.updates[0] == ("CMentorProfile", "m1", {"description": "Chess."})
     assert not client.used_key
 

@@ -31,8 +31,9 @@ from forms import info_request
 from website import images as images_mod
 from website.service import CONTRACT_VERSION, settings_payload
 from website.store import website_image
+from tests import pictures
 
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+PNG = pictures.PNG
 SVG = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
 
 _ADMIN = {"userName": "adm", "name": "Ada", "isAdmin": True, "userId": "u1",

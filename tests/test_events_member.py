@@ -18,6 +18,7 @@ from events import member
 from forms import ALL_SPECS
 
 from tests.test_events_service import make_event
+from tests import pictures
 
 NOW = datetime(2026, 7, 1, 12, 0, tzinfo=timezone.utc)
 SOON = "2099-07-02 12:00:00"
@@ -60,7 +61,7 @@ class PortalCrm:
 
     async def download_attachment(self, attachment_id):
         self.downloaded = attachment_id
-        return b"PNG", "image/png"
+        return pictures.PNG, "image/png"
 
     async def get(self, entity, record_id, select=None):
         pool = {cfg.EVENT: self.events, cfg.REGISTRATION: self.registrations,
@@ -341,7 +342,7 @@ def test_image_streams_the_graphic_with_a_short_private_cache(monkeypatch):
     crm = PortalCrm(events=[_internal(id="pic", eventGraphicId="att-1")])
     r = build(monkeypatch, MENTOR, crm).get("/api/portal/events/pic/image")
     assert r.status_code == 200
-    assert r.content == b"PNG"
+    assert r.content == pictures.PNG
     assert r.headers["content-type"].startswith("image/png")
     assert "must-revalidate" in r.headers["cache-control"]
     assert "immutable" not in r.headers["cache-control"]

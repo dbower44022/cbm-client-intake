@@ -1134,6 +1134,16 @@ async def _run_with_new_mailbox(c):
 
 
 @pytest.mark.asyncio
+async def test_a_welcome_email_is_never_reported_as_sent():
+    """The CRM makes the login and only logs that its email was refused, as at
+    Boston on 12-03-26 (#97), so the window may not say the email was sent."""
+    events = await _run_with_new_mailbox(_creds_client(ProvisionClient))
+    said = [e["message"] for e in events if e["step"] == "login" and e["status"] == "done"][-1]
+    assert "sent a welcome email" not in said
+    assert "does not report whether the email went" in said and "Ask the mentor whether it arrived" in said
+
+
+@pytest.mark.asyncio
 async def test_create_timeout_finds_the_saved_login_and_links_it():
     c = _creds_client(SlowCreateClient, saved=True)
     events = await _run_with_new_mailbox(c)

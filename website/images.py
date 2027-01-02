@@ -14,6 +14,8 @@ import binascii
 import re
 from typing import Optional
 
+from core import photo_metadata
+
 #: The two images, by the name used in their addresses.
 IMAGE_NAMES: dict[str, str] = {"logo": "Logo", "header": "Header graphic"}
 
@@ -61,4 +63,7 @@ def decode(payload: str) -> tuple[bytes, str]:
     kind = sniff(data)
     if kind is None:
         raise ImageError("Only PNG, JPEG and WebP images are accepted.")
-    return data, kind
+    try:
+        return photo_metadata.clean(data)
+    except photo_metadata.UnreadablePicture as exc:
+        raise ImageError(str(exc)) from exc

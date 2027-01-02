@@ -152,6 +152,29 @@ def _reminder_state(settings: Settings) -> str:
     return "blocked: " + ", ".join(missing) if missing else "on"
 
 
+#: The worker's three mail jobs, as the log names them.
+_MAIL_JOBS = {"gmail": "gmail sync", "inbound": "inbound mailbox poll",
+              "digest": "daily email digest"}
+
+
+def _mail_jobs(settings: Settings) -> frozenset[str]:
+    """Which mail jobs are switched on, read fresh on every pass.
+
+    Decided once at start-up, before the System Settings overrides load, an
+    email switch turned on there never started anything, restart or not
+    (OPEN-ITEMS #34), while the page showed it as on."""
+    from comms.digest import digest_enabled
+
+    if not (settings.gmail_sync and settings.database_url):
+        return frozenset()
+    on = {"gmail"}
+    if settings.ops_mailbox and settings.ops_inbound_seconds > 0:
+        on.add("inbound")
+    if digest_enabled(settings):
+        on.add("digest")
+    return frozenset(on)
+
+
 def _is_transient(exc: Exception) -> bool:
     """Retry network blips and CRM 5xx/408/429; treat 4xx (bad data) as permanent."""
     if isinstance(exc, (httpx.TransportError, httpx.TimeoutException)):
@@ -508,46 +531,23 @@ async def main() -> None:
 
     # Inbound info@ poller (v0.110.0): captures new inbound threads on the
     # shared OPS_MAILBOX as held info-email submissions for /ops triage.
-    # Inert unless GMAIL_SYNC + OPS_MAILBOX are set.
+    # Inert unless GMAIL_SYNC + OPS_MAILBOX are set. Like the two below it, its
+    # switch is read on every pass (_mail_jobs), so System Settings starts and
+    # stops it without a restart (#34).
     next_inbound = datetime.now(timezone.utc)
-    inbound_on = bool(
-        settings.gmail_sync and settings.ops_mailbox and settings.ops_inbound_seconds > 0
-    )
-    if inbound_on:
-        log.info(
-            "inbound mailbox poll enabled (%s, every %ss)",
-            settings.ops_mailbox, settings.ops_inbound_seconds,
-        )
+    mail_on: frozenset[str] = frozenset()
 
     # Communications: Gmail conversation sync (+ optional AI summaries), on its
     # own timer. Inert unless GMAIL_SYNC is on and the pieces are configured.
     comms_store = None
     next_gmail = datetime.now(timezone.utc)
-    if settings.gmail_sync:
-        from comms.store import make_comms_store
-
-        comms_store = make_comms_store(settings)
-        if comms_store is None:
-            log.warning("GMAIL_SYNC is on but DATABASE_URL is not set — sync disabled")
-        else:
-            if settings.gmail_resync:
-                await comms_store.reset_all_sync_state()
-                log.warning("GMAIL_RESYNC: sync cursors cleared — the next pass "
-                            "re-runs the initial backfill; unset the flag after")
-            log.info("gmail sync enabled (every %ss)", settings.gmail_sync_seconds)
 
     # Daily email digest (§4.2.4): anchored to comms_digest_hour in
     # comms_digest_tz so it lands each morning. Seeded to the NEXT future
-    # occurrence, so a worker restart past the hour doesn't re-fire today.
-    from comms.digest import digest_enabled
-
-    digest_on = digest_enabled(settings) and comms_store is not None
+    # occurrence, so a worker restart past the hour doesn't re-fire today; a
+    # digest switched on, or a changed hour, waits for the next one too.
+    digest_sched = (settings.comms_digest_hour, settings.comms_digest_tz)
     next_digest = _next_digest_time(settings, datetime.now(timezone.utc))
-    if digest_on:
-        log.info(
-            "daily email digest enabled (%02d:00 %s; next %s UTC)",
-            settings.comms_digest_hour, settings.comms_digest_tz, next_digest,
-        )
 
     # Login integrity check (mentor login integrity plan § 4.2, step 4): once
     # a day at LOGIN_INTEGRITY_HOUR local time. The switch, the hour and the
@@ -725,6 +725,36 @@ async def main() -> None:
                 except asyncio.TimeoutError:
                     pass
             continue
+        mail_was, mail_on = mail_on, _mail_jobs(settings)
+        if "gmail" in mail_on and comms_store is None:
+            # The first time it is on in this process: at start, or when System
+            # Settings switches it on later.
+            try:
+                from comms.store import make_comms_store
+
+                comms_store = make_comms_store(settings)
+                if settings.gmail_resync:
+                    await comms_store.reset_all_sync_state()
+                    log.warning("GMAIL_RESYNC: sync cursors cleared — the next pass "
+                                "re-runs the initial backfill; unset the flag after")
+            except Exception as exc:  # noqa: BLE001 — comms never crashes delivery
+                log.warning("gmail sync could not start, trying again next pass: %s", exc)
+                comms_store, mail_on = None, frozenset()
+        if (settings.comms_digest_hour, settings.comms_digest_tz) != digest_sched or (
+                "digest" in mail_on and "digest" not in mail_was):
+            digest_sched = (settings.comms_digest_hour, settings.comms_digest_tz)
+            next_digest = _next_digest_time(settings, now_cfg)
+        for job in sorted(mail_on ^ mail_was):
+            if job not in mail_on:
+                log.info("%s switched off", _MAIL_JOBS[job])
+            elif job == "gmail":
+                log.info("gmail sync enabled (every %ss)", settings.gmail_sync_seconds)
+            elif job == "inbound":
+                log.info("inbound mailbox poll enabled (%s, every %ss)",
+                         settings.ops_mailbox, settings.ops_inbound_seconds)
+            else:
+                log.info("daily email digest enabled (%02d:00 %s; next %s UTC)",
+                         settings.comms_digest_hour, settings.comms_digest_tz, next_digest)
         attendance_on = (
             settings.events_enabled
             and settings.events_attendance_seconds > 0
@@ -1002,7 +1032,7 @@ async def main() -> None:
             next_transcripts = now + timedelta(
                 seconds=settings.meet_transcripts_poll_seconds
             )
-        if comms_store is not None and now >= next_gmail:
+        if "gmail" in mail_on and now >= next_gmail:
             try:
                 await run_gmail_cycle(settings, comms_store)
             except Exception as exc:  # noqa: BLE001 — comms never crashes delivery
@@ -1017,7 +1047,7 @@ async def main() -> None:
             except Exception as exc:  # noqa: BLE001 — never crashes delivery
                 log.warning("receipt reconciliation failed: %s", exc)
             next_receipts = now + timedelta(seconds=settings.receipt_reconcile_seconds)
-        if inbound_on and now >= next_inbound:
+        if "inbound" in mail_on and now >= next_inbound:
             try:
                 from ops.inbound import run_inbound_cycle
 
@@ -1160,7 +1190,7 @@ async def main() -> None:
             # (topic 142, ruling AB4); either way the next try is tomorrow's.
             await _sandbox_reset_pass(store, settings_store)
             next_sandbox = _next_sandbox_reset(settings, datetime.now(timezone.utc))
-        if digest_on and now >= next_digest:
+        if "digest" in mail_on and now >= next_digest:
             try:
                 from comms.digest import run_digest_cycle
 

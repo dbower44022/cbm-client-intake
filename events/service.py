@@ -34,7 +34,7 @@ from typing import Any, Iterable, Optional
 from zoneinfo import ZoneInfo
 
 from core.crm_upsert import find_create_or_fill
-from core import contact_details
+from core import contact_details, photo_metadata
 from core.espo import EspoApi, EspoError, is_forbidden, is_not_found
 from core.youtube import thumbnail_url, video_id_from_url
 
@@ -1323,6 +1323,14 @@ async def update_event(
     return await client.get(cfg.EVENT, event_id, select=cfg.PUBLIC_SELECT)
 
 
+def _without_hidden_details(data_base64: str) -> str:
+    """An uploaded picture as it is stored (``core/photo_metadata.py``)."""
+    try:
+        return photo_metadata.clean_base64(data_base64)
+    except photo_metadata.UnreadablePicture as exc:
+        raise EventError(str(exc)) from exc
+
+
 async def set_event_graphic(
     client: EspoApi,
     event_id: str,
@@ -1342,6 +1350,7 @@ async def set_event_graphic(
         )
     if len(data_base64) > cfg.MAX_IMAGE_B64_CHARS:
         raise EventError("That image is too large — please use one under 5 MB.")
+    data_base64 = _without_hidden_details(data_base64)
     attachment_id = await client.upload_attachment(
         filename=filename or "event-graphic",
         content_type=content_type,
@@ -1372,7 +1381,7 @@ async def get_event_graphic(
     attachment_id = (record or {}).get(f"{cfg.GRAPHIC_FIELD}Id")
     if not attachment_id:
         return None
-    return await client.download_attachment(attachment_id)
+    return await photo_metadata.download(client, attachment_id)
 
 
 async def get_published_graphic(
@@ -1392,7 +1401,7 @@ async def get_published_graphic(
     attachment_id = event.get(f"{cfg.GRAPHIC_FIELD}Id")
     if not attachment_id:
         return None
-    return await client.download_attachment(attachment_id)
+    return await photo_metadata.download(client, attachment_id)
 
 
 async def set_recording(
@@ -1872,7 +1881,10 @@ async def _copy_photo(
     photo field — a COPY, never a shared id, so the mentor replacing their own
     photo later changes nothing here (F4-6). Best-effort: None on failure."""
     try:
-        data, content_type = await client.download_attachment(attachment_id)
+        picture = await photo_metadata.download(client, attachment_id)
+        if picture is None:
+            return None
+        data, content_type = picture
         ext = {
             "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif",
         }.get((content_type or "").split(";")[0].strip().lower(), "jpg")
@@ -2038,6 +2050,7 @@ async def set_presenter_photo(
         raise EventError("Please choose a JPEG, PNG, WebP or GIF image for the photo.")
     if len(data_base64) > cfg.MAX_IMAGE_B64_CHARS:
         raise EventError("That image is too large — please use one under 5 MB.")
+    data_base64 = _without_hidden_details(data_base64)
     attachment_id = await client.upload_attachment(
         filename=filename or "presenter-photo", content_type=content_type,
         data_base64=data_base64, related_type=cfg.PRESENTER_ENTITY,
@@ -2064,4 +2077,4 @@ async def get_presenter_photo(
     photo_id = row.get("photoId")
     if not photo_id:
         return None
-    return await client.download_attachment(photo_id)
+    return await photo_metadata.download(client, photo_id)

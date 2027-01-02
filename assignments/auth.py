@@ -56,6 +56,26 @@ def _names(user: dict[str, Any], field: str) -> Optional[list[str]]:
     return list(v.values()) if isinstance(v, dict) else list(v)
 
 
+# Two-step verification on an account (#98): the applications cannot take the
+# code yet, so they say why the sign-in stops.
+SECOND_STEP = (
+    "Your password is correct, but your account has two-step verification turned on, "
+    "and the applications cannot ask for the code yet. Ask a {abbr} administrator to "
+    "turn two-step verification off for your account, then sign in again."
+)
+
+
+def _second_step_asked(resp: httpx.Response) -> bool:
+    """Whether the CRM accepted the password and now wants the six-digit code.
+
+    EspoCRM answers 401 with this reason only after the password has matched
+    (``Core/Api/Auth.php``, ``handleSecondStepRequired``); a wrong password or
+    an unknown user name is a plain 401. So only someone who holds the password
+    is ever told, and nobody learns from it whether an account exists."""
+    return (resp.status_code == 401
+            and resp.headers.get("X-Status-Reason") == "second-step-required")
+
+
 async def _app_user(base_url: str, headers: dict[str, str], timeout: int) -> httpx.Response:
     async with httpx.AsyncClient(timeout=timeout) as client:
         return await client.get(
@@ -125,6 +145,8 @@ async def authenticate(
         {"Espo-Authorization": cred},
         settings.request_timeout_seconds,
     )
+    if _second_step_asked(resp):
+        raise AuthError(SECOND_STEP.format(abbr=abbr()))
     if resp.status_code in (401, 403):
         raise AuthError("Invalid username or password.")
     if resp.status_code >= 400:

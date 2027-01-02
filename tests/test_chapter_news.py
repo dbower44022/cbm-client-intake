@@ -21,6 +21,7 @@ from core.app import create_app
 from core.config import get_settings
 from forms import info_request, volunteer
 from news import rules, service
+from tests import pictures
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
@@ -198,7 +199,7 @@ class FakeCrm:
         return dict(self.rows[entity][rid])
 
     async def download_attachment(self, aid):
-        return b"PNG", "image/png"
+        return pictures.PNG, "image/png"
 
 
 @pytest.fixture(autouse=True)

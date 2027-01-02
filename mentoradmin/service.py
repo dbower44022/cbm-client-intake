@@ -1764,7 +1764,15 @@ async def provision_mentor_user_steps(
             f"CRM's welcome email may not have been sent."
         )
     else:
-        done_msg = f"Created login {user_name} in {team_label} and sent a welcome email."
+        # The CRM answers the create the same way whether its welcome email went
+        # or was refused (it only logs the refusal), so never say it was sent
+        # (#97).
+        done_msg = (
+            f"Created login {user_name} in {team_label}. The CRM was asked to send a "
+            f"welcome email, but it does not report whether the email went. Ask "
+            f"the {who} whether it arrived. If it did not, a CRM administrator "
+            f"can give them a password."
+        )
     yield _step("login", "done", done_msg)
     yield {"step": "done", "status": "done", "message": "Provisioning complete", "result": result}
 

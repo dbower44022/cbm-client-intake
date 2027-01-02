@@ -310,3 +310,99 @@ def test_reminder_switch_is_not_decided_at_startup():
     src = inspect.getsource(worker.main)
     assert "reminders_on" not in src
     assert "_reminder_state(settings)" in src
+
+
+# --- the mail jobs read their switches on every pass (#34) ---------------------
+
+def test_which_mail_jobs_are_on():
+    mail = dict(database_url="postgresql://db/x", gmail_sync=True, ops_mailbox="info@example.org")
+    assert worker._mail_jobs(Settings(**mail)) == {"gmail", "inbound"}
+    assert worker._mail_jobs(Settings(**mail, comms_digest=True)) == {"gmail", "inbound", "digest"}
+    assert worker._mail_jobs(Settings(**mail, ops_inbound_seconds=0)) == {"gmail"}
+    assert worker._mail_jobs(Settings(**{**mail, "ops_mailbox": ""})) == {"gmail"}
+    assert worker._mail_jobs(Settings(**{**mail, "gmail_sync": False}, comms_digest=True)) == set()
+
+
+def test_email_reading_switched_on_in_system_settings_starts_and_stops(monkeypatch, caplog):
+    """The worker itself, its environment holding no mail switch: reading starts
+    when System Settings turns it on, with no restart, and stops when it is off.
+    The digest switched on waits for its next hour."""
+    import asyncio
+    import builtins
+    from datetime import datetime, timedelta, timezone
+
+    import comms.digest
+    import ops.inbound
+    from core import settings_store
+    from core.config import apply_overrides, get_settings
+
+    for name in ("GMAIL_SYNC", "OPS_MAILBOX", "COMMS_DIGEST"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in {"DATABASE_URL": "postgresql://nobody@db.invalid/none", "ESPO_DRY_RUN": "true",
+                        "WORKER_POLL_SECONDS": "0", "GMAIL_SYNC_SECONDS": "0",
+                        "OPS_INBOUND_SECONDS": "1"}.items():
+        monkeypatch.setenv(name, value)
+    get_settings.cache_clear()
+    apply_overrides({})
+    on = {"gmail_sync": "true", "ops_mailbox": "info@example.org", "comms_digest": "true"}
+    reads, ran, stops, beats = [0], {"gmail": [], "inbound": [], "digest": []}, [], [0]
+
+    def switched() -> bool:
+        return 3 <= reads[0] <= 5
+
+    async def refresh(store, settings):
+        reads[0] += 1
+        apply_overrides(on if switched() else {})
+        if reads[0] == 9:
+            stops[0]()
+        return True
+
+    def job(name):
+        async def go(*a, **kw):
+            ran[name].append(switched())
+        return go
+
+    async def nothing(*a, **kw):
+        return None
+
+    class Store:
+        async def claim_due(self, *a, **kw):
+            return []
+
+        async def heartbeat(self, **kw):
+            await asyncio.sleep(0)
+            beats[0] += 1
+
+        def __getattr__(self, name):
+            return nothing
+
+    async def go():
+        loop = asyncio.get_running_loop()
+        monkeypatch.setattr(loop, "add_signal_handler",
+                            lambda sig, stop: stops.append(stop), raising=False)
+        await asyncio.wait_for(worker.main(), 30)
+
+    monkeypatch.setattr(worker.store_mod, "make_store", lambda s: Store())
+    monkeypatch.setattr(settings_store, "make_settings_store", lambda s: object())
+    monkeypatch.setattr(settings_store, "refresh_into_config", refresh)
+    monkeypatch.setattr(settings_store, "sweep_reverts", nothing)
+    monkeypatch.setattr(worker, "run_gmail_cycle", job("gmail"))
+    monkeypatch.setattr(ops.inbound, "run_inbound_cycle", job("inbound"))
+    monkeypatch.setattr(comms.digest, "run_digest_cycle", job("digest"))
+    monkeypatch.setattr(worker, "_next_digest_time",
+                        lambda s, now: now + timedelta(hours=1) if s.comms_digest
+                        else datetime(2000, 1, 1, tzinfo=timezone.utc))
+    # System Settings is read again on every pass, not every five seconds.
+    monkeypatch.setattr(worker, "max", lambda *a: 0 if a[0] == 5 else builtins.max(*a), raising=False)
+    caplog.set_level("INFO")
+    try:
+        asyncio.run(go())
+    finally:
+        apply_overrides({})
+        get_settings.cache_clear()
+    assert len(ran["gmail"]) == 3 and all(ran["gmail"])
+    assert ran["inbound"] and all(ran["inbound"])
+    assert ran["digest"] == []
+    for words in ("gmail sync enabled", "inbound mailbox poll enabled", "daily email digest enabled",
+                  "gmail sync switched off", "inbound mailbox poll switched off"):
+        assert words in caplog.text

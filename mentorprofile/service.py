@@ -35,7 +35,7 @@ from core.branding import abbr
 import logging
 from typing import Any, Optional, Protocol
 
-from core import contact_detail_lists as detail_lists, contact_details, inline_images, login_guard, member_kinds
+from core import contact_detail_lists as detail_lists, contact_details, inline_images, login_guard, member_kinds, photo_metadata
 from core.espo import EspoError, is_forbidden, is_not_found
 from core.phone import e164_or_none, to_e164
 from sessions.service import (
@@ -934,13 +934,18 @@ async def field_required(
     return required
 
 
-def _check_image(content_type: str, data_base64: str) -> None:
+def _check_image(content_type: str, data_base64: str) -> str:
+    """The picture to store: checked, and without its hidden details."""
     if content_type not in ALLOWED_IMAGE_TYPES:
         raise MentorProfileError(
             "Please choose a JPEG, PNG, WebP, or GIF image for your photo."
         )
     if len(data_base64) > MAX_PHOTO_B64_CHARS:
         raise MentorProfileError("That image is too large — please use one under 5 MB.")
+    try:
+        return photo_metadata.clean_base64(data_base64)
+    except photo_metadata.UnreadablePicture as exc:
+        raise MentorProfileError(str(exc)) from exc
 
 
 async def set_own_photo(
@@ -957,7 +962,7 @@ async def set_own_photo(
     A sign-in with no member record has no mentor profile to hold a photo:
     its picture is the sign-in's own (``User.avatar``), when the CRM lets the
     sign-in edit itself. ``signin`` in the answer says which was written."""
-    _check_image(content_type, data_base64)
+    data_base64 = _check_image(content_type, data_base64)
     profile_id = await _own(client, user_id)
     if not profile_id:
         if not await may_edit_own_user(client, user):
@@ -1006,8 +1011,8 @@ async def get_own_photo(client: ProfileClient, user_id: str) -> Optional[tuple[b
     if not attachment_id:
         return None
     if profile_id and isinstance(client, OwnProfileClient):
-        return await client.download_own(attachment_id)
-    return await client.download_attachment(attachment_id)
+        return photo_metadata.for_serving(await client.download_own(attachment_id), attachment_id)
+    return await photo_metadata.download(client, attachment_id)
 
 
 # --- inline images (the internal bio editors) --------------------------------
