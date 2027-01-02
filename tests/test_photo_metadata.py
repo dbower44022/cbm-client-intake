@@ -48,6 +48,19 @@ def test_a_picture_that_cannot_be_read_is_never_passed_on(data):
     assert photo_metadata.for_serving((data, "image/jpeg"), "a1") is None
 
 
+def test_a_file_made_to_be_slow_is_read_as_fast_as_any_other():
+    """Five megabytes of fill bytes in a JPEG's scan took the square of their
+    number: hours, with every other request waiting."""
+    import time
+
+    run = pic.JPEG[:-2] + b"\xff" * 5_000_000
+    began = time.monotonic()
+    assert photo_metadata.clean(run + b"\x00\xff\xd9") == (run + b"\x00\xff\xd9", "image/jpeg")
+    data, _ = photo_metadata.clean(run + b"\xfe\x00\x08SECRET\xff\xd9")
+    assert b"SECRET" not in data
+    assert time.monotonic() - began < 10
+
+
 class Crm:
     """A CRM holding one stored picture, for every road that serves it."""
 

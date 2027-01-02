@@ -72,8 +72,11 @@ def _only_orientation(value: int) -> bytes:
 # Frame headers, Huffman/arithmetic/quantisation tables, scan, line count,
 # restart interval. (C8 is reserved.)
 _JPEG_DRAWS = (set(range(0xC0, 0xD0)) - {0xC8}) | {0xDA, 0xDB, 0xDC, 0xDD}
-# The end of a scan: a marker that is neither a stuffed byte nor a restart.
-_SCAN_END = re.compile(rb"\xff+[^\x00\xd0-\xd7\xff]")
+# The end of a scan: a marker that is neither a stuffed byte nor a restart. Fill
+# bytes before it stay with the scan, as the format allows. Never "\xff+": on a
+# long run of them that takes the square of its length, and one small file made
+# for it would hold the whole process for hours.
+_SCAN_END = re.compile(rb"\xff[^\x00\xd0-\xd7\xff]")
 
 
 def _jpeg(data: bytes) -> bytes:
