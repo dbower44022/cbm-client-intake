@@ -12,6 +12,7 @@ from core.espo import EspoError
 from forms import info_request
 from sessions import details, service
 from sessions.config import DOMAINS, MENTOR, PARTNER, SPONSOR
+from tests import pictures
 
 _USER = {"userId": "u1", "userName": "boss", "name": "The Boss", "isAdmin": True, "token": "tok"}
 
@@ -1916,7 +1917,7 @@ async def test_upload_inline_image_creates_inline_attachment():
     fake = Fake()
     res = await service.upload_inline_image(
         fake, filename="shot.png", content_type="image/png",
-        data_base64="aGVsbG8=", field="sessionNotes",
+        data_base64=pictures.b64(pictures.PNG), field="sessionNotes",
     )
     att = fake.attachments[0]
     assert res["id"] == att["id"]
@@ -1942,7 +1943,7 @@ async def test_upload_inline_image_filename_gets_the_type_extension():
     for given, ctype, expected in cases:
         await service.upload_inline_image(
             fake, filename=given, content_type=ctype,
-            data_base64="aGk=", field="sessionNotes",
+            data_base64=pictures.b64(pictures.PNG), field="sessionNotes",
         )
         assert fake.attachments[-1]["filename"] == expected, (given, ctype)
 
@@ -1953,12 +1954,12 @@ async def test_upload_inline_image_validates_field_type_and_size():
     with pytest.raises(service.SessionError):     # not a wysiwyg session field
         await service.upload_inline_image(
             fake, filename="x", content_type="image/png",
-            data_base64="aGVsbG8=", field="status",
+            data_base64=pictures.b64(pictures.PNG), field="status",
         )
     with pytest.raises(service.SessionError):     # not an image type
         await service.upload_inline_image(
             fake, filename="x", content_type="application/pdf",
-            data_base64="aGVsbG8=", field="sessionNotes",
+            data_base64=pictures.b64(pictures.PNG), field="sessionNotes",
         )
     huge = "A" * (service.INLINE_IMAGE_MAX_MB * 1024 * 1024 * 4 // 3 + 8)
     with pytest.raises(service.SessionError) as exc:  # over the size cap

@@ -21,6 +21,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 
+from core import photo_metadata
 from core.config import Settings, get_settings
 from core.espo import EspoError
 
@@ -94,7 +95,8 @@ async def website_image(name: str, request: Request) -> Response:
     image = await store.get_image(name)
     if image is None:
         raise HTTPException(status_code=404, detail="Not Found")
-    etag = f'"{image["sha256"]}"'
+    # "-1": the copy served is the cleaned one, never one cached before #88.
+    etag = f'"{image["sha256"]}-1"'
     headers = {
         "ETag": etag,
         "Cache-Control": f"public, max-age={IMAGE_MAX_AGE}",
@@ -102,7 +104,10 @@ async def website_image(name: str, request: Request) -> Response:
     }
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers=headers)
-    response = Response(content=image["data"], media_type=image["contentType"], headers=headers)
+    picture = photo_metadata.for_serving((image["data"], image["contentType"]), f"website/{name}")
+    if picture is None:
+        raise HTTPException(status_code=404, detail="Not Found")
+    response = Response(content=picture[0], media_type=picture[1], headers=headers)
     _allow_origin(request, response, settings)
     return response
 
@@ -234,12 +239,13 @@ async def mentor_photo(slug: str, request: Request) -> Response:
     photo_id = mentor["photoId"]
     ttl = max(0, int(settings.website_cache_seconds))
     try:
-        data, ctype = await content.cache.get(
-            f"photo:{photo_id}", ttl, lambda: _client(request).download_attachment(photo_id))
+        picture = await content.cache.get(
+            f"photo:{photo_id}", ttl, lambda: photo_metadata.download(_client(request), photo_id))
     except EspoError as exc:
         raise HTTPException(status_code=404, detail="Not Found") from exc
-    if not str(ctype).startswith("image/"):
+    if picture is None:  # not a picture, or one that cannot be read
         raise HTTPException(status_code=404, detail="Not Found")
+    data, ctype = picture
     return Response(content=data, media_type=ctype, headers={
         "Cache-Control": f"public, max-age={IMAGE_MAX_AGE}", "X-Content-Type-Options": "nosniff"})
 

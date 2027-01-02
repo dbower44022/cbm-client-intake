@@ -27,7 +27,7 @@ from assignments.auth import (
     session_expired,
 )
 from assignments.espo_user import client_for
-from core import action_log, contact_detail_lists as detail_lists, history, terms
+from core import action_log, contact_detail_lists as detail_lists, history, photo_metadata, terms
 from core.admin_client import admin_client_factory
 from core.app_config import make_app_config_store
 from core.config import Settings, get_settings
@@ -840,9 +840,12 @@ async def mentor_photo(mentor_id: str, request: Request) -> Response:
         rec = await client.get(service.MENTOR_PROFILE, mentor_id, select="profilePhotoId")
         if not rec.get("profilePhotoId"):
             raise HTTPException(status_code=404, detail="No profile photo.")
-        data, content_type = await client.download_attachment(rec["profilePhotoId"])
+        picture = await photo_metadata.download(client, rec["profilePhotoId"])
     except EspoError as exc:
         raise _crm_failure(request, exc, "Could not load the photo")
+    if picture is None:
+        raise HTTPException(status_code=404, detail="No profile photo.")
+    data, content_type = picture
     return Response(content=data, media_type=content_type, headers={"Cache-Control": "private, no-store"})
 
 

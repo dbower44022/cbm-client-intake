@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from assignments import auth, service
 from core.config import Settings, get_settings
 from core.espo import EspoError
+from tests import pictures
 
 
 class FakeClient:
@@ -94,7 +95,7 @@ class FakeClient:
         return "att-9"
 
     async def download_attachment(self, attachment_id):
-        return b"png-bytes", "image/png"
+        return pictures.PNG, "image/png"
 
     async def metadata_enum_options(self, entity, field):
         return self._enum_options.get((entity, field))
@@ -1883,14 +1884,14 @@ async def test_upload_inline_image_is_gated_on_the_live_field_type():
     with pytest.raises(service.AssignError):
         await service.upload_inline_image(
             client, filename="x", content_type="image/png",
-            data_base64="aGk=", field="description",
+            data_base64=pictures.b64(pictures.PNG), field="description",
         )
     assert client.uploads == []
     # description converted => stored as an Inline Attachment on CEngagement.
     client = FakeClient(engagement_fields=_WYSIWYG_ENG_FIELDS)
     res = await service.upload_inline_image(
         client, filename="shot.png", content_type="image/png",
-        data_base64="aGk=", field="description",
+        data_base64=pictures.b64(pictures.PNG), field="description",
     )
     assert res == {"id": "att-9"}
     assert client.uploads == [

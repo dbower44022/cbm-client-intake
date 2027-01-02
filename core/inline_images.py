@@ -21,6 +21,9 @@ from __future__ import annotations
 import logging
 from typing import Collection
 
+from core import photo_metadata
+from core.espo import EspoError
+
 log = logging.getLogger(__name__)
 
 
@@ -87,6 +90,10 @@ async def upload_inline_image(
             f"The image is too large (limit {INLINE_IMAGE_MAX_MB} MB)."
             + (" " + too_large_hint if too_large_hint else "")
         )
+    try:
+        data_base64 = photo_metadata.clean_base64(data_base64)
+    except photo_metadata.UnreadablePicture as exc:
+        raise InlineImageError(str(exc)) from exc
     attachment_id = await client.upload_attachment(
         filename=attachment_name(filename, content_type),
         content_type=content_type,
@@ -107,5 +114,9 @@ async def fetch_inline_image(client, attachment_id: str) -> tuple[bytes, str]:
     """The attachment's bytes + content type, read AS THE CALLER'S CLIENT —
     when that is the signed-in user, EspoCRM checks access against the related
     record, so a viewer sees an image iff they can read the record it belongs
-    to."""
-    return await client.download_attachment(attachment_id)
+    to. Its hidden details are taken out (``core/photo_metadata.py``); one that
+    cannot be read is refused, never passed on as it is."""
+    picture = await photo_metadata.download(client, attachment_id)
+    if picture is None:
+        raise EspoError(f"image {attachment_id} is not a readable picture")
+    return picture

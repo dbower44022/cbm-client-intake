@@ -13,6 +13,7 @@ from core.config import get_settings
 from directory import service
 from directory.config import COMPANIES, MENTORS
 from forms import info_request, volunteer
+from tests import pictures
 
 
 @pytest.fixture(autouse=True)
@@ -630,9 +631,9 @@ async def test_mentor_availability_is_best_effort():
 @pytest.mark.asyncio
 async def test_mentor_photo_returns_bytes_or_none():
     fake = _mentor_profile_fake()
-    fake.photos["att1"] = (b"JPEGDATA", "image/jpeg")
+    fake.photos["att1"] = (pictures.JPEG, "image/jpeg")
     data, ct = await service.mentor_photo(fake, "m1")
-    assert data == b"JPEGDATA" and ct == "image/jpeg"
+    assert data == pictures.JPEG and ct == "image/jpeg"
 
     # A mentor with no photo -> None (the endpoint turns this into a 404).
     fake.records[("CMentorProfile", "m3")] = {"id": "m3", "profilePhotoId": None}

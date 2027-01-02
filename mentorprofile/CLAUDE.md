@@ -45,6 +45,11 @@ deliberately omitted.
   website, its preview, the member profile page or the Directories.
 - Photo upload is base64 JSON → Attachment → `profilePhotoId`; display proxies
   through the app (`GET /photo`) because the browser can't reach the CRM.
+- **Every photo loses its hidden details** (GPS position, camera, time; #88):
+  `core/photo_metadata.py` cleans it when it is uploaded and again when it is
+  served, on every road, and a file it cannot read is refused or shown as no
+  photo. A new road that serves a picture calls `photo_metadata.download`,
+  never `download_attachment`.
 - Also hosts the **email-signature editor** (EspoCRM `Preferences.signature`),
   whose toolbar carries the Insert-logo button (`ORGANIZATION_LOGO_URL` — see
   the CBMRichText convention); uploaded/pasted images stay refused because

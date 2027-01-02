@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
-from core import action_log, assignment_declines, history
+from core import action_log, assignment_declines, history, photo_metadata
 from core.config import get_settings
 from core.espo import EspoError, forbidden_hint, is_forbidden, validation_message
 
@@ -413,6 +413,11 @@ async def _mentor_file(request: Request, mentor_id: str, field: str, what: str) 
         data, content_type = await client.download_attachment(rec[f"{field}Id"])
     except EspoError as exc:
         raise _crm_failure(request, exc, f"Could not load the {what}")
+    if field == "profilePhoto":
+        picture = photo_metadata.for_serving((data, content_type), rec[f"{field}Id"])
+        if picture is None:
+            raise HTTPException(status_code=404, detail=f"No {what} on file.")
+        data, content_type = picture
     return Response(content=data, media_type=content_type, headers={"Cache-Control": "private, no-store"})
 
 

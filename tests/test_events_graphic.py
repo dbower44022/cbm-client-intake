@@ -22,8 +22,9 @@ from forms import info_request
 
 from tests.test_events_public import FakeEspo, build
 from tests.test_events_service import make_event
+from tests import pictures
 
-PNG = base64.b64encode(b"\x89PNG\r\n\x1a\nfake").decode()
+PNG = base64.b64encode(pictures.PNG).decode()
 
 
 @pytest.fixture(autouse=True)
@@ -36,7 +37,7 @@ def _clear():
 class GraphicEspo(FakeEspo):
     """FakeEspo plus the attachment calls the graphic path needs."""
 
-    def __init__(self, events=None, attachment=(b"IMAGEBYTES", "image/png"), **kw):
+    def __init__(self, events=None, attachment=(pictures.PNG, "image/png"), **kw):
         super().__init__(events=events, **kw)
         self.attachment = attachment
         self.uploaded = []
@@ -127,7 +128,7 @@ def test_public_image_served_for_a_published_event(monkeypatch):
     client, fake = _public_app(monkeypatch, events)
     resp = client.get("/api/events/grant-writing-basics/image")
     assert resp.status_code == 200
-    assert resp.content == b"IMAGEBYTES"
+    assert resp.content == pictures.PNG
     assert resp.headers["content-type"].startswith("image/png")
 
 

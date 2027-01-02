@@ -34,7 +34,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 
 from assignments.auth import current_user
 from core.action_log import CAT_RECORD_EDIT, record_action
-from core import contact_details
+from core import contact_details, photo_metadata
 from core.config import get_settings
 from core.espo import EspoApi, EspoError
 
@@ -339,9 +339,12 @@ async def image(event_id: str, request: Request) -> Response:
     if event is None or not attachment_id:
         raise HTTPException(status_code=404, detail="Not found.")
     try:
-        data, content_type = await client.download_attachment(attachment_id)
+        picture = await photo_metadata.download(client, attachment_id)
     except EspoError as exc:
         raise HTTPException(status_code=502, detail="Image unavailable.") from exc
+    if picture is None:
+        raise HTTPException(status_code=404, detail="Not found.")
+    data, content_type = picture
     ttl = max(0, get_settings().events_cache_seconds)
     return Response(
         content=data,

@@ -13,6 +13,7 @@ from core.config import get_settings
 from core.espo import EspoError
 from forms import info_request
 from mentorprofile import service
+from tests import pictures
 
 _USER = {"userId": "u1", "userName": "jane", "name": "Jane Mentor",
          "isAdmin": False, "token": "tok", "teams": ["Mentor Team"], "roles": []}
@@ -77,7 +78,7 @@ class FakeClient:
         return "att-1"
 
     async def download_attachment(self, attachment_id):
-        return b"jpegbytes", "image/jpeg"
+        return pictures.JPEG, "image/jpeg"
 
 
 # --- own-profile resolution ---
@@ -323,7 +324,7 @@ async def test_meeting_fields_activate_when_crm_has_them():
 async def test_set_own_photo_uploads_and_links():
     client = FakeClient()
     result = await service.set_own_photo(
-        client, "u1", filename="me.jpg", content_type="image/jpeg", data_base64="aGk="
+        client, "u1", filename="me.jpg", content_type="image/jpeg", data_base64=pictures.b64(pictures.PNG)
     )
     assert client.uploads == [("me.jpg", "image/jpeg", "CMentorProfile", "profilePhoto", "Attachment")]
     assert ("CMentorProfile", "m1", {"profilePhotoId": "att-1"}) in client.updates
@@ -335,7 +336,7 @@ async def test_set_own_photo_rejects_bad_type_and_oversize():
     client = FakeClient()
     with pytest.raises(service.MentorProfileError):
         await service.set_own_photo(client, "u1", filename="a.pdf",
-                                    content_type="application/pdf", data_base64="aGk=")
+                                    content_type="application/pdf", data_base64=pictures.b64(pictures.PNG))
     big = "A" * (service.MAX_PHOTO_B64_CHARS + 1)
     with pytest.raises(service.MentorProfileError):
         await service.set_own_photo(client, "u1", filename="a.jpg",
@@ -353,7 +354,7 @@ async def test_get_own_photo_none_when_unset():
 async def test_get_own_photo_streams_bytes():
     client = FakeClient(record={"id": "m1", "profilePhotoId": "att-9", "contactRecordId": None})
     data, ctype = await service.get_own_photo(client, "u1")
-    assert data == b"jpegbytes" and ctype == "image/jpeg"
+    assert data == pictures.JPEG and ctype == "image/jpeg"
 
 
 @pytest.mark.asyncio
@@ -450,7 +451,7 @@ def test_crm_403_returns_readable_permission_message(monkeypatch):
     monkeypatch.setattr("mentorprofile.router.service.set_own_photo", boom)
     with TestClient(_app(monkeypatch)) as c:
         r = c.post("/mentorprofile/api/photo",
-                   json={"filename": "a.jpg", "contentType": "image/jpeg", "dataBase64": "aGk="})
+                   json={"filename": "a.jpg", "contentType": "image/jpeg", "dataBase64": pictures.b64(pictures.PNG)})
     assert r.status_code == 403
     assert "contact CBM staff" in r.json()["detail"]
 
@@ -483,13 +484,13 @@ def test_photo_get_streams_bytes(monkeypatch):
     _authed(monkeypatch)
 
     async def fake_photo(client, user_id):
-        return b"jpegbytes", "image/jpeg"
+        return pictures.JPEG, "image/jpeg"
 
     monkeypatch.setattr("mentorprofile.router.service.get_own_photo", fake_photo)
     with TestClient(_app(monkeypatch)) as c:
         r = c.get("/mentorprofile/api/photo")
     assert r.status_code == 200
-    assert r.content == b"jpegbytes"
+    assert r.content == pictures.JPEG
     assert r.headers["content-type"] == "image/jpeg"
     assert "no-store" in r.headers["cache-control"]
 
@@ -662,7 +663,7 @@ async def test_upload_inline_image_stores_on_own_profile():
     client = FakeClient()
     res = await service.upload_inline_image(
         client, "u1", filename="shot.png", content_type="image/png",
-        data_base64="aGk=", field="mentorProfessionalBio",
+        data_base64=pictures.b64(pictures.PNG), field="mentorProfessionalBio",
     )
     assert res == {"id": "att-1"}
     assert client.uploads == [
@@ -678,7 +679,7 @@ async def test_upload_inline_image_rejects_about_mentor_and_unknown_fields():
         with pytest.raises(service.MentorProfileError):
             await service.upload_inline_image(
                 client, "u1", filename="x", content_type="image/png",
-                data_base64="aGk=", field=field,
+                data_base64=pictures.b64(pictures.PNG), field=field,
             )
     assert client.uploads == []
 
@@ -689,7 +690,7 @@ async def test_upload_inline_image_requires_a_linked_profile():
     with pytest.raises(service.MentorProfileError):
         await service.upload_inline_image(
             client, "u1", filename="x", content_type="image/png",
-            data_base64="aGk=", field="mentorProfessionalBio",
+            data_base64=pictures.b64(pictures.PNG), field="mentorProfessionalBio",
         )
     assert client.uploads == []
 

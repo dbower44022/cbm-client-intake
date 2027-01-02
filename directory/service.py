@@ -13,7 +13,7 @@ import logging
 from datetime import date
 from typing import Any, Optional, Protocol
 
-from core import contact_detail_lists as detail_lists, grid_filters, long_lists, member_kinds
+from core import contact_detail_lists as detail_lists, grid_filters, long_lists, member_kinds, photo_metadata
 from core.espo import EspoError
 from sessions.details import (
     _acl_edit_levels,
@@ -967,7 +967,7 @@ async def mentor_photo(
     attachment_id = rec.get("profilePhotoId")
     if not attachment_id:
         return None
-    return await client.download_attachment(attachment_id)
+    return await photo_metadata.download(client, attachment_id)
 
 
 async def mentor_availability(

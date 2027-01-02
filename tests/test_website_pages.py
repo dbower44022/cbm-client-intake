@@ -19,6 +19,7 @@ from core.config import apply_overrides, get_settings
 from core.espo import EspoError
 from forms import info_request
 from website import content
+from tests import pictures
 
 _STATIC = Path(__file__).resolve().parents[1] / "website" / "static"
 
@@ -62,7 +63,7 @@ class FakeCRM:
         return {"list": []}
 
     async def download_attachment(self, attachment_id):
-        return b"\x89PNG\r\n\x1a\nphoto", "image/png"
+        return pictures.PNG, "image/png"
 
 
 @pytest.fixture(autouse=True)
@@ -229,6 +230,23 @@ def test_a_photo_is_served_for_a_shown_mentor_only(monkeypatch):
     assert resp.status_code == 200 and resp.headers["content-type"] == "image/png"
     assert client.get("/api/website/mentors/grace-hopper/photo").status_code == 404
     assert client.get("/api/website/mentors/hidden-one/photo").status_code == 404
+
+
+def test_a_phone_photo_is_served_without_where_it_was_taken(monkeypatch):
+    """Anyone can open this address, so the GPS position must not be in it (#88)."""
+    stored = [pictures.phone_jpeg()]
+
+    async def phone(self, attachment_id):
+        return stored[0], "image/jpeg"
+
+    client = _client(monkeypatch)
+    monkeypatch.setattr(FakeCRM, "download_attachment", phone)
+    served = client.get("/api/website/mentors/ada-lovelace/photo")
+    assert served.status_code == 200
+    assert not [s for s in pictures.SECRETS if s in served.content]
+    content.cache.clear()
+    stored[0] = b"unreadable" + pictures.phone_tiff()
+    assert client.get("/api/website/mentors/ada-lovelace/photo").status_code == 404
 
 
 def test_the_page_points_at_the_photo_and_the_search_on_this_application(monkeypatch):
