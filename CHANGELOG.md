@@ -30,6 +30,19 @@ Members see:
   link no longer speaks of one.
 - On a phone, the Directories' list takes the width of the window with the
   preview under it, and a grid keeps its words whole.
+- In every pop-up with a date and a time, Escape closes only the open calendar
+  or time box. It used to close the whole **New event** pop-up and lose what was
+  typed. Only one of the two is open at a time.
+- **New event** and **Edit event** mark the fields the CRM requires, such as
+  **Event type**, and ask for an empty one by name.
+- In Submission Admin, the conversation shows an answer as soon as it is sent.
+  It used to say that there was no conversation yet.
+- In Marketing Management, **Responses** and **Links** name a form and its
+  status in plain words, Escape closes **Pick the email**, a note on a lead
+  carries the chapter's own date, and a lead with no address shows no address
+  status. An in-person event shows no hosting method.
+- The four new courses, still *Draft*, follow what the screens show (revision
+  0.2).
 - An event's picture on its public page has no navy frame, and the **New
   contribution** window has room at its edges.
 
@@ -57,6 +70,11 @@ the release that carries this.
 - **#97**: the wording of the login step. The CRM does not report a refusal.
 - **#147, #171, #180**: the repairs above; the nightly Google test no longer
   calls Calendar switched off where only the web part has its switch.
+- **#156, #157, the walk of the four courses** on the Association's system:
+  `coordination/sittings/2027-01-01-courses-report.md`. Faults 2, 3, 4, 7, 8, 9
+  and parts of 11, 12, 13 and 15 are repaired here. Fault 1, real mail in the
+  training system's shared mailbox, needs a decision before trainees take the
+  Submission Admin course.
 - **#138, #152, #153, #177**: the trainer's guide, the demo records and
   `SANDBOX-RESET.md` follow the clean copy of 01-02-27.
 - Found in review and repaired: a small JPEG made for the purpose could have
@@ -67,7 +85,7 @@ the release that carries this.
   imported while that file had replaced the signed-in person, and kept the
   replacement. They are now imported before the first test.
 - No migration, no new setting, no change to any CRM.
-- Checked: the full test suite on the assembled tree (11,722 passed, 114
+- Checked: the full test suite on the assembled tree (11,731 passed, 114
   skipped, none failed). Nothing here was run against a real CRM or a real
   mailbox for this release.
 - Owed: after the deploy, read the worker's log for "gmail sync enabled" and
