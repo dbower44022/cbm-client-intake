@@ -156,9 +156,22 @@
     return why;
   }
   document.addEventListener("click", function () { closeAll(null); });
-  // Escape closes an open time grid (UI-34); inside a pop-up it closes only
-  // the grid, not the pop-up (dialog.js sees the grid open first).
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(null); });
+  // One of the calendar (datefield.js) and the time grid is open at a time.
+  document.addEventListener("cbm-pop-open", function (e) { if (e.detail !== "time") closeAll(null); });
+  // Escape closes an open time grid (UI-34) and nothing else: taken on the
+  // way down, before the handler of a pop-up around the control, which would
+  // close too and lose what was typed. The keyboard may be in the time box, in
+  // the grid or nowhere, so no one element can answer for it.
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    var open = Array.prototype.filter.call(document.querySelectorAll(".cbm-dt__pop.open"),
+      function (p) { return p.getClientRects().length; })[0];
+    closeAll(null);
+    if (!open) return;
+    e.preventDefault();
+    e.stopPropagation();
+    open.parentNode.querySelector(".cbm-dt__time").focus();
+  }, true);
 
   CBMDateTime.create = function (options) {
     var opts = options || {};
@@ -298,7 +311,10 @@
     }
 
     function setOpen(opening) {
-      if (opening) closeAll(pop);
+      if (opening) {
+        closeAll(pop);
+        document.dispatchEvent(new CustomEvent("cbm-pop-open", { detail: "time" }));
+      }
       pop.classList.toggle("open", opening);
       timeEl.setAttribute("aria-expanded", opening ? "true" : "false");
       if (opening) {
@@ -328,15 +344,6 @@
         e.preventDefault();
         if (timeEl.value) choose("");
       }
-    });
-    // Escape inside the grid closes it and returns to the time box; it never
-    // reaches a pop-up around the control (UI-18: Escape there is Cancel).
-    pop.addEventListener("keydown", function (e) {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
-      setOpen(false);
-      timeEl.focus();
     });
     dateEl.addEventListener("change", function () {
       // Clearing the date clears the field: a time with no date means nothing.

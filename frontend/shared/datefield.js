@@ -65,6 +65,19 @@
   document.addEventListener("click", function (e) {
     if (openPop && !openPop.wrap.contains(e.target)) closeOpen();
   });
+  // One of the calendar and the time grid (datetime.js) is open at a time.
+  document.addEventListener("cbm-pop-open", function (e) { if (e.detail !== "date") closeOpen(); });
+  // Escape closes an open calendar and nothing else, wherever the keyboard
+  // is: taken before the handler of a pop-up around the field (UI-18).
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || !openPop) return;
+    var wrap = openPop.wrap, seen = wrap.getClientRects().length;
+    closeOpen();
+    if (!seen) return;
+    e.preventDefault();
+    e.stopPropagation();
+    wrap.querySelector(".cbm-date__box").focus();
+  }, true);
 
   function enhance(input) {
     if (!input || input.dataset.cbmDate || input.type !== "date") return;
@@ -229,6 +242,7 @@
     function open() {
       if (input.disabled || input.readOnly) return;
       closeOpen();
+      document.dispatchEvent(new CustomEvent("cbm-pop-open", { detail: "date" }));
       var d = fromIso(current()) || new Date();
       view = new Date(d.getFullYear(), d.getMonth(), 1);
       focusDay = iso(d.getFullYear(), d.getMonth(), d.getDate());
