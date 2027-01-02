@@ -4562,10 +4562,12 @@
   // After an action, the record's contacts are read again and their values
   // put into the sections the page already holds, so the contacts table and
   // a reopened form show the new primary values. Nothing is repainted here.
+  // The read takes seconds on a real CRM, with both windows closed: the table
+  // shows the spinner meanwhile (#147). Answers false when the read failed.
   function refreshContactValues() {
     if (!currentDetail || !currentDetails) return Promise.resolve();
     var id = currentDetail.id;
-    return api("/details/" + encodeURIComponent(id)).then(function (res) {
+    return busyOver(document.querySelector('#detailsSections [data-dkey="clientContacts"]'), api("/details/" + encodeURIComponent(id)).then(function (res) {
       if (!currentDetails || currentDetails._for !== id) return;
       var fresh = {};
       (res.contacts || []).forEach(function (c) { fresh[c.id] = c; });
@@ -4573,7 +4575,7 @@
         var f = fresh[c.id];
         if (f) { c.values = f.values; c.fields = f.fields; c.name = f.name; c.title = f.title; }
       });
-    }, function () { /* the table catches up at the next load */ });
+    }, function () { return false; }));
   }
   var contactListsReturn = null;
   function contactDetailsBlock(sec, key, unsaved) {
@@ -4622,7 +4624,12 @@
             return r.recordId === currentDetail.id;
           });
           if (endedHere) { loadDetails(currentDetail.id).then(function () { refreshRecordViews(); }); return; }
-          (changed ? refreshContactValues() : Promise.resolve()).then(function () {
+          (changed ? refreshContactValues() : Promise.resolve()).then(function (read) {
+            if (read !== false) return;
+            var text = "Your change is saved. This page could not be read again, so it still shows the old value. Reload the page to see the new one.";
+            if (window.CBMDialog) return CBMDialog.message({ title: "Saved, but not shown yet", text: text });
+            notice("detailNotice", text, "warn");
+          }).then(function () {
             if (!back) return;          // the form is on the page and never left
             if (changed) repaintDetails("clientContacts");
             var k = key;
