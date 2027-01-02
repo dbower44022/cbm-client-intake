@@ -58,6 +58,20 @@ def test_any_grid_in_a_scrolling_box_does_in_a_narrow_window(directories, browse
     assert broken == [] and over <= 0
 
 
+@pytest.mark.parametrize("path", ["/directory/companies/", "/directory/mentors/"])
+def test_a_directorys_list_has_the_windows_width_on_a_phone(directories, browser, path):  # noqa: F811
+    """Its box was a few pixels wide beside the preview (#171, point 5)."""
+    page = browser.new_page(viewport={"width": 400, "height": 900})
+    local_only(page, directories)
+    page.goto(directories + path)
+    page.wait_for_selector("table.cbm-grid tbody tr", state="visible")
+    wide, high, under = page.evaluate("""() => {
+      const box = document.querySelector('.dir__gridscroll').getBoundingClientRect();
+      return [box.width, box.height, document.getElementById('preview').getBoundingClientRect().top >= box.bottom]; }""")
+    close(page)
+    assert wide > 350 and high > 250 and under
+
+
 # --- a grid whose page gives it no scrolling box (#171, point 4) ---------------
 
 #: Words of letters alone, up to 20, drawn on more than one line.
