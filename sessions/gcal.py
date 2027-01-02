@@ -662,12 +662,16 @@ async def _enable_transcription(
 #   * the event's description is the member's message;
 #   * every failure reaches the member in words and is stored.
 
+#: The built-in message's line about the meeting link, left out of an update
+#: to a meeting that has none (#180).
+LINK_LINE = "Use the meeting link in this invitation to join."
+
 #: The built-in standard message (ruling SI8), used when the setting
 #: ``SESSION_INVITATION_MESSAGE`` is empty.
 BUILT_IN_MESSAGE = (
     "{{member}} of {{chapter}} has scheduled this meeting with you.\n"
     "\n"
-    "Use the meeting link in this invitation to join.\n"
+    f"{LINK_LINE}\n"
     "\n"
     "To change the time, or to add someone to the meeting, reply to "
     "{{member}} at {{member_email}}."
@@ -796,7 +800,8 @@ def _same_text(a: Any, b: Any) -> bool:
     return norm(a) == norm(b)
 
 
-def standard_message(settings: Any, *, member: str, member_email: str) -> str:
+def standard_message(settings: Any, *, member: str, member_email: str,
+                     has_link: bool = True) -> str:
     """The chapter's standard "Message to invitees" with its placeholders
     filled (rulings SI6, SI8): the setting ``SESSION_INVITATION_MESSAGE``,
     or :data:`BUILT_IN_MESSAGE` when the setting is empty.
@@ -805,9 +810,11 @@ def standard_message(settings: Any, *, member: str, member_email: str) -> str:
     ``{{org}}``) the chapter's name, ``{{member_email}}`` the organizer's
     chapter email address, ``{{abbr}}`` the chapter's acronym. In the setting
     the two characters ``\\n`` start a new line (System Settings takes one
-    line)."""
+    line). ``has_link`` False: the built-in text leaves out its line about the
+    meeting link (#180); a chapter's own words are never cut."""
     text = str(getattr(settings, "session_invitation_message", "") or "").strip()
-    text = text.replace("\\n", "\n") if text else BUILT_IN_MESSAGE
+    text = text.replace("\\n", "\n") if text else (
+        BUILT_IN_MESSAGE if has_link else BUILT_IN_MESSAGE.replace(f"{LINK_LINE}\n\n", ""))
     chapter = str(getattr(settings, "organization_name", "") or "").strip() or abbr()
     for token, value in (
         ("{{member_email}}", member_email or ""),
@@ -1344,7 +1351,8 @@ async def _reconcile(ctx: _Ctx) -> dict[str, Any]:
         if not text:
             who = await _identity(ctx.client, organizer_id, acting_user_id=ctx.user_id,
                                   actor_name=ctx.actor_name, cache=ctx.identities)
-            text = standard_message(ctx.settings, member=who["name"], member_email=cal.mailbox)
+            text = standard_message(ctx.settings, member=who["name"], member_email=cal.mailbox,
+                                    has_link=bool((session.get("videoMeetingLink") or "").strip()))
         body["description"] = _description(text, session)
     try:
         await cal.patch_event(event_id, body, send_updates=send)
@@ -1757,7 +1765,11 @@ async def invitation_preview(
         former = await _former_contact_ids(cfg, client, {"id": session_id or ""}, pid)
     invited, left = _classify(draft, mailbox, members, former)
 
-    standard = standard_message(settings, member=who["name"], member_email=mailbox)
+    link = (draft.get("videoMeetingLink") or "").strip()
+    # An event that is there gets no Meet link from an update, so with none on
+    # the session the invitation holds none (#180).
+    standard = standard_message(settings, member=who["name"], member_email=mailbox,
+                                has_link=bool(link) or not event_id)
     if message is not None:
         text = _clean_message(message) or standard
     else:
@@ -1817,7 +1829,6 @@ async def invitation_preview(
             settings, _sa, mailbox, event_id, stored, draft, invited,
             _classify(stored, mailbox, members, former)[0], words, items, time_zone)
         problem = problem or gone
-    link = (draft.get("videoMeetingLink") or "").strip()
     transcript = await _transcript_question(
         settings, cfg, client, pid, invited, link=link, has_event=bool(event_id),
         current=state.get("transcribed"))

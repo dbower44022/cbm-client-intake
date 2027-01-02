@@ -461,6 +461,23 @@ async def test_the_preview_says_what_an_update_replaces(cfg, tie_on, google, mon
     assert google.calls == []
 
 
+async def test_an_update_to_a_meeting_with_no_link_does_not_speak_of_one(tie_on, google, monkeypatch):
+    """#180: the pop-up read "Meeting link: None" over a message that said to use it."""
+    cfg = DOMAINS[0]
+    crm, _ = _world_for(cfg, monkeypatch)
+    sid = await _tied(cfg, crm, google, location="Lakewood Library")
+    ask = {"client": crm, "user_id": "u1", "session_id": sid}
+    crm.records[("CSession", sid)]["videoMeetingLink"] = None
+    p = await gcal.invitation_preview(SETTINGS, cfg, **ask)
+    assert p["meetingLink"] is None and "meeting link" not in p["message"]
+    p = await gcal.invitation_preview(SETTINGS, cfg, **ask, changes={"videoMeetingLink": ZOOM})
+    assert p["meetingLink"] == ZOOM and gcal.LINK_LINE in p["message"]
+    # The save sent with the message box emptied uses the same words.
+    crm.records[("CSession", sid)]["videoMeetingLink"] = None
+    await _update(cfg, crm, sid, {"name": "Review"}, ["c1"], invitation="send", invitation_message="")
+    assert "meeting link" not in google.calendars[DANA][ENTRY]["description"]
+
+
 # --- the endpoint and the save, through the router ------------------------------------
 
 
