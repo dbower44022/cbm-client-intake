@@ -366,7 +366,7 @@ The chapter's side is `reporting/` (`reporting/CLAUDE.md`).
   link takes `&draft=<id>` and opens that draft. Whom an author names to be emailed is told
   there as `named`; the chapter's side is `comms/template_sync.py`. The starting templates
   (`starting.py`) are put in review once by
-  `scripts/import_templates_to_central.py`, dry run first. Every action is in the
+  `.venv/bin/python scripts/import_templates_to_central.py` in its console, dry run first. Every action is in the
   central history, category *Email templates*. Local copy:
   `scripts/dev/central_templates_preview.py`. Tests:
   `tests/test_central_templates.py`, `tests/test_central_templates_store_pg.py`

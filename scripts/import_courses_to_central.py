@@ -3,8 +3,8 @@
 
 Run in the central deployment's console (the web component), dry run first:
 
-    python scripts/import_courses_to_central.py            # dry run: writes nothing
-    python scripts/import_courses_to_central.py --apply    # imports
+    .venv/bin/python scripts/import_courses_to_central.py            # dry run: writes nothing
+    .venv/bin/python scripts/import_courses_to_central.py --apply    # imports
 
 Each folder under ``training/`` with a ``course.yaml`` becomes a course whose
 live revision is its repository text, exactly, with its pictures. The two test

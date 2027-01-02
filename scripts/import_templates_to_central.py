@@ -3,8 +3,8 @@
 
 Run in the central deployment's console (the web component), dry run first:
 
-    python scripts/import_templates_to_central.py            # dry run: writes nothing
-    python scripts/import_templates_to_central.py --apply    # loads them
+    .venv/bin/python scripts/import_templates_to_central.py            # dry run: writes nothing
+    .venv/bin/python scripts/import_templates_to_central.py --apply    # loads them
 
 The event emails, the resources link and the mentor assignment notice
 (``central/templates/starting.py``) each become a draft *In review*, for the
