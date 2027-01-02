@@ -347,3 +347,6 @@ body { margin: 0; background: var(--cbm-bg, #f6f7f9); color: var(--cbm-text, #21
 .ev__cancel p { margin: 0 0 .6rem; }
 .ev__cancel textarea { width: 100%; min-height: 4.5rem; font: inherit; }
 .ev__cancel-result li { margin-bottom: .25rem; }
+
+/* "Required" in words after the label of a field the CRM requires (UI-28). */
+.ev__field small.ev__req { font-weight: 400; }

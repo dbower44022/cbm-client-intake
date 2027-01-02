@@ -1162,6 +1162,12 @@
     if (opts.big) wrap.classList.add("ev__field--wide");
     var caption = document.createElement("span");
     caption.textContent = label;
+    if (opts.required) {
+      var req = document.createElement("small");
+      req.className = "ev__req"; req.textContent = " Required";
+      caption.appendChild(req);
+      wrap.dataset.required = label;
+    }
     wrap.appendChild(caption);
     var input;
     if (type === "enum") {
@@ -1398,7 +1404,7 @@
           value = window.CBMDateTime.durationBetween(raw.dateStart, raw.dateEnd);
         }
         var control = field(section, spec.name, spec.label, spec.type, value,
-                            state.options[spec.name], spec.help, { big: spec.big });
+                            state.options[spec.name], spec.help, { big: spec.big, required: spec.required });
         // showWhen: every rule must hold; editableWhen: any one unlocks it.
         var rule = spec.showWhen ? { all: spec.showWhen }
           : (spec.editableWhen ? { any: spec.editableWhen } : null);
@@ -1674,6 +1680,25 @@
     var bad = window.CBMDateTime && window.CBMDateTime.check ? window.CBMDateTime.check($("modalBody")) : [];
     if (!bad.length) return false;
     $("modalMsg").textContent = bad.join(" ");
+    return true;
+  }
+
+  // A field the CRM requires is asked for here, by its label, never by the
+  // CRM's refusal (UI-28). Only the fields on screen and empty count.
+  function requiredMissing(changes) {
+    var missing = Array.prototype.filter.call($("modalBody").querySelectorAll("[data-required]"), function (wrap) {
+      if (wrap.hidden) return false;
+      var v = changes[wrap.querySelector("[name]").getAttribute("name")];
+      return v == null || (Array.isArray(v) ? !v.length : String(v).trim() === "");
+    });
+    if (!missing.length) return false;
+    var labels = missing.map(function (w) { return w.dataset.required; });
+    $("modalMsg").textContent = labels.length === 1
+      ? labels[0] + " is required. Fill it in, then save."
+      : "These are required: " + labels.join(", ") + ". Fill them in, then save.";
+    missing[0].scrollIntoView({ block: "center" });
+    var input = missing[0].querySelector("select, input, textarea");
+    if (input) input.focus();
     return true;
   }
 
@@ -2196,6 +2221,7 @@
         $("modalMsg").textContent = "An event needs a title.";
         return false;
       }
+      if (requiredMissing(changes)) return false;
       if (!(await checkBeforeSave(null, changes))) return false;
       var picked = collectLinks();
       var result = await api("/events", {
@@ -2222,6 +2248,7 @@
         $("modalMsg").textContent = "An event needs a title.";
         return false;
       }
+      if (requiredMissing(changes)) return false;
       if (!(await checkBeforeSave(raw.id, changes))) return false;
       var picked = collectLinks();
       var result = await api("/events/" + raw.id, {

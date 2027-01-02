@@ -86,6 +86,8 @@ def _crm_failure(exc: EspoError, what: str) -> HTTPException:
     # to do — seen live on 2026-09-14 publishing an imported recording.
     invalid = validation_failure(exc)
     if invalid:
+        for f in cfg.EVENT_FIELDS:   # the form's own word, never the CRM's name
+            invalid = invalid.replace(f"\u201c{f.name}\u201d", f"\u201c{f.label}\u201d")
         raise HTTPException(status_code=400, detail=invalid)
     raise HTTPException(
         status_code=502,
@@ -208,6 +210,7 @@ async def fields(request: Request) -> dict[str, Any]:
         available = await service.live_event_fields(client)
         options = await service.field_options(client)
         labels = await service.option_labels(client)
+        required = await service.required_fields(client)
         # Phase B: the partner / funder pickers. Feature-detected per load, so
         # a CRM without the partner link shows no Partners picker; a role that
         # may not list the far entity gets ``options: null`` and a read-only
@@ -236,6 +239,7 @@ async def fields(request: Request) -> dict[str, Any]:
                 "name": f.name, "label": f.label, "type": f.type,
                 "group": f.group, "big": f.big, "help": f.help,
                 "appManaged": f.app_managed, "hidden": f.hidden,
+                "required": f.name == "name" or f.name in required,
                 # Each a list of {field, values}: showWhen when ALL hold,
                 # editableWhen when ANY does. None when the field has none.
                 "showWhen": [

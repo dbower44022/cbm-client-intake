@@ -361,6 +361,7 @@ async def test_field_options_survive_a_field_the_crm_lacks():
 
 # --- the Join URL: editable for Internal events only (D3, OPEN-ITEMS #38) ----
 
+from core.espo import EspoError  # noqa: E402
 from tests.test_events_visibility import MetaEspo  # noqa: E402
 
 
@@ -569,3 +570,27 @@ def test_registrants_tab_says_the_host_takes_registrations():
     source = (ROOT / "events" / "frontend" / "app.js").read_text()
     assert 'id="regHostNote"' in html
     assert "outsideHost()" in source
+
+
+# --- what the CRM requires is said by the form, in its own words (#156) ------
+
+async def test_the_form_knows_which_fields_the_crm_requires():
+    crm = MetaEspo([])
+    crm.fields = {"eventType": {"type": "enum", "required": True}, "format": {"type": "enum"}, "odd": None}
+    assert await service.required_fields(crm) == {"eventType"}
+    crm.meta_fails = True
+    assert await service.required_fields(crm) == frozenset()
+    assert await service.required_fields(object()) == frozenset()
+
+
+def test_a_refused_field_is_named_as_the_form_names_it(monkeypatch):
+    class Refuses(MetaEspo):
+        async def create(self, entity, payload):
+            raise EspoError("create CEvent failed: HTTP 400 [Field validation failure; "
+                            "entityType: CEvent, field: eventType, type: required.]")
+
+    crm = Refuses([])
+    client = build(monkeypatch, user=MARKETING, crm=crm)
+    r = client.post("/events/api/events", json={"changes": {"name": "Cash flow basics"}})
+    assert r.status_code == 400
+    assert "“Event type”" in r.json()["detail"] and "eventType" not in r.json()["detail"]

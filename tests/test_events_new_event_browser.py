@@ -56,3 +56,15 @@ def test_escape_closes_the_time_box_or_the_calendar_and_not_the_new_event(events
     page.keyboard.press("Escape")                              # nothing open inside: Escape is Cancel
     page.wait_for_selector("#modalTitle", state="hidden")
     close(page)
+
+
+def test_the_event_type_is_marked_required_and_asked_for_by_name(events, browser):  # noqa: F811
+    page = _new_event(browser, events)
+    label = page.locator(".ev__field", has=page.locator("[name=eventType]")).locator("span").first
+    assert label.inner_text().split() == ["Event", "type", "Required"]
+    asked: list = []
+    page.route("**/events/api/events", lambda r: asked.append(r) if r.request.method == "POST" else r.fallback())
+    page.click("#modalSave")
+    page.get_by_text("Event type is required. Fill it in, then save.").first.wait_for()
+    assert asked == []
+    close(page)

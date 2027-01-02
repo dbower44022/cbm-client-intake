@@ -922,6 +922,20 @@ async def field_options(client: EspoApi) -> dict[str, list[str]]:
     return options
 
 
+async def required_fields(client: EspoApi) -> frozenset[str]:
+    """The editor's fields this CRM requires, so that the form says so before
+    the CRM refuses the save. Best-effort: none when it cannot be read."""
+    reader = getattr(client, "metadata", None)
+    if reader is None:
+        return frozenset()
+    try:
+        fields = await reader(f"entityDefs.{cfg.EVENT}.fields") or {}
+    except (EspoError, ValueError):
+        return frozenset()
+    return frozenset(f.name for f in cfg.EVENT_FIELDS
+                     if isinstance(fields.get(f.name), dict) and fields[f.name].get("required"))
+
+
 async def option_labels(client: EspoApi) -> dict[str, dict[str, str]]:
     """The CRM's own display labels for option values, where it has them.
 
