@@ -5,6 +5,74 @@ All notable changes to **cbm-client-intake**. Versions are the value reported by
 deploy marker on App Platform.
 
 
+## [0.531.0] — 2027-01-01
+
+Members see:
+
+- A photo no longer carries where, when and with what it was taken. A picture
+  that cannot be read is refused with a reason.
+- Someone whose account has two-step verification turned on is told, after the
+  right password, why they cannot sign in and whom to ask.
+- A button that is still working stays live, and a second press says it is
+  still working (documents in Client, Partner and Funder Management; Mentor
+  Administration).
+- In Mentor Administration and Client Administration, **Cancel** is the
+  rightmost button of a pop-up, a click outside no longer closes one, and a
+  long text scrolls while the title and the buttons stay in view. Mentor
+  Administration asks its questions inside the Edit pop-up. A failed
+  **Archive** of a mentor's document says why.
+- After a login is made, Mentor Administration says that the CRM was asked to
+  send a welcome email, never that it was sent.
+- After **Save correction**, the contacts table shows that it is working, and
+  says so when the page could not be read again.
+- Where meetings typed into Google Calendar can be made into sessions, the
+  session keeps the place typed there. An invitation to a meeting with no
+  link no longer speaks of one.
+- On a phone, the Directories' list takes the width of the window with the
+  preview under it, and a grid keeps its words whole.
+- An event's picture on its public page has no navy frame, and the **New
+  contribution** window has room at its edges.
+
+**Mail reading starts by itself with this release (#34)** on any system where
+System Settings already has *Gmail conversation sync* on but the worker never
+started it. Until now the worker read the mail switches only as it started,
+from the deployment's own settings, while System Settings showed them as on.
+It now reads them on every pass, so a switch turned on starts the job, and one
+turned off stops it after the pass in progress. That covers *Gmail
+conversation sync*, *Shared mailbox* with *Inbound poll* (messages to the
+shared mailbox are filed in Submission Admin), and *Daily email digest*. Before
+this release reaches a system, check those settings there. Only one system may
+read a shared mailbox. For the chapters, settle `OPEN-ITEMS.md` #97 (3) before
+the release that carries this.
+
+- **#88, photos.** `core/photo_metadata.py` takes the hidden details out when a
+  picture is uploaded and again when it is served, so photos already stored
+  are covered with no change to the CRM. Nothing is re-compressed. A stored
+  picture that is not a JPEG, PNG, WebP or GIF, or is damaged, now shows as no
+  photo, and the web log names it. Files attached to an email or a template
+  are sent as they were chosen.
+- **#98, sign-in.** The message follows the CRM's own answer, which it gives
+  only once the password has matched. A wrong password and an unknown name
+  read as before.
+- **#97**: the wording of the login step. The CRM does not report a refusal.
+- **#147, #171, #180**: the repairs above; the nightly Google test no longer
+  calls Calendar switched off where only the web part has its switch.
+- **#138, #152, #153, #177**: the trainer's guide, the demo records and
+  `SANDBOX-RESET.md` follow the clean copy of 01-02-27.
+- Found in review and repaired: a small JPEG made for the purpose could have
+  held the whole application for hours while it was cleaned. Five megabytes
+  now take well under a second.
+- Tests: about 28 tests of the terms page failed when they ran after
+  `tests/test_assignments.py` in one process. The staff routers were first
+  imported while that file had replaced the signed-in person, and kept the
+  replacement. They are now imported before the first test.
+- No migration, no new setting, no change to any CRM.
+- Checked: the full test suite on the assembled tree (11,722 passed, 114
+  skipped, none failed). Nothing here was run against a real CRM or a real
+  mailbox for this release.
+- Owed: after the deploy, read the worker's log for "gmail sync enabled" and
+  "inbound mailbox poll enabled" on each system.
+
 ## [0.530.2] — 2027-01-01
 
 Members see: where training courses are switched on, people who can open
