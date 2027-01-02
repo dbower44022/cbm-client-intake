@@ -8,6 +8,7 @@ browser is not installed."""
 
 from __future__ import annotations
 
+import os
 import socket
 import subprocess
 import sys
@@ -71,13 +72,29 @@ def test_a_public_events_page_does_not_scroll_sideways(base, browser, path, widt
         page.wait_for_selector("#eventBody", state="visible")
         page.evaluate("src => { const i = document.getElementById('hero'); i.src = src; i.hidden = false; }", PICTURE)
     seen = page.evaluate("""() => {
-      const hero = document.querySelector('.pub__hero'), r = hero.getBoundingClientRect(),
+      const hero = document.querySelector('.pub__hero, #hero'), r = hero.getBoundingClientRect(),
             box = hero.parentElement.getBoundingClientRect(), last = hero.lastElementChild;
       return {over: document.documentElement.scrollWidth - innerWidth,
               middle: r.x + r.width / 2 - box.x - box.width / 2,
               cut: last ? Math.max(0, last.getBoundingClientRect().bottom - r.bottom) : 0}; }""")
     close(page)
     assert seen["over"] <= 0 and abs(seen["middle"]) < 1 and seen["cut"] == 0
+
+
+@pytest.mark.parametrize("width", [1440, 400])
+def test_an_events_picture_has_no_frame(base, browser, width):
+    page = browser.new_page(viewport={"width": width, "height": 900})
+    local_only(page, base)
+    page.goto(base + "/webinars/grant-writing-basics")
+    page.wait_for_selector("#eventBody", state="visible")
+    assert not page.is_visible("#hero")                      # none given: nothing is drawn
+    page.evaluate("src => { const i = document.getElementById('hero'); i.src = src; i.hidden = false; }", PICTURE)
+    look = page.evaluate("""() => { const s = getComputedStyle(document.getElementById('hero'));
+      return [s.padding, s.backgroundColor]; }""")
+    if os.environ.get("EVENT_SHOTS"):
+        page.screenshot(path=f"{os.environ['EVENT_SHOTS']}/event-picture-{width}.png")
+    close(page)
+    assert look == ["0px", "rgba(0, 0, 0, 0)"]
 
 
 def _serve(port: int) -> None:
