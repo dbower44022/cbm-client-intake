@@ -6,9 +6,30 @@ arms the cache for the whole process, so every test starts disarmed and empty
 and leaves no pooled sockets behind.
 """
 
+import importlib
+import re
+from pathlib import Path
+
 import pytest
 
 from core import espo
+
+ROOT = Path(__file__).resolve().parent.parent
+_TAKES_FROM_AUTH = re.compile(r"^from assignments\.auth import ", re.MULTILINE)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _routers_hold_the_real_sign_in():
+    """Every module that takes a name from ``assignments.auth`` is imported
+    before the first test. ``core.app.create_app`` imports the staff routers
+    only when it builds a staff application, so the first test to build one
+    with ``assignments.auth.current_user`` patched (``tests.test_assignments``)
+    made them all keep that patch: ``monkeypatch`` puts back the name in
+    ``assignments.auth``, never the copies. Every later test in the process
+    was then signed in as that test's person."""
+    for path in sorted(ROOT.glob("*/*.py")):
+        if path.parent.name not in ("tests", "scripts") and _TAKES_FROM_AUTH.search(path.read_text("utf-8")):
+            importlib.import_module(f"{path.parent.name}.{path.stem}")
 
 
 @pytest.fixture(autouse=True)
