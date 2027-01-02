@@ -1,6 +1,6 @@
 # The training sandbox — nightly reset runbook
 
-Last Updated: 01-01-27 12:45 · Revision 2.3 — change log at the end.
+Last Updated: 01-01-27 20:48 · Revision 2.4 — change log at the end.
 
 crm-test does three jobs now: it is the **pre-production review gate**, the
 **training sandbox**, and the **release-test environment**. This document is
@@ -332,13 +332,13 @@ Before it restores, the script asks the application's health address (`https://a
 
 ### The acceptance of the terms (topic 177)
 
-**Not done yet: true from the clean copy that `prds/177-terms-baseline-run-sheet.md` saves.** With the switch `TERMS_AT_SIGN_IN` on, a person whose acceptance of the terms is not recorded meets the terms page at sign-in. The restore puts every sign-in and Contact back as the clean copy holds them, so the acceptances must be in that copy.
+**The training people's acceptances are in the clean copy since 01-01-27** (`2027-01-02_014140`; part A of `prds/177-terms-baseline-run-sheet.md`). **The administrators' are not:** the switch, their acceptances and a further copy are part B, still owed. With the switch `TERMS_AT_SIGN_IN` on, a person whose acceptance of the terms is not recorded meets the terms page at sign-in. The restore puts every sign-in and Contact back as the clean copy holds them, so the acceptances must be in that copy.
 
 - **The training people** are marked by `scripts/sandbox/mark_terms_accepted.py`, all on one date: their sign-ins, their Contacts and their profiles' ticks. Tester Admin and Tess Tester are marked with them. Claudia Reinhart, Owen Pryce, Yusuf Karim and Nora Quinn are left as they are, because an exercise shows what they lack; none has a sign-in.
-- **One sign-in is left without an acceptance**, so that the page can be seen every day: `tom.gold@bma.test` (proposed; Doug chooses). Accepting as him lasts until the next restore.
+- **One sign-in is left without an acceptance**, so that the page can be seen every day: `tom.gold@bma.test` (Doug's choice, 177.2). Accepting as him lasts until the next restore.
 - **A real administrator accepts by signing in**; the script never accepts for them and names each one. **An administrator whose acceptance is not in the clean copy is asked again every morning**, accepts, and goes on. Only a new copy ends that.
 - **The weekly move of dates moves the acceptances too**, all by the same number of weeks and never past the day. "Terms last changed on" is a setting and does not move: test it and empty it on the same day, and never leave it set here.
-- **Turn the switch off before putting back a clean copy that holds no acceptances.** Otherwise every trainee meets the page every morning.
+- **Turn the switch off before putting back a clean copy that holds no acceptances.** Otherwise every trainee meets the page every morning. The copy kept at `golden-12-22-26` is one.
 
 ### Holding a night
 
@@ -348,9 +348,11 @@ Before it restores, the script asks the application's health address (`https://a
 
 ### The baseline, and when a new one is captured
 
-**The current baseline is `2026-12-22_044404`** (in `status` and in the log), captured 12-21-26 in the evening (04:44:04 UTC on 12-22-26) at the end of the second clean night of topic 142 (`prds/142-association-baseline/second-clean-night-run-sheet.md`; Doug's go 142.12; the night's report is `prds/142-association-baseline/second-clean-night-report-2026-12-21.md`, the next morning's proof `prds/142-association-baseline/second-clean-night-proof-2026-12-22.md`). The first clean night's copy, `2026-12-18_045435` (captured 12-18-26 04:54:35 UTC, run sheet `prds/142-association-baseline/clean-night-run-sheet.md`), is kept at `/var/lib/cbm-sandbox/golden-12-18-26` for an undo. The night's steps: The CRM was first restored to the previous baseline, the test records made since were removed, the training scripts were applied until every dry run reported nothing left, every intake receipt was deleted, the deleted rows were erased (`purge-deleted`), and only then was the baseline captured. It holds the training data whole, the contact details remade by `scripts/convert_contact_details.py`, the set-up accounts, the twelve training sign-ins, Angela Fournier's and Beatrice Nolan's, Doug's own, and the tester's two accounts (`tester.admin@bma.test`, an administrator, and `tess.tester@mentorsassociation.org`, Tess Tester, whose mentor profile is Approved and shows on the roster); no intake receipt and no deleted row. The copy of 12-08-26 is kept at `/var/lib/cbm-sandbox/golden-12-08-26`.
+**The current baseline is `2027-01-02_014140`** (in `status` and in the log), captured in the evening of 01-01-27 (01:41:40 UTC on 01-02-27) at the end of the clean night of topic 152 (`prds/152-clean-night-run-sheet.md`; Doug's go 152.4; the night's report is `coordination/sittings/2027-01-01-clean-night-report.md`; the next morning's proof is still owed). It was saved twice that evening: the first, `2027-01-02_011753`, was replaced after Tom Gold's password was set. It holds 131 record tables. **The copy before it, `2026-12-22_044404`, is kept at `/var/lib/cbm-sandbox/golden-12-22-26`, the undo of the whole night** (the steps are in section 6 of that run sheet). The copies of 12-18-26 and 12-08-26 are kept at `golden-12-18-26` and `golden-12-08-26` in the same folder.
 
-Earlier baselines, for the record: 11-12-26 16:15 UTC (the first, after the training load); 12-06-26 15:51 UTC; 12-08-26 02:46:17 UTC (read from the server's `status` on 12-16-26; revision 1.7 of this document still named 12-06-26); 12-18-26 04:54:35 UTC.
+The night's steps: the CRM was first restored to the previous baseline, which removed the test records made since; the five new sign-ins and the three grant record types were made; the training scripts were applied until their dry runs left nothing but the lines known to stay; the deleted rows were erased (`purge-deleted`); and only then was the baseline captured. It holds the training data whole, with the prepared records of three courses (`training/demo-records.md`), the contact details remade by `scripts/convert_contact_details.py`, the set-up accounts, the seventeen training sign-ins, Angela Fournier's and Beatrice Nolan's, Doug's own, and the tester's two accounts (`tester.admin@bma.test`, an administrator, and `tess.tester@mentorsassociation.org`, Tess Tester, whose mentor profile is Approved and shows on the roster); no grant, no intake receipt and no deleted row.
+
+Earlier baselines, for the record: 11-12-26 16:15 UTC (the first, after the training load); 12-06-26 15:51 UTC; 12-08-26 02:46:17 UTC (read from the server's `status` on 12-16-26; revision 1.7 of this document still named 12-06-26); 12-18-26 04:54:35 UTC; 12-22-26 04:44:04 UTC (the second clean night of topic 142, `prds/142-association-baseline/second-clean-night-report-2026-12-21.md`).
 
 **A new baseline is captured only when the training data changes, never after every CRM change** (D4). A record type or field newer than the baseline loses its rows or values every night, which is right for test records. A CRM change whose task adds training data extends the training scripts and names a capture as one of its own steps, with Doug's go; the trainer's guide (`training/association-training-guide.md`) is revised the same day (ruling TG2 of topic 138), and `training/demo-records.md` where a record or count changed. Nothing captures on a schedule. The reset's dry run names the tables newer than the baseline, which is the check that nothing with training data in it has been forgotten:
 
@@ -383,7 +385,7 @@ ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_san
 ssh -i ~/.ssh/crm-bma root@104.131.180.52 'python3 /usr/local/sbin/reset_crm_sandbox.py baseline --apply'
 ```
 
-A capture fixes the training data's dates as they are that day; the nightly shift keeps their distance from today from then on. A record the scripts make "a few days ahead" must therefore be ahead on the capture day: every training client has one Scheduled session nine days after the capture evening, kept ahead by the weekly date shift (the copy of 12-18-26 held them four weeks in the past, so no engagement showed a session ahead).
+A capture fixes the training data's dates as they are that day; the nightly shift keeps their distance from today from then on. A record the scripts make "a few days ahead" must therefore be ahead on the capture day: ten clients of the general training data have one Scheduled session on 01-11-27, and Carter's Coffee Cart one on 01-13-27, kept ahead by the weekly date shift; a finished client and the courses' supporting clients have none (the copy of 12-18-26 held them four weeks in the past, so no engagement showed a session ahead).
 
 ### Checking on it, restoring by hand, switching it off
 
@@ -475,6 +477,7 @@ than by default.
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 2.4 | 01-01-27 20:48 | Claude (Claude Code, helper 138-counts) | Topics 138, 152 and 177, after the clean night of 01-01-27: the baseline is `2027-01-02_014140`, the copy before it kept at `golden-12-22-26` for an undo; seventeen training sign-ins; the training people's acceptances are in the copy, the administrators' are not; which clients have a session ahead. |
 | 2.3 | 01-01-27 12:45 | Claude (Claude Code, helper 177-baseline) | Topic 177: *The acceptance of the terms*, and `mark_terms_accepted.py` in the capture's list of scripts. True after the night or sitting of `prds/177-terms-baseline-run-sheet.md`, not yet run. |
 | 2.2 | 12-29-26 15:22 | Claude (Claude Code, helper 152-clean-night) | Topic 152: the five sign-ins and `seed_course_records.py` in the capture's list of scripts, and the option that removes a finished client's session ahead. The capture stamp changes after the night of `prds/152-clean-night-run-sheet.md`. |
 | 2.1 | 12-22-26 10:30 | Claude (Claude Code, helper 150-sitting-faults) | Where *Sandbox address domain* is on System Settings: Platform, Training sandbox (#150). |

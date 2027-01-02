@@ -1,10 +1,10 @@
 # Training sessions and demonstrations on the Association's system
 
-Last Updated: 01-01-27 01:15 · Revision 0.14 — change log at the end.
+Last Updated: 01-01-27 20:48 · Revision 0.15 — change log at the end.
 
 **Approved by Doug, 12-15-26 and 12-19-26; not yet published.** The screens were read on the training system on 12-22-26, signed in as each training person, and most of them again on 12-23-26 and 12-31-26; the lines that did not match are corrected. A line marked *To be confirmed at the live check* or *To be confirmed at the rehearsal* is still open. A line marked *To change when decision 150.3 is settled* says what the screen shows today.
 
-**The counts here hold from the clean copy that `prds/152-clean-night-run-sheet.md` makes, and that night has not been run:** until it is, the training system shows the counts of revision 0.12. The new counts are worked out from the training scripts, not read on screen.
+**The counts here are those of the clean copy saved in the evening of 01-01-27.** The counts of clients, sessions, mentors, partners, funders, gifts, events, campaigns and leads were checked against the records saved with that copy; the screens have not been read since. A line marked *To be read on screen on the clean copy of 01-02-27* rests on a figure only the screen shows.
 
 ## 1. About this guide
 
@@ -19,7 +19,7 @@ The guide has two parts:
 
 **The baseline** is the saved copy of the training data that the training system is put back to. This guide names exact records and exact counts from the baseline. The guide and the baseline change together: when the training data changes, this guide changes the same day.
 
-**Checked against the baseline captured 12-22-26 04:44 UTC** (`2026-12-22_044404`), the evening of 12-21-26 in Cleveland. The counts were read on screen on 12-22-26, the morning after a nightly reset, signed in as the training person named; a line marked *To be confirmed* is still to be read.
+**Checked against the baseline captured 01-02-27 01:41 UTC** (`2027-01-02_014140`), the evening of 01-01-27 in Cleveland. The records, names and statuses were counted in the copy of the training data saved that evening. The screens were last read on the baseline before it, on 12-22-26, 12-23-26 and 12-31-26, signed in as the training person named; a line marked *To be confirmed* is still to be read.
 
 **The training system is put back to the baseline every morning**, before the working day in the United States (section 8). Whatever a session changes is gone the next morning. Two sessions on the same day share the changes of the first; if the second needs the baseline, ask the administrator who runs the training system for a restore between them.
 
@@ -358,7 +358,7 @@ An **engagement** is one client's mentoring relationship with the chapter, from 
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** `Brightline Bakehouse — Mentoring`, the tab bar.
 - **Action:** click **Analytics**.
-- **The room should see:** the engagement's figures, worked out from its sessions: Sessions completed, 7; Days since last contact, 70 on 12-22-26 and up to six more later in a week; a chart of Sessions per month; and Recent sessions, with 8 records.
+- **The room should see:** the engagement's figures, worked out from its sessions: Sessions completed, 7; Days since last contact, 74 on 01-02-27 and up to six more later in a week (*To be read on screen on the clean copy of 01-02-27*); a chart of Sessions per month; and Recent sessions, with 8 records.
 - **If not:** stop and note what shows.
 - **What it does:** shows the record's own figures.
 - **Say:** "These figures come from the sessions you record."
@@ -743,7 +743,7 @@ Submission Admin is the queue of everything that arrives through the public form
 https://apps.businessmentorsassociation.org/webinars/
 ```
 
-- **The room should see:** the public workshops and webinars page, listing the public events still to come. On 12-22-26 it listed one, `QuickBooks for NonProfits`.
+- **The room should see:** the public workshops and webinars page, listing the public events still to come. On the clean copy of 01-02-27 these are two: `QuickBooks for NonProfits` and `Hiring Your First Employee`, whose date is ahead again. *To be read on screen on the clean copy of 01-02-27.*
 - **If not:** stop and note what shows.
 - **What it does:** shows what the public sees.
 - **Say:** "A ticked event appears here for the public, on the date the chapter chooses."
@@ -1213,7 +1213,7 @@ Marketing Management's finished postcard campaign may be shown here too: section
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** `Brightline Bakehouse — Mentoring`, the tab bar.
 - **Action:** click **Analytics**.
-- **The room should see:** the engagement's figures, worked out from its sessions: Sessions completed, 7; Days since last contact, 70 on 12-22-26 and up to six more later in a week; a chart of Sessions per month; and Recent sessions, with 8 records.
+- **The room should see:** the engagement's figures, worked out from its sessions: Sessions completed, 7; Days since last contact, 74 on 01-02-27 and up to six more later in a week (*To be read on screen on the clean copy of 01-02-27*); a chart of Sessions per month; and Recent sessions, with 8 records.
 - **If not:** stop and note what shows.
 - **What it does:** shows that the figures come from the work recorded.
 - **Say:** "Nobody fills in a report: the figures come from the meetings the mentors record."
@@ -1223,7 +1223,7 @@ Marketing Management's finished postcard campaign may be shown here too: section
 - **Sign-in:** Joe Mentor, in the private window.
 - **Where:** the private window, the tab that holds the home page, the **Chapter Analytics** panel.
 - **Action:** scroll down the home page to the **Chapter Analytics** panel.
-- **The room should see:** the chapter's figures. On 12-22-26, before any assignment, they read: 12 clients served, 47 sessions held and 47 hours mentored this year; 18 active mentors; 11 active client engagements. *To be read again on the new baseline, which has more clients, sessions and mentors.* They can differ a little on another day, because the training data's dates move.
+- **The room should see:** the chapter's figures: clients served, sessions held and hours mentored this year, active mentors, and active client engagements. *To be read on screen on the clean copy of 01-02-27.* The figures of 12-22-26 no longer hold, because this copy has more clients, sessions and mentors. They can differ a little on another day, because the training data's dates move.
 - **If not:** stop and note what shows.
 - **What it does:** shows the whole chapter's work in one place.
 - **Say:** "And this is the whole chapter, the same figures the board reads."
@@ -1270,6 +1270,7 @@ If someone asks about an application off the journey's path, open it with the si
 
 | Rev | Date (MM-DD-YY HH:MM) | Author | Change |
 |---|---|---|---|
+| 0.15 | 01-01-27 20:48 | Claude (Claude Code, helper 138-counts) | Topics 138 and 152, after the clean night of 01-01-27 (`coordination/sittings/2027-01-01-clean-night-report.md`): the baseline is `2027-01-02_014140`. The counts of 0.13 (clients, sessions, mentors, partners, funders, gifts, events, campaigns, leads) checked against the records saved with that copy; none was wrong. Changed: Brightline's days since last contact, 74 on 01-02-27, worked out from the record (5.2.8; Stop 6, step 2); the public page lists two events, worked out from the records (5.8.3); the chapter's figures of 12-22-26 (12, 47, 47, 18 and 11) removed until they are read on screen (Stop 6, step 3). |
 | 0.14 | 01-01-27 01:15 | Claude (Claude Code, helper release-0.528.0) | Topic 155: step 5.9.1 names the **+ New lead** button and says when it shows. Read from the code, not from the screen. The figure of 18 leads does not change. |
 | 0.13 | 12-31-26 15:53 | Claude (Claude Code, helper release-0.527.1) | Topic 152 (Doug's answer 152.2) and `OPEN-ITEMS.md` #150 (8), written 12-29-26 as another 0.9 and joined here to the corrections of 0.9 to 0.12. Joe Mentor gains `Lopez Landscaping` and `Carter's Coffee Cart`, so his lists read ten, My clients eight, and his limit is seven (he still reads capacity 0). Six more mentors: the rosters read 33, 22 of them Active (also in 5.3.4's `Filtered by:` line), and thirteen may be offered a client. The finished client `Marlow Pet Supply` has no session ahead: no callout, eleven sessions (5.2.9, 5.2.9a, Stop 5). My Email shows two conversations. The line under the approval says from which copy the counts hold. |
 | 0.12 | 12-31-26 14:23 | Claude (Claude Code, tester sitting-12-31) | Topics 138 and 150: the four referred clients (5.5.4; 6.6 step 3) read on the training system at release 0.526.0, as Partner Manager. The words were right; only the *To be confirmed* marks are removed. |
