@@ -436,6 +436,9 @@ async def _mailbox(ctx: Context) -> tuple[str, str]:
 async def _calendar(ctx: Context) -> tuple[str, str]:
     s = ctx.settings
     if not _on(s, "gcal_events"):
+        # The worker, which runs the nightly test, may not be given the switch
+        # although Calendar is on for the web part: never "switched off" (#147).
+        ctx.web_only("", "the Google Calendar events switch")
         raise Skip()
     _needs_key(ctx)
     admin = ctx.state["plan"].admin
