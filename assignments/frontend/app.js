@@ -2149,7 +2149,6 @@
     function close() { overlay.remove(); document.removeEventListener("keydown", onKey); }
     function onKey(e) { if (e.key === "Escape") close(); }
     cancel.addEventListener("click", close);
-    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
     document.addEventListener("keydown", onKey);
     ok.addEventListener("click", function () {
       if (!select.value) {
@@ -2170,7 +2169,7 @@
       if (mode === "reassign") performReassign(tr, eng, mentorId);
       else performAssign(tr, eng, mentorId);
     });
-    actions.appendChild(cancel); actions.appendChild(ok); card.appendChild(actions);
+    actions.appendChild(ok); actions.appendChild(cancel); card.appendChild(actions);   // Cancel rightmost (UI-18)
     overlay.appendChild(card); document.body.appendChild(overlay);
     select.focus();
   }
@@ -2305,9 +2304,8 @@
     function onKey(e) { if (e.key === "Escape") close(); }
     cancel.addEventListener("click", close);
     ok.addEventListener("click", function () { close(); onConfirm(); });
-    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
     document.addEventListener("keydown", onKey);
-    actions.appendChild(cancel); actions.appendChild(ok); card.appendChild(actions);
+    actions.appendChild(ok); actions.appendChild(cancel); card.appendChild(actions);   // Cancel rightmost (UI-18)
     overlay.appendChild(card); document.body.appendChild(overlay);
     ok.focus();
   }
