@@ -2330,6 +2330,10 @@
   // the armed state disarms itself after a few seconds.
   function lifecycleDoc(d, action, btn) {
     var idle = action === "archive" ? "Archive" : "Restore";
+    // A press while the request runs starts nothing and says so (UI-8, #147).
+    if (CBMBusy.held(btn, function () {
+      notice("docsNotice", action === "archive" ? "Still archiving the document." : "Still restoring the document.", "warn");
+    })) return;
     if (uiOn() && btn.dataset.confirmed !== "1") {
       uiConfirm((action === "archive" ? "Archive" : "Restore") + " the document " + (d.name || "") + "?",
                 action === "archive" ? "Archive document" : "Restore document", action === "archive")
@@ -2346,8 +2350,9 @@
       }, 4000);
       return;
     }
-    btn.dataset.confirmed = "";
-    btn.disabled = true; btn.textContent = idle === "Archive" ? "Archiving…" : "Restoring…";
+    btn.dataset.confirmed = ""; btn.dataset.armed = "";
+    var free = CBMBusy.hold(btn);
+    btn.textContent = idle === "Archive" ? "Archiving…" : "Restoring…";
     hide($("docsError")); hide($("docsNotice"));
     api(
       "/records/" + encodeURIComponent(currentDetail.id) + "/documents/" +
@@ -2360,7 +2365,7 @@
       if (e.status === 401) { showLogin(); return; }
       notice("docsNotice", e.message, "error");
       loadDocuments();  // re-render — the row's true state may have changed
-    });
+    }).finally(free);
   }
 
   // --- in-app document viewer (DOC-03/04/06) ---------------------------------
@@ -2488,7 +2493,7 @@
     pendingDocFile = null;
     $("docFile").value = "";
     hide($("docPending"));
-    $("docUploadBtn").disabled = false; $("docUploadBtn").textContent = "Upload";
+    $("docUploadBtn").textContent = "Upload";
   }
 
   // XHR (not fetch) so the upload reports progress — a large file on a slow
@@ -2550,7 +2555,9 @@
     if (!pendingDocFile || !currentDetail) return;
     var f = pendingDocFile;
     var btn = $("docUploadBtn");
-    btn.disabled = true; btn.textContent = "Uploading…";
+    if (CBMBusy.held(btn, function () { notice("docsNotice", "Still uploading the document.", "warn"); })) return;
+    var free = CBMBusy.hold(btn);
+    btn.textContent = "Uploading…";
     hide($("docsError")); hide($("docsNotice"));
     try {
       // Raw bytes (not JSON) — filename/docType ride as query params, the MIME
@@ -2567,11 +2574,11 @@
       loadDocuments();
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
-      btn.disabled = false; btn.textContent = "Upload";
+      btn.textContent = "Upload";
       // The notice bar sits ABOVE the table and scrolls itself into view —
       // failures must never be silent (or hidden below the fold).
       notice("docsNotice", e.message, "error");
-    }
+    } finally { free(); }
   });
 
   // --- Communications tab -----------------------------------------------------
@@ -4562,10 +4569,12 @@
   // After an action, the record's contacts are read again and their values
   // put into the sections the page already holds, so the contacts table and
   // a reopened form show the new primary values. Nothing is repainted here.
+  // The read takes seconds on a real CRM, with both windows closed: the table
+  // shows the spinner meanwhile (#147). Answers false when the read failed.
   function refreshContactValues() {
     if (!currentDetail || !currentDetails) return Promise.resolve();
     var id = currentDetail.id;
-    return api("/details/" + encodeURIComponent(id)).then(function (res) {
+    return busyOver(document.querySelector('#detailsSections [data-dkey="clientContacts"]'), api("/details/" + encodeURIComponent(id)).then(function (res) {
       if (!currentDetails || currentDetails._for !== id) return;
       var fresh = {};
       (res.contacts || []).forEach(function (c) { fresh[c.id] = c; });
@@ -4573,7 +4582,7 @@
         var f = fresh[c.id];
         if (f) { c.values = f.values; c.fields = f.fields; c.name = f.name; c.title = f.title; }
       });
-    }, function () { /* the table catches up at the next load */ });
+    }, function () { return false; }));
   }
   var contactListsReturn = null;
   function contactDetailsBlock(sec, key, unsaved) {
@@ -4622,7 +4631,12 @@
             return r.recordId === currentDetail.id;
           });
           if (endedHere) { loadDetails(currentDetail.id).then(function () { refreshRecordViews(); }); return; }
-          (changed ? refreshContactValues() : Promise.resolve()).then(function () {
+          (changed ? refreshContactValues() : Promise.resolve()).then(function (read) {
+            if (read !== false) return;
+            var text = "Your change is saved. This page could not be read again, so it still shows the old value. Reload the page to see the new one.";
+            if (window.CBMDialog) return CBMDialog.message({ title: "Saved, but not shown yet", text: text });
+            notice("detailNotice", text, "warn");
+          }).then(function () {
             if (!back) return;          // the form is on the page and never left
             if (changed) repaintDetails("clientContacts");
             var k = key;
@@ -9285,6 +9299,7 @@
         currentSession.dateEnd = entry.dateEnd;
         currentSession.duration = sessionDurationSeconds(currentSession);
         currentSession.videoMeetingLink = entry.meetingLink || "";
+        currentSession.locationDetails = entry.location || "";
         calendarEntry = Object.assign({}, entry, { filled: {
           name: currentSession.name, dateStart: entry.dateStart, duration: currentSession.duration } });
       }

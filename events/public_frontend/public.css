@@ -237,7 +237,9 @@ body {
   padding: 24px;
 }
 
-.pub__hero {
+/* The programme page's banner, and an event's own picture, which takes its
+   width and not its navy frame (#171). */
+.pub__hero, .pub__picture {
   display: block;
   box-sizing: border-box;   /* its padding is inside the full width (#171) */
   width: 100%;

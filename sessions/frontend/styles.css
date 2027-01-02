@@ -871,6 +871,9 @@ body.sx--resizing { cursor: col-resize; user-select: none; }
 .sx__doc-acts .cbm-button + .cbm-button { margin-left: 0.35rem; }
 .sx__doc-acts .cbm-button[disabled] { opacity: 0.55; cursor: not-allowed; }
 .sx__doc-file { word-break: break-all; }
+/* In a narrow window the list scrolls sideways, so a file's name keeps its
+   words (#171). */
+@media (max-width: 700px) { .sx__doc-file { word-break: normal; } }
 /* DOC-07: archived rows (dimmed, never gone). Include archived is an item
    of the grid's Options. */
 .sx__doc-archived-row td { opacity: 0.62; }
@@ -979,7 +982,7 @@ body.sx--resizing { cursor: col-resize; user-select: none; }
 /* The shared .sx__modal-body is `padding: 0.4rem 0` — no horizontal padding —
    which ran the hint text and the panels flush against the card edge. Inset
    the whole body rather than the one paragraph, so every child lines up. */
-#qaddModal .sx__modal-body { padding: 0.6rem 1rem 1rem; }
+#qaddModal .sx__modal-body, #ctbModal .sx__modal-body { padding: 0.6rem 1rem 1rem; }
 #qaddHint { margin: 0.6rem 0 0; }
 /* Actions bottom-right, the usual place to look for the button that commits. */
 .qadd__form-actions {

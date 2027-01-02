@@ -250,6 +250,17 @@ def test_an_entry_that_cannot_be_opened(form, slug):
     assert not f.page.is_visible("text=Add an ordinary session")
 
 
+def test_the_place_typed_in_google_calendar_is_carried_into_the_session(form):
+    """#180: it stayed on the calendar, and the session said nothing of it."""
+    f = form("partnersessions").form("title")
+    assert f.value("locationDetails") == "Lakewood Library, Room 4"
+    f.shot("place")
+    f.save()
+    f.page.wait_for_selector("#editorView", state="hidden")
+    (body,) = f.sent
+    assert body["changes"]["locationDetails"] == "Lakewood Library, Room 4"
+
+
 @pytest.mark.parametrize("slug", SLUGS)
 def test_the_send_update_pop_up_says_what_it_replaces(form, slug):
     f = form(slug)

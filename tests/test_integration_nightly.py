@@ -250,6 +250,23 @@ def test_the_google_members_group_is_not_failed_at_night_when_the_worker_lacks_i
     assert directory["outcome"] == "ok" and "web process" in directory["detail"]
 
 
+def test_calendar_is_not_called_switched_off_at_night_when_the_worker_lacks_its_switch():
+    """GCAL_EVENTS is set for the web part alone, so the nightly test called a
+    working Calendar switched off (#147, point 5)."""
+    from tests.test_integration_test import google_deps, google_settings
+
+    def calendar(nightly, **over):
+        got = run(run_integration_test(INTEGRATIONS["google_workspace"], google_settings(**over),
+                                       google_deps(), nightly=nightly))
+        return {c["key"]: c for c in got["checks"]}["calendar"]
+
+    night = calendar(True)
+    assert night["outcome"] == SKIPPED and "web process" in night["detail"]
+    assert "switched off" not in night["detail"]
+    assert "switched off" in calendar(False)["detail"]       # by day the page knows
+    assert calendar(True, gcal_events=True)["outcome"] == "ok"   # saved at /setup: checked
+
+
 @pytest.mark.asyncio
 async def test_the_nightly_settings_show_only_with_the_tab_on(monkeypatch, tmp_path):
     from core.config import apply_overrides

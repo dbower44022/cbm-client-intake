@@ -97,6 +97,13 @@ body.dir-list #mainView > .cbm-bar, body.dir-list #mainView > .cbm-bar__panel, b
   background: var(--cbm-surface); padding: 0.9rem 1rem;
 }
 .dir__preview-empty { color: var(--cbm-slate-700); }
+/* In a narrow window the preview goes under the list (UI-35): beside it, it
+   left the list a few pixels (#171). A width dragged earlier is set inline. */
+@media (max-width: 700px) {
+  .dir__body { flex-direction: column; gap: 0.5rem; }
+  .dir__split { display: none; }
+  .dir__preview { flex: 0 0 auto !important; max-height: 40%; min-width: 0; }
+}
 .dir__preview h2 { color: var(--cbm-navy); font-family: var(--cbm-font-serif); font-size: 1.2rem; margin: 0 0 0.6rem; }
 .dir__panel { margin: 0 0 1rem; }
 .dir__panel > h3 { color: var(--cbm-navy); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; margin: 0.6rem 0 0.4rem; border-bottom: 1px solid var(--cbm-border); padding-bottom: 0.2rem; }

@@ -661,6 +661,15 @@ def test_the_standard_message_fills_its_placeholders_and_empty_gives_the_built_i
     assert "{{" not in built_in
 
 
+def test_the_built_in_message_speaks_of_a_link_only_where_there_is_one():
+    without = gcal.standard_message(SETTINGS, member="Dana Mentor", member_email=DANA, has_link=False)
+    assert "link" not in without and "\n\n\n" not in without
+    assert without.startswith("Dana Mentor of") and without.endswith("dana@chapter.org.")
+    # A chapter's own words are never cut.
+    own = types.SimpleNamespace(organization_name="L", session_invitation_message=gcal.LINK_LINE)
+    assert gcal.standard_message(own, member="D", member_email=DANA, has_link=False) == gcal.LINK_LINE
+
+
 @pytest.mark.parametrize("cfg", DOMAINS, ids=IDS)
 async def test_the_invitation_carries_the_members_message(cfg, on, google):
     crm = Crm(cfg)

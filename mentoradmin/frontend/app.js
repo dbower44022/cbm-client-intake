@@ -107,6 +107,12 @@
     show(n); n.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
+  // A press while the button's own request is still running (UI-8, #147): it
+  // starts nothing and says so. True when it was such a press.
+  function stillBusy(btn, noticeId, text) {
+    return CBMBusy.held(btn, function () { notice(noticeId, text, "warn"); });
+  }
+
   $("logoutBtn").addEventListener("click", async function () {
     try { await api("/logout", { method: "POST" }); } catch (e) {}
     location.href = "/";  // back to the portal sign-in
@@ -479,7 +485,7 @@
     var msg = document.createElement("p"); msg.className = "ma__editmsg"; msg.id = "maEditMsg"; msg.hidden = true;
     msg.setAttribute("role", "alert");
     foot.appendChild(msg);
-    foot.appendChild(cancel); foot.appendChild($("saveBtn"));
+    foot.appendChild($("saveBtn")); foot.appendChild(cancel);   // Cancel rightmost (UI-18)
     card.appendChild(foot); pop.appendChild(card);
     pop.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); pilotCancel(); } });
     // The field tabs and their now-empty panels go.
@@ -513,6 +519,7 @@
   }
   function pilotClose() { if (pilotPop) pilotPop.hidden = true; }
   function pilotCancel() {
+    if (footBack) { footBack(); return; }   // Escape over a question goes back to the form
     var labels = unsavedFieldLabels();
     if (!labels.length) { pilotClose(); return; }
     modalConfirm({
@@ -703,7 +710,6 @@
     function close() { overlay.remove(); document.removeEventListener("keydown", onKey); }
     function onKey(e) { if (e.key === "Escape") close(); }
     btn.addEventListener("click", close);
-    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
     document.addEventListener("keydown", onKey);
     card.appendChild(btn); overlay.appendChild(card); document.body.appendChild(overlay);
     btn.focus();
@@ -714,7 +720,8 @@
 
   async function runStatusVerify() {
     var btn = $("verifyBtn");
-    btn.disabled = true;
+    if (stillBusy(btn, "listNotice", "Still checking. The results open when the check is finished.")) return;
+    var free = CBMBusy.hold(btn);
     var orig = btn.textContent;
     btn.textContent = "Checking…";
     hide($("listNotice"));
@@ -726,7 +733,7 @@
       if (e.status === 401) { showLogin(); return; }
       notice("listNotice", e.message, "error");
     } finally {
-      btn.disabled = false;
+      free();
       btn.textContent = orig;
     }
   }
@@ -869,7 +876,6 @@
     function close() { overlay.remove(); document.removeEventListener("keydown", onKey); }
     function onKey(e) { if (e.key === "Escape") close(); }
     btn.addEventListener("click", close);
-    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
     document.addEventListener("keydown", onKey);
     var actions = document.createElement("div"); actions.className = "modal-actions";
     actions.appendChild(btn);
@@ -1377,7 +1383,7 @@
     mdocPendingFile = null;
     var f = $("mdocFile"); if (f) f.value = "";
     var p = $("mdocPending"); if (p) hide(p);
-    var b = $("mdocUploadBtn"); if (b) { b.disabled = false; b.textContent = "Upload"; }
+    var b = $("mdocUploadBtn"); if (b) b.textContent = "Upload";
   }
 
   function fmtDocDate(iso) {
@@ -1484,6 +1490,7 @@
   // Remove precedent): first click arms, second acts; disarms after 4s.
   function lifecycleMdoc(d, action, btn) {
     var idle = action === "archive" ? "Archive" : "Restore";
+    if (stillBusy(btn, "detailNotice", action === "archive" ? "Still archiving the document." : "Still restoring the document.")) return;
     if (btn.dataset.armed !== "1") {
       btn.dataset.armed = "1";
       btn.textContent = "Really " + action + "?";
@@ -1494,7 +1501,8 @@
       }, 4000);
       return;
     }
-    btn.disabled = true; btn.textContent = idle === "Archive" ? "Archiving…" : "Restoring…";
+    var free = CBMBusy.hold(btn);
+    btn.dataset.armed = ""; btn.textContent = idle === "Archive" ? "Archiving…" : "Restoring…";
     hide($("mdocError"));
     api(
       "/mentors/" + encodeURIComponent(current.id) + "/documents/" +
@@ -1507,7 +1515,7 @@
       if (e.status === 401) { showLogin(); return; }
       $("mdocError").textContent = e.message; show($("mdocError"));
       loadMentorDocs();  // re-render — the row's true state may have changed
-    });
+    }).finally(free);
   }
 
   // --- in-app document viewer (DOC-03/04/06) ---------------------------------
@@ -1622,7 +1630,6 @@
     }
     card.appendChild(view);
     overlay.appendChild(card);
-    overlay.addEventListener("click", function (e) { if (e.target === overlay) overlay.remove(); });
     document.body.appendChild(overlay);
   }
 
@@ -1660,7 +1667,9 @@
     if (!mdocPendingFile || !current) return;
     var f = mdocPendingFile;
     var btn = $("mdocUploadBtn");
-    btn.disabled = true; btn.textContent = "Uploading…";
+    if (stillBusy(btn, "detailNotice", "Still uploading the document.")) return;
+    var free = CBMBusy.hold(btn);
+    btn.textContent = "Uploading…";
     hide($("mdocError"));
     try {
       await mdocXhrUpload(
@@ -1675,9 +1684,9 @@
       loadMentorDocs();
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
-      btn.disabled = false; btn.textContent = "Upload";
+      btn.textContent = "Upload";
       $("mdocError").textContent = e.message; show($("mdocError"));
-    }
+    } finally { free(); }
   }
 
   function activateTab(group) {
@@ -1801,8 +1810,10 @@
     if (!current || !teamState) return;
     if (teamsLocked()) { notice("teamNotice", NO_LOGIN_TEAM_MSG, "warn"); return; }
     var ids = checkedTeamIds();
-    var btn = $("saveTeamsBtn"), orig = btn.textContent;
-    btn.disabled = true; btn.textContent = "Saving…"; hide($("teamNotice"));
+    var btn = $("saveTeamsBtn");
+    if (stillBusy(btn, "teamNotice", "Still saving the teams.")) return;
+    var orig = btn.textContent, free = CBMBusy.hold(btn);
+    btn.textContent = "Saving…"; hide($("teamNotice"));
     try {
       var res = await api("/mentors/" + encodeURIComponent(current.id) + "/teams",
         { method: "PUT", body: JSON.stringify({ teamIds: ids }) });
@@ -1821,7 +1832,7 @@
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       notice("teamNotice", e.message, "error");
-    } finally { btn.disabled = false; btn.textContent = orig; }
+    } finally { free(); btn.textContent = orig; }
   }
 
   // What a member wrote on their form is about them, not about mentoring (#130, MR9).
@@ -2039,7 +2050,10 @@
 
   // Generic confirm modal. `opts`: {title, intro, items[], outro, cancelLabel,
   // confirmLabel, onConfirm, onCancel}. Cancel is the safe/default action (focused).
+  // Asked from the open Edit pop-up, the question is in that pop-up's foot, in
+  // place of its buttons: one pop-up at a time (UI-18, #147).
   function modalConfirm(opts) {
+    if (pilotPop && !pilotPop.hidden) { footConfirm(opts); return; }
     var prev = document.getElementById("confirmModal"); if (prev) prev.remove();
     var overlay = document.createElement("div"); overlay.id = "confirmModal"; overlay.className = "modal-overlay";
     var card = document.createElement("div"); card.className = "modal-card";
@@ -2058,11 +2072,43 @@
     function onKey(e) { if (e.key === "Escape") close(); }
     cancel.addEventListener("click", function () { close(); if (opts.onCancel) opts.onCancel(); });
     ok.addEventListener("click", function () { close(); opts.onConfirm(); });
-    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
     document.addEventListener("keydown", onKey);
-    actions.appendChild(cancel); actions.appendChild(ok); card.appendChild(actions);
+    actions.appendChild(ok); actions.appendChild(cancel); card.appendChild(actions);
     overlay.appendChild(card); document.body.appendChild(overlay);
     cancel.focus();
+  }
+
+  var footBack = null;   // the open question's way back; Escape takes it
+  function footConfirm(opts) {
+    var foot = $("maEditMsg").parentNode;
+    if (footBack) footBack();
+    $("maEditMsg").hidden = true;
+    var box = document.createElement("div"); box.className = "ma__editask";
+    box.setAttribute("role", "alertdialog"); box.setAttribute("aria-labelledby", "maEditAskTitle");
+    var words = document.createElement("div"); words.className = "ma__editaskwords"; box.appendChild(words);
+    function line(text, id) {
+      if (!text) return;
+      var p = document.createElement("p"); p.textContent = text; if (id) p.id = id; words.appendChild(p);
+    }
+    line(opts.title, "maEditAskTitle");
+    line(opts.intro);
+    if (opts.items && opts.items.length) {
+      var ul = document.createElement("ul");
+      opts.items.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+      words.appendChild(ul);
+    }
+    line(opts.outro);
+    var ok = document.createElement("button"); ok.type = "button"; ok.className = "cbm-button"; ok.textContent = opts.confirmLabel;
+    var back = document.createElement("button"); back.type = "button";
+    back.className = "cbm-button cbm-button--secondary"; back.textContent = opts.cancelLabel;
+    function done() { box.remove(); foot.classList.remove("is-asking"); footBack = null; }
+    footBack = function () { done(); $("saveBtn").focus(); if (opts.onCancel) opts.onCancel(); };
+    ok.addEventListener("click", function () { done(); opts.onConfirm(); });
+    back.addEventListener("click", function () { footBack(); });
+    var acts = document.createElement("div"); acts.className = "modal-actions";
+    acts.appendChild(ok); acts.appendChild(back); box.appendChild(acts);
+    foot.classList.add("is-asking"); foot.appendChild(box);
+    back.focus();
   }
 
   // An approval that was not made (#130, MR6). From the Edit pop-up it is said
@@ -2191,7 +2237,7 @@
   }
 
   async function doSave(changes) {
-    $("saveBtn").disabled = true;
+    var free = CBMBusy.hold($("saveBtn"));
     try {
       // provision:false — the field save never provisions inline; if a login is
       // needed we drive it through the streaming status window below.
@@ -2224,7 +2270,7 @@
       notice("detailNotice", e.message, "error");
       // In the Edit pop-up the message goes where the member is looking.
       if (pilotPop && !pilotPop.hidden) { $("maEditMsg").textContent = e.message; $("maEditMsg").hidden = false; }
-    } finally { $("saveBtn").disabled = false; }
+    } finally { free(); }
   }
 
   // --- live provisioning status window (Server-Sent Events) ---
@@ -2396,7 +2442,8 @@
   }
 
   async function saveSetup() {
-    hide($("setupNotice")); $("setupSaveBtn").disabled = true;
+    if (stillBusy($("setupSaveBtn"), "setupNotice", "Still saving.")) return;
+    hide($("setupNotice")); var free = CBMBusy.hold($("setupSaveBtn"));
     try {
       await api("/setup/google", { method: "PUT", body: JSON.stringify(setupPayload()) });
       notice("setupNotice", "Saved.", "success");
@@ -2404,11 +2451,12 @@
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       notice("setupNotice", e.message, "error");
-    } finally { $("setupSaveBtn").disabled = false; }
+    } finally { free(); }
   }
 
   async function testSetup() {
-    hide($("setupNotice")); $("setupTestBtn").disabled = true;
+    if (stillBusy($("setupTestBtn"), "setupNotice", "Still testing the connection.")) return;
+    hide($("setupNotice")); var free = CBMBusy.hold($("setupTestBtn"));
     notice("setupNotice", "Testing the connection…", "success");
     try {
       var r = await api("/setup/google/test", { method: "POST", body: JSON.stringify(setupPayload()) });
@@ -2416,11 +2464,16 @@
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       notice("setupNotice", e.message, "error");
-    } finally { $("setupTestBtn").disabled = false; }
+    } finally { free(); }
   }
 
   $("saveBtn").addEventListener("click", function () {
     if (!current) return;
+    if (CBMBusy.held($("saveBtn"), function () {
+      // In the Edit pop-up it is said in the pop-up's foot (UI-18).
+      if (pilotPop && !pilotPop.hidden) { $("maEditMsg").textContent = "Still saving…"; $("maEditMsg").hidden = false; }
+      else notice("detailNotice", "Still saving your changes.", "warn");
+    })) return;
     var changes = {};
     Array.prototype.forEach.call(formFields(), function (el) {
       var cur = readField(el);
