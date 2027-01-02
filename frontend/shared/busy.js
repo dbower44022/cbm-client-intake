@@ -1169,7 +1169,26 @@
     if (sameTab) window.addEventListener("pagehide", stop, { once: true });
   });
 
-  window.CBMBusy = { start: start, fetch: fetchWithTimeout, loading: loading };
+  // A button whose request is running stays live (UI-8): a second press starts
+  // nothing and says so (#147). hold(btn) marks it and returns the release;
+  // held(btn, tell) answers true, and calls tell, while it is marked.
+  var holding = [];
+  function hold(btn) {
+    holding.push(btn);
+    btn.setAttribute("aria-busy", "true");
+    return function release() {
+      var i = holding.indexOf(btn);
+      if (i >= 0) holding.splice(i, 1);
+      if (holding.indexOf(btn) < 0) btn.removeAttribute("aria-busy");
+    };
+  }
+  function held(btn, tell) {
+    if (holding.indexOf(btn) < 0) return false;
+    if (tell) tell();
+    return true;
+  }
+
+  window.CBMBusy = { start: start, hold: hold, held: held, fetch: fetchWithTimeout, loading: loading };
   window.CBMBusy.recentFailures = recentFailures;
   window.CBMBusy.recentRequests = recentRequests;
   window.CBMBusy.recentBodies = recentBodies;

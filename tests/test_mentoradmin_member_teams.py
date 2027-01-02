@@ -455,7 +455,8 @@ def test_the_page_shows_the_refusal_in_a_pop_up_and_keeps_the_button_live():
     assert "disabled" not in refuse and "alertdialog" in refuse and "maEditMsg" in refuse
     assert 'e.code === "member-teams"' in APP_JS
     assert "These teams are given when this person is approved." in APP_JS
-    assert "disabled = false" in APP_JS[APP_JS.index("async function doSave"):APP_JS.index("var PROV_ICON")]
+    # Live while it saves, and given back whatever the answer (#147).
+    assert "finally { free(); }" in APP_JS[APP_JS.index("async function doSave"):APP_JS.index("var PROV_ICON")]
 
 
 def test_the_migration_matches_the_store():

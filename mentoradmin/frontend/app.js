@@ -107,6 +107,12 @@
     show(n); n.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
+  // A press while the button's own request is still running (UI-8, #147): it
+  // starts nothing and says so. True when it was such a press.
+  function stillBusy(btn, noticeId, text) {
+    return CBMBusy.held(btn, function () { notice(noticeId, text, "warn"); });
+  }
+
   $("logoutBtn").addEventListener("click", async function () {
     try { await api("/logout", { method: "POST" }); } catch (e) {}
     location.href = "/";  // back to the portal sign-in
@@ -714,7 +720,8 @@
 
   async function runStatusVerify() {
     var btn = $("verifyBtn");
-    btn.disabled = true;
+    if (stillBusy(btn, "listNotice", "Still checking. The results open when the check is finished.")) return;
+    var free = CBMBusy.hold(btn);
     var orig = btn.textContent;
     btn.textContent = "Checking…";
     hide($("listNotice"));
@@ -726,7 +733,7 @@
       if (e.status === 401) { showLogin(); return; }
       notice("listNotice", e.message, "error");
     } finally {
-      btn.disabled = false;
+      free();
       btn.textContent = orig;
     }
   }
@@ -1377,7 +1384,7 @@
     mdocPendingFile = null;
     var f = $("mdocFile"); if (f) f.value = "";
     var p = $("mdocPending"); if (p) hide(p);
-    var b = $("mdocUploadBtn"); if (b) { b.disabled = false; b.textContent = "Upload"; }
+    var b = $("mdocUploadBtn"); if (b) b.textContent = "Upload";
   }
 
   function fmtDocDate(iso) {
@@ -1484,6 +1491,7 @@
   // Remove precedent): first click arms, second acts; disarms after 4s.
   function lifecycleMdoc(d, action, btn) {
     var idle = action === "archive" ? "Archive" : "Restore";
+    if (stillBusy(btn, "detailNotice", action === "archive" ? "Still archiving the document." : "Still restoring the document.")) return;
     if (btn.dataset.armed !== "1") {
       btn.dataset.armed = "1";
       btn.textContent = "Really " + action + "?";
@@ -1494,7 +1502,8 @@
       }, 4000);
       return;
     }
-    btn.disabled = true; btn.textContent = idle === "Archive" ? "Archiving…" : "Restoring…";
+    var free = CBMBusy.hold(btn);
+    btn.dataset.armed = ""; btn.textContent = idle === "Archive" ? "Archiving…" : "Restoring…";
     hide($("mdocError"));
     api(
       "/mentors/" + encodeURIComponent(current.id) + "/documents/" +
@@ -1507,7 +1516,7 @@
       if (e.status === 401) { showLogin(); return; }
       $("mdocError").textContent = e.message; show($("mdocError"));
       loadMentorDocs();  // re-render — the row's true state may have changed
-    });
+    }).finally(free);
   }
 
   // --- in-app document viewer (DOC-03/04/06) ---------------------------------
@@ -1660,7 +1669,9 @@
     if (!mdocPendingFile || !current) return;
     var f = mdocPendingFile;
     var btn = $("mdocUploadBtn");
-    btn.disabled = true; btn.textContent = "Uploading…";
+    if (stillBusy(btn, "detailNotice", "Still uploading the document.")) return;
+    var free = CBMBusy.hold(btn);
+    btn.textContent = "Uploading…";
     hide($("mdocError"));
     try {
       await mdocXhrUpload(
@@ -1675,9 +1686,9 @@
       loadMentorDocs();
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
-      btn.disabled = false; btn.textContent = "Upload";
+      btn.textContent = "Upload";
       $("mdocError").textContent = e.message; show($("mdocError"));
-    }
+    } finally { free(); }
   }
 
   function activateTab(group) {
@@ -1801,8 +1812,10 @@
     if (!current || !teamState) return;
     if (teamsLocked()) { notice("teamNotice", NO_LOGIN_TEAM_MSG, "warn"); return; }
     var ids = checkedTeamIds();
-    var btn = $("saveTeamsBtn"), orig = btn.textContent;
-    btn.disabled = true; btn.textContent = "Saving…"; hide($("teamNotice"));
+    var btn = $("saveTeamsBtn");
+    if (stillBusy(btn, "teamNotice", "Still saving the teams.")) return;
+    var orig = btn.textContent, free = CBMBusy.hold(btn);
+    btn.textContent = "Saving…"; hide($("teamNotice"));
     try {
       var res = await api("/mentors/" + encodeURIComponent(current.id) + "/teams",
         { method: "PUT", body: JSON.stringify({ teamIds: ids }) });
@@ -1821,7 +1834,7 @@
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       notice("teamNotice", e.message, "error");
-    } finally { btn.disabled = false; btn.textContent = orig; }
+    } finally { free(); btn.textContent = orig; }
   }
 
   // What a member wrote on their form is about them, not about mentoring (#130, MR9).
@@ -2191,7 +2204,7 @@
   }
 
   async function doSave(changes) {
-    $("saveBtn").disabled = true;
+    var free = CBMBusy.hold($("saveBtn"));
     try {
       // provision:false — the field save never provisions inline; if a login is
       // needed we drive it through the streaming status window below.
@@ -2224,7 +2237,7 @@
       notice("detailNotice", e.message, "error");
       // In the Edit pop-up the message goes where the member is looking.
       if (pilotPop && !pilotPop.hidden) { $("maEditMsg").textContent = e.message; $("maEditMsg").hidden = false; }
-    } finally { $("saveBtn").disabled = false; }
+    } finally { free(); }
   }
 
   // --- live provisioning status window (Server-Sent Events) ---
@@ -2396,7 +2409,8 @@
   }
 
   async function saveSetup() {
-    hide($("setupNotice")); $("setupSaveBtn").disabled = true;
+    if (stillBusy($("setupSaveBtn"), "setupNotice", "Still saving.")) return;
+    hide($("setupNotice")); var free = CBMBusy.hold($("setupSaveBtn"));
     try {
       await api("/setup/google", { method: "PUT", body: JSON.stringify(setupPayload()) });
       notice("setupNotice", "Saved.", "success");
@@ -2404,11 +2418,12 @@
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       notice("setupNotice", e.message, "error");
-    } finally { $("setupSaveBtn").disabled = false; }
+    } finally { free(); }
   }
 
   async function testSetup() {
-    hide($("setupNotice")); $("setupTestBtn").disabled = true;
+    if (stillBusy($("setupTestBtn"), "setupNotice", "Still testing the connection.")) return;
+    hide($("setupNotice")); var free = CBMBusy.hold($("setupTestBtn"));
     notice("setupNotice", "Testing the connection…", "success");
     try {
       var r = await api("/setup/google/test", { method: "POST", body: JSON.stringify(setupPayload()) });
@@ -2416,11 +2431,16 @@
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
       notice("setupNotice", e.message, "error");
-    } finally { $("setupTestBtn").disabled = false; }
+    } finally { free(); }
   }
 
   $("saveBtn").addEventListener("click", function () {
     if (!current) return;
+    if (CBMBusy.held($("saveBtn"), function () {
+      // In the Edit pop-up it is said in the pop-up's foot (UI-18).
+      if (pilotPop && !pilotPop.hidden) { $("maEditMsg").textContent = "Still saving…"; $("maEditMsg").hidden = false; }
+      else notice("detailNotice", "Still saving your changes.", "warn");
+    })) return;
     var changes = {};
     Array.prototype.forEach.call(formFields(), function (el) {
       var cur = readField(el);

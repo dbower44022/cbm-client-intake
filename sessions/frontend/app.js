@@ -2330,6 +2330,10 @@
   // the armed state disarms itself after a few seconds.
   function lifecycleDoc(d, action, btn) {
     var idle = action === "archive" ? "Archive" : "Restore";
+    // A press while the request runs starts nothing and says so (UI-8, #147).
+    if (CBMBusy.held(btn, function () {
+      notice("docsNotice", action === "archive" ? "Still archiving the document." : "Still restoring the document.", "warn");
+    })) return;
     if (uiOn() && btn.dataset.confirmed !== "1") {
       uiConfirm((action === "archive" ? "Archive" : "Restore") + " the document " + (d.name || "") + "?",
                 action === "archive" ? "Archive document" : "Restore document", action === "archive")
@@ -2346,8 +2350,9 @@
       }, 4000);
       return;
     }
-    btn.dataset.confirmed = "";
-    btn.disabled = true; btn.textContent = idle === "Archive" ? "Archiving…" : "Restoring…";
+    btn.dataset.confirmed = ""; btn.dataset.armed = "";
+    var free = CBMBusy.hold(btn);
+    btn.textContent = idle === "Archive" ? "Archiving…" : "Restoring…";
     hide($("docsError")); hide($("docsNotice"));
     api(
       "/records/" + encodeURIComponent(currentDetail.id) + "/documents/" +
@@ -2360,7 +2365,7 @@
       if (e.status === 401) { showLogin(); return; }
       notice("docsNotice", e.message, "error");
       loadDocuments();  // re-render — the row's true state may have changed
-    });
+    }).finally(free);
   }
 
   // --- in-app document viewer (DOC-03/04/06) ---------------------------------
@@ -2488,7 +2493,7 @@
     pendingDocFile = null;
     $("docFile").value = "";
     hide($("docPending"));
-    $("docUploadBtn").disabled = false; $("docUploadBtn").textContent = "Upload";
+    $("docUploadBtn").textContent = "Upload";
   }
 
   // XHR (not fetch) so the upload reports progress — a large file on a slow
@@ -2550,7 +2555,9 @@
     if (!pendingDocFile || !currentDetail) return;
     var f = pendingDocFile;
     var btn = $("docUploadBtn");
-    btn.disabled = true; btn.textContent = "Uploading…";
+    if (CBMBusy.held(btn, function () { notice("docsNotice", "Still uploading the document.", "warn"); })) return;
+    var free = CBMBusy.hold(btn);
+    btn.textContent = "Uploading…";
     hide($("docsError")); hide($("docsNotice"));
     try {
       // Raw bytes (not JSON) — filename/docType ride as query params, the MIME
@@ -2567,11 +2574,11 @@
       loadDocuments();
     } catch (e) {
       if (e.status === 401) { showLogin(); return; }
-      btn.disabled = false; btn.textContent = "Upload";
+      btn.textContent = "Upload";
       // The notice bar sits ABOVE the table and scrolls itself into view —
       // failures must never be silent (or hidden below the fold).
       notice("docsNotice", e.message, "error");
-    }
+    } finally { free(); }
   });
 
   // --- Communications tab -----------------------------------------------------
