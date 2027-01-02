@@ -110,7 +110,7 @@ class World:
         first = rosa[0]
         entries = [
             _entry("guest", f"{spec['name'].split()[0]} monthly", _at(4, 15), [rosa, tom], minutes=45, place=ZOOM),
-            _entry("title", f"Call with {first}", _at(6, 18, 30), [], minutes=30),
+            _entry("title", f"Call with {first}", _at(6, 18, 30), [], minutes=30, place="Lakewood Library, Room 4"),
             _entry("other", "Quarterly review", _at(8, 14), [other, luis], organizer=other),
             _entry("vanishes", "Budget talk", _at(9, 16), [luis]),
             _entry("tied", "Coffee and numbers", _at(11, 15), [rosa, luis, tom]),

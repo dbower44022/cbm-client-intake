@@ -9285,6 +9285,7 @@
         currentSession.dateEnd = entry.dateEnd;
         currentSession.duration = sessionDurationSeconds(currentSession);
         currentSession.videoMeetingLink = entry.meetingLink || "";
+        currentSession.locationDetails = entry.location || "";
         calendarEntry = Object.assign({}, entry, { filled: {
           name: currentSession.name, dateStart: entry.dateStart, duration: currentSession.duration } });
       }

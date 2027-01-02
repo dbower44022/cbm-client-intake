@@ -2178,6 +2178,15 @@ def name_in_title(name: str, title: str) -> bool:
     return bool(wanted.strip()) and wanted in _words(title)
 
 
+def _place(entry: dict[str, Any]) -> str:
+    """The place typed on the entry, without the link the session keeps in a
+    field of its own (#180)."""
+    place, link = entry["location"], entry["link"]
+    if link and link in place:
+        place = place.replace(link, "").replace("()", "").replace("<>", "").strip(" \t\r\n,;:-–|")
+    return place
+
+
 async def describe_entry(
     settings: Any, cfg: DomainConfig, client: SessionClient, user_id: str,
     parent_id: str, entry_id: str,
@@ -2245,7 +2254,7 @@ async def describe_entry(
         "minutes": _minutes(entry["start"], entry["end"]),
         "timeZone": entry["timeZone"],
         "meetingLink": entry["link"],
-        "location": entry["location"],
+        "location": _place(entry),
         "othersEntry": not own,
         "organizer": {"name": entry["organizer"]["name"], "email": entry["organizer"]["email"],
                       "isYou": own},
