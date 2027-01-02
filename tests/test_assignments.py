@@ -1599,9 +1599,13 @@ def _settings(teams="", roles=""):
     )
 
 
-def _app_user(monkeypatch, payload, status=200):
+def _app_user(monkeypatch, payload, status=200, headers=None):
     class FakeResp:
         status_code = status
+
+        def __init__(self):
+            self.headers = headers or {}
+
         def json(self):
             return payload
 
@@ -1691,6 +1695,20 @@ async def test_auth_rejects_bad_credentials(monkeypatch):
     _app_user(monkeypatch, {"message": "unauthorized"}, status=401)
     with pytest.raises(auth.AuthError):
         await auth.authenticate(_settings(teams="Client Administration Team"), "jdoe", "wrong")
+
+
+async def test_auth_says_when_the_crm_wants_a_second_step(monkeypatch):
+    """Only after the password matched (#98); a wrong password keeps the plain
+    words, so nobody learns whether an account exists or has two steps."""
+    _app_user(monkeypatch, {"status": "secondStepRequired", "message": "enterTotpCode"},
+              status=401, headers={"X-Status-Reason": "second-step-required"})
+    with pytest.raises(auth.AuthError) as refused:
+        await auth.authenticate(_settings(), "jdoe", "right", gate=False)
+    assert "two-step verification" in str(refused.value)
+    _app_user(monkeypatch, {}, status=401)
+    with pytest.raises(auth.AuthError) as refused:
+        await auth.authenticate(_settings(), "jdoe", "wrong", gate=False)
+    assert str(refused.value) == "Invalid username or password."
 
 
 async def test_auth_ungated_accepts_any_active_internal_user(monkeypatch):
