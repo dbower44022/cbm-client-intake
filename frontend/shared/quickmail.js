@@ -730,6 +730,7 @@
         .then(function (d) {
           clearDraft(toAddress);
           activeGuard = null;
+          if (opts.onSent) opts.onSent(d);   // the page's own conversation is read again
           if (d && d.writeBack && d.writeBack.ok === false) { showWriteBackRetry(d.writeBack); return; }
           var ok = document.createElement("p"); ok.className = "qm-ok"; ok.textContent = "Sent.";
           slot.appendChild(ok);

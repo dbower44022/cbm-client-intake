@@ -1228,7 +1228,12 @@
     // Every ops compose carries the submission id: the server anchors the
     // sent message's Gmail thread to the submission, and the conversation
     // view reads exactly the anchored threads (never an address search).
-    var opts = { extra: { submissionId: current.id } };
+    var sentFor = current.id;
+    var opts = { extra: { submissionId: sentFor }, onSent: function () {
+      // The page said "no conversation yet" after a send, which invites a
+      // second one. Only while the same submission is still open.
+      if (current && current.id === sentFor) loadMessages(true);
+    } };
     var last = messages && messages.length ? messages[0] : null;  // newest first
     if (last) {
       var subj = last.subject || "";
